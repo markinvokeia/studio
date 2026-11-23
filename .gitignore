@@ -69,6 +69,9 @@ database/drivers/*.jar
 # Videos demo del asistente (scripts/videos): se publican en GCS, no se versionan
 /videos/
 /public/help-videos/
+# Resultados de la matriz de voz en vivo (la galería docs/voz-pruebas-vivo.md sale de acá)
+/voice-matrix-results/
+
 
 # Copia de trabajo de workflows del n8n de DEV + API key (pnpm n8n:dev)
 .n8n/
