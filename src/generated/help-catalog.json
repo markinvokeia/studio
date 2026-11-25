@@ -1,5 +1,5 @@
 {
- "version": "e57e8f6431388197",
+ "version": "1f10d0c0963843d4",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -948,6 +948,11 @@
   {
    "code": "LICENSING_VIEW",
    "constant": "LICENSING_PERMISSIONS.VIEW"
+  },
+  {
+   "code": "LICENSING_VIEW_EXPIRATION_NOTICE",
+   "constant": "LICENSING_PERMISSIONS.VIEW_EXPIRATION_NOTICE",
+   "description": "Aviso de licencia por vencer / vencida"
   },
   {
    "code": "LICENSING_VIEW_MENU",
