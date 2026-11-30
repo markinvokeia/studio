@@ -9824,6 +9824,11 @@
     },
     "discount": "Discount"
   },
+  "TestEnvironment": {
+    "banner": "TEST ENVIRONMENT",
+    "tabPrefix": "TEST",
+    "purpose": "for trying out new features"
+  },
   "License": {
     "expired": {
       "title": "License Expired",

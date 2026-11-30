@@ -5,6 +5,8 @@ export interface RuntimeConfig {
   clientId: string;
   eventPusherKey: string;
   eventPusherUrl: string;
+  appEnv: string;
+  showTestEnvBanner: string;
 }
 
 declare global {
@@ -27,6 +29,8 @@ function getRuntimeConfig(): Partial<RuntimeConfig> {
     clientId: process.env.NEXT_PUBLIC_CLIENT_ID,
     eventPusherKey: process.env.NEXT_PUBLIC_EVENT_PUSHER_KEY,
     eventPusherUrl: process.env.NEXT_PUBLIC_EVENT_PUSHER_URL,
+    appEnv: process.env.NEXT_PUBLIC_APP_ENV,
+    showTestEnvBanner: process.env.NEXT_PUBLIC_SHOW_TEST_ENV_BANNER,
   };
 }
 
@@ -64,3 +68,30 @@ export function getEventPusherUrl(): string {
   return getRuntimeConfig().eventPusherUrl || process.env.NEXT_PUBLIC_EVENT_PUSHER_URL || '';
 }
 
+
+export type TestEnvironment = 'test' | 'qa' | 'staging';
+
+const TEST_ENVIRONMENTS: readonly TestEnvironment[] = ['test', 'qa', 'staging'];
+const PRODUCTION_ENVIRONMENTS = ['production', 'prod'];
+
+/** Ambiente del despliegue (`NEXT_PUBLIC_APP_ENV`), normalizado a minúsculas. Vacío si no está definido. */
+export function getAppEnv(): string {
+  return (getRuntimeConfig().appEnv || process.env.NEXT_PUBLIC_APP_ENV || '').trim().toLowerCase();
+}
+
+/**
+ * Ambiente de pruebas en el que se muestra el aviso "ambiente de pruebas", o `null` si no se muestra.
+ * Producción gana siempre: aunque `NEXT_PUBLIC_SHOW_TEST_ENV_BANNER` esté en `true`, ahí devuelve `null`.
+ * Se muestra solo si el ambiente es test, qa o staging **y** el flag vale exactamente `true`;
+ * cualquier valor ausente o desconocido lo deja apagado.
+ */
+export function getTestEnvironmentIndicator(): TestEnvironment | null {
+  const env = getAppEnv();
+  if (PRODUCTION_ENVIRONMENTS.includes(env)) return null;
+  if (!TEST_ENVIRONMENTS.includes(env as TestEnvironment)) return null;
+
+  const flag = (getRuntimeConfig().showTestEnvBanner || process.env.NEXT_PUBLIC_SHOW_TEST_ENV_BANNER || '')
+    .trim()
+    .toLowerCase();
+  return flag === 'true' ? (env as TestEnvironment) : null;
+}

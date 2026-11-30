@@ -59,6 +59,23 @@ getMasterSec()       // Gate de administración de licencias
 | `NEXT_PUBLIC_CLIENT_ID` | `getClientId()` | Identificador de cliente para SSE |
 | `NEXT_PUBLIC_EVENT_PUSHER_KEY` | `getEventPusherKey()` | API key para el stream de eventos SSE |
 | `NEXT_PUBLIC_EVENT_PUSHER_URL` | `getEventPusherUrl()` | Origen del servidor de eventos SSE. Vacío = ruta relativa `/events/stream` contra el mismo origen (reverse proxy). Si se define, solo el origen, sin `/events/stream`. Cross-origin requiere CORS en el event-pusher: `Access-Control-Allow-Origin`, `Access-Control-Allow-Headers: X-Api-Key`, `Access-Control-Allow-Methods: GET` |
+| `NEXT_PUBLIC_APP_ENV` | `getAppEnv()` | Ambiente del despliegue: `production`, `staging`, `qa` o `test` |
+| `NEXT_PUBLIC_SHOW_TEST_ENV_BANNER` | `getTestEnvironmentIndicator()` | `true` muestra la franja "Ambiente de pruebas" en test/qa/staging (ver abajo) |
+
+### Franja de ambiente de pruebas
+
+`getTestEnvironmentIndicator()` decide si se muestra `TestEnvironmentBanner` (montado una sola vez en `PrivateRoute`, bajo el `Header`):
+
+| `NEXT_PUBLIC_APP_ENV` | `NEXT_PUBLIC_SHOW_TEST_ENV_BANNER` | Franja |
+|---|---|---|
+| `production` / `prod` | cualquier valor | **No** (producción gana siempre; no se renderiza en el DOM) |
+| `test`, `qa`, `staging` | `true` | Sí, con el nombre del ambiente |
+| `test`, `qa`, `staging` | ausente / otro valor | No |
+| ausente o desconocido | cualquier valor | No |
+
+Los valores no distinguen mayúsculas ni espacios alrededor.
+
+Cuando la franja se muestra, la pestaña del navegador también lleva el prefijo `[PRUEBAS]` (`[TEST]` en inglés), vía `generateMetadata` en `src/app/[locale]/layout.tsx`, para no confundirla con la de producción.
 
 ## Cómo añadir una nueva variable de entorno
 
