@@ -9,6 +9,7 @@ import {
     buildExtractionSchema, buildSystemPrompt, isValidCedulaUY, normalizeDocument,
     similarNames, validateExtraction, compareLateFiles, buildOrderDraft, collectFieldConfidence, buildReviewItems,
     validateImport, buildImportOrderPayload, sourceOf, normalizePhone,
+    buildOrderPrefill, buildPrefillExtractionSchema, buildPrefillSystemPrompt, matchDoctorByName,
 } from './intake-lib.mjs';
 
 // Un recorte del catálogo real (ids y códigos de ci-orden:*).
@@ -976,4 +977,201 @@ test('importación: la cédula inválida apunta a dónde está escrita', () => {
     const item = r.review_items.find((i) => i.code === 'invalid_document');
     assert.equal(item.source.attachment_id, '41');
     assert.equal(item.source.box.top, 100);
+});
+
+// ---------------------------------------------------------------------------
+// Carga asistida ("Importar orden"): datos para el formulario + marcas, sin agente
+// ---------------------------------------------------------------------------
+const runPrefill = (over = {}, inputOver = {}) =>
+    buildOrderPrefill({
+        extraction: extraction(over), catalog, options, doc_matches: [], doctors: DOCTORS,
+        config: { warn_confidence: 0.85, error_confidence: 0.5 },
+        ...inputOver,
+    });
+/** Solo lo que hay que mirar (las marcas `ok` son los datos leídos con confianza). */
+const markKeys = (r) => r.marks.filter((m) => m.level !== 'ok').map((m) => `${m.level}|${m.code}|${m.field}`);
+
+test('carga asistida: orden limpia → datos del formulario y solo el aviso de paciente sin registrar', () => {
+    const r = runPrefill();
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.prefill.items, [{ service_id: '1566', notes: '' }, { service_id: '1603', notes: '' }]);
+    assert.equal(r.prefill.patient.id, null);
+    assert.equal(r.prefill.patient.name, 'Juan Gómez');
+    assert.equal(r.prefill.patient.document, VALID_CI);
+    assert.deepEqual(r.prefill.doctor, { id: 'd1', name: 'Ana Pérez' });
+    assert.deepEqual(markKeys(r), ['warn|patient_match|patient.name']);
+    assert.deepEqual(r.summary, { items_total: 2, warn: 1, error: 0, patient_found: false });
+    assert.equal(r.marks[0].id, 'm1');
+});
+
+test('carga asistida: cada dato leído con confianza lleva una marca ok con su confianza y su ubicación', () => {
+    const r = runPrefill({
+        items: [{ external_id: 'ci-orden:svc:opt', notes: null, confidence: 0.97, source: { file: 'front', page: 1, box: null, zone: 'Extraorales', quote: 'OPT' } }],
+    });
+    const ok = r.marks.find((m) => m.field === 'items.ci-orden:svc:opt');
+    assert.equal(ok.level, 'ok');
+    assert.equal(ok.code, 'read_ok');
+    assert.equal(ok.confidence, 0.97);
+    assert.equal(ok.source.attachment_id, 'front');
+    // El aviso del paciente gana sobre la lectura ok del nombre: una marca por dato.
+    assert.equal(r.marks.filter((m) => m.field === 'patient.name').length, 1);
+    assert.equal(r.marks.find((m) => m.field === 'patient.name').level, 'warn');
+    assert.equal(r.summary.warn, 1);
+});
+
+test('carga asistida: documento de un solo paciente → se vincula con sus datos, sin avisos', () => {
+    const r = runPrefill({}, {
+        doc_matches: [{ id: 'u-1', name: 'Juan Gómez', identity_document: '12345672', phone: '+59899111222', email: 'j@x.uy' }],
+    });
+    assert.equal(r.prefill.patient.id, 'u-1');
+    assert.equal(r.prefill.patient.phone, '+59899111222');
+    assert.equal(r.prefill.patient.email, 'j@x.uy');
+    assert.deepEqual(markKeys(r), []);
+    assert.equal(r.summary.patient_found, true);
+});
+
+test('carga asistida: nombre distinto al del paciente del documento → amarillo', () => {
+    const r = runPrefill({}, {
+        doc_matches: [{ id: 'u-1', name: 'María Rodríguez', identity_document: '12345672' }],
+    });
+    assert.deepEqual(markKeys(r), ['warn|patient_match|patient.name']);
+    assert.equal(r.marks[0].value_read, 'Juan Gómez');
+});
+
+test('carga asistida: confianza baja → amarillo; muy baja → rojo', () => {
+    const r = runPrefill({
+        patient: { name: 'Juan Gómez', name_confidence: 0.7, document: VALID_CI, document_confidence: 0.3, document_type: 'cedula', phone: null },
+        items: [
+            { external_id: 'ci-orden:svc:opt', notes: null, confidence: 0.6 },
+            { external_id: 'ci-orden:svc:hemiarco', notes: null, confidence: 0.95 },
+        ],
+    });
+    const keys = markKeys(r);
+    assert.ok(keys.includes('error|low_confidence|patient.document'));
+    assert.ok(keys.includes('warn|low_confidence|items.ci-orden:svc:opt'));
+    assert.ok(!keys.some((k) => k.endsWith('items.ci-orden:svc:hemiarco')));
+    // Una marca por dato: el nombre dudoso no se suma al aviso de paciente sin registrar.
+    assert.equal(r.marks.filter((m) => m.field === 'patient.name').length, 1);
+    const opt = r.marks.find((m) => m.field === 'items.ci-orden:svc:opt');
+    assert.equal(opt.section_code, 'RX-EXTRA');
+    assert.equal(opt.label, 'Estudio: Panorámica (OPT)');
+    assert.equal(opt.value_read, null);
+});
+
+test('carga asistida: ilegible → rojo sobre su campo, o suelto si no tiene', () => {
+    const r = runPrefill({
+        patient: { name: 'Juan Gómez', document: null, document_type: null, phone: null, confidence: 0.95 },
+        unreadable_fields: [
+            { field: 'Cédula', target: 'patient.document', source: { file: 'front', page: 1, box: null, zone: 'encabezado', quote: '1.2??' } },
+            { field: 'Fecha de la orden', target: 'other', source: null },
+        ],
+    });
+    const keys = markKeys(r);
+    assert.ok(keys.includes('error|unreadable|patient.document'));
+    assert.ok(keys.includes('error|unreadable|unreadable:Fecha de la orden'));
+    const doc = r.marks.find((m) => m.field === 'patient.document');
+    assert.equal(doc.source.attachment_id, 'front');
+    assert.equal(doc.label, 'No se lee: Cédula');
+    assert.equal(r.summary.error, 2);
+});
+
+test('carga asistida: cédula con verificador inválido → rojo y no se busca el paciente', () => {
+    const r = runPrefill({
+        patient: { name: 'Juan Gómez', document: '1.234.567-3', document_type: 'cedula', phone: null, confidence: 0.95 },
+    }, { doc_matches: [{ id: 'u-1', name: 'Juan Gómez', identity_document: '12345673' }] });
+    assert.ok(markKeys(r).includes('error|invalid_document|patient.document'));
+    assert.equal(r.prefill.patient.id, null);
+});
+
+test('carga asistida: fuera del catálogo, falta el dorso y no es una orden', () => {
+    const r = runPrefill({
+        unmatched_text_lines: [{ text: 'Cefalometría de Ricketts', confidence: 0.9, source: null }],
+        missing_other_side: true,
+    });
+    const keys = markKeys(r);
+    assert.ok(keys.includes('warn|not_in_catalog|unmatched:Cefalometría de Ricketts'));
+    assert.ok(keys.includes('warn|possibly_incomplete|missing_other_side'));
+
+    const notOrder = runPrefill({ is_study_order: false, items: [] });
+    assert.ok(markKeys(notOrder).includes('error|read_failed|is_study_order'));
+    assert.ok(!markKeys(notOrder).includes('warn|unreadable|items'));
+});
+
+test('carga asistida: opciones, piezas, textos y entrega llegan con los ids del formulario', () => {
+    const r = runPrefill({
+        items: [
+            { external_id: 'ci-orden:svc:telerradio-perfil', notes: 'urgente', confidence: 0.95 },
+            { external_id: 'ci-orden:svc:hemiarco', notes: null, confidence: 0.95 },
+        ],
+        modifiers: [
+            { service_external_id: 'ci-orden:svc:telerradio-perfil', section_code: 'RX-EXTRA', group_code: 'tecnica', option_code: 'frankfort', confidence: 0.95 },
+            { service_external_id: null, section_code: 'CONEBEAM', group_code: 'indicacion_clinica', option_code: 'est-tipo-implante', confidence: 0.95 },
+        ],
+        regions: [{ section_code: 'CONEBEAM', teeth: [{ tooth: '1.6', confidence: 0.95 }, { tooth: '36', confidence: 0.4 }], source: null }],
+        texts: [{ code: 'aclaracion', value: 'Control', confidence: 0.95, source: null }],
+        delivery_methods: [{ code: 'imagencloud', confidence: 0.95, source: null }],
+    });
+    assert.deepEqual(r.prefill.items, [{ service_id: '1568', notes: 'urgente' }, { service_id: '1603', notes: '' }]);
+    assert.deepEqual(r.prefill.item_modifiers, { 1568: { tecnica: ['frankfort'] } });
+    assert.deepEqual(r.prefill.section_modifiers, { CONEBEAM: { indicacion_clinica: ['est-tipo-implante'] } });
+    assert.deepEqual(r.prefill.regions, { CONEBEAM: ['16', '36'] });
+    assert.deepEqual(r.prefill.texts, { aclaracion: 'Control' });
+    assert.deepEqual(r.prefill.delivery_methods, ['imagencloud']);
+    assert.ok(markKeys(r).includes('error|low_confidence|regions.CONEBEAM.36'));
+});
+
+test('carga asistida: si el modelo falla no hay datos ni marcas', () => {
+    const r = buildOrderPrefill({ extraction: null, extraction_error: 'timeout', catalog, options });
+    assert.equal(r.ok, false);
+    assert.equal(r.error, 'timeout');
+    assert.equal(r.prefill, null);
+});
+
+test('carga asistida: el esquema pide a qué campo corresponde cada ilegible y cita front/back', () => {
+    const schema = buildPrefillExtractionSchema(catalog, options, [{ attachment_id: 'front' }, { attachment_id: 'back' }]);
+    const item = schema.properties.unreadable_fields.items;
+    assert.ok(item.required.includes('target'));
+    assert.ok(item.properties.target.enum.includes('patient.document'));
+    assert.deepEqual(schema.$defs.source.anyOf[0].properties.file.enum, ['front', 'back']);
+    // El esquema de WhatsApp no cambia.
+    assert.ok(!buildExtractionSchema(catalog, options, []).properties.unreadable_fields.items.required.includes('target'));
+    assert.match(buildPrefillSystemPrompt(catalog, options), /CARGA ASISTIDA/);
+});
+
+const DOCTORS = [
+    { id: 'd1', name: 'Ana Pérez' },
+    { id: 'd2', name: 'Nicolás Menéndez Silva' },
+    { id: 'd3', name: 'Natalia Menendez' },
+    { id: 'd4', name: 'Carlos Rodríguez' },
+];
+
+test('doctor por nombre: sin tildes ni títulos, inicial vale por la palabra', () => {
+    assert.deepEqual(matchDoctorByName('Dra. ANA PEREZ', DOCTORS).map((d) => d.id), ['d1']);
+    assert.deepEqual(matchDoctorByName('C. Rodriguez', DOCTORS).map((d) => d.id), ['d4']);
+    // "N. Menendez" sirve para dos doctores: no se elige ninguno.
+    assert.deepEqual(matchDoctorByName('N. Menendez', DOCTORS).map((d) => d.id), ['d2', 'd3']);
+    assert.deepEqual(matchDoctorByName('Nicolas Menendez', DOCTORS).map((d) => d.id), ['d2']);
+    // Solo iniciales o un apellido que no está: nadie.
+    assert.deepEqual(matchDoctorByName('A. P.', DOCTORS), []);
+    assert.deepEqual(matchDoctorByName('Dr. Gómez', DOCTORS), []);
+});
+
+test('carga asistida: doctor encontrado → elegido, sin texto de referencia ni aviso', () => {
+    const r = runPrefill({}, { doctors: DOCTORS });
+    assert.deepEqual(r.prefill.doctor, { id: 'd1', name: 'Ana Pérez' });
+    assert.equal(r.prefill.referring_doctor_name, '');
+    assert.ok(!markKeys(r).some((k) => k.includes('doctor_match')));
+});
+
+test('carga asistida: doctor no registrado o ambiguo → sin elegir y aviso para elegirlo', () => {
+    const none = runPrefill({ doctor: { name: 'Dr. Gómez', confidence: 0.95 } }, { doctors: DOCTORS });
+    assert.equal(none.prefill.doctor, null);
+    assert.equal(none.prefill.referring_doctor_name, '');
+    const m = none.marks.find((x) => x.field === 'doctor.name');
+    assert.equal(m.level, 'warn');
+    assert.equal(m.code, 'doctor_match');
+    assert.equal(m.value_read, 'Dr. Gómez');
+    const many = runPrefill({ doctor: { name: 'N. Menendez', confidence: 0.95 } }, { doctors: DOCTORS });
+    assert.equal(many.prefill.doctor, null);
+    assert.match(many.marks.find((x) => x.field === 'doctor.name').label, /más de un doctor/);
 });

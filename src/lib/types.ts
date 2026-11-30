@@ -4621,19 +4621,47 @@ export type StudyOrderReviewCode =
 /** De dónde llegaron los originales de la orden. */
 export type StudyOrderIntakeChannel = 'whatsapp' | 'import';
 
-/** Estado de una orden importada desde Invoke mientras el asistente la lee. */
-export type StudyOrderImportState = 'processing' | 'done' | 'failed';
+/**
+ * Carga asistida ("Importar orden"): lo que se leyó de la foto de la orden, listo para el
+ * formulario. No se guarda nada: el formulario se abre con estos datos y la persona decide.
+ */
+/** `ok`: leído con confianza (solo informa); `warn`: dudoso; `error`: ilegible o muy dudoso. */
+export type StudyOrderReadLevel = 'ok' | 'warn' | 'error';
 
-export interface StudyOrderImportStatus {
-  intake_id: string;
-  status: StudyOrderImportState;
-  order_id?: string | null;
-  order_number?: string | null;
-  patient_name?: string | null;
-  items_total?: number | null;
-  review_pending?: number | null;
-  files?: number | null;
-  created_at?: string | null;
+/** Una marca sobre un dato leído: verde (`ok`), amarilla (`warn`, dudoso) o roja (`error`, ilegible). */
+export interface StudyOrderReadMark {
+  id: string;
+  code: StudyOrderReviewCode | string;
+  field: string;
+  label: string;
+  level: StudyOrderReadLevel;
+  value_read?: string | null;
+  confidence?: number | null;
+  detail?: string | null;
+  section_code?: string | null;
+  /** `attachment_id` es 'front' o 'back'. */
+  source?: StudyOrderReviewSource | null;
+}
+
+export interface StudyOrderReadPrefill {
+  patient: { id: string | null; name: string; document: string; phone: string; email: string };
+  /** El doctor de la clínica que coincide con el nombre de la orden; null si no hay uno solo. */
+  doctor?: { id: string; name: string } | null;
+  /** Siempre vacío en la carga asistida: el doctor se elige de la lista (queda por compatibilidad). */
+  referring_doctor_name: string;
+  items: Array<{ service_id: string; notes: string }>;
+  /** Por id de servicio y grupo. */
+  item_modifiers: Record<string, Record<string, string[]>>;
+  section_modifiers: Record<string, Record<string, string[]>>;
+  regions: Record<string, string[]>;
+  texts: Record<string, string>;
+  delivery_methods: string[];
+}
+
+export interface StudyOrderRead {
+  prefill: StudyOrderReadPrefill;
+  marks: StudyOrderReadMark[];
+  summary: { items_total: number; warn: number; error: number; patient_found: boolean };
 }
 
 export type StudyOrderReviewStatus = 'pending' | 'confirmed' | 'corrected' | 'dismissed';
@@ -4682,6 +4710,8 @@ export interface StudyOrderReviewItem {
   source?: StudyOrderReviewSource | null;
   blocking: boolean;
   status: StudyOrderReviewStatus;
+  /** Solo en la carga asistida: amarillo (dudoso) o rojo (ilegible). Sin él, la marca ámbar de siempre. */
+  level?: StudyOrderReadLevel;
   resolution_note?: string | null;
   reviewed_by_name?: string | null;
   reviewed_at?: string | null;

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 
 import { ReviewFlag } from './review-flag';
+import { REVIEW_FIELD_CLASSES, reviewFieldClass, reviewLevelOf } from './review-level';
 import { optionTargetKey, type ReviewTargets } from './review-targets';
 import { ToothGridPicker } from './tooth-grid-picker';
 
@@ -119,6 +120,8 @@ export function StudyOrderSection({
     // borrador el doctor ve de una lo que había pedido.
     const [isOpen, setIsOpen] = React.useState(defaultOpen || selectedCount > 0);
     const expanded = hideHeader || isOpen;
+    /** Piezas leídas con duda en la carga asistida (o en WhatsApp): el odontograma queda recuadrado. */
+    const teethFlagClass = reviewFieldClass(reviewTargets?.teeth.get(section.code));
 
     const modifiersByService = React.useMemo(() => {
         const map = new Map<string, StudyOrderOption[]>();
@@ -157,7 +160,7 @@ export function StudyOrderSection({
             {expanded && (
                 <div className={cn('space-y-6', hideHeader ? '' : 'border-t px-4 py-4')}>
                     {regionGroup && (
-                        <div className="space-y-2">
+                        <div className={cn('space-y-2', teethFlagClass && cn('rounded-lg border p-3', teethFlagClass))}>
                             <Label className="flex items-center gap-1.5 text-sm font-medium">
                                 {regionGroup.label}
                                 <ReviewFlag items={reviewTargets?.teeth.get(section.code)} />
@@ -176,6 +179,7 @@ export function StudyOrderSection({
                             const isChecked = selected.has(service.id);
                             const mods = modifiersByService.get(service.id) ?? [];
                             const flagged = reviewTargets?.services.get(service.id);
+                            const flaggedLevel = reviewLevelOf(flagged);
                             return (
                                 <div
                                     key={service.id}
@@ -183,7 +187,7 @@ export function StudyOrderSection({
                                         'rounded-lg border p-4 transition-colors',
                                         isChecked ? 'border-primary/40 bg-primary/5' : 'border-transparent',
                                         mods.length > 0 && isChecked && 'sm:col-span-2 xl:col-span-3',
-                                        flagged && 'border-amber-500/60 ring-1 ring-amber-500/30',
+                                        flaggedLevel && REVIEW_FIELD_CLASSES[flaggedLevel],
                                     )}
                                 >
                                     <div className="flex items-start gap-3">
@@ -269,6 +273,7 @@ export function StudyOrderSection({
                                             id={`text-${option.code}`}
                                             rows={2}
                                             disabled={disabled}
+                                            className={reviewFieldClass(reviewTargets?.texts.get(option.code))}
                                             value={textValues[option.code] ?? ''}
                                             onChange={(e) => onTextChange?.(option.code, e.target.value)}
                                         />
@@ -277,7 +282,7 @@ export function StudyOrderSection({
                                             id={`text-${option.code}`}
                                             type={option.input_type === 'date' ? 'date' : 'text'}
                                             disabled={disabled}
-                                            className="h-9 text-sm"
+                                            className={cn('h-9 text-sm', reviewFieldClass(reviewTargets?.texts.get(option.code)))}
                                             value={textValues[option.code] ?? ''}
                                             onChange={(e) => onTextChange?.(option.code, e.target.value)}
                                         />

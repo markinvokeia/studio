@@ -919,6 +919,8 @@ Para ubicar cada punto, `buildReviewItems` ahora guarda `section_code` (la secci
 
 ## 24. Importar la orden desde Invoke (2026-10-08)
 
+> **Reemplazado (2026-11-30) por el §31:** la pantalla ya no usa este circuito. Ahora la foto solo precarga el alta y no se guarda nada.
+
 Recepción sube las fotos o el PDF de una orden en papel desde **Órdenes → Importar orden** y la lee el mismo subflujo que las de WhatsApp. El resultado es siempre un **borrador** con lo dudoso como puntos a revisar bloqueantes; quien importó lo abre ("Revisar y completar"), corrige mirando el original y lo envía.
 
 **Un intake por importación.** La lectura se registra en `whatsapp_order_intakes` con `channel = 'import'` (sin teléfono, con `created_by`). Así los originales (`attachments` con `source_name = 'whatsapp_order_intake'`), el visor de archivos, la pestaña Original del detalle y `study_orders.source_intake_id` sirven sin cambios. La orden queda con `source = 'portal'` (no hay un valor de origen nuevo) y la pestaña Original dice "Importada desde Invoke" y quién la subió.
@@ -1168,3 +1170,28 @@ El padrón casi no tiene documentos (en DEV, 14 996 de 15 010 pacientes sin docu
 **Verificado:** Code nodes compilan, sin conexiones colgadas; simulación de `Book: Check State` → `Book: Order Exists?` → `Book: Build Order Payload` / `Book: New Order Events` en tres casos (primer intento; reintento con borrador; reintento con la orden ya enviada). **No probado en n8n.**
 
 **Puesta en marcha:** reimportar `WhatsApp - Order Agent` (el nodo nuevo usa la credencial de Postgres de la instancia, ya puesta en el JSON de `docs/`).
+
+## 31. "Importar orden" pasa a ser una carga asistida, sin agente (2026-11-30)
+
+Reemplaza la pantalla del §24. La lectura de la foto ahora solo sirve para **no tipear todo**: no crea la orden, no abre un intake, no deja puntos a revisar guardados y no usa el agente ni el validador de WhatsApp. La orden que se guarda es una orden manual común (C09.1a): no queda marcada como de WhatsApp ni como importada.
+
+**Recorrido:**
+
+1. **Órdenes → Importar orden**: se sube el **frente** (obligatorio) y el **dorso** (opcional), JPG/PNG/WEBP/PDF de hasta 10 MB. Las órdenes de Clínica Imagen son una hoja con frente y dorso, y a veces solo tienen frente.
+2. **Leer orden** → `POST /study-orders/extract`, que responde en la misma llamada (de 20 a 60 s). Se puede cancelar. Al terminar, el diálogo se cierra y se abre **solo** la sheet de alta. Debajo de la cabecera, una barra fija dice cuántos datos ilegibles (rojo) y dudosos (amarillo) quedan, o "Todo revisado", y **Siguiente** lleva a la próxima marca pendiente y abre su tarjeta. No hay listas de puntos arriba ni al final: cada marca está junto a su dato.
+3. La sheet de **alta** viene con los datos cargados: paciente (vinculado si el documento coincide con uno solo), doctor (vinculado si el nombre coincide con un solo doctor de la clínica, rol medico; sin tildes ni títulos y con iniciales: "N. Menendez"; si no hay uno solo queda sin elegir, con la marca amarilla doctor_match y la ayuda "En la orden figura «…»: elegilo de la lista o registralo"; ya no hay campo "Doctor según la orden" en la carga asistida), estudios, opciones, piezas, textos y entrega. El frente y el dorso quedan como imágenes pendientes y se suben al guardar. Las fotos se ven al costado. Se ocultan con el botón de la cabecera del panel y, ocultas, queda una pestaña angosta "Ver fotos" en el borde derecho para volver a abrirlas.
+4. Marcas sobre cada dato, en el campo mismo (borde y fondo) y con un ícono que se toca: la tarjeta muestra qué se leyó, la confianza y la cita del papel, y tiene **Está bien**, **Lo corregí**, **Volver a revisar** y **Ver en la foto**. El ícono es rojo, ámbar, verde (ya revisado) o neutro (leído con confianza: la lectura manda también esas marcas, `level: ok`, para que se vea qué salió de la foto):
+   - **Rojo**: ilegible (`unreadable_fields`), confianza < `study_order_import_error_confidence` (0.5) o cédula con verificador inválido. **No se guarda** hasta corregirlo o marcarlo como revisado.
+   - **Amarillo**: confianza < `study_order_import_warn_confidence` (0.85), estudio fuera del catálogo, algo que no encaja en el formulario, falta el dorso, paciente no encontrado o con otro nombre. **Al guardar se avisa** ("Quedan N datos dudosos sin revisar") y se puede guardar igual.
+   - Una marca se da por **corregida sola** en cuanto el dato cambia respecto de lo leído. Lo que no tiene campo (por ejemplo, la fecha de la orden) va en "Otros datos de la orden", dentro de su paso, con su propio ícono. Si se intenta guardar con rojos pendientes, el formulario lleva al primero.
+5. Guardar crea la orden como cualquier alta manual. Cerrar sin guardar descarta todo.
+
+**Backend:** `Study Orders - Extract` (`scripts/n8n/generate-study-order-extract-workflow.mjs` → `n8n-workflows/study-orders-extract.json`). Hace: Webhook → valida archivos → contexto (permiso + catálogo + opciones + umbrales, `EXTRACT_CONTEXT_SQL`) → modelo de visión (`buildPrefillSystemPrompt` / `buildPrefillExtractionSchema`: el esquema de siempre, con `target` en cada ilegible y archivos `front` / `back`) → pacientes por documento (`EXTRACT_PATIENTS_SQL`) → `buildOrderPrefill` → `{ prefill, marks, summary }`. Si el modelo falla, responde 502. Permisos: CREATE_FOR_DOCTOR + VIEW_ALL. Sin migración: los umbrales tienen valor por defecto en el SQL.
+
+**Frontend:** `study-order-import-dialog.tsx` (frente/dorso, lectura, resumen) y `StudyOrderWizard` con `photoRead`. Las marcas son `StudyOrderReviewItem` locales con `level`, con acciones locales (`ReviewItemActions.markMany`). `review-level.ts` tiene los colores y los recuadros. Bandera `STUDY_ORDERS_FEATURES.importOrder = true`.
+
+**Lo viejo del §24** (`study-orders-import.json`, el modo `import` del subflujo, `IMPORT_*_SQL`) queda sin uso desde el frontend: se puede desactivar en n8n y borrar después.
+
+**Verificado:** 124 pruebas de `intake-lib` (14 nuevas de la carga asistida), typecheck, ESLint de los archivos tocados, `i18n:check`, Code nodes del flujo compilan y `Build Prefill` simulado. **No probado en n8n ni en el navegador.**
+
+**Puesta en marcha:** importar y activar `n8n-workflows/study-orders-extract.json` (credenciales de JWT, Postgres y OpenAI de la instancia). Para guardar, los flujos `study-orders-image-*` tienen que estar activos (ya lo están en DEV). Después, desplegar el frontend.

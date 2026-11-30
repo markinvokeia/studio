@@ -1304,3 +1304,266 @@ export function compareLateFiles(input) {
     }
     return { outcome: 'unchanged', handoff_reason: null, handoff_detail: null, added: [] };
 }
+
+// ---------------------------------------------------------------------------
+// Carga asistida: leer la foto para precargar el formulario (sin agente)
+// ---------------------------------------------------------------------------
+//
+// "Importar orden" en Invoke: recepción sube el frente (y el dorso, si tiene) y la lectura solo
+// sirve para no tipear todo. No hay agente, ni intake, ni puntos a revisar guardados, ni orden
+// creada: el flujo devuelve los datos para el formulario y una marca por cada dato dudoso o
+// ilegible; quien carga revisa y guarda (o no) como cualquier orden manual.
+
+/** A qué dato del formulario corresponde algo ilegible (lo dice el modelo, solo en la carga asistida). */
+export const PREFILL_UNREADABLE_TARGETS = ['patient.name', 'patient.document', 'patient.phone', 'doctor', 'delivery', 'studies', 'other'];
+
+/** Nombre de cada original en la carga asistida: el modelo los cita así en `source.file`. */
+export const PREFILL_FILE_IDS = ['front', 'back'];
+
+/** El esquema de siempre, con el dato del formulario al que corresponde cada ilegible (`target`). */
+export function buildPrefillExtractionSchema(catalog, options, files = []) {
+    const schema = buildExtractionSchema(catalog, options, files);
+    const item = schema.properties.unreadable_fields.items;
+    item.properties = {
+        ...item.properties,
+        target: {
+            type: 'string',
+            enum: PREFILL_UNREADABLE_TARGETS,
+            description: 'Dato del formulario al que corresponde: nombre, documento o teléfono del paciente, doctor, medio de entrega, estudios u "other".',
+        },
+    };
+    item.required = Object.keys(item.properties);
+    return schema;
+}
+
+/** El prompt de siempre, con la regla de `target` y los nombres de los archivos. */
+export function buildPrefillSystemPrompt(catalog, options) {
+    return [
+        buildSystemPrompt(catalog, options),
+        '',
+        'CARGA ASISTIDA',
+        '- Los archivos se llaman "front" (frente de la orden) y "back" (dorso). Usá esos nombres en `file`.',
+        '- Cada elemento de `unreadable_fields` dice a qué dato del formulario corresponde en `target`: "patient.name", "patient.document", "patient.phone", "doctor", "delivery" (medio de entrega), "studies" (un estudio, opción, pieza o texto) u "other" (cualquier otro: fecha, firma...).',
+    ].join('\n');
+}
+
+const numberOr = (v, fallback) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : fallback);
+
+/** Datos de la lectura que tienen un campo en el formulario de la orden. */
+const isPrefillField = (field) =>
+    /^(patient\.(name|document|phone)$|doctor\.name$|items\.|modifiers\.|regions\.|texts\.|delivery_methods\.)/.test(field);
+
+const UNREADABLE_FIELD = {
+    'patient.name': 'patient.name',
+    'patient.document': 'patient.document',
+    'patient.phone': 'patient.phone',
+    doctor: 'doctor.name',
+    delivery: 'delivery_methods.unreadable',
+};
+
+/**
+ * Traduce la lectura a los datos del formulario (ids del catálogo) y marca lo que hay que mirar:
+ *
+ *   error (rojo)     ilegible, confianza menor a `error_confidence` o cédula inválida: no se guarda
+ *                    hasta corregirlo o darlo por revisado.
+ *   warn  (amarillo) confianza menor a `warn_confidence`, estudio fuera del catálogo, algo que no
+ *                    encaja en el formulario, paciente no encontrado...: se avisa al guardar.
+ *   ok               leído con confianza: no hay nada que hacer, pero el formulario muestra que el
+ *                    dato salió de la foto (y dónde está).
+ *
+ * Una marca por dato (la peor). El paciente se busca por documento: uno solo → se vincula. El
+ * doctor, por nombre entre los doctores de la clínica (`matchDoctorByName`): uno solo → se vincula;
+ * si no, queda sin elegir y con un aviso (no se guarda como texto).
+ *
+ * @param {object} input
+ * @param {object|null} input.extraction        Salida del modelo (buildPrefillExtractionSchema).
+ * @param {string|null} input.extraction_error
+ * @param {Array}       input.catalog           [{id, external_id, name, section_code}]
+ * @param {Array}       input.options           study_order_options activos (+ service_external_id).
+ * @param {Array}       input.doc_matches       Pacientes cuyo documento coincide [{id, name, identity_document, phone, email}].
+ * @param {Array}       input.doctors           Doctores activos de la clínica [{id, name}].
+ * @param {object}      input.config            { warn_confidence = 0.85, error_confidence = 0.5 }
+ * @returns {{ ok: boolean, error: string|null, prefill: object|null, marks: Array, summary: object|null }}
+ */
+/**
+ * Doctores de la clínica que coinciden con el nombre tal como figura en la orden. Sin tildes ni
+ * mayúsculas y sin títulos (Dr., Dra., Od.); cada palabra leída tiene que estar en el nombre del
+ * doctor, y una inicial ("N.") vale por cualquier palabra que empiece con esa letra. Hace falta al
+ * menos una palabra completa (de 3 letras o más): con solo iniciales no se vincula a nadie.
+ *
+ * @param {string} readName
+ * @param {Array<{id: string, name: string}>} doctors
+ * @returns {Array<{id: string, name: string}>}
+ */
+export function matchDoctorByName(readName, doctors) {
+    const TITLES = new Set(['dr', 'dra', 'doctor', 'doctora', 'od', 'odont', 'lic', 'prof']);
+    const words = (value) => String(value || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .split(/[^a-z]+/).filter((w) => w && !TITLES.has(w));
+    const read = words(readName);
+    if (!read.some((w) => w.length >= 3)) return [];
+    return (doctors || []).filter((d) => {
+        const available = words(d.name);
+        return read.every((w) => {
+            const at = available.findIndex((a) => (w.length === 1 ? a.startsWith(w) : a === w));
+            if (at < 0) return false;
+            available.splice(at, 1);
+            return true;
+        });
+    });
+}
+
+export function buildOrderPrefill(input) {
+    const {
+        extraction = null, extraction_error = null, catalog = [], options = [], doc_matches = [], doctors = [], config = {},
+    } = input || {};
+    if (extraction_error || !extraction || typeof extraction !== 'object') {
+        return {
+            ok: false,
+            error: asText(extraction_error).slice(0, 300) || 'El modelo no devolvió una lectura.',
+            prefill: null, marks: [], summary: null,
+        };
+    }
+    const errorAt = numberOr(config.error_confidence, 0.5);
+    const warnAt = Math.max(errorAt, numberOr(config.warn_confidence, 0.85));
+    const RANK = { ok: 0, warn: 1, error: 2 };
+
+    const marks = [];
+    const byField = new Map();
+    const mark = (level, code, field, label, more = {}) => {
+        const f = String(field || '').slice(0, 160);
+        const prev = byField.get(f);
+        if (prev && RANK[prev.level] >= RANK[level]) return;
+        const next = {
+            id: '', code, field: f, label: String(label).slice(0, 200), level,
+            value_read: more.value === undefined || more.value === null || more.value === '' ? null : String(more.value).slice(0, 300),
+            confidence: more.confidence === undefined ? null : more.confidence,
+            detail: more.detail ? String(more.detail).slice(0, 500) : null,
+            section_code: more.section_code || (prev ? prev.section_code : null),
+            source: sourceOf(more.source) || (prev ? prev.source : null),
+        };
+        if (prev) marks[marks.indexOf(prev)] = next;
+        else marks.push(next);
+        byField.set(f, next);
+    };
+    const levelOf = (confidence) => (confidence === null ? null : confidence < errorAt ? 'error' : confidence < warnAt ? 'warn' : null);
+
+    const draft = buildOrderDraft({ extraction, catalog, options, prior: {}, min_confidence: null });
+
+    // ---- El documento en sí ----
+    if (extraction.is_study_order !== true) {
+        mark('error', 'read_failed', 'is_study_order', 'El archivo no parece una orden de estudios', { detail: 'Verificá que subiste la foto correcta.' });
+    } else if (extraction.document_quality === 'unreadable') {
+        mark('error', 'read_failed', 'document_quality', 'La orden no se puede leer bien', { detail: 'Completá lo que falte mirando la foto.' });
+    }
+
+    // ---- Paciente: solo por documento ----
+    const p = extraction.patient || {};
+    const readName = draft.patient.name || '';
+    const doc = draft.patient.document || '';
+    const docRaw = asText(p.document);
+    const badCheckDigit = draft.patient.document_type !== 'passport' && /^\d{7,8}$/.test(doc) && !isValidCedulaUY(doc);
+    const docValid = !!doc && !badCheckDigit && doc.length >= 5;
+    if (doc && !docValid) {
+        mark('error', 'invalid_document', 'patient.document',
+            badCheckDigit ? 'La cédula no es válida (dígito verificador)' : 'El documento es demasiado corto',
+            { value: docRaw, source: p.document_source });
+    }
+    const matches = docValid ? (doc_matches || []).filter((u) => normalizeDocument(u.identity_document) === doc) : [];
+    const match = matches.length === 1 ? matches[0] : null;
+    const patient = match
+        ? {
+            id: String(match.id),
+            name: asText(match.name) || readName,
+            document: asText(match.identity_document) || docRaw,
+            phone: asText(match.phone) || asText(p.phone),
+            email: asText(match.email),
+        }
+        : { id: null, name: readName, document: docRaw, phone: asText(p.phone), email: '' };
+    if (match && readName && !similarNames(readName, match.name)) {
+        mark('warn', 'patient_match', 'patient.name', 'El nombre de la orden no coincide con el del paciente encontrado por documento', { value: readName, source: p.name_source });
+    } else if (matches.length > 1) {
+        mark('warn', 'patient_match', 'patient.name', 'El documento figura en más de un paciente: elegí el correcto', { value: docRaw, source: p.document_source });
+    } else if (!match && (readName || docValid)) {
+        mark('warn', 'patient_match', 'patient.name', 'No hay un paciente registrado con ese documento: elegilo o registralo', { value: readName || docRaw, source: p.name_source });
+    }
+
+    // ---- Doctor: por nombre, entre los de la clínica ----
+    const dr = extraction.doctor || {};
+    const readDoctor = asText(dr.name);
+    const doctorMatches = readDoctor ? matchDoctorByName(readDoctor, doctors) : [];
+    const doctor = doctorMatches.length === 1
+        ? { id: String(doctorMatches[0].id), name: asText(doctorMatches[0].name) }
+        : null;
+    if (readDoctor && doctorMatches.length > 1) {
+        mark('warn', 'doctor_match', 'doctor.name', 'Hay más de un doctor con ese nombre: elegí el correcto', { value: readDoctor, source: dr.name_source });
+    } else if (readDoctor && !doctor) {
+        mark('warn', 'doctor_match', 'doctor.name', 'No hay un doctor registrado con ese nombre: elegilo o registralo', { value: readDoctor, source: dr.name_source });
+    }
+
+    // ---- Cada dato con su confianza ----
+    for (const f of collectFieldConfidence(extraction, catalog, options)) {
+        if (!isPrefillField(f.field) || f.confidence === null) continue;
+        const level = levelOf(f.confidence) || 'ok';
+        const shown = /^(patient\.|doctor\.|regions\.|texts\.)/.test(f.field) ? f.value : null;
+        mark(level, level === 'ok' ? 'read_ok' : 'low_confidence', f.field, f.label,
+            { value: shown, confidence: f.confidence, section_code: f.section_code, source: f.source });
+    }
+
+    // ---- Ilegibles: siempre rojos, sobre su campo si lo tiene ----
+    for (const u of extraction.unreadable_fields || []) {
+        const text = asText(u && typeof u === 'object' ? u.field : u);
+        if (!text) continue;
+        const target = u && typeof u === 'object' ? asText(u.target) : '';
+        const field = UNREADABLE_FIELD[target] || `unreadable:${text}`;
+        mark('error', 'unreadable', field, `No se lee: ${text}`, { source: u && u.source });
+    }
+
+    // ---- Lo que no encaja en el formulario ----
+    const unmatchedSource = new Map(unmatchedEntries(extraction).map((u) => [u.text, u.source]));
+    for (const u of draft.unmatched) {
+        mark('warn', 'not_in_catalog', `unmatched:${u}`, 'Estudio que no figura en el catálogo', { value: u, source: unmatchedSource.get(asText(u)) });
+    }
+    for (const l of draft.leftovers) mark('warn', 'unplaced', `unplaced:${l}`, 'No se pudo ubicar en el formulario', { value: l });
+    for (const w of draft.warnings) {
+        if (w && w.code === 'modifier_without_service') {
+            mark('warn', 'unplaced', `modifiers.${w.detail}`, 'Opción de un estudio que no se marcó', { value: w.detail });
+        }
+    }
+    if (extraction.is_study_order === true && draft.items.length === 0) {
+        mark('warn', 'unreadable', 'items', 'No se encontró ningún estudio marcado', { detail: 'Cargá los estudios mirando la foto.' });
+    }
+    if (extraction.missing_other_side === true) {
+        mark('warn', 'possibly_incomplete', 'missing_other_side', 'Puede faltar el dorso u otra hoja de la orden');
+    }
+
+    marks.forEach((m, i) => { m.id = `m${i + 1}`; });
+
+    const itemModifiers = {};
+    for (const i of draft.items) {
+        if (Object.keys(i.modifiers || {}).length > 0) itemModifiers[String(i.service_id)] = i.modifiers;
+    }
+    return {
+        ok: true,
+        error: null,
+        prefill: {
+            patient,
+            doctor,
+            // El doctor se elige de la lista: lo leído va en la marca, no como texto de la orden.
+            referring_doctor_name: '',
+            items: draft.items.map((i) => ({ service_id: String(i.service_id), notes: i.notes || '' })),
+            item_modifiers: itemModifiers,
+            section_modifiers: draft.section_modifiers,
+            regions: draft.regions,
+            texts: draft.texts,
+            delivery_methods: draft.delivery_methods,
+        },
+        marks,
+        summary: {
+            items_total: draft.items.length,
+            warn: marks.filter((m) => m.level === 'warn').length,
+            error: marks.filter((m) => m.level === 'error').length,
+            patient_found: !!match,
+        },
+    };
+}

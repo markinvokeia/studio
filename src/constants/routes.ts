@@ -635,10 +635,8 @@ export const API_ROUTES = {
         IMAGE_DELETE:  '/study-orders/images/delete',
         /** GET ?order_id=&id= devuelve el archivo. */
         IMAGE_FILE:    '/study-orders/images/file',
-        /** Importar una orden subiendo sus fotos o PDF (multipart). Responde 202 con el intake. */
-        IMPORT:        '/study-orders/import',
-        /** GET ?intake_id= : estado de la lectura de una orden importada. */
-        IMPORT_STATUS: '/study-orders/import/status',
+        /** Carga asistida (multipart: front, back opcional): lee la orden y devuelve los datos para el formulario. No guarda nada. */
+        EXTRACT:       '/study-orders/extract',
         /** Públicos: el paciente llega con el token del link, sin sesión. */
         PUBLIC_DETAIL: '/study-orders/public_noauth',
         PUBLIC_BOOK:   '/study-orders/public-book_noauth',

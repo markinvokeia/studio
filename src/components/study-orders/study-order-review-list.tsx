@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 
 import { hasSource, useReviewActions, useReviewLocate } from './review-locate';
+import { REVIEW_TEXT_CLASSES } from './review-level';
 import { useReviewItemActions, useReviewUpdateToast } from './use-review-item-actions';
 
 import { useAsyncAction } from '@/hooks/use-async-action';
@@ -59,11 +60,6 @@ export const KNOWN_REVIEW_CODES = new Set([
     'read_failed', 'invalid_document', 'patient_match', 'duplicate',
 ]);
 
-export function confidencePercent(value: StudyOrderReviewItem['confidence']): number | null {
-    if (value === null || value === undefined || value === '') return null;
-    const n = Number(value);
-    return Number.isFinite(n) ? Math.round(n * 100) : null;
-}
 
 export function StudyOrderReviewList({ orderId, items, canReview, onChanged, variant = 'full', headerActions, className }: StudyOrderReviewListProps) {
     const t = useTranslations('StudyOrdersPage.review');
@@ -100,7 +96,9 @@ export function StudyOrderReviewList({ orderId, items, canReview, onChanged, var
 
     const bulk = useAsyncAction(
         async (ids: string[], status: Exclude<StudyOrderReviewStatus, 'pending'>) => ({
-            result: await updateStudyOrderReviewItems({ orderId, itemIds: ids, status, note: bulkNote }),
+            result: actions.markMany
+                ? await actions.markMany(ids, status, bulkNote)
+                : await updateStudyOrderReviewItems({ orderId, itemIds: ids, status, note: bulkNote }),
             requested: ids.length,
         }),
         {
@@ -217,14 +215,14 @@ export function StudyOrderReviewList({ orderId, items, canReview, onChanged, var
                 {items.map((item) => {
                     const isPending = item.status === 'pending';
                     const busy = actions.isPending(item.id) || bulk.isPending;
-                    const confidence = confidencePercent(item.confidence);
                     const codeLabel = KNOWN_REVIEW_CODES.has(item.code) ? t(`code.${item.code}` as never) : item.code;
                     return (
                         <li
                             key={item.id}
                             className={cn(
                                 'rounded-lg border p-3 text-sm',
-                                isPending && item.blocking && 'border-amber-500/50 bg-amber-500/5',
+                                isPending && item.level === 'error' && 'border-destructive/50 bg-destructive/5',
+                                isPending && item.level !== 'error' && (item.blocking || item.level) && 'border-amber-500/50 bg-amber-500/5',
                                 !isPending && 'bg-muted/30',
                                 selectable && isPending && selected.has(item.id) && 'ring-1 ring-primary/40',
                             )}
@@ -244,19 +242,19 @@ export function StudyOrderReviewList({ orderId, items, canReview, onChanged, var
                                     )
                                 )}
                                 {isPending ? (
-                                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                                    <AlertTriangle className={cn('mt-0.5 h-4 w-4 shrink-0', REVIEW_TEXT_CLASSES[item.level === 'error' ? 'error' : 'warn'])} aria-hidden="true" />
                                 ) : (
                                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                                 )}
                                 <div className="min-w-0 flex-1 space-y-1">
                                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                         <span className="font-medium">{codeLabel}</span>
-                                        {confidence !== null && (
-                                            <Badge variant="outline" className="px-1.5 py-0 text-[10px] tabular-nums">
-                                                {t('confidence', { value: confidence })}
+                                        {isPending && item.level === 'error' && (
+                                            <Badge variant="outline" className="border-destructive/50 px-1.5 py-0 text-[10px] text-destructive">
+                                                {t('blocksSave')}
                                             </Badge>
                                         )}
-                                        {isPending && item.blocking && (
+                                        {isPending && item.blocking && !item.level && (
                                             <Badge variant="outline" className="border-amber-500/50 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-400">
                                                 {t('blocking')}
                                             </Badge>

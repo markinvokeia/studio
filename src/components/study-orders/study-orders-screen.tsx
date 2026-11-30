@@ -24,7 +24,7 @@ import { BoardDetailDrawer } from './board-detail-drawer';
 import { StudyOrderAssignDialog, isStudyOrderAssignable } from './study-order-assign-dialog';
 import { StudyOrderBoard, type BoardCapabilities, type BoardMove } from './study-order-board';
 import { StudyOrderDetailPanel } from './study-order-detail-panel';
-import { StudyOrderImportDialog } from './study-order-import-dialog';
+import { StudyOrderImportDialog, type StudyOrderPhotoRead } from './study-order-import-dialog';
 import { StudyOrderRescheduleDialog } from './study-order-reschedule-dialog';
 import { ReviewPendingBadge } from './review-pending-badge';
 import { StudyOrderWizard } from './study-order-wizard';
@@ -664,6 +664,8 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const [isFormOpen, setIsFormOpen] = React.useState(false);
     const [editingId, setEditingId] = React.useState<string | null>(null);
     const [editingNumber, setEditingNumber] = React.useState<string | null>(null);
+    /** "Importar orden": lo leído de la foto, para abrir el alta con los datos cargados (sin guardar nada). */
+    const [photoRead, setPhotoRead] = React.useState<StudyOrderPhotoRead | null>(null);
     const [detailRefreshKey, setDetailRefreshKey] = React.useState(0);
     const [reschedulingOrder, setReschedulingOrder] = React.useState<StudyOrder | null>(null);
 
@@ -819,6 +821,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const handleCreate = React.useCallback(() => {
         setEditingId(null);
         setEditingNumber(null);
+        setPhotoRead(null);
         setIsFormOpen(true);
     }, []);
 
@@ -1097,6 +1100,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 onOpenChange={setIsFormOpen}
                 orderId={editingId}
                 orderNumber={editingNumber}
+                photoRead={editingId ? null : photoRead}
                 onSaved={(created) => {
                     reloadAll();
                     // La orden recién creada queda abierta: lo siguiente es revisarla y confirmarla.
@@ -1111,16 +1115,12 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 <StudyOrderImportDialog
                     open={isImportOpen}
                     onOpenChange={setIsImportOpen}
-                    onImported={(order) => {
-                        reloadView();
-                        // Se abre el borrador para completarlo: es lo siguiente que hay que hacer.
-                        setEditingId(order.id);
-                        setEditingNumber(order.order_number);
+                    onReview={(read) => {
+                        // Alta con lo leído: no hay nada guardado hasta que la persona lo guarde.
+                        setEditingId(null);
+                        setEditingNumber(null);
+                        setPhotoRead(read);
                         setIsFormOpen(true);
-                    }}
-                    onClosedWhileReading={() => {
-                        toast({ title: t('importDialog.toast.continuesTitle'), description: t('importDialog.toast.continuesDescription') });
-                        reloadView();
                     }}
                 />
             )}

@@ -6,7 +6,9 @@ import type { StudyOrderCatalogService, StudyOrderFormOptions, StudyOrderOption,
  * texto, el odontograma o un dato del paciente). Así quien corrige la orden ve la advertencia en el
  * lugar donde está el dato, no solo en una lista general.
  *
- * `resolveReviewTargets` solo cuenta los pendientes: lo ya revisado no se marca.
+ * `resolveReviewTargets` solo cuenta los pendientes: lo ya revisado no se marca. Con `includeResolved`
+ * (carga asistida) ubica también los revisados y los leídos con confianza, para que el dato muestre
+ * su ícono en verde; `byStep` sigue contando solo los pendientes.
  * `resolveReviewTarget` resuelve un punto suelto, en cualquier estado (para corregirlo desde la
  * tarjeta sobre el original).
  *
@@ -31,6 +33,8 @@ export interface ReviewTargets {
     /** Piezas dudosas, por sección. */
     teeth: Map<string, StudyOrderReviewItem[]>;
     patientFields: Map<ReviewPatientField, StudyOrderReviewItem[]>;
+    /** Sin un elemento del formulario (fecha de la orden, firma, texto ilegible...), por paso. */
+    unplaced: Map<string, StudyOrderReviewItem[]>;
 }
 
 const push = <K>(map: Map<K, StudyOrderReviewItem[]>, key: K, item: StudyOrderReviewItem) => {
@@ -115,13 +119,15 @@ export function resolveReviewTarget(
 export function resolveReviewTargets(
     items: StudyOrderReviewItem[] | null | undefined,
     options: StudyOrderFormOptions | null,
+    includeResolved = false,
 ): ReviewTargets {
     const targets: ReviewTargets = {
         byStep: new Map(), services: new Map(), options: new Map(),
-        texts: new Map(), teeth: new Map(), patientFields: new Map(),
+        texts: new Map(), teeth: new Map(), patientFields: new Map(), unplaced: new Map(),
     };
     for (const item of items ?? []) {
-        if (item.status !== 'pending') continue;
+        const isPending = item.status === 'pending' && item.level !== 'ok';
+        if (!isPending && !includeResolved) continue;
         const { step, target } = resolveReviewTarget(item, options);
         switch (target?.kind) {
             case 'service': push(targets.services, target.service.id, item); break;
@@ -129,8 +135,9 @@ export function resolveReviewTargets(
             case 'teeth': push(targets.teeth, target.section, item); break;
             case 'text': push(targets.texts, target.code, item); break;
             case 'patient': push(targets.patientFields, target.field, item); break;
+            default: if (item.level !== 'ok') push(targets.unplaced, step, item);
         }
-        push(targets.byStep, step, item);
+        if (isPending) push(targets.byStep, step, item);
     }
     return targets;
 }

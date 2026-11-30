@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Group, Panel, Separator, useDefaultLayout, usePanelRef, type Layout, type PanelSize } from 'react-resizable-panels';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Images, Maximize2, Minimize2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,9 @@ import { cn } from '@/lib/utils';
  *
  * Sin lugar (celular o un panel angosto) los originales tapan el contenido y se cierran con el
  * botón de quien los muestra.
+ *
+ * Ocultos, `collapsedTab` deja una pestaña angosta en el borde derecho para volver a abrirlos: está
+ * donde aparecen, así no hay que buscar el botón en la cabecera.
  */
 
 export interface OriginalsSplitProps {
@@ -34,6 +37,8 @@ export interface OriginalsSplitProps {
     storageKey: string;
     /** Los originales pasaron a ocupar todo (o volvieron a su ancho). */
     onMaximizedChange?: (maximized: boolean) => void;
+    /** Pestaña para abrirlos mientras están ocultos; null o ausente si no hay originales. */
+    collapsedTab?: { label: string; onOpen: () => void } | null;
     className?: string;
 }
 
@@ -60,7 +65,7 @@ function useIsWide(ref: React.RefObject<HTMLElement | null>): boolean | null {
     return wide;
 }
 
-export function OriginalsSplit({ children, originals, label, storageKey, onMaximizedChange, className }: OriginalsSplitProps) {
+export function OriginalsSplit({ children, originals, label, storageKey, onMaximizedChange, collapsedTab, className }: OriginalsSplitProps) {
     const t = useTranslations('FileViewer');
     const containerRef = React.useRef<HTMLDivElement>(null);
     const wide = useIsWide(containerRef);
@@ -167,6 +172,18 @@ export function OriginalsSplit({ children, originals, label, storageKey, onMaxim
                         </aside>
                     )}
                 </>
+            )}
+            {!originals && collapsedTab && (
+                <button
+                    type="button"
+                    onClick={collapsedTab.onOpen}
+                    className="group flex w-9 shrink-0 flex-col items-center gap-2 border-l bg-muted/40 py-4 text-muted-foreground transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    aria-label={collapsedTab.label}
+                    title={collapsedTab.label}
+                >
+                    <Images className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="text-xs font-medium [writing-mode:vertical-rl]">{collapsedTab.label}</span>
+                </button>
             )}
         </div>
     );

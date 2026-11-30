@@ -11645,39 +11645,33 @@
     "filterPlaceholder": "Buscar por paciente...",
     "importDialog": {
       "title": "Importar orden",
-      "description": "Subí las fotos o el PDF de una orden en papel (frente, dorso u hojas de la misma orden). El asistente la lee y queda en borrador para que la revises y la envíes.",
-      "dropzone": "Arrastrá los archivos o hacé clic para elegirlos",
-      "hint": "JPG, PNG, WEBP o PDF · hasta {max} archivos de 10 MB",
-      "selectedFiles": "Archivos seleccionados",
-      "page": "Hoja {n}",
+      "description": "Subí la foto del frente de la orden en papel y, si tiene algo atrás, la del dorso. Se leen los datos para que no tengas que tipearlos: después los revisás y guardás vos.",
+      "sides": {
+        "front": "Frente",
+        "back": "Dorso"
+      },
+      "optional": "(opcional)",
+      "dropzone": "Arrastrá el archivo o hacé clic para elegirlo",
+      "hint": "JPG, PNG, WEBP o PDF de hasta 10 MB cada uno.",
+      "pick": "Elegir {side}",
       "remove": "Quitar {name}",
-      "submit": "Importar",
+      "submit": "Leer orden",
       "cancel": "Cancelar",
+      "cancelReading": "Cancelar lectura",
       "close": "Cerrar",
-      "closeWhileReading": "Seguir en segundo plano",
       "errors": {
         "format": "{name}: formato no admitido. Usá JPG, PNG, WEBP o PDF.",
         "size": "{name} supera los 10 MB.",
-        "tooMany": "Una orden admite hasta {max} archivos.",
-        "upload": "No se pudieron subir los archivos."
+        "frontRequired": "Falta la foto del frente.",
+        "read": "No se pudo leer la orden."
       },
       "reading": {
         "title": "Leyendo la orden…",
-        "description": "Suele tardar menos de un minuto. Podés cerrar esta ventana: la orden va a aparecer en Borradores cuando termine."
-      },
-      "done": {
-        "title": "Borrador {number} creado",
-        "items": "{count, plural, =0 {Sin estudios leídos} one {1 estudio} other {# estudios}}",
-        "review": "{count, plural, one {1 punto a revisar} other {# puntos a revisar}}",
-        "noReview": "sin puntos a revisar",
-        "open": "Revisar y completar"
+        "description": "Suele tardar menos de un minuto. No se guarda nada: al terminar se abre la orden para que la revises."
       },
       "failed": {
-        "description": "No se pudo crear la orden a partir de los archivos. Intentá de nuevo o cargala a mano con \"Nueva orden\"."
-      },
-      "toast": {
-        "continuesTitle": "La lectura sigue en segundo plano",
-        "continuesDescription": "La orden va a aparecer en Borradores cuando termine."
+        "description": "No se pudo leer la orden. Probá con otra foto o cargala a mano con \"Nueva orden\".",
+        "retry": "Volver a intentar"
       }
     },
     "newOrder": "Nueva orden",
@@ -12010,7 +12004,6 @@
       "pendingCount": "{count, plural, one {1 pendiente} other {# pendientes}}",
       "allReviewed": "Todo revisado",
       "blocking": "Frena el envío",
-      "confidence": "Confianza {value} %",
       "notePlaceholder": "Nota (opcional): qué se corrigió o por qué se descarta",
       "banner": "{count, plural, one {El asistente dejó 1 punto sin aclarar: revisalo antes de confirmar.} other {El asistente dejó # puntos sin aclarar: revisalos antes de confirmar.}}",
       "wizardBanner": "{count, plural, one {Hay 1 punto que el asistente no tuvo claro. Revisalo en el último paso, mirando el original.} other {Hay # puntos que el asistente no tuvo claros. Revisalos en el último paso, mirando el original.}}",
@@ -12071,7 +12064,19 @@
         "invalidTooth": "Usá la numeración FDI: 11–48 o 51–85.",
         "requestService": "Pedir {name}",
         "serviceNote": "Indicación (opcional)"
-      }
+      },
+      "levelError": "Ilegible o muy dudoso",
+      "levelWarn": "Dudoso",
+      "blocksSave": "Impide guardar",
+      "marker": {
+        "done": "Revisado",
+        "read": "Leído de la foto",
+        "readValue": "Se leyó",
+        "corrected": "Lo corregí",
+        "undo": "Volver a revisar",
+        "locate": "Ver en la foto"
+      },
+      "unplacedTitle": "Otros datos de la orden"
     },
     "origin": {
       "label": "Origen",
@@ -12305,6 +12310,26 @@
       "invalidSize": "El archivo está vacío o supera los 10 MB.",
       "saveFailed": "La orden quedó guardada, pero no se pudo guardar esta imagen: {side}. Guardá de nuevo para reintentar.",
       "formHint": "Elegí el paciente y la sede, y adjuntá el frente. Los estudios se pueden cargar después."
+    },
+    "photoRead": {
+      "saveBlocked": "{count, plural, one {Hay 1 dato ilegible sin revisar.} other {Hay # datos ilegibles sin revisar.}} Corregilos o marcalos como revisados antes de guardar.",
+      "patientOnOrder": "En la orden: {name}. Elegí el paciente o registralo.",
+      "doubtfulTitle": "{count, plural, one {Queda 1 dato dudoso sin revisar} other {Quedan # datos dudosos sin revisar}}",
+      "doubtfulDescription": "Están marcados en amarillo. Podés guardar igual o volver a revisarlos contra la foto.",
+      "doubtfulConfirm": "Guardar igual",
+      "doubtfulCancel": "Revisar",
+      "bar": {
+        "title": "Leído de la foto",
+        "errors": "{count, plural, one {1 dato ilegible} other {# datos ilegibles}}",
+        "warnings": "{count, plural, one {1 dudoso} other {# dudosos}}",
+        "allReviewed": "Todo revisado",
+        "hint": "Tocá el ícono junto a cada dato para ver qué se leyó y marcarlo.",
+        "next": "Siguiente"
+      },
+      "photos": "Fotos de la orden",
+      "showPhotos": "Ver fotos",
+      "hidePhotos": "Ocultar fotos",
+      "doctorOnOrder": "En la orden figura «{name}»: elegilo de la lista o registralo como doctor."
     }
   },
   "StudyOrderBooking": {

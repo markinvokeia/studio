@@ -2105,6 +2105,61 @@ SELECT json_build_object(
    AND i.channel = 'import'
    AND (i.created_by = $1::uuid OR coalesce((SELECT can_view_all FROM perms), false));`;
 
+// ── Carga asistida: leer la foto para precargar el formulario (sin agente) ─────
+
+/**
+ * Lo que necesita la lectura: el catálogo y las opciones (el modelo elige entre ellos), el modelo de
+ * visión y los umbrales de las marcas. Sin permiso devuelve allowed = false y el flujo responde 403.
+ * No escribe nada.
+ */
+export const EXTRACT_CONTEXT_SQL = `
+-- $1 userId (token)
+WITH ${PERMS_CTE}
+SELECT ${CAN_IMPORT} AS allowed,
+       (SELECT coalesce(json_agg(json_build_object(
+                   'id', s.id, 'external_id', COALESCE(s.external_id, 'id:' || s.id), 'name', s.name,
+                   'section_code', c.code, 'duration_minutes', s.duration_minutes)
+                   ORDER BY c.code, s.id), '[]'::json)
+          FROM public.service_catalog s
+          JOIN public.miscellaneous_categories c ON c.id = s.category_id
+         WHERE c.external_id LIKE 'ci-orden:cat:%' AND s.is_active) AS catalog,
+       (SELECT coalesce(json_agg(json_build_object(
+                   'option_kind', o.option_kind, 'code', o.code, 'label', o.label,
+                   'section_code', o.section_code, 'group_code', o.group_code,
+                   'input_type', o.input_type, 'service_external_id', COALESCE(sv.external_id, 'id:' || sv.id))
+                   ORDER BY o.sort_order), '[]'::json)
+          FROM public.study_order_options o
+          LEFT JOIN public.service_catalog sv ON sv.id = o.service_id
+         WHERE o.is_active) AS options,
+       json_build_object(
+         'vision_model', COALESCE((SELECT value FROM public.system_configurations
+                                    WHERE key = 'whatsapp_orders_vision_model'), 'gpt-5.6-luna'),
+         'warn_confidence', COALESCE((SELECT value::numeric FROM public.system_configurations
+                                       WHERE key = 'study_order_import_warn_confidence'), 0.85),
+         'error_confidence', COALESCE((SELECT value::numeric FROM public.system_configurations
+                                        WHERE key = 'study_order_import_error_confidence'), 0.5)
+       ) AS config;`;
+
+/** Pacientes con el documento leído (normalizado: solo dígitos y letras). Vacío si no se leyó. */
+export const EXTRACT_PATIENTS_SQL = `
+-- $1 documento normalizado (vacío si no se pudo leer)
+-- doc_matches: pacientes con ese documento. doctors: los doctores activos (rol medico), para
+-- buscar por nombre al doctor de la orden (en buildOrderPrefill).
+SELECT (SELECT coalesce(json_agg(json_build_object(
+                 'id', u.id::text, 'name', u.name, 'identity_document', u.identity_document,
+                 'phone', u.phone_number, 'email', u.email)), '[]'::json)
+          FROM public.users u
+         WHERE $1 <> ''
+           AND COALESCE(u.is_active, true)
+           AND regexp_replace(upper(coalesce(u.identity_document, '')), '[^0-9A-Z]', '', 'g') = $1) AS doc_matches,
+       (SELECT coalesce(json_agg(json_build_object('id', d.id::text, 'name', d.name)), '[]'::json)
+          FROM (SELECT DISTINCT u.id, u.name
+                  FROM public.users u
+                  JOIN public.user_roles ur ON ur.user_id = u.id AND COALESCE(ur.is_active, true)
+                  JOIN public.roles r ON r.id = ur.role_id
+                 WHERE COALESCE(u.is_active, true)
+                   AND lower(r.name) IN ('medico', 'médico', 'doctor')) d) AS doctors;`;
+
 // ── Chatter (migración 132) ──────────────────────────────────────────────────
 
 /**

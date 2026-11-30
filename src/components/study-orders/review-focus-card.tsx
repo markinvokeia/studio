@@ -4,20 +4,18 @@ import * as React from 'react';
 import { Check, ChevronLeft, ChevronRight, MessageSquarePlus, Pencil, RotateCcw, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 import { useReviewActions, type OriginalFocus } from './review-locate';
-import { confidencePercent } from './study-order-review-list';
 
 import { cn } from '@/lib/utils';
 import type { StudyOrderReviewItem, StudyOrderReviewStatus } from '@/lib/types';
 
 /**
- * El punto a revisar que se está mirando en el original: qué leyó el asistente, con qué confianza
- * y las acciones para marcarlo (solo íconos), sin volver a la lista. `floating` va sobre el
+ * El punto a revisar que se está mirando en el original: qué leyó el asistente (la confianza del
+ * modelo es interna: no se muestra) y las acciones para marcarlo (solo íconos), sin volver a la lista. `floating` va sobre el
  * recuadro de la imagen; `inline` en la franja de arriba del panel, cuando no hay recuadro (PDF,
  * imagen sin ubicación exacta o archivo desconocido).
  *
@@ -56,13 +54,6 @@ export interface ReviewFocusCardProps {
 /** Con el dedo (celular, tablet) los íconos necesitan más superficie que con el mouse. */
 const ICON_BUTTON = 'h-7 w-7 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9';
 
-/** Confianza baja en rojo, media en ámbar, alta en verde: lo primero que mira quien revisa. */
-function confidenceClass(value: number): string {
-    if (value < 50) return 'border-destructive/50 text-destructive';
-    if (value < 80) return 'border-amber-500/50 text-amber-700 dark:text-amber-400';
-    return 'border-emerald-500/50 text-emerald-700 dark:text-emerald-400';
-}
-
 export function ReviewFocusCard({ focus, item, variant, onClose, onResolved, hint, navigation, renderEditor, className }: ReviewFocusCardProps) {
     const t = useTranslations('StudyOrdersPage.review');
     const tViewer = useTranslations('FileViewer');
@@ -72,7 +63,6 @@ export function ReviewFocusCard({ focus, item, variant, onClose, onResolved, hin
     const [edited, setEdited] = React.useState(false);
     const markEdited = React.useCallback(() => setEdited(true), []);
 
-    const confidence = item ? confidencePercent(item.confidence) : null;
     const isPending = item?.status === 'pending';
     const busy = !!item && !!actions?.isPending(item.id);
     const quote = focus.quote && focus.quote !== item?.value_read ? focus.quote : null;
@@ -117,11 +107,6 @@ export function ReviewFocusCard({ focus, item, variant, onClose, onResolved, hin
         >
             <div className="flex items-start gap-1.5">
                 <p className="min-w-0 flex-1 break-words font-medium text-muted-foreground">{item?.label ?? focus.label}</p>
-                {confidence !== null && (
-                    <Badge variant="outline" className={cn('shrink-0 px-1.5 py-0 text-[10px] tabular-nums', confidenceClass(confidence))}>
-                        {t('confidence', { value: confidence })}
-                    </Badge>
-                )}
                 {onClose && (
                     <Button
                         type="button"

@@ -18,6 +18,11 @@ export interface ReviewItemActions {
     mark: (item: StudyOrderReviewItem, status: StudyOrderReviewStatus, note?: string) => Promise<StudyOrderReviewUpdateResult | undefined>;
     isPending: (itemId: string) => boolean;
     hasPending: boolean;
+    /**
+     * Marcar varios juntos. Solo la proveen las acciones locales de la carga asistida (los puntos no
+     * existen en el backend); sin ella la lista los marca contra la orden.
+     */
+    markMany?: (itemIds: string[], status: StudyOrderReviewStatus, note?: string) => Promise<StudyOrderReviewUpdateResult>;
 }
 
 /** Aviso después de marcar uno o varios puntos: cuántos cambiaron y cuántos bloqueantes quedan. */

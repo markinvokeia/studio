@@ -19,7 +19,7 @@ import type {
     StudyOrderImageSide,
     StudyOrderMessageKind,
     StudyOrderMessagePostResult,
-    StudyOrderImportStatus,
+    StudyOrderRead,
     StudyOrderListItem,
     StudyOrderReviewStatus,
     StudyOrderReviewUpdateResult,
@@ -373,33 +373,23 @@ export function studyOrderImageLoader(orderId: string) {
     );
 }
 
-/** Límites de una importación (los mismos que valida el backend). */
-export const STUDY_ORDER_IMPORT_LIMITS = {
-    maxFiles: 6,
-    maxBytes: 10 * 1024 * 1024,
-    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
-} as const;
-
 /**
- * Sube las fotos o el PDF de UNA orden (frente, dorso, hojas). El backend guarda los originales y
- * responde enseguida con el intake: la lectura sigue en segundo plano y se consulta con
- * `getStudyOrderImportStatus` hasta que el borrador está creado.
+ * Carga asistida ("Importar orden"): lee el frente (y el dorso, si lo hay) de una orden en papel y
+ * devuelve los datos para el formulario con una marca por cada dato dudoso o ilegible. No guarda
+ * nada; la lectura tarda lo que tarde el modelo (de 20 a 60 s), por eso el plazo largo. Los límites
+ * de cada archivo son los del frente y el dorso (`STUDY_ORDER_IMAGE_LIMITS`).
  */
-export async function importStudyOrder(files: File[]): Promise<{ intake_id: string; files: number }> {
+export async function readStudyOrderPhotos(
+    files: { front: File; back?: File | null },
+    signal?: AbortSignal,
+): Promise<StudyOrderRead> {
     const form = new FormData();
-    files.forEach((file, idx) => form.append(`file${idx}`, file, file.name));
-    const raw = await api.post(API_ROUTES.STUDY_ORDERS.IMPORT, form, undefined, undefined, {
-        timeoutMs: REQUEST_TIMEOUT_MS.longRunning,
+    form.append('front', files.front, files.front.name);
+    if (files.back) form.append('back', files.back, files.back.name);
+    const raw = await api.post(API_ROUTES.STUDY_ORDERS.EXTRACT, form, undefined, undefined, {
+        signal, timeoutMs: REQUEST_TIMEOUT_MS.longRunning,
     });
-    return unwrap<{ intake_id: string; files: number }>(raw).data;
-}
-
-/** Estado de la lectura de una orden importada: processing → done (con la orden) o failed. */
-export async function getStudyOrderImportStatus(intakeId: string, signal?: AbortSignal): Promise<StudyOrderImportStatus> {
-    const raw = await api.get(API_ROUTES.STUDY_ORDERS.IMPORT_STATUS, { intake_id: intakeId }, undefined, {
-        signal, timeoutMs: REQUEST_TIMEOUT_MS.mutation,
-    });
-    return unwrap<StudyOrderImportStatus>(raw).data;
+    return unwrap<StudyOrderRead>(raw).data;
 }
 
 /** Original (foto o PDF) de una orden de WhatsApp, como blob. El navegador nunca habla con Drive. */

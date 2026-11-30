@@ -52,8 +52,8 @@ export const STUDY_ORDERS_FEATURES: Record<
 > = {
   /** Órdenes que entran por WhatsApp y filtro de origen. */
   whatsapp: false,
-  /** Importar una orden leyendo sus fotos o PDF. */
-  importOrder: false,
+  /** "Importar orden": lee el frente y el dorso para precargar el alta (no guarda nada). */
+  importOrder: true,
   /** Puntos a revisar que deja el asistente. */
   review: false,
   /** Originales de WhatsApp o de la importación. */

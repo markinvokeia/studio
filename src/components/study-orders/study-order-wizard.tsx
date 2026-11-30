@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowDown, ArrowUp, Check, ClipboardList, Images, ListChecks, Loader2, MessagesSquare, PanelLeft, Send } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Check, CircleAlert, CircleCheck, ClipboardList, ListChecks, Loader2, MessagesSquare, PanelLeft, PanelRightClose, ScanText, Send, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -18,8 +18,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { UserSelector } from '@/components/ui/user-selector';
 
 import { OrderFilesPanel } from './order-files-panel';
-import type { OrderFile } from './order-file-gallery';
+import type { OrderFile, OrderFileLoader } from './order-file-gallery';
 import { ReviewFlag } from './review-flag';
+import { localPhotoFiles, readMarksToReviewItems, REVIEW_TEXT_CLASSES, reviewFieldClass, reviewLevelOf } from './review-level';
 import { OriginalsSplit } from './originals-split';
 import { ReviewActionsProvider, ReviewLocateProvider, useOriginalFocus } from './review-locate';
 import { ReviewFieldEditor, type ReviewFieldEditorProps } from './review-field-editor';
@@ -27,7 +28,8 @@ import { PATIENT_STEP, resolveReviewTarget, resolveReviewTargets } from './revie
 import { StudyOrderChatter } from './study-order-chatter';
 import { StudyOrderImageFields, STUDY_ORDER_IMAGE_SIDES, type PendingOrderImages } from './study-order-images';
 import { StudyOrderReviewList, countPendingBlocking } from './study-order-review-list';
-import { useReviewItemActions } from './use-review-item-actions';
+import type { StudyOrderPhotoRead } from './study-order-import-dialog';
+import { useReviewItemActions, type ReviewItemActions } from './use-review-item-actions';
 import { StudyOrderSection } from './study-order-section';
 import {
     StudyOrderSummary, labelForDelivery, labelForModifier,
@@ -57,6 +59,7 @@ import type {
     StudyOrderImageSide,
     StudyOrderOption,
     StudyOrderReviewItem,
+    StudyOrderReviewStatus,
     StudyOrderSection as Section,
     StudyOrderUpsertPayload,
     User,
@@ -82,13 +85,22 @@ export interface StudyOrderWizardProps {
     orderNumber?: string | null;
     /** `created` = el borrador recién creado, para abrirlo. */
     onSaved?: (created?: { id: string; patientName: string }) => void;
+    /**
+     * Alta desde "Importar orden": lo leído de la foto y las fotos. El formulario arranca con esos
+     * datos, las fotos como frente y dorso, y una marca roja o amarilla en cada dato que hay que
+     * mirar. Nada se guarda hasta que la persona guarda.
+     */
+    photoRead?: StudyOrderPhotoRead | null;
 }
 
-/** Originales de WhatsApp que se muestran al lado del formulario. */
+/** Originales que se muestran al lado del formulario: los de WhatsApp o las fotos de la carga asistida. */
 interface OriginalsSource {
-    intakeId: string;
-    files: WhatsappIntakeFile[];
+    files: OrderFile[];
+    load: OrderFileLoader;
 }
+
+const NO_FILES: OrderFile[] = [];
+const NO_FILE_LOADER: OrderFileLoader = () => Promise.reject(new Error('No file'));
 
 /** Archivos de WhatsApp en la forma del panel de originales. */
 const toOrderFiles = (files: WhatsappIntakeFile[]): OrderFile[] =>
@@ -163,6 +175,7 @@ export function StudyOrderWizard({
     orderId,
     orderNumber,
     onSaved,
+    photoRead = null,
 }: StudyOrderWizardProps) {
     const t = useTranslations('StudyOrdersPage');
     const { toast } = useToast();
@@ -243,13 +256,117 @@ export function StudyOrderWizard({
     const [reviewItems, setReviewItems] = React.useState<StudyOrderReviewItem[]>([]);
     /** Orden del agente que este borrador reemplaza al enviarse (derivación por "la orden cambió"). */
     const [replacesOrderNumber, setReplacesOrderNumber] = React.useState<string | null>(null);
-    const blockingPending = countPendingBlocking(reviewItems);
+    /**
+     * Alta desde la foto (carga asistida): `reviewItems` son las marcas de la lectura, locales (no
+     * existen en el backend). Una marca pendiente se da por corregida en cuanto el dato cambia
+     * respecto de lo leído (`readSnapshot`); las rojas pendientes impiden guardar.
+     */
+    const [fromPhoto, setFromPhoto] = React.useState(false);
+    const [readSnapshot, setReadSnapshot] = React.useState<Record<string, string | null> | null>(null);
+    const needsSnapshotRef = React.useRef(false);
+    /** Aviso de datos amarillos sin revisar antes de guardar: cuántos son (0 = cerrado). */
+    const [doubtfulPrompt, setDoubtfulPrompt] = React.useState(0);
     /** Abre los originales en el lugar donde el asistente leyó el dato. Solo si hay originales. */
     const openOriginals = React.useCallback(() => setShowOriginals(true), []);
+    /**
+     * Valor actual del dato de una marca, para saber si se cambió respecto de lo leído. Null si la
+     * marca no corresponde a un campo (fecha de la orden, falta el dorso...): esa se revisa a mano.
+     */
+    const markValueKey = React.useCallback((item: StudyOrderReviewItem): string | null => {
+        const { target } = resolveReviewTarget(item, options);
+        if (!target) return null;
+        const sorted = (values: string[] | undefined) => [...(values ?? [])].sort().join(',');
+        switch (target.kind) {
+            case 'patient':
+                switch (target.field) {
+                    case 'name': return `${patientId}|${patientName.trim()}`;
+                    case 'document': return patientDocument.trim();
+                    case 'phone': return patientPhone.trim();
+                    case 'doctor': return `${doctorId}|${withoutDoctor}|${referringDoctorName.trim()}`;
+                    case 'delivery': return sorted(deliveryMethods);
+                }
+                return null;
+            case 'service':
+                return `${selection.services.has(target.service.id)}|${selection.itemNotes[target.service.id] ?? ''}`;
+            case 'option': {
+                const option = target.option;
+                if (!option) return null;
+                const group = option.group_code ?? '';
+                return sorted(option.service_id
+                    ? selection.itemModifiers[option.service_id]?.[group]
+                    : selection.sectionModifiers[target.section]?.[group]);
+            }
+            case 'teeth':
+                return sorted(selection.teeth[target.section]);
+            case 'text':
+                return (texts[target.code] ?? '').trim();
+        }
+    }, [options, patientId, patientName, patientDocument, patientPhone, doctorId, withoutDoctor,
+        referringDoctorName, deliveryMethods, selection, texts]);
+
+    /** Las marcas con su estado actual: en la carga asistida, la que cambió de valor ya está corregida. */
+    const effectiveReviewItems = React.useMemo(() => {
+        if (!fromPhoto || !readSnapshot) return reviewItems;
+        return reviewItems.map((item) => {
+            if (item.status !== 'pending') return item;
+            const before = readSnapshot[item.id];
+            if (before === null || before === undefined) return item;
+            return markValueKey(item) !== before ? { ...item, status: 'corrected' as const } : item;
+        });
+    }, [fromPhoto, readSnapshot, reviewItems, markValueKey]);
+
+    // Lo leído queda como punto de partida en cuanto el formulario se llenó con la lectura.
+    React.useEffect(() => {
+        if (!needsSnapshotRef.current || isLoading) return;
+        needsSnapshotRef.current = false;
+        setReadSnapshot(Object.fromEntries(reviewItems.map((item) => [item.id, markValueKey(item)])));
+    }, [isLoading, reviewItems, markValueKey]);
+
+    const blockingPending = countPendingBlocking(effectiveReviewItems);
     const {
         focus: originalFocus, focusItem, locate: locateOriginal, clear: clearOriginalFocus,
         navigation: focusNavigation, focusNextPending,
-    } = useOriginalFocus(reviewItems, openOriginals);
+    } = useOriginalFocus(effectiveReviewItems, openOriginals);
+
+    /**
+     * Marcar las marcas de la lectura: en memoria, nada va al backend. Reabrir una toma el valor
+     * actual como nuevo punto de partida (si no, quedaría "corregida" por haber cambiado).
+     */
+    const latestRef = React.useRef({ effectiveReviewItems, markValueKey });
+    React.useEffect(() => {
+        latestRef.current = { effectiveReviewItems, markValueKey };
+    });
+    const localReviewActions = React.useMemo<ReviewItemActions>(() => {
+        const apply = (ids: string[], status: StudyOrderReviewStatus, note?: string) => {
+            const { effectiveReviewItems: current, markValueKey: keyOf } = latestRef.current;
+            setReviewItems((prev) => prev.map((i) => (ids.includes(i.id)
+                ? { ...i, status, resolution_note: status === 'pending' ? null : note?.trim() || null }
+                : i)));
+            if (status === 'pending') {
+                setReadSnapshot((prev) => {
+                    if (!prev) return prev;
+                    const next = { ...prev };
+                    for (const item of current) if (ids.includes(item.id)) next[item.id] = keyOf(item);
+                    return next;
+                });
+            }
+            return {
+                order_id: '',
+                status,
+                item_ids: ids,
+                updated: ids.length,
+                pending_blocking: current.filter((i) => i.blocking && (status === 'pending'
+                    ? i.status === 'pending' || ids.includes(i.id)
+                    : i.status === 'pending' && !ids.includes(i.id))).length,
+            };
+        };
+        return {
+            mark: async (item, status, note) => apply([item.id], status, note),
+            markMany: async (ids, status, note) => apply(ids, status, note),
+            isPending: () => false,
+            hasPending: false,
+        };
+    }, []);
 
     /** Frente y dorso: lo guardado y lo elegido sin guardar. */
     const [images, setImages] = React.useState<StudyOrderImage[]>([]);
@@ -273,6 +390,38 @@ export function StudyOrderWizard({
         scrollRef.current = node;
         setScrollEl(node);
     }, []);
+
+    /** Carga asistida: marcas que todavía piden atención (rojas y amarillas). */
+    const pendingMarks = React.useMemo(
+        () => (fromPhoto ? effectiveReviewItems.filter((i) => i.status === 'pending' && i.level !== 'ok') : []),
+        [fromPhoto, effectiveReviewItems],
+    );
+    const pendingErrorCount = pendingMarks.filter((i) => i.level === 'error').length;
+    const pendingWarnCount = pendingMarks.length - pendingErrorCount;
+    /** Última marca a la que se llevó con "Siguiente", para seguir desde ahí. */
+    const lastMarkRef = React.useRef<HTMLElement | null>(null);
+    /**
+     * Lleva a la próxima marca pendiente (en el orden del formulario, después de la última visitada)
+     * y abre su tarjeta, para revisar dato por dato sin buscar. `onlyErrors`: solo las rojas.
+     */
+    const goToNextMark = React.useCallback((onlyErrors = false) => {
+        const root = scrollRef.current;
+        if (!root) return;
+        const ids = new Set(pendingMarks.filter((i) => !onlyErrors || i.level === 'error').map((i) => i.id));
+        const flags = Array.from(root.querySelectorAll<HTMLElement>('[data-review-marks]'))
+            .filter((el) => (el.dataset.reviewMarks ?? '').split(' ').some((id) => ids.has(id)));
+        if (flags.length === 0) return;
+        const last = lastMarkRef.current;
+        const next = (last && root.contains(last)
+            ? flags.find((el) => !!(last.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING))
+            : undefined) ?? flags[0];
+        lastMarkRef.current = next;
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        next.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        next.focus({ preventScroll: true });
+        // Después del scroll, para que la tarjeta se ubique junto al dato.
+        window.setTimeout(() => next.click(), reduceMotion ? 0 : 300);
+    }, [pendingMarks]);
     /** Bloque de cada sección del documento y su entrada en el riel, por índice. */
     const sectionRefs = React.useRef<(HTMLElement | null)[]>([]);
     const railRef = React.useRef<HTMLElement | null>(null);
@@ -301,6 +450,7 @@ export function StudyOrderWizard({
         setDoctorId(''); setDoctorName(''); setWithoutDoctor(false); setReferringDoctorName('');
         setSourceIntakeId(''); setOriginals(null); setShowOriginals(false); clearOriginalFocus();
         setReviewItems([]); setReplacesOrderNumber(null);
+        setFromPhoto(false); setReadSnapshot(null); setDoubtfulPrompt(0); needsSnapshotRef.current = false;
         setCreatedByDoctor(false);
         setImages([]); setPendingImages({}); setCreatedId(null); savedPartiallyRef.current = false;
     }, [clearOriginalFocus]);
@@ -364,22 +514,71 @@ export function StudyOrderWizard({
                     setReviewItems(order.review_items ?? []);
                     setReplacesOrderNumber(order.whatsapp?.replaces_order_number ?? null);
                     if (order.whatsapp && order.whatsapp.files.length > 0) {
-                        setOriginals({ intakeId: order.whatsapp.intake_id, files: order.whatsapp.files });
+                        setOriginals({
+                            files: toOrderFiles(order.whatsapp.files),
+                            load: whatsappIntakeFileLoader(order.whatsapp.intake_id),
+                        });
                         setShowOriginals(isWideScreen());
                     }
                 }
+            } else if (photoRead) {
+                // Alta desde la foto: lo leído llena el formulario; nada está guardado todavía.
+                const { prefill, marks } = photoRead.read;
+                const catalog = new Map<string, StudyOrderCatalogService>();
+                for (const section of formOptions.sections) {
+                    for (const service of section.services) catalog.set(String(service.id), service);
+                }
+                const services = new Map<string, StudyOrderCatalogService>();
+                const itemNotes: Record<string, string> = {};
+                for (const item of prefill.items) {
+                    const service = catalog.get(String(item.service_id));
+                    if (!service) continue;
+                    services.set(service.id, service);
+                    if (item.notes) itemNotes[service.id] = item.notes;
+                }
+                setSelection({
+                    services, itemNotes,
+                    itemModifiers: prefill.item_modifiers ?? {},
+                    sectionModifiers: prefill.section_modifiers ?? {},
+                    teeth: prefill.regions ?? {},
+                });
+                const p = prefill.patient;
+                setPatientId(p.id ?? '');
+                setPatientName(p.name ?? '');
+                setPatientDocument(p.document ?? '');
+                setPatientPhone(p.phone ?? '');
+                setPatientEmail(p.email ?? '');
+                // Lo leído o lo de la ficha se reemplaza si se elige otro paciente.
+                setAutoFilled({ document: !!p.document, phone: !!p.phone, email: !!p.email });
+                setTexts(prefill.texts ?? {});
+                setDeliveryMethods(prefill.delivery_methods ?? []);
+                // El doctor se vincula si la lectura encontró uno solo; si no, queda sin elegir con
+                // su marca (no se guarda como texto lo que dice el papel).
+                setDoctorId(prefill.doctor?.id ?? '');
+                setDoctorName(prefill.doctor?.name ?? '');
+                setPendingImages({ front: photoRead.front, ...(photoRead.back ? { back: photoRead.back } : {}) });
+                setReviewItems(readMarksToReviewItems(marks));
+                setFromPhoto(true);
+                needsSnapshotRef.current = true;
+                setOriginals(localPhotoFiles(photoRead));
+                setShowOriginals(isWideScreen());
             }
             setIsLoading(false);
         })();
 
         return () => { cancelled = true; };
-    }, [open, orderId, resetForm]);
+    }, [open, orderId, photoRead, resetForm]);
 
     /** Cada punto pendiente, en su paso y sobre el elemento donde está el dato. */
-    const reviewTargets = React.useMemo(() => resolveReviewTargets(reviewItems, options), [reviewItems, options]);
-    const pendingReviewTotal = React.useMemo(
-        () => reviewItems.filter((i) => i.status === 'pending').length,
-        [reviewItems],
+    const reviewTargets = React.useMemo(() => resolveReviewTargets(effectiveReviewItems, options, fromPhoto), [effectiveReviewItems, options, fromPhoto]);
+    const deliveryFlagClass = reviewFieldClass(reviewTargets.patientFields.get('delivery'));
+    /** Carga asistida: el doctor tal como figura en el papel (para elegirlo o registrarlo). */
+    const doctorOnOrder = fromPhoto
+        ? reviewTargets.patientFields.get('doctor')?.find((i) => i.value_read)?.value_read ?? ''
+        : '';
+    const pendingReviewItems = React.useMemo(
+        () => effectiveReviewItems.filter((i) => i.status === 'pending'),
+        [effectiveReviewItems],
     );
 
     /** Tras marcar un punto se relee solo la revisión: lo que se editó en el formulario no se pisa. */
@@ -391,14 +590,13 @@ export function StudyOrderWizard({
         setChatterKey((k) => k + 1);
     }, [orderId]);
 
-    const originalFiles = React.useMemo(() => toOrderFiles(originals?.files ?? []), [originals]);
+    const originalFiles = originals?.files ?? NO_FILES;
+    const loadOriginal = originals?.load ?? NO_FILE_LOADER;
 
     /** Una sola instancia: la lista y la tarjeta sobre el original ven el mismo punto guardándose. */
     const reviewActions = useReviewItemActions(orderId ?? '', reloadReviewItems);
     /** Originales a pantalla entera: el riel de secciones también se aparta. */
     const [originalsMaximized, setOriginalsMaximized] = React.useState(false);
-    const originalsIntakeId = originals?.intakeId ?? '';
-    const loadOriginal = React.useMemo(() => whatsappIntakeFileLoader(originalsIntakeId), [originalsIntakeId]);
 
     // ── Índices del catálogo ─────────────────────────────────────────────────
     const modifiersBySection = React.useMemo(() => {
@@ -736,7 +934,7 @@ export function StudyOrderWizard({
         }
     }, [missing, missingFilled]);
 
-    const handleSave = React.useCallback(async (submitAfterSave: boolean) => {
+    const handleSave = React.useCallback(async (submitAfterSave: boolean, acceptDoubtful = false) => {
         if (savingRef.current) return;
         setError(null);
         setMissing(null);
@@ -755,6 +953,24 @@ export function StudyOrderWizard({
         }
         // El borrador de la clínica se guarda sin estudios; confirmarlo los exige.
         if (!missingFilled.itemsRequired && (!isClinicOrder || submitAfterSave)) return fail('itemsRequired');
+
+        // Carga asistida: lo rojo (ilegible) no se guarda sin corregirlo o darlo por revisado; lo
+        // amarillo (dudoso) se avisa y se puede guardar igual.
+        if (fromPhoto) {
+            const pendingRead = effectiveReviewItems.filter((i) => i.status === 'pending');
+            const errors = pendingRead.filter((i) => i.level === 'error').length;
+            if (errors > 0) {
+                setError(t('photoRead.saveBlocked', { count: errors }));
+                lastMarkRef.current = null;
+                goToNextMark(true);
+                return;
+            }
+            const warnings = pendingRead.filter((i) => i.level === 'warn').length;
+            if (warnings > 0 && !acceptDoubtful) {
+                setDoubtfulPrompt(warnings);
+                return;
+            }
+        }
 
         savingRef.current = true;
         setIsSaving(true);
@@ -813,7 +1029,8 @@ export function StudyOrderWizard({
             setIsSaving(false);
         }
     }, [missingFilled, buildPayload, toast, t, onSaved, onOpenChange,
-        isCreating, isClinicOrder, patientName, withoutDoctor, pendingImages, changeImage]);
+        isCreating, isClinicOrder, patientName, withoutDoctor, pendingImages, changeImage,
+        fromPhoto, effectiveReviewItems, goToNextMark]);
 
     /** Mientras guarda no se cierra. Si la orden quedó creada sin todas sus imágenes, se abre igual. */
     const handleOpenChange = React.useCallback((next: boolean) => {
@@ -823,23 +1040,31 @@ export function StudyOrderWizard({
         onOpenChange(next);
     }, [createdId, orderId, onSaved, onOpenChange, patientName]);
 
-    /** Puntos pendientes de un paso, arriba de su contenido, para marcarlos ahí mismo. */
+    /**
+     * Lo leído que no corresponde a ningún campo del formulario (fecha de la orden, un texto
+     * ilegible...), en su paso: cada uno con su marca, igual que los campos.
+     */
     const renderStepReview = (stepKey: string) => {
-        const stepItems = reviewTargets.byStep.get(stepKey) ?? [];
-        if (!orderId || stepItems.length === 0) return null;
+        if (!orderId && !fromPhoto) return null;
+        const stepItems = reviewTargets.unplaced.get(stepKey) ?? [];
+        if (stepItems.length === 0) return null;
         return (
-            <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3">
-                <p className="flex items-center gap-1.5 text-sm font-medium">
-                    <ListChecks className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                    {t('review.stepTitle', { count: stepItems.length })}
-                </p>
-                <StudyOrderReviewList
-                    orderId={orderId}
-                    items={stepItems}
-                    canReview
-                    variant="plain"
-                    onChanged={reloadReviewItems}
-                />
+            <div className="space-y-1.5 rounded-lg border border-dashed p-3">
+                <p className="text-xs font-medium text-muted-foreground">{t('review.unplacedTitle')}</p>
+                <ul className="space-y-1">
+                    {stepItems.map((item) => (
+                        <li key={item.id} className="flex items-start gap-2 text-sm">
+                            <ReviewFlag items={[item]} className="mt-0.5" />
+                            {/* `label` y `value_read` vienen de la lectura: van tal cual. */}
+                            <span className="min-w-0 flex-1 break-words">
+                                {item.label}
+                                {item.value_read && (
+                                    <span className="text-muted-foreground"> · <span className="font-mono">{item.value_read}</span></span>
+                                )}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
             </div>
         );
     };
@@ -901,6 +1126,7 @@ export function StudyOrderWizard({
                             onChange: edited((v: string) => { setPatientPhone(v); markManual('phone'); }),
                         };
                     case 'doctor':
+                        if (fromPhoto) return null;
                         return { kind: 'text', label: t('form.referringDoctorName'), value: referringDoctorName, onChange: edited(setReferringDoctorName) };
                     case 'delivery':
                         return {
@@ -991,7 +1217,7 @@ export function StudyOrderWizard({
 
     return (
         <ReviewLocateProvider value={originals ? locateOriginal : null}>
-        <ReviewActionsProvider value={orderId ? reviewActions : null}>
+        <ReviewActionsProvider value={fromPhoto ? localReviewActions : orderId ? reviewActions : null}>
         <ResizableSheet
             open={open}
             onOpenChange={handleOpenChange}
@@ -1033,22 +1259,43 @@ export function StudyOrderWizard({
                             <span className="hidden sm:inline">{t('chatter.title')}</span>
                         </Button>
                     )}
-                    {originals && (
-                        <Button
-                            type="button"
-                            variant={showOriginals ? 'secondary' : 'outline'}
-                            size="sm"
-                            className="shrink-0"
-                            aria-pressed={showOriginals}
-                            onClick={() => setShowOriginals((v) => !v)}
-                        >
-                            <Images className="h-4 w-4 sm:mr-1.5" aria-hidden="true" />
-                            <span className="hidden sm:inline">
-                                {showOriginals ? t('wizard.hideOriginals') : t('wizard.showOriginals')}
-                            </span>
-                        </Button>
-                    )}
                 </div>
+
+                {/* Carga asistida: qué falta mirar, siempre a la vista. El detalle de cada dato está en
+                    su marca, junto al campo; "Siguiente" lleva de una marca a la otra. */}
+                {fromPhoto && !isLoading && (
+                    <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1.5 border-b bg-muted/30 px-4 py-2 text-xs sm:px-5" aria-live="polite">
+                        <span className="inline-flex items-center gap-1.5 font-medium">
+                            <ScanText className="h-4 w-4 text-primary" aria-hidden="true" />
+                            {t('photoRead.bar.title')}
+                        </span>
+                        {pendingErrorCount > 0 && (
+                            <span className="inline-flex items-center gap-1 font-medium text-destructive">
+                                <CircleAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t('photoRead.bar.errors', { count: pendingErrorCount })}
+                            </span>
+                        )}
+                        {pendingWarnCount > 0 && (
+                            <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
+                                <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t('photoRead.bar.warnings', { count: pendingWarnCount })}
+                            </span>
+                        )}
+                        {pendingMarks.length === 0 && (
+                            <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                                <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t('photoRead.bar.allReviewed')}
+                            </span>
+                        )}
+                        <span className="hidden text-muted-foreground lg:inline">{t('photoRead.bar.hint')}</span>
+                        {pendingMarks.length > 0 && (
+                            <Button type="button" size="sm" variant="outline" className="ml-auto h-7 px-2.5 text-xs" onClick={() => goToNextMark()}>
+                                {t('photoRead.bar.next')}
+                                <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                        )}
+                    </div>
+                )}
 
                 {/* Cuerpo: riel de secciones a la izquierda, contenido a la derecha */}
                 <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -1108,9 +1355,11 @@ export function StudyOrderWizard({
                                 const count = s.kind === 'section'
                                     ? (selectedIdsBySection.get(s.section.code) ?? []).length
                                     : 0;
-                                const reviewCount = s.kind === 'review'
-                                    ? pendingReviewTotal
-                                    : (reviewTargets.byStep.get(s.kind === 'patient' ? PATIENT_STEP : s.section.code) ?? []).length;
+                                const stepReviewItems = s.kind === 'review'
+                                    ? pendingReviewItems
+                                    : reviewTargets.byStep.get(s.kind === 'patient' ? PATIENT_STEP : s.section.code) ?? [];
+                                const reviewCount = stepReviewItems.length;
+                                const reviewIsError = reviewLevelOf(stepReviewItems) === 'error';
                                 const state = stepState(s);
                                 const isCurrent = index === activeIndex;
                                 return (
@@ -1154,7 +1403,12 @@ export function StudyOrderWizard({
                                         </span>
                                         {reviewCount > 0 && (
                                             <span
-                                                className="mt-0.5 flex h-4 flex-none items-center gap-0.5 rounded-full bg-amber-500/15 px-1 text-[10px] font-medium tabular-nums text-amber-700 dark:text-amber-400"
+                                                className={cn(
+                                                    'mt-0.5 flex h-4 flex-none items-center gap-0.5 rounded-full px-1 text-[10px] font-medium tabular-nums',
+                                                    reviewIsError
+                                                        ? 'bg-destructive/15 text-destructive'
+                                                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+                                                )}
                                                 title={t('review.pendingCount', { count: reviewCount })}
                                             >
                                                 <ListChecks className="h-3 w-3" aria-hidden="true" />
@@ -1177,7 +1431,11 @@ export function StudyOrderWizard({
                 {/* Originales de WhatsApp al lado del formulario, con el ancho ajustable; donde no
                     entran las dos columnas los tapan (se cierran con el botón de arriba). */}
                 <OriginalsSplit
-                    label={t('wizard.originals')}
+                    label={fromPhoto ? t('photoRead.photos') : t('wizard.originals')}
+                    collapsedTab={originals ? {
+                        label: fromPhoto ? t('photoRead.showPhotos') : t('wizard.showOriginals'),
+                        onOpen: openOriginals,
+                    } : null}
                     storageKey="study-order-wizard-originals"
                     onMaximizedChange={setOriginalsMaximized}
                     originals={originals && showOriginals ? (maximizeButton) => (
@@ -1190,7 +1448,22 @@ export function StudyOrderWizard({
                             onFocusResolved={focusNextPending}
                             focusNavigation={focusNavigation}
                             renderFocusEditor={renderFocusEditor}
-                            headerActions={maximizeButton}
+                            headerActions={(
+                                <>
+                                    {maximizeButton}
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-7 w-7 shrink-0"
+                                        onClick={() => setShowOriginals(false)}
+                                        aria-label={fromPhoto ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
+                                        title={fromPhoto ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
+                                    >
+                                        <PanelRightClose className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </Button>
+                                </>
+                            )}
                             className="h-full"
                         />
                     ) : null}
@@ -1252,11 +1525,14 @@ export function StudyOrderWizard({
                                                     )}
                                                 </div>
                                             )}
-                                            {blockingPending > 0 && (
+                                            {!fromPhoto && blockingPending > 0 && (
                                                 <button
                                                     type="button"
                                                     onClick={() => goTo(steps.length - 1)}
-                                                    className="flex w-full items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-left text-sm transition-colors hover:bg-amber-500/15"
+                                                    className={cn(
+                                                        'flex w-full items-start gap-2 rounded-lg border p-3 text-left text-sm transition-colors',
+                                                        'border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/15',
+                                                    )}
                                                 >
                                                     <ListChecks className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
                                                     <span>{t('review.wizardBanner', { count: blockingPending })}</span>
@@ -1266,14 +1542,21 @@ export function StudyOrderWizard({
 
                                             {isClinicOrder && (
                                                 <div className="space-y-2" data-missing-field="doctorRequired">
-                                                    <Label className={cn('text-sm font-semibold', isMissing('doctorRequired') && 'text-destructive')}>{t('form.referringDoctor')}</Label>
+                                                    <Label className={cn('flex items-center gap-1.5 text-sm font-semibold', isMissing('doctorRequired') && 'text-destructive')}>
+                                                        {t('form.referringDoctor')}
+                                                        {fromPhoto && <ReviewFlag items={reviewTargets.patientFields.get('doctor')} />}
+                                                    </Label>
                                                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                                                         <DoctorSelector
                                                             value={doctorId}
                                                             selectedDoctorName={doctorName}
                                                             aria-invalid={isMissing('doctorRequired') || undefined}
                                                                 disabled={withoutDoctor}
-                                                            className={cn('w-full sm:w-80', isMissing('doctorRequired') && 'border-destructive')}
+                                                            className={cn(
+                                                                'w-full sm:w-80',
+                                                                fromPhoto && reviewFieldClass(reviewTargets.patientFields.get('doctor')),
+                                                                isMissing('doctorRequired') && 'border-destructive',
+                                                            )}
                                                             placeholder={t('form.doctorSearch')}
                                                             triggerText={t('form.doctorPick')}
                                                             onValueChange={(id, doctor) => {
@@ -1295,7 +1578,13 @@ export function StudyOrderWizard({
                                                             </Label>
                                                         </div>
                                                     </div>
-                                                    <p className="text-xs text-muted-foreground">{t('form.referringDoctorHelp')}</p>
+                                                    {fromPhoto && !doctorId && !withoutDoctor && doctorOnOrder ? (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {t('photoRead.doctorOnOrder', { name: doctorOnOrder })}
+                                                        </p>
+                                                    ) : (
+                                                        <p className="text-xs text-muted-foreground">{t('form.referringDoctorHelp')}</p>
+                                                    )}
                                                     {renderMissing('doctorRequired')}
                                                 </div>
                                             )}
@@ -1304,10 +1593,11 @@ export function StudyOrderWizard({
                                                 <div className="space-y-1.5">
                                                     <Label htmlFor="so-referring-name" className="flex items-center gap-1.5">
                                                         {t('form.referringDoctorName')}
-                                                        <ReviewFlag items={reviewTargets.patientFields.get('doctor')} />
+                                                        {!fromPhoto && <ReviewFlag items={reviewTargets.patientFields.get('doctor')} />}
                                                     </Label>
                                                     <Input
                                                         id="so-referring-name"
+                                                        className={fromPhoto ? undefined : reviewFieldClass(reviewTargets.patientFields.get('doctor'))}
                                                         value={referringDoctorName}
                                                         maxLength={200}
                                                         onChange={(e) => setReferringDoctorName(e.target.value)}
@@ -1332,11 +1622,19 @@ export function StudyOrderWizard({
                                                         selectedUserName={patientName}
                                                         showIdentityDocument
                                                         aria-invalid={isMissing('patientRequired', 'patientNameRequired') || undefined}
-                                                        className={cn(isMissing('patientRequired', 'patientNameRequired') && 'border-destructive')}
+                                                        className={cn(
+                                                            reviewFieldClass(reviewTargets.patientFields.get('name')),
+                                                            isMissing('patientRequired', 'patientNameRequired') && 'border-destructive',
+                                                        )}
                                                         placeholder={t('filterPlaceholder')}
                                                         triggerText={t('form.patientName')}
                                                         onValueChange={handlePatientChange}
                                                     />
+                                                    {fromPhoto && !patientId && patientName.trim() && (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {t('photoRead.patientOnOrder', { name: patientName.trim() })}
+                                                        </p>
+                                                    )}
                                                     {renderMissing('patientRequired', 'patientNameRequired')}
                                                 </div>
                                                 <div className="space-y-1.5">
@@ -1344,14 +1642,14 @@ export function StudyOrderWizard({
                                                         {t('form.patientDocument')}
                                                         <ReviewFlag items={reviewTargets.patientFields.get('document')} />
                                                     </Label>
-                                                    <Input id="so-doc" className="h-10" value={patientDocument} onChange={(e) => { setPatientDocument(e.target.value); markManual('document'); }} />
+                                                    <Input id="so-doc" className={cn('h-10', reviewFieldClass(reviewTargets.patientFields.get('document')))} value={patientDocument} onChange={(e) => { setPatientDocument(e.target.value); markManual('document'); }} />
                                                 </div>
                                                 <div className="space-y-1.5">
                                                     <Label htmlFor="so-phone" className="flex items-center gap-1.5">
                                                         {t('form.patientPhone')}
                                                         <ReviewFlag items={reviewTargets.patientFields.get('phone')} />
                                                     </Label>
-                                                    <Input id="so-phone" className="h-10" value={patientPhone} onChange={(e) => { setPatientPhone(e.target.value); markManual('phone'); }} />
+                                                    <Input id="so-phone" className={cn('h-10', reviewFieldClass(reviewTargets.patientFields.get('phone')))} value={patientPhone} onChange={(e) => { setPatientPhone(e.target.value); markManual('phone'); }} />
                                                 </div>
                                                 <div className="space-y-1.5">
                                                     <Label htmlFor="so-email" className="flex items-center gap-1.5">{t('form.patientEmail')}</Label>
@@ -1391,7 +1689,7 @@ export function StudyOrderWizard({
                                             )}
 
                                             {(options?.delivery.length ?? 0) > 0 && (
-                                                <div className="space-y-2">
+                                                <div className={cn('space-y-2', deliveryFlagClass && cn('rounded-lg border p-3', deliveryFlagClass))}>
                                                     <Label className="flex items-center gap-1.5 text-sm font-semibold">
                                                         {t('form.deliverySection')}
                                                         <ReviewFlag items={reviewTargets.patientFields.get('delivery')} />
@@ -1456,10 +1754,10 @@ export function StudyOrderWizard({
                                         </div>
                                         ) : (
                                         <div className="mx-auto max-w-5xl space-y-6">
-                                            {orderId && reviewItems.length > 0 && (
+                                            {orderId && effectiveReviewItems.length > 0 && (
                                                 <StudyOrderReviewList
-                                                    orderId={orderId}
-                                                    items={reviewItems}
+                                                    orderId={orderId ?? ''}
+                                                    items={effectiveReviewItems}
                                                     canReview
                                                     onChanged={reloadReviewItems}
                                                     className="rounded-lg border p-3 sm:p-4"
@@ -1575,6 +1873,21 @@ export function StudyOrderWizard({
                     </div>
                 </div>
             </div>
+
+            <AlertDialog open={doubtfulPrompt > 0} onOpenChange={(o) => { if (!o) setDoubtfulPrompt(0); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t('photoRead.doubtfulTitle', { count: doubtfulPrompt })}</AlertDialogTitle>
+                        <AlertDialogDescription>{t('photoRead.doubtfulDescription')}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>{t('photoRead.doubtfulCancel')}</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => { setDoubtfulPrompt(0); void handleSave(false, true); }}>
+                            {t('photoRead.doubtfulConfirm')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             <AlertDialog open={confirmSubmit} onOpenChange={setConfirmSubmit}>
                 <AlertDialogContent>
