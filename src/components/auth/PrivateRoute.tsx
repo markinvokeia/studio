@@ -1,6 +1,7 @@
 'use client';
 
 import { Header } from '@/components/header';
+import { TestEnvironmentBanner } from '@/components/layout/test-environment-banner';
 import { HelpAssistant } from '@/components/help/help-assistant';
 import { HelpScopeProvider } from '@/components/help/help-scope';
 import { MascotHost } from '@/components/help/mascot-host';
@@ -242,6 +243,7 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
         <div className="print:hidden">
           <Header />
         </div>
+        <TestEnvironmentBanner />
         {isExpired && isInvokeUser && <LicenseExpiredBanner />}
         {isExpiringSoon && !isExpired && (
           <LicenseExpirationBanner daysLeft={daysLeft} />

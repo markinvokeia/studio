@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import '../globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { locales } from '@/i18n';
 import { AuthProvider } from '@/context/AuthContext';
 import { AlertNotificationsProvider } from '@/context/alert-notifications-context';
@@ -15,13 +15,24 @@ import { EventStreamProvider } from '@/context/event-stream-context';
 import { ClinicPreferencesInitializer } from '@/components/clinic/ClinicPreferencesInitializer';
 import { LicenseInitializer } from '@/components/license/LicenseInitializer';
 import { MissingIdentityDocumentDialog } from '@/components/appointments/MissingIdentityDocumentDialog';
-import type { RuntimeConfig } from '@/lib/runtime-config';
+import { getTestEnvironmentIndicator, type RuntimeConfig } from '@/lib/runtime-config';
 
 
-export const metadata: Metadata = {
+const BASE_METADATA: Metadata = {
   title: 'InvokeAI Command Center',
   description: 'AI-powered command center for your business data.',
 };
+
+/**
+ * En un ambiente de pruebas la pestaña del navegador lleva "[PRUEBAS]" adelante, para no confundirla
+ * con la de producción cuando el cliente tiene las dos abiertas. Misma regla que la franja.
+ */
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  if (!getTestEnvironmentIndicator()) return BASE_METADATA;
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'TestEnvironment' });
+  return { ...BASE_METADATA, title: `[${t('tabPrefix')}] ${BASE_METADATA.title}` };
+}
 
 function serializeRuntimeConfig(config: RuntimeConfig): string {
   return JSON.stringify(config).replace(/</g, '\\u003c');
@@ -46,6 +57,8 @@ export default async function LocaleLayout({
     eventPusherKey: process.env.NEXT_PUBLIC_EVENT_PUSHER_KEY ?? '',
     eventPusherUrl: process.env.NEXT_PUBLIC_EVENT_PUSHER_URL ?? '',
     studyOrderChatter: process.env.NEXT_PUBLIC_STUDY_ORDER_CHATTER ?? '',
+    appEnv: process.env.NEXT_PUBLIC_APP_ENV ?? '',
+    showTestEnvBanner: process.env.NEXT_PUBLIC_SHOW_TEST_ENV_BANNER ?? '',
   };
 
   return (
