@@ -88,7 +88,7 @@ export interface StudyOrderDetailPanelProps {
     closeOnDesktopOnly?: boolean;
     /**
      * Sin marco propio (ni borde ni esquinas redondeadas): para cuando lo contiene otro panel que
-     * ya pone el borde, como el detalle sobre el Dashboard de Estados.
+     * ya pone el borde, como el detalle sobre el Tablero.
      */
     frameless?: boolean;
     /** El detalle ocupa toda la pantalla (la lista queda oculta). */

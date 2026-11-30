@@ -12095,7 +12095,7 @@
     "view": {
       "label": "Vista de la bandeja",
       "list": "Lista",
-      "board": "Dashboard de Estados"
+      "board": "Tablero"
     },
     "assignedFilter": {
       "label": "Revisada por",
@@ -12113,7 +12113,7 @@
       "sort": {
         "label": "Ordenar por",
         "options": {
-          "priority": "Prioridad (atrasadas primero)",
+          "priority": "Prioridad",
           "submitted_at_desc": "Más recientes",
           "submitted_at_asc": "Más antiguas",
           "patient_name_asc": "Paciente (A-Z)",
@@ -12121,8 +12121,8 @@
           "doctor_name_asc": "Doctor (A-Z)",
           "doctor_name_desc": "Doctor (Z-A)",
           "sede_name_asc": "Sede (A-Z)",
-          "order_number_desc": "N.º de orden (mayor primero)",
-          "order_number_asc": "N.º de orden (menor primero)"
+          "order_number_desc": "N.º de orden ↓",
+          "order_number_asc": "N.º de orden ↑"
         }
       },
       "summary": "Ver resumen",

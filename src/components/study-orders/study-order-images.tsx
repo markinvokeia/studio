@@ -132,11 +132,13 @@ export interface StudyOrderImageFieldsProps {
     onChange: (side: StudyOrderImageSide, value: File | 'remove' | undefined) => void;
     /** El frente se exige al guardar. */
     frontRequired: boolean;
+    /** Aviso de que falta el frente: lo pinta como los campos inválidos de los formularios. */
+    frontError?: string | null;
     disabled?: boolean;
 }
 
 /** Formulario: un recuadro por lado para adjuntar, reemplazar o quitar. Se guarda con la orden. */
-export function StudyOrderImageFields({ orderId, images, pending, onChange, frontRequired, disabled }: StudyOrderImageFieldsProps) {
+export function StudyOrderImageFields({ orderId, images, pending, onChange, frontRequired, frontError, disabled }: StudyOrderImageFieldsProps) {
     const t = useTranslations('StudyOrdersPage.images');
     const { files, urls, failed, view, viewer } = useImageViewer(orderId, images);
 
@@ -151,6 +153,7 @@ export function StudyOrderImageFields({ orderId, images, pending, onChange, fron
                             key={side}
                             side={side}
                             required={side === 'front' && frontRequired}
+                            missingError={side === 'front' ? frontError : null}
                             saved={index >= 0 ? files[index] : undefined}
                             savedUrl={index >= 0 ? urls[files[index].id] : undefined}
                             savedFailed={index >= 0 && failed.has(files[index].id)}
@@ -171,6 +174,7 @@ export function StudyOrderImageFields({ orderId, images, pending, onChange, fron
 interface ImageFieldProps {
     side: StudyOrderImageSide;
     required: boolean;
+    missingError?: string | null;
     saved?: OrderFile;
     savedUrl?: string;
     savedFailed: boolean;
@@ -180,7 +184,7 @@ interface ImageFieldProps {
     disabled?: boolean;
 }
 
-function ImageField({ side, required, saved, savedUrl, savedFailed, onView, value, onChange, disabled }: ImageFieldProps) {
+function ImageField({ side, required, missingError, saved, savedUrl, savedFailed, onView, value, onChange, disabled }: ImageFieldProps) {
     const t = useTranslations('StudyOrdersPage.images');
     const inputRef = React.useRef<HTMLInputElement>(null);
     const cameraRef = React.useRef<HTMLInputElement>(null);
@@ -220,7 +224,7 @@ function ImageField({ side, required, saved, savedUrl, savedFailed, onView, valu
 
     return (
         <div className="space-y-1.5">
-            <p className="text-sm">
+            <p className={cn('text-sm', missingError && 'text-destructive')}>
                 {label}
                 {required
                     ? <span className="text-destructive" aria-hidden="true"> *</span>
@@ -230,6 +234,7 @@ function ImageField({ side, required, saved, savedUrl, savedFailed, onView, valu
                 className={cn(
                     'relative h-44 overflow-hidden rounded-lg border bg-muted/40 transition-colors',
                     !shown && 'border-dashed',
+                    missingError && 'border-destructive',
                     isDragging && 'border-primary bg-primary/5',
                 )}
                 onDragOver={(e) => { e.preventDefault(); if (!disabled) setIsDragging(true); }}
@@ -281,7 +286,7 @@ function ImageField({ side, required, saved, savedUrl, savedFailed, onView, valu
                     </Button>
                 )}
             </div>
-            {error && <p className="text-xs text-destructive" role="alert">{error}</p>}
+            {(error || missingError) && <p className="text-sm font-medium text-destructive" role="alert">{error || missingError}</p>}
             <input ref={inputRef} type="file" accept={ACCEPT} className="hidden" data-side={side} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
             <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
         </div>

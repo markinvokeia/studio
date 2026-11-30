@@ -12095,7 +12095,7 @@
     "view": {
       "label": "Inbox view",
       "list": "List",
-      "board": "Status dashboard"
+      "board": "Board"
     },
     "assignedFilter": {
       "label": "Reviewed by",
@@ -12113,7 +12113,7 @@
       "sort": {
         "label": "Sort by",
         "options": {
-          "priority": "Priority (overdue first)",
+          "priority": "Priority",
           "submitted_at_desc": "Newest first",
           "submitted_at_asc": "Oldest first",
           "patient_name_asc": "Patient (A-Z)",
@@ -12121,8 +12121,8 @@
           "doctor_name_asc": "Doctor (A-Z)",
           "doctor_name_desc": "Doctor (Z-A)",
           "sede_name_asc": "Location (A-Z)",
-          "order_number_desc": "Order no. (highest first)",
-          "order_number_asc": "Order no. (lowest first)"
+          "order_number_desc": "Order no. ↓",
+          "order_number_asc": "Order no. ↑"
         }
       },
       "summary": "View summary",

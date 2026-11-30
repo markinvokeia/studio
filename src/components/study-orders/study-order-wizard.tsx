@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowLeft, ArrowRight, Check, ClipboardList, Images, ListChecks, Loader2, MessagesSquare, PanelLeft, Send } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ClipboardList, Images, ListChecks, Loader2, MessagesSquare, PanelLeft, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -118,6 +118,11 @@ const saveChatterPref = (open: boolean) => {
 type MissingField = 'patientNameRequired' | 'patientRequired' | 'sedeRequired' | 'frontRequired'
     | 'doctorRequired' | 'itemsRequired';
 
+/** Faltas que tienen un campo en el paso del paciente: el aviso va debajo de él y no al pie. */
+const FIELD_MISSING: ReadonlySet<MissingField> = new Set<MissingField>([
+    'patientNameRequired', 'patientRequired', 'sedeRequired', 'frontRequired', 'doctorRequired',
+]);
+
 interface SelectionState {
     services: Map<string, StudyOrderCatalogService>;
     itemModifiers: Record<string, Record<string, string[]>>;
@@ -171,7 +176,8 @@ export function StudyOrderWizard({
     const [sedes, setSedes] = React.useState<BookingSede[]>([]);
     const [isLoading, setIsLoading] = React.useState(true);
     const [isSaving, setIsSaving] = React.useState(false);
-    const [stepIndex, setStepIndex] = React.useState(0);
+    /** Sección a la vista: la marca el riel, la cuenta el pie y desde ella navegan Atrás/Siguiente. */
+    const [activeIndex, setActiveIndex] = React.useState(0);
     const [confirmSubmit, setConfirmSubmit] = React.useState(false);
     // En mobile el riel es un cajón: ocupa toda la pantalla y tapa el contenido,
     // así que se cierra solo al elegir una sección.
@@ -260,7 +266,26 @@ export function StudyOrderWizard({
     const [createdByDoctor, setCreatedByDoctor] = React.useState(false);
     const isClinicOrder = canChooseDoctor && !sourceIntakeId && !createdByDoctor;
 
-    const scrollRef = React.useRef<HTMLDivElement>(null);
+    const scrollRef = React.useRef<HTMLDivElement | null>(null);
+    /** El mismo contenedor como estado, para que el seguimiento del scroll escuche al que esté montado. */
+    const [scrollEl, setScrollEl] = React.useState<HTMLDivElement | null>(null);
+    const setScrollContainer = React.useCallback((node: HTMLDivElement | null) => {
+        scrollRef.current = node;
+        setScrollEl(node);
+    }, []);
+    /** Bloque de cada sección del documento y su entrada en el riel, por índice. */
+    const sectionRefs = React.useRef<(HTMLElement | null)[]>([]);
+    const railRef = React.useRef<HTMLElement | null>(null);
+    const railItemRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
+    /**
+     * Mientras dura un scroll pedido (clic en el riel, Atrás/Siguiente) no se recalcula la sección
+     * a la vista: el riel saltaría por cada sección intermedia y, si la elegida está cerca del final
+     * y no llega arriba, terminaría marcando otra.
+     */
+    const spyLockRef = React.useRef({ locked: false, timer: 0 });
+    const errorRef = React.useRef<HTMLParagraphElement>(null);
+    /** Sube con cada error: lleva la vista hasta él aunque el texto sea el mismo de antes. */
+    const [errorRevealTick, setErrorRevealTick] = React.useState(0);
     /** Bloqueo síncrono del guardado: el estado tarda un render y un doble clic duplicaría la orden. */
     const savingRef = React.useRef(false);
     /** Se guardó algo y el formulario sigue abierto (falló una imagen): al cerrar, quien lo abrió recarga. */
@@ -272,7 +297,7 @@ export function StudyOrderWizard({
         setPatientPhone(''); setPatientEmail(''); setSedeId('');
         setDeliveryMethods([]); setClinicalNotes(''); setTexts({});
         setSelection({ ...EMPTY_SELECTION, services: new Map() });
-        setLoadedNumber(''); setError(null); setMissing(null); setStepIndex(0);
+        setLoadedNumber(''); setError(null); setMissing(null); setActiveIndex(0);
         setDoctorId(''); setDoctorName(''); setWithoutDoctor(false); setReferringDoctorName('');
         setSourceIntakeId(''); setOriginals(null); setShowOriginals(false); clearOriginalFocus();
         setReviewItems([]); setReplacesOrderNumber(null);
@@ -489,9 +514,8 @@ export function StudyOrderWizard({
         return [{ kind: 'patient' }, ...sectionSteps, { kind: 'review' }];
     }, [options]);
 
-    const step = steps[Math.min(stepIndex, steps.length - 1)];
-    const isFirst = stepIndex === 0;
-    const isLast = stepIndex >= steps.length - 1;
+    const isFirst = activeIndex === 0;
+    const isLast = activeIndex >= steps.length - 1;
     const totalSelected = selection.services.size;
 
     /**
@@ -524,13 +548,102 @@ export function StudyOrderWizard({
     }, [patientName, totalSelected, selectedIdsBySection, selection.teeth, selection.sectionModifiers, textsBySection, texts]);
 
 
+    /** Suelta el bloqueo del seguimiento cuando el scroll pedido se detiene. */
+    const releaseSpySoon = React.useCallback(() => {
+        const lock = spyLockRef.current;
+        window.clearTimeout(lock.timer);
+        lock.timer = window.setTimeout(() => { lock.locked = false; }, 150);
+    }, []);
+
+    /** Lleva el documento hasta una sección: su título queda arriba. */
     const goTo = React.useCallback((index: number) => {
-        setStepIndex(Math.max(0, Math.min(index, steps.length - 1)));
+        const target = Math.max(0, Math.min(index, steps.length - 1));
+        setActiveIndex(target);
         setIsRailOpen(false);
-        // Cada paso arranca arriba: si no, se entra a la sección siguiente a
-        // media altura y parece que faltan opciones.
-        scrollRef.current?.scrollTo({ top: 0 });
-    }, [steps.length]);
+        const el = scrollRef.current;
+        const node = sectionRefs.current[target];
+        if (!el || !node) return;
+        spyLockRef.current.locked = true;
+        releaseSpySoon();
+        const top = target === 0 ? 0 : node.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }, [steps.length, releaseSpySoon]);
+
+    // Qué sección está a la vista: la última cuyo título ya pasó la parte de arriba. Al llegar al
+    // final del documento es la última, aunque sea corta y su título no llegue arriba.
+    React.useEffect(() => {
+        const el = scrollEl;
+        if (!el || isLoading) return;
+        let frame = 0;
+        const update = () => {
+            frame = 0;
+            const containerTop = el.getBoundingClientRect().top;
+            const probe = Math.min(120, el.clientHeight / 3);
+            let next = 0;
+            if (el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+                next = steps.length - 1;
+            } else {
+                sectionRefs.current.slice(0, steps.length).forEach((node, index) => {
+                    if (node && node.getBoundingClientRect().top - containerTop <= probe) next = index;
+                });
+            }
+            setActiveIndex(next);
+        };
+        const onScroll = () => {
+            if (spyLockRef.current.locked) {
+                releaseSpySoon();
+                return;
+            }
+            if (!frame) frame = window.requestAnimationFrame(update);
+        };
+        el.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+            el.removeEventListener('scroll', onScroll);
+            window.cancelAnimationFrame(frame);
+        };
+    }, [scrollEl, isLoading, steps.length, releaseSpySoon]);
+
+    // El riel sigue al documento: la entrada marcada siempre queda a la vista.
+    React.useEffect(() => {
+        const nav = railRef.current;
+        const item = railItemRefs.current[activeIndex];
+        if (!nav || !item) return;
+        const navBox = nav.getBoundingClientRect();
+        const itemBox = item.getBoundingClientRect();
+        if (itemBox.top < navBox.top) nav.scrollTop -= navBox.top - itemBox.top + 8;
+        else if (itemBox.bottom > navBox.bottom) nav.scrollTop += itemBox.bottom - navBox.bottom + 8;
+    }, [activeIndex]);
+
+    const stepLabel = (step: Step) => step.kind === 'patient' ? t('form.patientSection')
+        : step.kind === 'review' ? t('wizard.review')
+            : step.section.name;
+
+    // El aviso de un dato que falta puede quedar fuera de la vista (abajo del todo o en otro paso):
+    // se lleva hasta el campo marcado —o hasta el aviso— y se le da el foco.
+    React.useEffect(() => {
+        if (errorRevealTick === 0) return;
+        const frame = window.requestAnimationFrame(() => {
+            const root = scrollRef.current;
+            const field = missing ? root?.querySelector<HTMLElement>(`[data-missing-field="${missing}"]`) : null;
+            const target = field ?? errorRef.current;
+            target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field?.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled])')
+                ?.focus({ preventScroll: true });
+        });
+        return () => window.cancelAnimationFrame(frame);
+        // Solo con cada error nuevo: no tiene que volver a moverse mientras se completa.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [errorRevealTick]);
+
+    /**
+     * El campo que bloqueó el guardado se pinta como los inválidos de los formularios (FormLabel /
+     * FormControl / FormMessage): etiqueta y borde en rojo, y el aviso debajo.
+     */
+    const isMissing = (...keys: MissingField[]) => !!missing && keys.includes(missing);
+    const renderMissing = (...keys: MissingField[]) => isMissing(...keys) && error
+        ? <p className="text-sm font-medium text-destructive" role="alert">{error}</p>
+        : null;
 
     // ── Handlers de selección ────────────────────────────────────────────────
     const handleToggleService = React.useCallback((service: StudyOrderCatalogService) => {
@@ -627,10 +740,10 @@ export function StudyOrderWizard({
         if (savingRef.current) return;
         setError(null);
         setMissing(null);
-        const fail = (key: MissingField, toFirstStep = true) => {
+        const fail = (key: MissingField) => {
             setError(t(`validation.${key}`));
             setMissing(key);
-            if (toFirstStep) goTo(0);
+            setErrorRevealTick((tick) => tick + 1);
         };
         if (!isClinicOrder && !missingFilled.patientNameRequired) return fail('patientNameRequired');
         if (isClinicOrder) {
@@ -641,7 +754,7 @@ export function StudyOrderWizard({
             if (submitAfterSave && !missingFilled.doctorRequired) return fail('doctorRequired');
         }
         // El borrador de la clínica se guarda sin estudios; confirmarlo los exige.
-        if (!missingFilled.itemsRequired && (!isClinicOrder || submitAfterSave)) return fail('itemsRequired', false);
+        if (!missingFilled.itemsRequired && (!isClinicOrder || submitAfterSave)) return fail('itemsRequired');
 
         savingRef.current = true;
         setIsSaving(true);
@@ -663,7 +776,7 @@ export function StudyOrderWizard({
                 } catch (err) {
                     const detail = err instanceof Error ? err.message : '';
                     setError([t('images.saveFailed', { side: t(`images.${side}`) }), detail].filter(Boolean).join(' '));
-                    goTo(0);
+                    setErrorRevealTick((tick) => tick + 1);
                     return;
                 }
             }
@@ -694,11 +807,12 @@ export function StudyOrderWizard({
             onOpenChange(false);
         } catch (err) {
             setError(err instanceof Error ? err.message : t('toast.genericError'));
+            setErrorRevealTick((tick) => tick + 1);
         } finally {
             savingRef.current = false;
             setIsSaving(false);
         }
-    }, [missingFilled, buildPayload, toast, t, onSaved, onOpenChange, goTo,
+    }, [missingFilled, buildPayload, toast, t, onSaved, onOpenChange,
         isCreating, isClinicOrder, patientName, withoutDoctor, pendingImages, changeImage]);
 
     /** Mientras guarda no se cierra. Si la orden quedó creada sin todas sus imágenes, se abre igual. */
@@ -971,6 +1085,7 @@ export function StudyOrderWizard({
                             </Button>
                         )}
                         <nav
+                            ref={railRef}
                             aria-label={t('wizard.steps')}
                             className={cn(
                                 'w-64 flex-none overflow-y-auto border-r p-2',
@@ -989,9 +1104,7 @@ export function StudyOrderWizard({
                             )}
                         >
                             {steps.map((s, index) => {
-                                const label = s.kind === 'patient' ? t('form.patientSection')
-                                    : s.kind === 'review' ? t('wizard.review')
-                                        : s.section.name;
+                                const label = stepLabel(s);
                                 const count = s.kind === 'section'
                                     ? (selectedIdsBySection.get(s.section.code) ?? []).length
                                     : 0;
@@ -999,13 +1112,14 @@ export function StudyOrderWizard({
                                     ? pendingReviewTotal
                                     : (reviewTargets.byStep.get(s.kind === 'patient' ? PATIENT_STEP : s.section.code) ?? []).length;
                                 const state = stepState(s);
-                                const isCurrent = index === stepIndex;
+                                const isCurrent = index === activeIndex;
                                 return (
                                     <button
                                         key={label}
+                                        ref={(node) => { railItemRefs.current[index] = node; }}
                                         type="button"
                                         onClick={() => goTo(index)}
-                                        aria-current={isCurrent ? 'step' : undefined}
+                                        aria-current={isCurrent ? 'location' : undefined}
                                         className={cn(
                                             'group flex w-full items-start gap-2.5 rounded-md px-2.5 py-2.5 text-left transition-colors',
                                             // Más marcado que antes: sobre el riel violeta,
@@ -1083,9 +1197,10 @@ export function StudyOrderWizard({
                 >
                 {/* Abajo deja lugar para el botón flotante del riel mientras se muestra. */}
                 <div
-                    ref={scrollRef}
+                    ref={setScrollContainer}
                     className={cn(
-                        'min-h-0 flex-1 overflow-y-auto px-4 pt-4 sm:px-5 sm:pt-5',
+                        'min-h-0 flex-1 overflow-y-auto px-4 sm:px-5',
+                        (isLoading || steps.length <= 2) && 'pt-4 sm:pt-5',
                         steps.length > 2
                             ? (railIsDrawerUpToLg ? 'pb-20 lg:pb-5' : 'pb-20 sm:pb-5')
                             : 'pb-4 sm:pb-5',
@@ -1103,236 +1218,275 @@ export function StudyOrderWizard({
                         <div className="mx-auto max-w-md py-16 text-center">
                             <p className="text-sm text-muted-foreground">{t('wizard.noCatalog')}</p>
                         </div>
-                    ) : step.kind === 'patient' ? (
-                        <div className="mx-auto max-w-5xl space-y-6">
-                            {sourceIntakeId && (
-                                <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
-                                    <p>{t('wizard.fromHandoff')}</p>
-                                    {replacesOrderNumber && (
-                                        <p className="font-medium">
-                                            {t('wizard.replacesOrder', { number: replacesOrderNumber })}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
-                            {blockingPending > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => goTo(steps.length - 1)}
-                                    className="flex w-full items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-left text-sm transition-colors hover:bg-amber-500/15"
-                                >
-                                    <ListChecks className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-                                    <span>{t('review.wizardBanner', { count: blockingPending })}</span>
-                                </button>
-                            )}
-                            {renderStepReview(PATIENT_STEP)}
-
-                            {isClinicOrder && (
-                                <div className="space-y-2">
-                                    <Label className="text-sm font-semibold">{t('form.referringDoctor')}</Label>
-                                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                                        <DoctorSelector
-                                            value={doctorId}
-                                            selectedDoctorName={doctorName}
-                                                disabled={withoutDoctor}
-                                            className="w-full sm:w-80"
-                                            placeholder={t('form.doctorSearch')}
-                                            triggerText={t('form.doctorPick')}
-                                            onValueChange={(id, doctor) => {
-                                                setDoctorId(id);
-                                                setDoctorName(doctor?.name ?? '');
-                                            }}
-                                        />
-                                        <div className="flex items-center gap-2">
-                                            <Checkbox
-                                                id="so-without-doctor"
-                                                checked={withoutDoctor}
-                                                onCheckedChange={(checked) => {
-                                                    setWithoutDoctor(checked === true);
-                                                    if (checked === true) { setDoctorId(''); setDoctorName(''); }
-                                                }}
-                                            />
-                                            <Label htmlFor="so-without-doctor" className="cursor-pointer text-sm font-normal">
-                                                {t('form.withoutDoctor')}
-                                            </Label>
-                                        </div>
-                                    </div>
-                                    <p className="text-xs text-muted-foreground">{t('form.referringDoctorHelp')}</p>
-                                </div>
-                            )}
-
-                            {(withoutDoctor || referringDoctorName || sourceIntakeId) && (
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="so-referring-name" className="flex items-center gap-1.5">
-                                        {t('form.referringDoctorName')}
-                                        <ReviewFlag items={reviewTargets.patientFields.get('doctor')} />
-                                    </Label>
-                                    <Input
-                                        id="so-referring-name"
-                                        value={referringDoctorName}
-                                        maxLength={200}
-                                        onChange={(e) => setReferringDoctorName(e.target.value)}
-                                    />
-                                    <p className="text-xs text-muted-foreground">{t('form.referringDoctorNameHelp')}</p>
-                                </div>
-                            )}
-
-                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                                <div className="space-y-1.5 sm:col-span-2">
-                                    <Label className="flex items-center gap-1.5">
-                                        {t('form.patientName')}
-                                        {isClinicOrder && <span className="text-destructive" aria-hidden="true">*</span>}
-                                        <ReviewFlag items={reviewTargets.patientFields.get('name')} />
-                                    </Label>
-                                    <UserSelector
-                                        filterType="PACIENTE"
-                                        value={patientId}
-                                        selectedUserName={patientName}
-                                        showIdentityDocument
-                                        placeholder={t('filterPlaceholder')}
-                                        triggerText={t('form.patientName')}
-                                        onValueChange={handlePatientChange}
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="so-doc" className="flex items-center gap-1.5">
-                                        {t('form.patientDocument')}
-                                        <ReviewFlag items={reviewTargets.patientFields.get('document')} />
-                                    </Label>
-                                    <Input id="so-doc" className="h-10" value={patientDocument} onChange={(e) => { setPatientDocument(e.target.value); markManual('document'); }} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="so-phone" className="flex items-center gap-1.5">
-                                        {t('form.patientPhone')}
-                                        <ReviewFlag items={reviewTargets.patientFields.get('phone')} />
-                                    </Label>
-                                    <Input id="so-phone" className="h-10" value={patientPhone} onChange={(e) => { setPatientPhone(e.target.value); markManual('phone'); }} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="so-email" className="flex items-center gap-1.5">{t('form.patientEmail')}</Label>
-                                    <Input id="so-email" className="h-10" type="email" value={patientEmail} onChange={(e) => { setPatientEmail(e.target.value); markManual('email'); }} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label className="flex items-center gap-1.5">
-                                        {t('form.preferredSede')}
-                                        {isClinicOrder && <span className="text-destructive" aria-hidden="true">*</span>}
-                                    </Label>
-                                    <Select value={sedeId} onValueChange={setSedeId}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder={t(isClinicOrder ? 'form.sedePick' : 'form.preferredSedePlaceholder')} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {sedes.map((sede) => (
-                                                <SelectItem key={sede.id} value={String(sede.id)}>{sede.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-
-                            {isClinicOrder && (
-                                <StudyOrderImageFields
-                                    orderId={orderId ?? createdId ?? ''}
-                                    images={images}
-                                    pending={pendingImages}
-                                    onChange={changeImage}
-                                    frontRequired
-                                    disabled={isSaving}
-                                />
-                            )}
-
-                            {(options?.delivery.length ?? 0) > 0 && (
-                                <div className="space-y-2">
-                                    <Label className="flex items-center gap-1.5 text-sm font-semibold">
-                                        {t('form.deliverySection')}
-                                        <ReviewFlag items={reviewTargets.patientFields.get('delivery')} />
-                                    </Label>
-                                    <div className="flex flex-wrap gap-x-5 gap-y-2">
-                                        {options?.delivery.map((option) => (
-                                            <div key={option.id} className="flex items-center gap-2">
-                                                <Checkbox
-                                                    id={`delivery-${option.code}`}
-                                                    checked={deliveryMethods.includes(option.code)}
-                                                    onCheckedChange={() =>
-                                                        setDeliveryMethods((prev) => prev.includes(option.code)
-                                                            ? prev.filter((c) => c !== option.code)
-                                                            : [...prev, option.code])}
-                                                />
-                                                <Label htmlFor={`delivery-${option.code}`} className="cursor-pointer text-sm font-normal">
-                                                    {option.label}
-                                                </Label>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="space-y-1.5">
-                                <Label htmlFor="so-notes">{t('form.clinicalNotes')}</Label>
-                                <Textarea
-                                    id="so-notes"
-                                    rows={3}
-                                    value={clinicalNotes}
-                                    placeholder={t('form.clinicalNotesPlaceholder')}
-                                    onChange={(e) => setClinicalNotes(e.target.value)}
-                                />
-                            </div>
-                        </div>
-                    ) : step.kind === 'section' ? (
-                        <div className="w-full space-y-4">
-                            {renderStepReview(step.section.code)}
-                            <StudyOrderSection
-                                section={step.section}
-                                serviceModifiers={modifiersBySection.get(step.section.code)?.service ?? []}
-                                sectionModifiers={modifiersBySection.get(step.section.code)?.section ?? []}
-                                regionGroup={regionGroupBySection.get(step.section.code)}
-                                textOptions={textsBySection.get(step.section.code) ?? []}
-                                textValues={texts}
-                                onTextChange={handleTextChange}
-                                selectedServiceIds={selectedIdsBySection.get(step.section.code) ?? []}
-                                onToggleService={handleToggleService}
-                                itemModifiers={selection.itemModifiers}
-                                onToggleItemModifier={handleToggleItemModifier}
-                                sectionModifierValues={selection.sectionModifiers[step.section.code] ?? {}}
-                                onToggleSectionModifier={(groupCode, code) =>
-                                    handleToggleSectionModifier(step.section.code, groupCode, code)}
-                                teeth={selection.teeth[step.section.code] ?? []}
-                                onTeethChange={(teeth) => handleTeethChange(step.section.code, teeth)}
-                                itemNotes={selection.itemNotes}
-                                onItemNoteChange={handleItemNoteChange}
-                                defaultOpen
-                                hideHeader
-                                reviewTargets={reviewTargets}
-                            />
-                        </div>
                     ) : (
-                        <div className="mx-auto max-w-5xl space-y-6">
-                            {orderId && reviewItems.length > 0 && (
-                                <StudyOrderReviewList
-                                    orderId={orderId}
-                                    items={reviewItems}
-                                    canReview
-                                    onChanged={reloadReviewItems}
-                                    className="rounded-lg border p-3 sm:p-4"
-                                />
-                            )}
-                            <StudyOrderSummary
-                                patientName={patientName}
-                                patientDocument={patientDocument}
-                                patientPhone={patientPhone}
-                                patientEmail={patientEmail}
-                                deliveryLabels={deliveryMethods.map((code) => labelForDelivery(options, code))}
-                                sections={summarySections}
-                                texts={summaryTexts}
-                                clinicalNotes={clinicalNotes}
-                                emptyLabel={isClinicOrder ? t('form.noServicesYet') : undefined}
-                                header={summaryHeader}
-                            />
+                        <div className="pb-2">
+                            {steps.map((step, index) => {
+                                const count = step.kind === 'section'
+                                    ? (selectedIdsBySection.get(step.section.code) ?? []).length
+                                    : 0;
+                                return (
+                                    <section
+                                        key={step.kind === 'section' ? step.section.code : step.kind}
+                                        ref={(node) => { sectionRefs.current[index] = node; }}
+                                        aria-labelledby={`so-step-${index}`}
+                                        className={cn(index > 0 && 'mt-8')}
+                                    >
+                                        {/* Título de la sección: queda arriba mientras se recorre y lo reemplaza el de la siguiente. */}
+                                        <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-2 border-b bg-card px-4 py-3 sm:-mx-5 sm:px-5">
+                                            <h3 id={`so-step-${index}`} className="text-sm font-semibold">{stepLabel(step)}</h3>
+                                            {count > 0 && (
+                                                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500/15 px-1.5 text-[11px] font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                                                    {count}
+                                                </span>
+                                            )}
+                                        </div>
+                                        {step.kind === 'patient' ? (
+                                        <div className="mx-auto max-w-5xl space-y-6">
+                                            {sourceIntakeId && (
+                                                <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+                                                    <p>{t('wizard.fromHandoff')}</p>
+                                                    {replacesOrderNumber && (
+                                                        <p className="font-medium">
+                                                            {t('wizard.replacesOrder', { number: replacesOrderNumber })}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            )}
+                                            {blockingPending > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => goTo(steps.length - 1)}
+                                                    className="flex w-full items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-left text-sm transition-colors hover:bg-amber-500/15"
+                                                >
+                                                    <ListChecks className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                                                    <span>{t('review.wizardBanner', { count: blockingPending })}</span>
+                                                </button>
+                                            )}
+                                            {renderStepReview(PATIENT_STEP)}
+
+                                            {isClinicOrder && (
+                                                <div className="space-y-2" data-missing-field="doctorRequired">
+                                                    <Label className={cn('text-sm font-semibold', isMissing('doctorRequired') && 'text-destructive')}>{t('form.referringDoctor')}</Label>
+                                                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                                                        <DoctorSelector
+                                                            value={doctorId}
+                                                            selectedDoctorName={doctorName}
+                                                            aria-invalid={isMissing('doctorRequired') || undefined}
+                                                                disabled={withoutDoctor}
+                                                            className={cn('w-full sm:w-80', isMissing('doctorRequired') && 'border-destructive')}
+                                                            placeholder={t('form.doctorSearch')}
+                                                            triggerText={t('form.doctorPick')}
+                                                            onValueChange={(id, doctor) => {
+                                                                setDoctorId(id);
+                                                                setDoctorName(doctor?.name ?? '');
+                                                            }}
+                                                        />
+                                                        <div className="flex items-center gap-2">
+                                                            <Checkbox
+                                                                id="so-without-doctor"
+                                                                checked={withoutDoctor}
+                                                                onCheckedChange={(checked) => {
+                                                                    setWithoutDoctor(checked === true);
+                                                                    if (checked === true) { setDoctorId(''); setDoctorName(''); }
+                                                                }}
+                                                            />
+                                                            <Label htmlFor="so-without-doctor" className="cursor-pointer text-sm font-normal">
+                                                                {t('form.withoutDoctor')}
+                                                            </Label>
+                                                        </div>
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground">{t('form.referringDoctorHelp')}</p>
+                                                    {renderMissing('doctorRequired')}
+                                                </div>
+                                            )}
+
+                                            {(withoutDoctor || referringDoctorName || sourceIntakeId) && (
+                                                <div className="space-y-1.5">
+                                                    <Label htmlFor="so-referring-name" className="flex items-center gap-1.5">
+                                                        {t('form.referringDoctorName')}
+                                                        <ReviewFlag items={reviewTargets.patientFields.get('doctor')} />
+                                                    </Label>
+                                                    <Input
+                                                        id="so-referring-name"
+                                                        value={referringDoctorName}
+                                                        maxLength={200}
+                                                        onChange={(e) => setReferringDoctorName(e.target.value)}
+                                                    />
+                                                    <p className="text-xs text-muted-foreground">{t('form.referringDoctorNameHelp')}</p>
+                                                </div>
+                                            )}
+
+                                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                                                <div
+                                                    className="space-y-1.5 sm:col-span-2"
+                                                    data-missing-field={isClinicOrder ? 'patientRequired' : 'patientNameRequired'}
+                                                >
+                                                    <Label className={cn('flex items-center gap-1.5', isMissing('patientRequired', 'patientNameRequired') && 'text-destructive')}>
+                                                        {t('form.patientName')}
+                                                        {isClinicOrder && <span className="text-destructive" aria-hidden="true">*</span>}
+                                                        <ReviewFlag items={reviewTargets.patientFields.get('name')} />
+                                                    </Label>
+                                                    <UserSelector
+                                                        filterType="PACIENTE"
+                                                        value={patientId}
+                                                        selectedUserName={patientName}
+                                                        showIdentityDocument
+                                                        aria-invalid={isMissing('patientRequired', 'patientNameRequired') || undefined}
+                                                        className={cn(isMissing('patientRequired', 'patientNameRequired') && 'border-destructive')}
+                                                        placeholder={t('filterPlaceholder')}
+                                                        triggerText={t('form.patientName')}
+                                                        onValueChange={handlePatientChange}
+                                                    />
+                                                    {renderMissing('patientRequired', 'patientNameRequired')}
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <Label htmlFor="so-doc" className="flex items-center gap-1.5">
+                                                        {t('form.patientDocument')}
+                                                        <ReviewFlag items={reviewTargets.patientFields.get('document')} />
+                                                    </Label>
+                                                    <Input id="so-doc" className="h-10" value={patientDocument} onChange={(e) => { setPatientDocument(e.target.value); markManual('document'); }} />
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <Label htmlFor="so-phone" className="flex items-center gap-1.5">
+                                                        {t('form.patientPhone')}
+                                                        <ReviewFlag items={reviewTargets.patientFields.get('phone')} />
+                                                    </Label>
+                                                    <Input id="so-phone" className="h-10" value={patientPhone} onChange={(e) => { setPatientPhone(e.target.value); markManual('phone'); }} />
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <Label htmlFor="so-email" className="flex items-center gap-1.5">{t('form.patientEmail')}</Label>
+                                                    <Input id="so-email" className="h-10" type="email" value={patientEmail} onChange={(e) => { setPatientEmail(e.target.value); markManual('email'); }} />
+                                                </div>
+                                                <div className="space-y-1.5" data-missing-field="sedeRequired">
+                                                    <Label className={cn('flex items-center gap-1.5', isMissing('sedeRequired') && 'text-destructive')}>
+                                                        {t('form.preferredSede')}
+                                                        {isClinicOrder && <span className="text-destructive" aria-hidden="true">*</span>}
+                                                    </Label>
+                                                    <Select value={sedeId} onValueChange={setSedeId}>
+                                                        <SelectTrigger aria-invalid={isMissing('sedeRequired') || undefined} className={cn(isMissing('sedeRequired') && 'border-destructive')}>
+                                                            <SelectValue placeholder={t(isClinicOrder ? 'form.sedePick' : 'form.preferredSedePlaceholder')} />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {sedes.map((sede) => (
+                                                                <SelectItem key={sede.id} value={String(sede.id)}>{sede.name}</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    {renderMissing('sedeRequired')}
+                                                </div>
+                                            </div>
+
+                                            {isClinicOrder && (
+                                                <div data-missing-field="frontRequired">
+                                                    <StudyOrderImageFields
+                                                        orderId={orderId ?? createdId ?? ''}
+                                                        images={images}
+                                                        pending={pendingImages}
+                                                        onChange={changeImage}
+                                                        frontRequired
+                                                        frontError={isMissing('frontRequired') ? error : null}
+                                                        disabled={isSaving}
+                                                    />
+                                                </div>
+                                            )}
+
+                                            {(options?.delivery.length ?? 0) > 0 && (
+                                                <div className="space-y-2">
+                                                    <Label className="flex items-center gap-1.5 text-sm font-semibold">
+                                                        {t('form.deliverySection')}
+                                                        <ReviewFlag items={reviewTargets.patientFields.get('delivery')} />
+                                                    </Label>
+                                                    <div className="flex flex-wrap gap-x-5 gap-y-2">
+                                                        {options?.delivery.map((option) => (
+                                                            <div key={option.id} className="flex items-center gap-2">
+                                                                <Checkbox
+                                                                    id={`delivery-${option.code}`}
+                                                                    checked={deliveryMethods.includes(option.code)}
+                                                                    onCheckedChange={() =>
+                                                                        setDeliveryMethods((prev) => prev.includes(option.code)
+                                                                            ? prev.filter((c) => c !== option.code)
+                                                                            : [...prev, option.code])}
+                                                                />
+                                                                <Label htmlFor={`delivery-${option.code}`} className="cursor-pointer text-sm font-normal">
+                                                                    {option.label}
+                                                                </Label>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="so-notes">{t('form.clinicalNotes')}</Label>
+                                                <Textarea
+                                                    id="so-notes"
+                                                    rows={3}
+                                                    value={clinicalNotes}
+                                                    placeholder={t('form.clinicalNotesPlaceholder')}
+                                                    onChange={(e) => setClinicalNotes(e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+                                        ) : step.kind === 'section' ? (
+                                        <div className="w-full space-y-4">
+                                            {renderStepReview(step.section.code)}
+                                            <StudyOrderSection
+                                                section={step.section}
+                                                serviceModifiers={modifiersBySection.get(step.section.code)?.service ?? []}
+                                                sectionModifiers={modifiersBySection.get(step.section.code)?.section ?? []}
+                                                regionGroup={regionGroupBySection.get(step.section.code)}
+                                                textOptions={textsBySection.get(step.section.code) ?? []}
+                                                textValues={texts}
+                                                onTextChange={handleTextChange}
+                                                selectedServiceIds={selectedIdsBySection.get(step.section.code) ?? []}
+                                                onToggleService={handleToggleService}
+                                                itemModifiers={selection.itemModifiers}
+                                                onToggleItemModifier={handleToggleItemModifier}
+                                                sectionModifierValues={selection.sectionModifiers[step.section.code] ?? {}}
+                                                onToggleSectionModifier={(groupCode, code) =>
+                                                    handleToggleSectionModifier(step.section.code, groupCode, code)}
+                                                teeth={selection.teeth[step.section.code] ?? []}
+                                                onTeethChange={(teeth) => handleTeethChange(step.section.code, teeth)}
+                                                itemNotes={selection.itemNotes}
+                                                onItemNoteChange={handleItemNoteChange}
+                                                defaultOpen
+                                                hideHeader
+                                                reviewTargets={reviewTargets}
+                                            />
+                                        </div>
+                                        ) : (
+                                        <div className="mx-auto max-w-5xl space-y-6">
+                                            {orderId && reviewItems.length > 0 && (
+                                                <StudyOrderReviewList
+                                                    orderId={orderId}
+                                                    items={reviewItems}
+                                                    canReview
+                                                    onChanged={reloadReviewItems}
+                                                    className="rounded-lg border p-3 sm:p-4"
+                                                />
+                                            )}
+                                            <StudyOrderSummary
+                                                patientName={patientName}
+                                                patientDocument={patientDocument}
+                                                patientPhone={patientPhone}
+                                                patientEmail={patientEmail}
+                                                deliveryLabels={deliveryMethods.map((code) => labelForDelivery(options, code))}
+                                                sections={summarySections}
+                                                texts={summaryTexts}
+                                                clinicalNotes={clinicalNotes}
+                                                emptyLabel={isClinicOrder ? t('form.noServicesYet') : undefined}
+                                                header={summaryHeader}
+                                            />
+                                        </div>
+                                        )}
+                                    </section>
+                                );
+                            })}
                         </div>
                     )}
 
-                    {error && (
-                        <p className="mx-auto mt-4 max-w-5xl text-sm text-destructive" role="alert">{error}</p>
+                    {error && !(missing && FIELD_MISSING.has(missing)) && (
+                        <p ref={errorRef} className="mx-auto mt-4 max-w-5xl text-sm text-destructive" role="alert">{error}</p>
                     )}
                 </div>
 
@@ -1362,16 +1516,16 @@ export function StudyOrderWizard({
                     <Button
                         variant="ghost"
                         className="shrink-0 px-3 sm:px-4"
-                        onClick={() => goTo(stepIndex - 1)}
-                        disabled={isFirst || isSaving}
+                        onClick={() => goTo(activeIndex - 1)}
+                        disabled={isFirst || isSaving || isLoading}
                         title={t('wizard.back')}
                     >
-                        <ArrowLeft className="h-4 w-4 sm:mr-2" aria-hidden="true" />
+                        <ArrowUp className="h-4 w-4 sm:mr-2" aria-hidden="true" />
                         <span className="sr-only sm:not-sr-only">{t('wizard.back')}</span>
                     </Button>
 
                     <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">
-                        {stepIndex + 1} / {steps.length}
+                        {activeIndex + 1} / {steps.length}
                     </span>
 
                     <div className="flex items-center gap-2">
@@ -1395,8 +1549,8 @@ export function StudyOrderWizard({
                             </>
                         ) : (
                             <>
-                                {/* El borrador de la clínica se puede guardar desde el primer paso, sin estudios. */}
-                                {isFirst && isClinicOrder && !isLoading && steps.length > 2 && (
+                                {/* Todo está en la misma página: el borrador se guarda desde cualquier sección. */}
+                                {!isLoading && steps.length > 2 && (
                                     <Button variant="outline" className="px-3 sm:px-4" onClick={() => void handleSave(false)} loading={isSaving}>
                                         <span className="sm:hidden">{t('form.saveDraftShort')}</span>
                                         <span className="hidden sm:inline">{t('form.saveDraft')}</span>
@@ -1412,9 +1566,9 @@ export function StudyOrderWizard({
                                     <Check className="h-4 w-4 sm:mr-2" aria-hidden="true" />
                                     <span className="sr-only sm:not-sr-only">{t('wizard.skipToReview')}</span>
                                 </Button>
-                                <Button onClick={() => goTo(stepIndex + 1)} disabled={isSaving}>
+                                <Button onClick={() => goTo(activeIndex + 1)} disabled={isSaving || isLoading}>
                                     {t('wizard.next')}
-                                    <ArrowRight className="ml-2 h-4 w-4" />
+                                    <ArrowDown className="ml-2 h-4 w-4" />
                                 </Button>
                             </>
                         )}

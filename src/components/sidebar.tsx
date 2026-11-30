@@ -103,7 +103,22 @@ function getPrimaryHref(item: NavItem): string {
     return item.href;
 }
 
-const MainSidebar = ({ onHover, activeItem }: { onHover: (item: any) => void; activeItem: any }) => {
+const matchesHref = (pathname: string, href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
+
+/**
+ * Un sub-ítem está activo si su ruta coincide y ningún hermano coincide de forma más específica:
+ * en /study-orders/mine solo se ilumina "Mis Órdenes", no también "Órdenes" (/study-orders).
+ */
+const isSubItemActive = (pathname: string, subItem: any, siblings: any[]) => {
+    if (!subItem.href || subItem.isSeparator || !matchesHref(pathname, subItem.href)) return false;
+    return !siblings.some(other =>
+        other !== subItem && other.href && !other.isSeparator
+        && other.href.length > subItem.href.length && matchesHref(pathname, other.href)
+    );
+};
+
+const MainSidebar =({ onHover, activeItem }: { onHover: (item: any) => void; activeItem: any }) => {
     const pathname = usePathname();
     const router = useRouter();
     const t = useTranslations('Navigation');
@@ -484,9 +499,7 @@ const SecondarySidebar = ({ item, onLeave }: { item: any; onLeave: () => void })
                             return <hr key={index} className="my-1.5 border-border mx-2" />;
                         }
 
-                        const isSubActive = subItem.href === '/'
-                            ? effectivePathname === '/'
-                            : (effectivePathname === subItem.href || effectivePathname.startsWith(subItem.href + '/'));
+                        const isSubActive = isSubItemActive(effectivePathname, subItem, item.items);
 
                         let subLinkHref = `/${locale}${subItem.href === '/' ? '' : subItem.href}`;
                         if (subItem.href.includes('/clinic-history')) {
@@ -722,9 +735,7 @@ function MobileNav() {
                                                 {item.items!.map((sub: any, idx: number) => {
                                                     if (sub.isSeparator) return <div key={idx} className="my-1 mx-4 border-t border-[var(--nav-border)]" />;
 
-                                                    const isSubActive = sub.href === '/'
-                                                        ? effectivePathname === '/'
-                                                        : (effectivePathname === sub.href || effectivePathname.startsWith(sub.href + '/'));
+                                                    const isSubActive = isSubItemActive(effectivePathname, sub, item.items!);
 
                                                     let subHref = `/${locale}${sub.href === '/' ? '' : sub.href}`;
                                                     if (sub.href.includes('/clinic-history')) {

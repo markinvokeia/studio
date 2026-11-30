@@ -50,7 +50,7 @@ Cada tarjeta tiene un botón **Ver resumen** (ícono de ojo) con los datos princ
 ## Asignación
 
 - Se asigna quién **revisa** la orden, y se muestra como **Revisada por: …**. Solo se puede asignar a **staff**: usuarios activos con rol recepcionista, gerente o administrador, el mismo criterio que `get_users_filtered(p_only_staff)`.
-- Se asigna con la acción **Asignar**, que está en las acciones de la fila de la lista, en la tarjeta del Dashboard de Estados (en "Revisada por" o "Asignar"), en su resumen y en el menú Acciones del detalle. Hace falta el permiso nuevo `STUDY_ORDERS_ASSIGN`.
+- Se asigna con la acción **Asignar**, que está en las acciones de la fila de la lista, en la tarjeta del Tablero (en "Revisada por" o "Asignar"), en su resumen y en el menú Acciones del detalle. Hace falta el permiso nuevo `STUDY_ORDERS_ASSIGN`.
 - El responsable recibe la notificación `study_order_assigned`, salvo que se la haya asignado él mismo.
 - Queda en la línea de tiempo como evento `assigned` o `unassigned`, con quién la tenía antes.
 - Filtro **Responsable** (todos, asignadas a mí, sin asignar) en la lista y en el tablero. También se puede abrir con `?assigned=me`.

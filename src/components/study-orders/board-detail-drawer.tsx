@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 /**
- * Detalle de una orden sobre el Dashboard de Estados: entra desde la derecha y deja el tablero a la
+ * Detalle de una orden sobre el Tablero: entra desde la derecha y deja el tablero a la
  * vista detrás. No es modal: se puede tocar otra tarjeta para cambiar de orden sin cerrarlo.
  *
  * El ancho se ajusta arrastrando el borde izquierdo (se recuerda) y `expanded` lo lleva a todo el

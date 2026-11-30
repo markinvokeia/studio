@@ -303,11 +303,11 @@ function BoardSortSelect({ value, onChange, showDoctor }: { value: StudyOrderBoa
                     )}
                 </SelectTrigger>
             ) : (
-                <SelectTrigger className="h-9 w-[210px]" aria-label={t('label')} title={t('label')}>
+                <SelectTrigger className="h-9 w-[180px]" aria-label={t('label')} title={`${t('label')}: ${t(`options.${boardSortKey(value)}`)}`}>
                     {/* div y no span: el trigger recorta sus span hijos a una línea y rompería la fila. */}
-                    <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                         <ArrowUpDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <SelectValue />
+                        <span className="min-w-0 truncate whitespace-nowrap text-left"><SelectValue /></span>
                     </div>
                 </SelectTrigger>
             )}
