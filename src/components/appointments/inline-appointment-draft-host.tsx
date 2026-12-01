@@ -41,6 +41,9 @@ interface DraftState {
   calendar: CalendarType | null;
   notes: string;
   color?: string;
+  /** "Sin turno (atendido en el momento)". `undefined` = la cita editada no trajo el
+   *  dato y no se tocó: no se manda y el backend conserva el valor. */
+  isWalkIn?: boolean;
   /** Seteado cuando se está editando una cita existente (vs. creando una). */
   editing: Appointment | null;
 }
@@ -177,6 +180,7 @@ export function InlineAppointmentDraftHost({
         calendar: calendars.find((c) => String(c.id) === String(appointment.calendar_source_id)) ?? null,
         notes: appointment.notes ?? '',
         color: resolveOwnColorId(appointment),
+        isWalkIn: appointment.is_walk_in,
         editing: appointment,
       });
       // El listado de citas no siempre trae la duración de los servicios: sin ella,
@@ -209,6 +213,7 @@ export function InlineAppointmentDraftHost({
       doctor: null,
       calendar: null,
       notes: '',
+      isWalkIn: false,
       editing: null,
     });
   }, [open, appointment, patient, calendars, doctors, needsData, dataReady]);
@@ -255,6 +260,7 @@ export function InlineAppointmentDraftHost({
         color: draft.color,
         quote_id: editing?.quote_id ?? null,
       };
+      if (draft.isWalkIn !== undefined) payload.is_walk_in = draft.isWalkIn;
       if (editing) {
         payload.appointment_id = editing.id;
         payload.google_event_id = editing.googleEventId;
@@ -287,7 +293,7 @@ export function InlineAppointmentDraftHost({
       onOpenChange(false);
       return;
     }
-    const touched = draft.services.length > 0 || draft.notes.trim() !== '' || !!draft.doctor || !!draft.calendar;
+    const touched = draft.services.length > 0 || draft.notes.trim() !== '' || !!draft.doctor || !!draft.calendar || draft.isWalkIn === true;
     if (touched && !draft.editing) {
       setIsDiscardOpen(true);
       return;
@@ -380,6 +386,8 @@ export function InlineAppointmentDraftHost({
           })}
           notes={draft.notes}
           onNotesChange={(n) => setDraft((d) => (d ? { ...d, notes: n } : d))}
+          walkIn={draft.isWalkIn === true}
+          onWalkInChange={draft.editing?.imported_from_google ? undefined : (v) => setDraft((d) => (d ? { ...d, isWalkIn: v } : d))}
           availabilityStatus={availabilityStatus}
           isSaving={isSaving}
           onSave={handleSave}

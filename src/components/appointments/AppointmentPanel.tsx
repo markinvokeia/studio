@@ -13,6 +13,7 @@ import {
   ChevronDown,
   Clock,
   CreditCard,
+  DoorOpen,
   Edit,
   FileText,
   HeartPulse,
@@ -1053,6 +1054,16 @@ export function AppointmentPanel({
                     </div>
                   </div>
                 </section>
+              )}
+
+              {appointment.is_walk_in === true && (
+                <div
+                  data-help-id="appointments.badge.walk-in"
+                  className="mb-4 flex items-center gap-2.5 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5"
+                >
+                  <DoorOpen className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  <span className="text-sm font-semibold text-foreground">{t('walkInBadge')}</span>
+                </div>
               )}
 
               <section>

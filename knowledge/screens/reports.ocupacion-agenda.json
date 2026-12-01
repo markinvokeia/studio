@@ -10,7 +10,8 @@
     "reports.ocupacion-agenda.overview"
   ],
   "tips": [
-    "Elegí los filtros y tocá «Generar»: el reporte no se calcula solo."
+    "Elegí los filtros y tocá «Generar»: el reporte no se calcula solo.",
+    "«Sin turno» es el porcentaje de citas atendidas de pacientes que vinieron sin turno y se atendieron en el momento. Solo cuenta desde que existe la marca: las citas anteriores figuran como con turno."
   ],
   "elements": {
     "reports.ocupacion-agenda.section.filters": {
@@ -56,6 +57,10 @@
     },
     "reports.ocupacion-agenda.filter.period": {
       "label": "Período"
+    },
+    "reports.ocupacion-agenda.filter.walk-in": {
+      "label": "Sin turno",
+      "description": "Muestra solo las citas de pacientes que vinieron sin turno, o solo las que tenían turno. Afecta las tarjetas, los gráficos, la tabla y la exportación."
     },
     "reports.ocupacion-agenda.section.period-options": {
       "label": "Opciones de período"

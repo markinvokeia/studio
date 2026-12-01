@@ -1,5 +1,5 @@
 {
- "version": "1c5fe26400387c98",
+ "version": "73bb6d40173bb487",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -2174,7 +2174,7 @@
      "source": "src/components/dashboard/monthly-evolution.tsx"
     },
     {
-     "description": "Lo mismo sumado desde el 1° del mes, comparado con el mes anterior. La cobranza dice qué porcentaje de lo producido ya entró; Gastos del mes sale de los gastos cargados.",
+     "description": "Lo mismo sumado desde el 1° del mes, comparado con el mes anterior. La cobranza dice qué porcentaje de lo producido ya entró; Gastos del mes sale de los gastos cargados. Debajo de Atenciones aparece cuántas fueron de pacientes sin turno, si hubo alguna.",
      "id": "dashboard.section.month",
      "kind": "section",
      "label": "Mes acumulado",
@@ -2195,7 +2195,7 @@
      "source": "knowledge/screens/dashboard.json"
     },
     {
-     "description": "Producción (lo facturado hoy), Cobranza (lo cobrado), Atenciones (citas atendidas, pacientes distintos y de cuántos agendados) y Resultado de caja (cobros menos gastos). Se compara con el mismo día de la semana pasada.",
+     "description": "Producción (lo facturado hoy), Cobranza (lo cobrado), Atenciones (citas atendidas, pacientes distintos y de cuántos agendados; si hubo pacientes sin turno, cuántos y qué porcentaje) y Resultado de caja (cobros menos gastos). Se compara con el mismo día de la semana pasada.",
      "id": "dashboard.section.today",
      "kind": "section",
      "label": "Hoy",
@@ -3363,6 +3363,13 @@
   {
    "elements": [
     {
+     "description": "La cita se creó para un paciente que vino sin turno y se atendió en el momento.",
+     "id": "appointments.badge.walk-in",
+     "kind": "section",
+     "label": "Sin turno",
+     "source": "src/components/appointments/AppointmentPanel.tsx"
+    },
+    {
      "description": "Guarda el cierre de ese día.",
      "id": "appointments.block-slot.btn.submit",
      "kind": "btn",
@@ -4215,6 +4222,13 @@
      "kind": "field",
      "label": "Hora de inicio de la franja",
      "source": "knowledge/screens/appointments.json"
+    },
+    {
+     "description": "Marcalo si el paciente vino sin turno y la cita se crea para registrar la atención. Queda a la vista en el detalle de la cita.",
+     "id": "appointments.field.walk-in",
+     "kind": "field",
+     "label": "Sin turno (atendido en el momento)",
+     "source": "src/components/appointments/AppointmentFormDialog.tsx"
     },
     {
      "description": "Nombre, teléfono, email o documento del paciente, o título de la cita.",
@@ -9499,6 +9513,12 @@
      "id": "appointments.field.time",
      "kind": "field",
      "label": "Hora",
+     "source": "src/components/appointments/AppointmentFormDialog.tsx"
+    },
+    {
+     "id": "appointments.field.walk-in",
+     "kind": "field",
+     "label": "Sin turno (atendido en el momento)",
      "source": "src/components/appointments/AppointmentFormDialog.tsx"
     },
     {
@@ -15569,6 +15589,13 @@
      "source": "src/components/reports/report-data-table.tsx"
     },
     {
+     "description": "Muestra solo las citas de pacientes que vinieron sin turno, o solo las que tenían turno. Afecta las tarjetas, los gráficos, la tabla y la exportación.",
+     "id": "reports.ocupacion-agenda.filter.walk-in",
+     "kind": "filter",
+     "label": "Sin turno",
+     "source": "src/app/[locale]/reports/ocupacion-agenda/page.tsx"
+    },
+    {
      "id": "reports.ocupacion-agenda.section.empty",
      "kind": "section",
      "label": "Sin datos",
@@ -15628,7 +15655,8 @@
    "status": "draft",
    "summary": "Ocupación de la agenda.",
    "tips": [
-    "Elegí los filtros y tocá «Generar»: el reporte no se calcula solo."
+    "Elegí los filtros y tocá «Generar»: el reporte no se calcula solo.",
+    "«Sin turno» es el porcentaje de citas atendidas de pacientes que vinieron sin turno y se atendieron en el momento. Solo cuenta desde que existe la marca: las citas anteriores figuran como con turno."
    ],
    "title": "Ocupación de Agenda",
    "useCases": [

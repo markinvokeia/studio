@@ -882,6 +882,7 @@
     "newPatients": "Pacientes nuevos",
     "vsSameWeekday": "vs. {weekday} pasado",
     "ofScheduled": "de {count} agendados",
+    "walkInDetail": "{count} sin cita previa ({pct}%)",
     "previousMonth": "{month}: {value}",
     "pctOfProduced": "{pct}% de lo producido",
     "newThisMonth": "{count} nuevos este mes",
@@ -1169,6 +1170,8 @@
       "loadingServices": "Cargando servicios...",
       "selectUserFirst": "Selecciona primero un paciente",
       "notes": "Notas",
+      "walkIn": "Sin cita previa",
+      "walkInHint": "Márcalo si el paciente no tenía cita y esta se crea para registrar la atención.",
       "workflowServiceTitle": "Servicio con Flujo",
       "workflowServiceDescription": "Agendar esta cita creará un plan de tratamiento con {steps} pasos.",
       "workflowPlanCreated": "Plan de tratamiento creado para {name} ({steps} pasos)",
@@ -1300,6 +1303,7 @@
       "noDoctors": "Sin doctores",
       "viewStatement": "Ver estado de cuenta",
       "importedFromGoogle": "Importado de Google Calendar",
+      "walkIn": "Sin cita previa",
       "summaryPlaceholder": "Título del evento"
     },
     "linkedSession": "Sesión Clínica Enlazada",
@@ -1356,6 +1360,7 @@
       "stepRef": "Paso del plan #{id}"
     },
     "importedFromGoogle": "Importado de Google Calendar",
+    "walkInBadge": "Sin cita previa (atendido en el momento)",
     "enableSlot": {
       "menuItem": "Habilitar horario…",
       "title": "Habilitar horario",
@@ -9170,6 +9175,8 @@
     "kpi_con_sesion": "Con Sesión",
     "kpi_duracion": "Duración Promedio",
     "kpi_sin_atender": "Sin Atender (vencidas)",
+    "kpi_sin_turno": "Sin Cita Previa",
+    "kpi_sin_turno_sub": "{count} de {total} atendidas",
     "filter_doctor": "Doctor",
     "filter_all_doctors": "Todos los doctores",
     "filter_status": "Estado",
@@ -9182,6 +9189,9 @@
     "filter_session_all": "Con/sin sesión",
     "filter_session_yes": "Con sesión registrada",
     "filter_session_no": "Sin sesión registrada",
+    "filter_walk_in_all": "Con/sin cita previa",
+    "filter_walk_in_yes": "Sin cita previa",
+    "filter_walk_in_no": "Con cita previa",
     "group_day": "Por día",
     "group_week": "Por semana",
     "group_month": "Por mes",
@@ -9202,6 +9212,9 @@
     "col_duracion": "Duración",
     "col_presupuesto": "Presupuesto",
     "col_sesion": "Sesión",
+    "col_sin_turno": "Sin cita previa",
+    "walk_in_yes": "Sí",
+    "walk_in_no": "No",
     "search_placeholder": "Buscar paciente, doctor, servicio..."
   },
   "ReportCancelacionesPage": {

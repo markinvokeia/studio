@@ -3,6 +3,7 @@ import { addMonths, format, isValid, parseISO } from 'date-fns';
 import { API_ROUTES } from '@/constants/routes';
 import { normalizeAppointmentStatus, normalizeCancellationReason } from '@/constants/appointment-status';
 import type { Appointment, AppointmentStatus, Calendar, CancellationReason, Service, User } from '@/lib/types';
+import { readAppointmentWalkIn } from '@/lib/appointment-walk-in';
 import { api, REQUEST_TIMEOUT_MS, type ApiRequestError, type ApiRequestOptions } from '@/services/api';
 import { showMissingIdentityDocumentBlock } from '@/stores/missing-identity-document-store';
 
@@ -395,6 +396,7 @@ export async function fetchUpcomingPatientAppointments(
         cancellation_reason: normalizeCancellationReason(
           apiAppt.cancellation_reason || apiAppt.cancellationReason || apiAppt.cancellationreason,
         ),
+        is_walk_in: readAppointmentWalkIn(apiAppt),
         // Necesario para cancelar/reagendar: el backend sincroniza con Google Calendar.
         // Mismos fallbacks que el mapeo de la agenda, incluido el último a `id`.
         googleEventId:

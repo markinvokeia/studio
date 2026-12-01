@@ -57,6 +57,7 @@ import { useAsyncAction } from '@/hooks/use-async-action';
 import { composeHelpId } from '@/lib/help/help-id';
 import { usePanelWidth } from '@/hooks/use-panel-width';
 import { statusBadgeClassNames, statusBadgeInlineStyle } from '@/lib/appointment-status-display';
+import { readAppointmentWalkIn } from '@/lib/appointment-walk-in';
 import { getStatusIcon } from '@/components/appointments/status-icons';
 import { useAppointmentStatus } from '@/hooks/use-appointment-status';
 import { AppointmentStatusMenu } from '@/components/appointments/AppointmentStatusMenu';
@@ -243,6 +244,7 @@ export function ClinicHistoryViewer({ userId, userName, createSessionTrigger = 0
                     cancellation_reason: normalizeCancellationReason(
                         apiAppt.cancellation_reason || apiAppt.cancellationReason || apiAppt.cancellationreason,
                     ),
+                    is_walk_in: readAppointmentWalkIn(apiAppt),
                     cancellation_note: apiAppt.cancellation_note || apiAppt.cancellationNote || apiAppt.cancellationnote || null,
                     created_at: apiAppt.created_at || apiAppt.createdat,
                     google_calendar_id: apiAppt.google_calendar_id || apiAppt.googleCalendarId || undefined,

@@ -10,10 +10,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -34144,
-        12480
+        -5280,
+        4304
       ],
-      "id": "e77d5624-8ab9-4459-a0b1-0317b051a551",
+      "id": "3dbc3f50-1255-4e4b-9830-9c432d69ab26",
       "name": "Sticky Note12"
     },
     {
@@ -25,10 +25,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -35072,
-        13600
+        -6208,
+        5424
       ],
-      "id": "2de95886-027d-4521-af4a-132df82336ad",
+      "id": "4a25553f-4f13-4427-a7c6-6dddbcf6c20c",
       "name": "Sticky Note28"
     },
     {
@@ -54,10 +54,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34144,
-        13664
+        -5280,
+        5488
       ],
-      "id": "8c915660-9e82-4b56-be7d-84f579073239",
+      "id": "f134eafa-ebe0-41ba-a12d-edf706a5d0b3",
       "name": "Success31"
     },
     {
@@ -69,10 +69,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34336,
-        13856
+        -5472,
+        5680
       ],
-      "id": "6dd81ddb-a026-45a1-bc47-db0cbc9c5b46",
+      "id": "08a1651b-ce2b-4da6-a4e3-4ae1a0c699c8",
       "name": "Error39"
     },
     {
@@ -104,10 +104,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -34784,
-        13760
+        -5920,
+        5584
       ],
-      "id": "78a7ffd5-4a0e-4253-b3e9-7b54f83c8ea4",
+      "id": "213f44cf-8f8d-4c23-89ba-dab3b3ae1648",
       "name": "If15"
     },
     {
@@ -207,10 +207,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34576,
-        13664
+        -5712,
+        5488
       ],
-      "id": "852f9582-066b-444f-8bf3-8fad2e7534ba",
+      "id": "c1ba0d26-dbab-4307-b2a8-90c599920b76",
       "name": "Update rows in a table12",
       "alwaysOutputData": true,
       "credentials": {
@@ -250,10 +250,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34784,
-        14160
+        -5920,
+        5984
       ],
-      "id": "59d3de34-e87a-4a1a-b127-92d3482353e8",
+      "id": "06a2b09b-2022-4a14-814a-364ebabee616",
       "name": "Delete rows in a table6",
       "alwaysOutputData": false,
       "credentials": {
@@ -287,10 +287,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34368,
-        14064
+        -5504,
+        5888
       ],
-      "id": "f28a27e2-15c3-4ef4-826f-db9b3d32f5d9",
+      "id": "ff45bda9-9595-4433-b61d-0271ebb270e7",
       "name": "Success32"
     },
     {
@@ -302,10 +302,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34576,
-        14256
+        -5712,
+        6080
       ],
-      "id": "743245d4-cdee-4941-9ae2-36829a83c82b",
+      "id": "53866375-7f66-479c-bdd3-f51d6e407da4",
       "name": "Error40"
     },
     {
@@ -319,10 +319,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34576,
-        13856
+        -5712,
+        5680
       ],
-      "id": "e4093e08-1830-424f-8b02-29040154a7b4",
+      "id": "6d9cd82e-0a1a-49f2-93d0-2b742a9d7734",
       "name": "Insert rows in a table13",
       "alwaysOutputData": true,
       "credentials": {
@@ -346,10 +346,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35008,
-        13776
+        -6144,
+        5600
       ],
-      "id": "0404fc06-d669-46a9-8acb-ed204c18a654",
+      "id": "d50846cd-ba63-47a3-94ed-48f10f89d5fe",
       "name": "clinicschedules/upsert",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -373,10 +373,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -34992,
-        14160
+        -6128,
+        5984
       ],
-      "id": "2a9acb12-b718-4ff7-abfa-d36b75177b16",
+      "id": "3ed8bd1f-a7d5-4660-a91a-803f26328de4",
       "name": "clinicschedules/delete",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -395,10 +395,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -33904,
-        13344
+        -5040,
+        5168
       ],
-      "id": "dd927714-328f-4712-ae96-286ff9f2c49f",
+      "id": "08dc3750-17c7-4d9b-9e00-32f930c76807",
       "name": "Sticky Note29"
     },
     {
@@ -424,10 +424,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -32528,
-        13440
+        -3664,
+        5264
       ],
-      "id": "947c0bc6-9647-4c58-a11d-67d929a48fa9",
+      "id": "bedbeb21-c84d-4de9-9456-776075fe561c",
       "name": "Success33"
     },
     {
@@ -439,10 +439,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -32736,
-        13632
+        -3872,
+        5456
       ],
-      "id": "1c754d93-6c11-4cf2-8657-3da5ac6a8ef6",
+      "id": "2eed2955-4b9d-4cd7-bef8-0d52f9396416",
       "name": "Error41"
     },
     {
@@ -474,10 +474,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -33184,
-        13440
+        -4320,
+        5264
       ],
-      "id": "4d7b9500-9beb-4db9-b218-773fc99a875d",
+      "id": "baf4eb24-8e6f-4ceb-858b-9351f6a6da2d",
       "name": "If16"
     },
     {
@@ -491,10 +491,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32960,
-        13440
+        -4096,
+        5264
       ],
-      "id": "28702a88-65e0-4f92-8b45-bba70e339e86",
+      "id": "cd6228f7-629f-4fe1-a0b5-972f8335b56d",
       "name": "Update rows in a table13",
       "alwaysOutputData": true,
       "credentials": {
@@ -534,10 +534,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33184,
-        13968
+        -4320,
+        5792
       ],
-      "id": "eed8cb6b-a63b-4e8d-8cd5-1c4905c78a1e",
+      "id": "2ddb9504-11fd-4587-8048-69904e953d5c",
       "name": "Delete rows in a table7",
       "alwaysOutputData": false,
       "credentials": {
@@ -571,10 +571,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -32752,
-        13968
+        -3888,
+        5792
       ],
-      "id": "8209607f-0e9d-4d6f-a90a-11e1a7d3ec14",
+      "id": "1b63e0f8-39bb-4ff6-9e7b-fb54a5aac517",
       "name": "Success34"
     },
     {
@@ -586,10 +586,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -32960,
-        14144
+        -4096,
+        5968
       ],
-      "id": "b4523ceb-9c34-4906-8f19-55e14bd95532",
+      "id": "3801dd4d-7738-4cc4-b195-0c89d9322209",
       "name": "Error42"
     },
     {
@@ -605,10 +605,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -33840,
-        13536
+        -4976,
+        5360
       ],
-      "id": "6b03f527-b12f-4c15-991d-d032ce1ae48c",
+      "id": "df4b9130-18fe-4eb4-accd-a2f6adc00342",
       "name": "feriados/upsert",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -632,10 +632,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -33824,
-        13968
+        -4960,
+        5792
       ],
-      "id": "bc8ef9b0-cc6f-457d-b0c3-c92149864411",
+      "id": "0960e426-c8e0-4c32-ae94-e1f512c573ae",
       "name": "feriados/delete",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -656,10 +656,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32960,
-        13632
+        -4096,
+        5456
       ],
-      "id": "45f15267-303a-4baf-b1ef-a95ddf5ada15",
+      "id": "37cb9823-5917-40d9-a523-946bcd4cf141",
       "name": "Insert rows in a table14",
       "alwaysOutputData": true,
       "credentials": {
@@ -679,10 +679,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -36032,
-        13600
+        -7168,
+        5424
       ],
-      "id": "cc8a9ca0-4ecf-41f4-8cf1-3a50c0a41377",
+      "id": "338ff59b-8179-4759-a82a-2f6d11201c5a",
       "name": "Sticky Note30"
     },
     {
@@ -708,10 +708,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -35328,
-        13696
+        -6464,
+        5520
       ],
-      "id": "d9936717-a4fa-4f9e-90d9-feffec8a1b81",
+      "id": "dc9ff268-da6c-410b-b833-acc0447c7ddc",
       "name": "Success35"
     },
     {
@@ -723,10 +723,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -35328,
-        13888
+        -6464,
+        5712
       ],
-      "id": "c00a11d3-79b5-4b9e-ab48-276b43b21b8a",
+      "id": "f8ec57b2-7df9-4313-b19c-bd28cbeaa9f2",
       "name": "Error43"
     },
     {
@@ -758,10 +758,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35760,
-        14176
+        -6896,
+        6000
       ],
-      "id": "51eab201-4651-421b-8a81-84bc8e1cc8ff",
+      "id": "89904fc4-b567-4ffa-8486-570fcd85d779",
       "name": "Delete rows in a table9",
       "alwaysOutputData": false,
       "credentials": {
@@ -795,10 +795,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -35536,
-        14080
+        -6672,
+        5904
       ],
-      "id": "cba8f13e-fe25-438b-8b6d-f1d17ac1bbd0",
+      "id": "d6105fab-18e2-4cf0-866f-63519d1fe09f",
       "name": "Success36"
     },
     {
@@ -810,10 +810,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -35536,
-        14240
+        -6672,
+        6064
       ],
-      "id": "9670a981-1bfd-4bb2-98e5-433a16df1464",
+      "id": "06c60c82-7233-4d0a-af65-244ae413b2dd",
       "name": "Error44"
     },
     {
@@ -829,10 +829,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35984,
-        13824
+        -7120,
+        5648
       ],
-      "id": "f447a77e-4dcc-441b-b5e5-c8d5ac646e4b",
+      "id": "79edaea0-1164-4228-8a28-93539e9a1751",
       "name": "calendarios/upsert",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -856,10 +856,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35968,
-        14176
+        -7104,
+        6000
       ],
-      "id": "02535e00-7522-47c7-b61a-a875f433511d",
+      "id": "f250c9ed-da1a-40e7-9962-9005e99e7708",
       "name": "calendarios/delete",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -882,10 +882,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35824,
-        11888
+        -6960,
+        3712
       ],
-      "id": "7f12e678-8858-4a1e-b4a8-ec35ccd4dce8",
+      "id": "eedeb6b1-0f2f-43a6-9d74-a95c6cbb23d2",
       "name": "appointments_availability",
       "webhookId": "eb33142c-381c-4676-a79b-cb34b4775f46",
       "credentials": {
@@ -899,16 +899,16 @@
       "parameters": {
         "content": "## CRUD Appointments",
         "height": 2048,
-        "width": 5232,
+        "width": 5456,
         "color": 5
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -36080,
-        10224
+        -7216,
+        2048
       ],
       "typeVersion": 1,
-      "id": "821a932b-3dcc-4b4c-bec8-4552f96d7b62",
+      "id": "a3cdcedc-67db-4cf7-9c66-7a27ed6e3c9e",
       "name": "Sticky Note39"
     },
     {
@@ -924,10 +924,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35984,
-        12592
+        -7120,
+        4416
       ],
-      "id": "cf591e27-4363-4260-8719-34071e6a6fba",
+      "id": "656cd9e1-8245-4a65-ae52-0e9d3eeae188",
       "name": "availability_rules/upsert",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -951,10 +951,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35984,
-        13072
+        -7120,
+        4896
       ],
-      "id": "a3a0743c-cff2-472b-96c8-53e19391e1ad",
+      "id": "0d504805-aadc-48a0-b406-c9c6f54d3968",
       "name": "availability_rules/delete",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -977,10 +977,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35984,
-        13328
+        -7120,
+        5152
       ],
-      "id": "edafd197-d94e-4030-991f-0e6592d471b1",
+      "id": "6972ba57-bbcf-4a72-841b-44328f7ebec5",
       "name": "availability_rules/search",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -1001,10 +1001,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35776,
-        13328
+        -6912,
+        5152
       ],
-      "id": "120e9786-a261-4fe2-8c89-fe2178839328",
+      "id": "48d5d536-c712-4141-8ec2-0ce64ce8ba35",
       "name": "Select availability_rules",
       "credentials": {
         "postgres": {
@@ -1026,10 +1026,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35040,
-        12592
+        -6176,
+        4416
       ],
-      "id": "5582b6bf-1e47-43c7-b1e1-6e7bf43e1cee",
+      "id": "ebc57680-7a82-45e3-9bd2-bb33be5c5983",
       "name": "availability_exceptions/upsert1",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -1053,10 +1053,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35040,
-        13088
+        -6176,
+        4912
       ],
-      "id": "01d7038e-70da-4bff-9a99-85f6141eee96",
+      "id": "b2f08294-fde1-4bb4-9cfd-99dbdb363e86",
       "name": "availability_exceptions/delete1",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -1079,10 +1079,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35040,
-        13344
+        -6176,
+        5168
       ],
-      "id": "cf282e67-154d-42cc-a3bf-3a1f7c87bbdb",
+      "id": "1189f08e-ef02-41d3-bbba-e6a25d11c526",
       "name": "availability_exceptions/search1",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -1103,10 +1103,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34832,
-        13344
+        -5968,
+        5168
       ],
-      "id": "916567eb-e676-4d07-a9f8-e93cf9641309",
+      "id": "820287e9-0913-4602-91bd-33215b412bbf",
       "name": "Select availability_exceptions",
       "credentials": {
         "postgres": {
@@ -1125,10 +1125,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -36032,
-        12480
+        -7168,
+        4304
       ],
-      "id": "5d5e7523-e378-414f-b4a9-c5973ee7da81",
+      "id": "43c9df5a-fe30-4ee9-b22f-624d11224dfe",
       "name": "Sticky Note40"
     },
     {
@@ -1154,10 +1154,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -35328,
-        12560
+        -6464,
+        4384
       ],
-      "id": "6dca39df-fb8e-4e36-9d4b-4318be410bff",
+      "id": "01b824cb-6827-4bdd-ad5c-f0964e7d84d2",
       "name": "Success47"
     },
     {
@@ -1169,10 +1169,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -35328,
-        12736
+        -6464,
+        4560
       ],
-      "id": "c944f98a-d7c2-4b05-930c-c5b158f3c16f",
+      "id": "8ec3205a-9fbf-45e8-86d9-cfa7613eac0b",
       "name": "Error57"
     },
     {
@@ -1204,10 +1204,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -35760,
-        12576
+        -6896,
+        4400
       ],
-      "id": "916a7203-1f49-4fa3-b4a8-12acbe95beca",
+      "id": "00ab269a-fbf6-4cf3-8075-2fb9608dd8a1",
       "name": "If24"
     },
     {
@@ -1221,10 +1221,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35568,
-        12544
+        -6704,
+        4368
       ],
-      "id": "2588a66c-73ef-4501-9ba0-b0c1140320fc",
+      "id": "0033b564-4ada-4e9e-9c00-b4ae24cb2f4f",
       "name": "Update rows in a table19",
       "alwaysOutputData": false,
       "credentials": {
@@ -1246,10 +1246,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35568,
-        12736
+        -6704,
+        4560
       ],
-      "id": "f5a90e5b-fe14-4413-b020-1f8b64189b26",
+      "id": "ab270cdd-2c23-4a4b-87f8-9e8f1a56ce86",
       "name": "Insert rows in a table20",
       "alwaysOutputData": false,
       "credentials": {
@@ -1289,10 +1289,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35776,
-        13072
+        -6912,
+        4896
       ],
-      "id": "98a28ddd-107b-42dc-abd3-9f939dc5814e",
+      "id": "8cc1bfd6-21eb-4d24-aab1-ea30cf06aec8",
       "name": "Delete rows in a table17",
       "alwaysOutputData": false,
       "credentials": {
@@ -1326,10 +1326,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -35552,
-        12976
+        -6688,
+        4800
       ],
-      "id": "d799681c-a619-4fbe-ab91-99ae2ea83b61",
+      "id": "8d08e263-5949-489a-9dfe-102ad2b81421",
       "name": "Success50"
     },
     {
@@ -1341,10 +1341,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -35552,
-        13136
+        -6688,
+        4960
       ],
-      "id": "470b4f59-ca2e-40bf-a4df-24f96fc0e2ac",
+      "id": "47b039b9-bcfd-4162-bc71-bcc2a9006ac6",
       "name": "Error58"
     },
     {
@@ -1354,10 +1354,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -35584,
-        13328
+        -6720,
+        5152
       ],
-      "id": "d7205ca3-ba20-49ea-b3ae-8de288b4282c",
+      "id": "3d76cf62-364f-401e-b189-6ce321ee02a8",
       "name": "Code31"
     },
     {
@@ -1370,10 +1370,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -35088,
-        12480
+        -6224,
+        4304
       ],
-      "id": "1ddb76bb-baaa-4b1f-b3cf-fc1f18f053e6",
+      "id": "f1ab1a10-748f-4146-9fa4-61dcd4605fde",
       "name": "Sticky Note41"
     },
     {
@@ -1399,10 +1399,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34384,
-        12576
+        -5520,
+        4400
       ],
-      "id": "94e1233c-ddba-48ee-b329-ccbb607df2c0",
+      "id": "f0afa935-809c-4175-b552-7a6443fe62fa",
       "name": "Success51"
     },
     {
@@ -1414,10 +1414,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34432,
-        12752
+        -5568,
+        4576
       ],
-      "id": "de382896-1139-42dd-9c21-5e6899607572",
+      "id": "06a5c10f-e2fa-447c-bed2-e1b9ebeac7fc",
       "name": "Error1"
     },
     {
@@ -1449,10 +1449,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -34800,
-        12576
+        -5936,
+        4400
       ],
-      "id": "eccd5bdd-6396-4bc7-88d8-514fa74e61c7",
+      "id": "28da4efa-87c5-4fa5-a2e2-878e140455bf",
       "name": "If25"
     },
     {
@@ -1466,10 +1466,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34624,
-        12560
+        -5760,
+        4384
       ],
-      "id": "10255e9e-ca01-43d6-8544-44db24f8261b",
+      "id": "9035d7c3-82d3-4ec8-951f-4f35de4a9d59",
       "name": "Update rows in a table20",
       "alwaysOutputData": false,
       "credentials": {
@@ -1491,10 +1491,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34624,
-        12752
+        -5760,
+        4576
       ],
-      "id": "b4719025-f49e-4a84-b794-8df399900af3",
+      "id": "0c966641-5cc5-4d93-9cff-0f9007995c56",
       "name": "Insert rows in a table21",
       "alwaysOutputData": false,
       "credentials": {
@@ -1534,10 +1534,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34832,
-        13088
+        -5968,
+        4912
       ],
-      "id": "727c7d45-7631-42d5-9688-6f38ed6dda04",
+      "id": "49aaf18a-2812-4c96-b208-84e8677ddefa",
       "name": "Delete rows in a table18",
       "alwaysOutputData": false,
       "credentials": {
@@ -1571,10 +1571,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34608,
-        12992
+        -5744,
+        4816
       ],
-      "id": "1d9d2eda-ed2d-46b8-8b6a-547327924ba9",
+      "id": "4e6d7d20-96c2-4001-b983-badbef317480",
       "name": "Success52"
     },
     {
@@ -1586,10 +1586,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34608,
-        13152
+        -5744,
+        4976
       ],
-      "id": "ab6c98f6-a185-47a1-90d4-75b39ec79d4c",
+      "id": "f1697620-fb78-4b4c-b3aa-71dcf96f81a8",
       "name": "Error59"
     },
     {
@@ -1599,10 +1599,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -34640,
-        13344
+        -5776,
+        5168
       ],
-      "id": "15402a22-93bf-44a3-9085-cf1d06f3af1e",
+      "id": "ab2896a2-f821-432b-9b3d-1a7d85750034",
       "name": "Code32"
     },
     {
@@ -1618,10 +1618,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -34064,
-        12672
+        -5200,
+        4496
       ],
-      "id": "6313d9c1-e72c-499d-8df2-e2f62bb36b6a",
+      "id": "0c4f463d-c7ea-49b8-8446-ead6d68073da",
       "name": "users_appointments",
       "webhookId": "1839386e-e795-4387-809a-504b88e6fd49",
       "credentials": {
@@ -1649,10 +1649,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -33600,
-        12608
+        -4736,
+        4432
       ],
-      "id": "592bc8cd-7b34-4ee0-8ddf-170840be64fe",
+      "id": "aedd738a-5f3f-4637-8ed1-df02c5aaf388",
       "name": "Respond to Webhook1"
     },
     {
@@ -1665,27 +1665,27 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -33600,
-        12752
+        -4736,
+        4576
       ],
-      "id": "2ab02cb9-8a4f-41f5-8e6f-94841478e5bd",
+      "id": "3274c723-cb4b-4df6-a18a-123bb6d1a3f7",
       "name": "Error: Information incorrect1"
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT a.id AS appointment_id,\n\ta.summary,\n\ta.start_datetime AS start,\n\ta.end_datetime AS end,\n\ta.patient_id AS patient_id,\n\tu.name AS patient_name,\n\tu.phone_number AS patient_phone,\n\tu.email AS patient_email,\n    u.identity_document as patient_identity_document,\n    CASE WHEN u.responsible_contact_id IS NOT NULL THEN\n        jsonb_build_object(\n            'id', rc.id,\n            'name', rc.name,\n            'email', rc.email,\n            'phone_number', rc.phone_number,\n            'address', rc.address\n        )\n    ELSE NULL END AS responsible_contact,\n\ta.assignee_id AS doctor_id,\n\td.name AS doctor_name,\n\td.email AS doctor_email,\n\ta.description,\n\ta.status,\n\ta.cancellation_reason,\n\ta.cancellation_note,\n\ta.created_at,\n\ta.calendar_source_id,\n\tgoogle_event_id AS google_event_id,\n    a.color,\n    a.invoice_id,\n    a.notes,\n    a.quote_id,\n    a.imported_from_google,\n    q.doc_no,\n    COALESCE(s.services_array, '[]'::jsonb) AS services\n\nFROM public.appointments a\nINNER JOIN calendar_sources c ON c.id = a.calendar_source_id\nLEFT JOIN users u ON u.id = a.patient_id\nLEFT JOIN users rc ON rc.id = u.responsible_contact_id\nLEFT JOIN users d ON d.id = a.assignee_id\n-- Subconsulta para agregar los servicios por cada cita\nLEFT JOIN (\n    SELECT \n        asc_t.appointment_id,\n        jsonb_agg(\n            jsonb_build_object(\n                'id', sc.id,\n                'name', sc.name,\n                'price', sc.price\n            )\n        ) AS services_array\n    FROM appointment_service_catalog asc_t\n    INNER JOIN service_catalog sc ON asc_t.service_id = sc.id\n    GROUP BY asc_t.appointment_id\n) s ON s.appointment_id = a.id\nLEFT JOIN quotes q ON a.quote_id = q.id\n\nWHERE (\n  c.is_active IS TRUE \n  AND a.start_datetime >= $1 \n  AND a.end_datetime <= $2\n  AND ($3 IS NULL OR a.calendar_source_id = ANY (string_to_array($3, ',')::bigint[]))\n  AND ($4 IS NULL OR a.patient_id = $4)\n  AND ($6 IS NULL OR a.assignee_id = $6)\n  AND $5 IS NULL\n  AND a.status <> 'deleted'\n)\nOR ($5 IS NOT NULL AND a.id = $5)",
+        "query": "SELECT a.id AS appointment_id,\n\ta.summary,\n\ta.start_datetime AS start,\n\ta.end_datetime AS end,\n\ta.patient_id AS patient_id,\n\tu.name AS patient_name,\n\tu.phone_number AS patient_phone,\n\tu.email AS patient_email,\n    u.identity_document as patient_identity_document,\n    CASE WHEN u.responsible_contact_id IS NOT NULL THEN\n        jsonb_build_object(\n            'id', rc.id,\n            'name', rc.name,\n            'email', rc.email,\n            'phone_number', rc.phone_number,\n            'address', rc.address\n        )\n    ELSE NULL END AS responsible_contact,\n\ta.assignee_id AS doctor_id,\n\td.name AS doctor_name,\n\td.email AS doctor_email,\n\ta.description,\n\ta.status,\n\ta.cancellation_reason,\n\ta.cancellation_note,\n\ta.created_at,\n\ta.calendar_source_id,\n\tgoogle_event_id AS google_event_id,\n    a.color,\n    a.invoice_id,\n    a.notes,\n    a.quote_id,\n    a.imported_from_google,\n    a.is_walk_in,\n    q.doc_no,\n    COALESCE(s.services_array, '[]'::jsonb) AS services\n\nFROM public.appointments a\nINNER JOIN calendar_sources c ON c.id = a.calendar_source_id\nLEFT JOIN users u ON u.id = a.patient_id\nLEFT JOIN users rc ON rc.id = u.responsible_contact_id\nLEFT JOIN users d ON d.id = a.assignee_id\n-- Subconsulta para agregar los servicios por cada cita\nLEFT JOIN (\n    SELECT \n        asc_t.appointment_id,\n        jsonb_agg(\n            jsonb_build_object(\n                'id', sc.id,\n                'name', sc.name,\n                'price', sc.price\n            )\n        ) AS services_array\n    FROM appointment_service_catalog asc_t\n    INNER JOIN service_catalog sc ON asc_t.service_id = sc.id\n    GROUP BY asc_t.appointment_id\n) s ON s.appointment_id = a.id\nLEFT JOIN quotes q ON a.quote_id = q.id\n\nWHERE (\n  c.is_active IS TRUE \n  AND a.start_datetime >= $1 \n  AND a.end_datetime <= $2\n  AND ($3 IS NULL OR a.calendar_source_id = ANY (string_to_array($3, ',')::bigint[]))\n  AND ($4 IS NULL OR a.patient_id = $4)\n  AND ($6 IS NULL OR a.assignee_id = $6)\n  AND $5 IS NULL\n  AND a.status <> 'deleted'\n)\nOR ($5 IS NOT NULL AND a.id = $5)",
         "options": {
           "queryReplacement": "={{ [$json.query.startingDateAndTime, $json.query.endingDateAndTime, $json.query.calendar_source_ids || $json.query.calendar_ids, $json.query.user_id, $json.query.appointment_id, $json.query.doctor_id] }}"
         }
       },
-      "id": "a697ea58-6a3d-4250-8026-7ec460754c4c",
+      "id": "253254aa-8353-482e-9533-6fa76788828d",
       "name": "Get_Appointments",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33824,
-        12672
+        -4960,
+        4496
       ],
       "executeOnce": false,
       "alwaysOutputData": true,
@@ -1716,10 +1716,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -35232,
-        11328
+        -6368,
+        3152
       ],
-      "id": "736ee75b-4e85-4aab-97e9-493984d8b94e",
+      "id": "e7a2dd8a-d0bd-4fa3-82eb-5f43b1310c60",
       "name": "Respond to Webhook2"
     },
     {
@@ -1732,10 +1732,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -35232,
-        11520
+        -6368,
+        3344
       ],
-      "id": "84cabc20-ebe3-4d21-9f05-20d9a4eb60de",
+      "id": "fec378a8-87b7-4360-95c7-f2d775fc65b1",
       "name": "Error: Information incorrect2"
     },
     {
@@ -1752,10 +1752,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35824,
-        11440
+        -6960,
+        3264
       ],
-      "id": "8f85b572-1588-4d8f-ab82-c4342ec8f160",
+      "id": "6604e559-1bea-4365-8eea-fca11fdfeea1",
       "name": "appointments/delete",
       "webhookId": "a8c39cbb-a3e2-418f-b9db-a7b14333e627",
       "credentials": {
@@ -1779,10 +1779,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -34752,
-        11440
+        -5888,
+        3264
       ],
-      "id": "5591ed80-8a57-45a4-89a6-f913440fd9d4",
+      "id": "f4926e79-43fe-4a02-aeb7-3ee566b4dd35",
       "name": "appointments/update_color",
       "webhookId": "a8c39cbb-a3e2-418f-b9db-a7b14333e627",
       "credentials": {
@@ -1811,10 +1811,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -34192,
-        11328
+        -5328,
+        3152
       ],
-      "id": "62a6a50b-9b2b-461e-90ab-595624f0a449",
+      "id": "df7e13ed-43f0-4f4c-9709-f700d1b22a03",
       "name": "Respond to Webhook3"
     },
     {
@@ -1827,10 +1827,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -34192,
-        11520
+        -5328,
+        3344
       ],
-      "id": "836906bd-b6fa-4c40-bf3c-ee6303fc58b8",
+      "id": "0ddb4e13-467d-457b-ae54-57dccf5f2226",
       "name": "Error: Information incorrect3"
     },
     {
@@ -1997,10 +1997,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35552,
-        11440
+        -6688,
+        3264
       ],
-      "id": "f672b6df-0bc1-4a9a-9705-3ed06524ba31",
+      "id": "6b942e04-b154-4e33-8bd8-aa253ee5a1b0",
       "name": "Cancel_Patient_Appointment",
       "alwaysOutputData": false,
       "credentials": {
@@ -2175,10 +2175,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34496,
-        11440
+        -5632,
+        3264
       ],
-      "id": "c9013ac1-3711-4039-8d99-7736daa8cbff",
+      "id": "90b92c41-4dcf-41ba-b262-4ea18b4f37cc",
       "name": "Update_Appointment_Color",
       "alwaysOutputData": false,
       "credentials": {
@@ -2218,10 +2218,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -34512,
-        10896
+        -5648,
+        2720
       ],
-      "id": "c1713c3e-5415-4fca-984d-e098386d43f7",
+      "id": "6cc7e9a2-b6be-4d46-86f9-2e458c3ac73d",
       "name": "If a existing event1"
     },
     {
@@ -2252,10 +2252,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -34880,
-        10592
+        -6016,
+        2416
       ],
-      "id": "9be0e071-e8d6-4100-a87a-51188d0fd75d",
+      "id": "33d0ae71-cce5-4df3-bb66-65dda3042d9b",
       "name": "Is Available1"
     },
     {
@@ -2267,10 +2267,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35584,
-        10880
+        -6720,
+        2704
       ],
-      "id": "c67222ac-52ab-4fe3-b831-6074063375c4",
+      "id": "f9461296-187c-440a-9f8a-4329fcd8de68",
       "name": "Execute a SQL query",
       "credentials": {
         "postgres": {
@@ -2293,10 +2293,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -36304,
-        10880
+        -7440,
+        2704
       ],
-      "id": "40149452-d789-4bdc-8aa2-386d59812703",
+      "id": "88b1cd8c-59ea-4091-889a-597b25b45bcb",
       "name": "appointments/upsert",
       "webhookId": "a8c39cbb-a3e2-418f-b9db-a7b14333e627",
       "credentials": {
@@ -2325,10 +2325,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -31904,
-        10688
+        -3040,
+        2512
       ],
-      "id": "c6647148-d135-472e-9fc4-1342592754df",
+      "id": "0c2c02c5-1e7e-4016-9a47-a2f191b899a2",
       "name": "Respond to Webhook"
     },
     {
@@ -2341,10 +2341,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -31936,
-        11008
+        -3072,
+        2832
       ],
-      "id": "b0b529f8-1fca-4bfc-8858-046eb3cbf641",
+      "id": "eab29f1a-01d0-403e-8d61-e40fe0f85950",
       "name": "Error: Information incorrect"
     },
     {
@@ -2377,7 +2377,8 @@
             "calendar_source_id": "={{ $('appointments/upsert').item.json.body.calendar_source_id || null }}",
             "treatment_seq_step_id": "={{ $('appointments/upsert').item.json.body.treatment_seq_step_id || null }}",
             "color": "={{ $('appointments/upsert').item.json.body.color || null }}",
-            "updated_by": "={{ $('appointments/upsert').item.json.jwtPayload.userId }}"
+            "updated_by": "={{ $('appointments/upsert').item.json.jwtPayload.userId }}",
+            "is_walk_in": "={{ (() => { const v = $('appointments/upsert').item.json.body.is_walk_in; if (v !== undefined && v !== null && v !== '') return v === true || v === 'true'; return $('Find_Appointment').first().json.is_walk_in === true; })() }}"
           },
           "matchingColumns": [
             "id"
@@ -2642,6 +2643,16 @@
               "type": "string",
               "canBeUsedToMatch": true,
               "removed": false
+            },
+            {
+              "id": "is_walk_in",
+              "displayName": "is_walk_in",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true,
+              "removed": false
             }
           ],
           "attemptToConvertTypes": false,
@@ -2652,10 +2663,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33216,
-        10592
+        -4352,
+        2416
       ],
-      "id": "abdc2cbb-0002-48be-bd0b-b7dabbadb0cf",
+      "id": "f3c98f93-7dd9-450a-8b74-ee62ca1c4102",
       "name": "Update rows in a appointments",
       "alwaysOutputData": false,
       "credentials": {
@@ -2713,10 +2724,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -35328,
-        10880
+        -6464,
+        2704
       ],
-      "id": "4ebf79aa-d189-4831-9594-0ed54efc790d",
+      "id": "a19937fd-310c-47b1-8388-9c9a7d509899",
       "name": "Check Availability"
     },
     {
@@ -2771,10 +2782,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32400,
-        10496
+        -3536,
+        2320
       ],
-      "id": "e1cfa1c3-660e-4825-852e-6ee478aefb41",
+      "id": "504b2def-cf39-4c05-a8c6-7bcec970b983",
       "name": "Insert rows in a table1",
       "alwaysOutputData": false,
       "credentials": {
@@ -2792,10 +2803,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -32640,
-        10496
+        -3776,
+        2320
       ],
-      "id": "29d529ac-94a8-4edd-ada5-f472fc5da1e4",
+      "id": "5f0a5eb2-e7ea-4d0d-8207-bb4c0fd6dd7a",
       "name": "prepare_services_data"
     },
     {
@@ -2827,10 +2838,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34256,
-        10768
+        -5392,
+        2592
       ],
-      "id": "9b30585e-4a69-4d1e-9000-901e43773723",
+      "id": "2b4cb0e6-0b07-4952-924e-d80917cf9818",
       "name": "Delete table or rows",
       "credentials": {
         "postgres": {
@@ -2842,7 +2853,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT \n    a.id, a.calendar_source_id, a.google_event_id, a.status\nFROM appointments a\nWHERE a.id = $1;",
+        "query": "SELECT \n    a.id, a.calendar_source_id, a.google_event_id, a.status, a.is_walk_in\nFROM appointments a\nWHERE a.id = $1;",
         "options": {
           "queryReplacement": "={{ $('appointments/upsert').item.json.body.appointment_id }}"
         }
@@ -2850,10 +2861,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34016,
-        10704
+        -5152,
+        2528
       ],
-      "id": "17484920-92c5-4749-acf2-2f61f54bf050",
+      "id": "381b2d4b-521d-44ad-9a52-79addac41383",
       "name": "Find_Appointment",
       "credentials": {
         "postgres": {
@@ -2899,10 +2910,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -33792,
-        10784
+        -4928,
+        2608
       ],
-      "id": "4b8bf57d-a3e8-4e48-a22d-c8557aa182c2",
+      "id": "be6dbd47-c48d-4a0d-83b6-8672c48b09c8",
       "name": "If_Same_Calendar"
     },
     {
@@ -3069,10 +3080,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33536,
-        10880
+        -4672,
+        2704
       ],
-      "id": "df3455a5-782a-49b6-b686-7fcbb6f69449",
+      "id": "126290d0-ae01-4469-a94c-8749094ff1b3",
       "name": "Cancel_appointment",
       "alwaysOutputData": false,
       "credentials": {
@@ -3114,7 +3125,8 @@
             "color": "={{ $('appointments/upsert').item.json.body.color || null }}",
             "status": "scheduled",
             "created_by": "={{ $('appointments/upsert').item.json.jwtPayload.userId }}",
-            "updated_by": "={{ $('appointments/upsert').item.json.jwtPayload.userId }}"
+            "updated_by": "={{ $('appointments/upsert').item.json.jwtPayload.userId }}",
+            "is_walk_in": "={{ (() => { const v = $('appointments/upsert').item.json.body.is_walk_in; if (v !== undefined && v !== null && v !== '') return v === true || v === 'true'; return $('Find_Appointment').isExecuted ? $('Find_Appointment').first().json.is_walk_in === true : false; })() }}"
           },
           "matchingColumns": [
             "id"
@@ -3379,6 +3391,16 @@
               "type": "string",
               "canBeUsedToMatch": true,
               "removed": false
+            },
+            {
+              "id": "is_walk_in",
+              "displayName": "is_walk_in",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true,
+              "removed": false
             }
           ],
           "attemptToConvertTypes": false,
@@ -3389,10 +3411,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33216,
-        11088
+        -4352,
+        2912
       ],
-      "id": "7b7eab9a-a765-46a0-8352-ac88d641c79a",
+      "id": "7e5701ed-42f9-47e4-90a4-d98abd236361",
       "name": "Insert_Appointment",
       "alwaysOutputData": false,
       "credentials": {
@@ -3441,10 +3463,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -32928,
-        10784
+        -4064,
+        2608
       ],
-      "id": "bc6dedb5-e806-42d8-955e-17b4f8cf529e",
+      "id": "7a87caf6-41f1-4674-8113-9fa42d10afd3",
       "name": "Tiene_servicios"
     },
     {
@@ -3454,10 +3476,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -32128,
-        10688
+        -3264,
+        2512
       ],
-      "id": "fdec04fc-aec0-403b-85c8-bf435a9477d6",
+      "id": "d0cf6fbf-ab88-4222-9323-4d8e2e7ceee6",
       "name": "Format output"
     },
     {
@@ -3468,13 +3490,13 @@
           "queryReplacement": "={{ [$('appointments/upsert').first().json.body.quote_id, $('appointments/upsert').first().json.body.patient_id] }}"
         }
       },
-      "id": "925fd79e-d7f2-4881-87b5-b89ac22390ab",
+      "id": "222d4ac9-8cd1-431f-b25b-a374b9171d96",
       "name": "Crear Orden",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -31424,
-        10448
+        -2560,
+        2272
       ],
       "credentials": {
         "postgres": {
@@ -3491,13 +3513,13 @@
           "queryReplacement": "={{ [$json.id, $('appointments/upsert').first().json.body.start, $('appointments/upsert').first().json.body.quote_id] }}"
         }
       },
-      "id": "da60318f-5d80-480d-a847-be8c1e5757e3",
+      "id": "0582a414-2756-4ef7-bdf2-f7d430e279fb",
       "name": "Crear Order Items",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -31184,
-        10448
+        -2320,
+        2272
       ],
       "credentials": {
         "postgres": {
@@ -3531,13 +3553,13 @@
         },
         "options": {}
       },
-      "id": "eb09f3a4-54d3-4f69-93b3-b50bff912f86",
+      "id": "7a9e12e2-3154-4d07-b9c5-212d38e9dc84",
       "name": "IF: ¿Tiene quote_id?1",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -31904,
-        10464
+        -3040,
+        2288
       ]
     },
     {
@@ -3548,13 +3570,13 @@
           "queryReplacement": "={{ [$('appointments/upsert').first().json.body.quote_id] }}"
         }
       },
-      "id": "d7cf784c-9fbf-486f-9e22-1448d198e683",
+      "id": "fcba74a8-89dc-4a2a-b99c-63240c189f44",
       "name": "Confirmar Quote1",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31664,
-        10448
+        -2800,
+        2272
       ],
       "alwaysOutputData": false,
       "credentials": {
@@ -3576,26 +3598,12 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -34048,
-        12864
+        -5184,
+        4688
       ],
-      "id": "83ce532b-7ffb-4e88-afe0-e0ca12f69887",
+      "id": "6ad631fb-866f-48bd-833d-b0e9bd64e7a8",
       "name": "users_appointments_noauth",
       "webhookId": "1839386e-e795-4387-809a-504b88e6fd49"
-    },
-    {
-      "parameters": {
-        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.calendar_ids = \"c_265000b8c870d7c13c68824b4a63ca2185090fb98d63d1ff4388d0c256dada39@group.calendar.google.com,c_e9099443d23a1faf4a4088d6ad84b77372dc01a5d8961c69202295bbc7a79fe1@group.calendar.google.com,c_aced3b2582a34c1bf3597e0239b520b671af851ea8d7372ee81fb7c2bff5940f@group.calendar.google.com,2c_b2004e32b7cff7b9a662c90a4ed6449b83b79d63eac853093ec1d4a008b43871@group.calendar.google.com\";\n  item.json.query = $('users_appointments_noauth').first().json.query;\n}\n\nreturn {\n  \"calendar_ids\": \"c_265000b8c870d7c13c68824b4a63ca2185090fb98d63d1ff4388d0c256dada39@group.calendar.google.com,c_e9099443d23a1faf4a4088d6ad84b77372dc01a5d8961c69202295bbc7a79fe1@group.calendar.google.com,c_aced3b2582a34c1bf3597e0239b520b671af851ea8d7372ee81fb7c2bff5940f@group.calendar.google.com,2c_b2004e32b7cff7b9a662c90a4ed6449b83b79d63eac853093ec1d4a008b43871@group.calendar.google.com\",\n  ...$('users_appointments_noauth').first().json.query\n};"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -33840,
-        12864
-      ],
-      "id": "81e64082-af09-4ce3-affb-e6ad3328b59e",
-      "name": "Code in JavaScript",
-      "disabled": true
     },
     {
       "parameters": {
@@ -3609,10 +3617,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35824,
-        12016
+        -6960,
+        3840
       ],
-      "id": "e61d70c7-568c-44cc-8825-dce2728b2ce4",
+      "id": "6d799a4a-69bf-412a-85c3-8626c3a35c94",
       "name": "appointments_availability_noauth",
       "webhookId": "eb33142c-381c-4676-a79b-cb34b4775f46"
     },
@@ -3629,10 +3637,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -35824,
-        11584
+        -6960,
+        3408
       ],
-      "id": "8a2b7f95-2884-4d44-808e-dab3df56627c",
+      "id": "9644ec83-ee34-43c4-a442-ae0a8f85e58d",
       "name": "appointments/delete_noauth",
       "webhookId": "a8c39cbb-a3e2-418f-b9db-a7b14333e627"
     },
@@ -3649,10 +3657,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -36224,
-        9520
+        -7360,
+        1344
       ],
-      "id": "f4f04fd5-a48b-4dd2-830f-f21f601184cf",
+      "id": "2d825d6f-fbfe-4ff8-9681-f3efdb694677",
       "name": "appointments/upsert_noauth",
       "webhookId": "a8c39cbb-a3e2-418f-b9db-a7b14333e627"
     },
@@ -3685,10 +3693,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -34416,
-        9376
+        -5552,
+        1200
       ],
-      "id": "6dd72422-cf6c-4d75-b9e1-baf3d929b5f7",
+      "id": "29a64c7b-4a10-4438-8306-82d97d0598b6",
       "name": "If a existing event2"
     },
     {
@@ -3700,10 +3708,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -33984,
-        8992
+        -5120,
+        816
       ],
-      "id": "37608f79-feb9-43ba-86b1-f463fbfd42b7",
+      "id": "6154034d-eb07-43f6-8cfd-19c1c5fac912",
       "name": "availability_error2"
     },
     {
@@ -3734,10 +3742,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -34240,
-        8960
+        -5376,
+        784
       ],
-      "id": "5753b2a9-6c0d-4cce-ba0e-04a01507cb14",
+      "id": "1715e917-02c1-439e-bbaa-c37c5b308423",
       "name": "Is Available2"
     },
     {
@@ -3854,10 +3862,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -34480,
-        9008
+        -5616,
+        832
       ],
-      "id": "ab0ffd5b-054c-433f-9cef-c159e64b08ea",
+      "id": "e456fc7c-3beb-4751-a3b1-e56803640165",
       "name": "Call_Get_Availability_Upsert2"
     },
     {
@@ -3869,10 +3877,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34992,
-        9360
+        -6128,
+        1184
       ],
-      "id": "a02e5c27-9bc3-40e6-b32d-225e2b39248c",
+      "id": "00413d87-3bec-4a31-9032-a22a8e87b7fa",
       "name": "Execute a SQL query1",
       "credentials": {
         "postgres": {
@@ -3900,10 +3908,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -31808,
-        9168
+        -2944,
+        992
       ],
-      "id": "64092783-41cf-476d-b3f3-f258e41ac086",
+      "id": "42a9b895-46cf-403b-918a-f311ebd66a70",
       "name": "Respond to Webhook4"
     },
     {
@@ -3916,10 +3924,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -31808,
-        9472
+        -2944,
+        1296
       ],
-      "id": "968b2a36-e455-40c6-a651-f4f402397fb9",
+      "id": "ea43e624-b2ab-4da0-b973-52c42248d9f7",
       "name": "Error: Information incorrect4"
     },
     {
@@ -4225,10 +4233,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33120,
-        9072
+        -4256,
+        896
       ],
-      "id": "77fef14b-f0d4-4cdc-8d92-3f8b2db42397",
+      "id": "8f8451f6-2a43-4858-8013-f20368d2f6c7",
       "name": "Update rows in a appointments1",
       "alwaysOutputData": false,
       "credentials": {
@@ -4286,10 +4294,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -34736,
-        9360
+        -5872,
+        1184
       ],
-      "id": "135eeb17-02b2-46c4-87a1-7a0d27594084",
+      "id": "b26de06c-2770-4480-9b09-620edc042baa",
       "name": "Check Availability1"
     },
     {
@@ -4344,10 +4352,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32304,
-        8976
+        -3440,
+        800
       ],
-      "id": "6a8a877b-cdb7-4f7e-9e05-5a56168356b6",
+      "id": "efc6b2c6-e60e-4ac8-b531-54891f9839fe",
       "name": "Insert rows in a table",
       "alwaysOutputData": false,
       "credentials": {
@@ -4365,10 +4373,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -32544,
-        8976
+        -3680,
+        800
       ],
-      "id": "67033511-542f-48e1-9af4-f85c2e88ef96",
+      "id": "861a0a70-5905-4301-b093-50898a05d731",
       "name": "prepare_services_data1"
     },
     {
@@ -4400,10 +4408,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34160,
-        9248
+        -5296,
+        1072
       ],
-      "id": "6d6ab995-b90a-4e7e-9893-876fa6f3db5d",
+      "id": "1866459e-d041-443c-8e15-9c3beb404aaa",
       "name": "Delete table or rows1",
       "credentials": {
         "postgres": {
@@ -4423,10 +4431,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33920,
-        9184
+        -5056,
+        1008
       ],
-      "id": "54652e83-f46c-46dd-aa92-dc8ae6b32722",
+      "id": "7f0228d7-8100-4d1f-8a02-6d4684324ddc",
       "name": "Find_Appointment1",
       "credentials": {
         "postgres": {
@@ -4463,10 +4471,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -33696,
-        9264
+        -4832,
+        1088
       ],
-      "id": "1df6b4e2-094d-41df-bc79-67cf68e43e4c",
+      "id": "2e7bfe5b-f4d1-464f-9f41-a1736459247a",
       "name": "If_Same_Calendar1"
     },
     {
@@ -4633,10 +4641,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33440,
-        9360
+        -4576,
+        1184
       ],
-      "id": "07abc666-5c4b-4859-bcfa-5ddef94680fb",
+      "id": "4c7c90ab-33e2-4f91-b647-51e53c95e9a3",
       "name": "Cancel_appointment1",
       "alwaysOutputData": false,
       "credentials": {
@@ -4899,10 +4907,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33120,
-        9568
+        -4256,
+        1392
       ],
-      "id": "7762ce84-04f0-4acb-b27c-129d4119a2c2",
+      "id": "82654d31-b321-4900-b273-483918e45b1f",
       "name": "Insert_Appointment1",
       "alwaysOutputData": false,
       "credentials": {
@@ -4951,10 +4959,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -32832,
-        9264
+        -3968,
+        1088
       ],
-      "id": "0104ee11-c368-44ee-82a9-6295a23ba8ac",
+      "id": "855ac676-19aa-42b0-b455-ef8a4e69e9e9",
       "name": "Tiene_servicios1"
     },
     {
@@ -4964,10 +4972,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -32032,
-        9168
+        -3168,
+        992
       ],
-      "id": "c454bd57-81ca-4a4f-819b-df057065a258",
+      "id": "4637cee5-ede2-4037-b899-fe9fd58e91ac",
       "name": "Format output1"
     },
     {
@@ -4978,13 +4986,13 @@
           "queryReplacement": "={{ [$('appointments/upsert_noauth').first().json.body.quote_id, $('appointments/upsert_noauth').first().json.body.patient_id] }}"
         }
       },
-      "id": "985e84db-13a3-4c5c-8a7e-15e84625b841",
+      "id": "6b0cee28-ef24-409b-988e-c78826c1a6ef",
       "name": "Crear Orden1",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -31328,
-        8928
+        -2464,
+        752
       ],
       "credentials": {
         "postgres": {
@@ -5001,13 +5009,13 @@
           "queryReplacement": "={{ [$json.id, $('appointments/upsert_noauth').first().json.body.start, $('appointments/upsert_noauth').first().json.body.quote_id] }}"
         }
       },
-      "id": "6fbdf86a-24cf-4818-bf49-19fb142470b2",
+      "id": "29ce6d08-de08-4b9d-a07c-2f909d37a213",
       "name": "Crear Order Items1",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -31088,
-        8928
+        -2224,
+        752
       ],
       "credentials": {
         "postgres": {
@@ -5041,13 +5049,13 @@
         },
         "options": {}
       },
-      "id": "a07df3bf-5e78-4501-a8e9-7b89c986106e",
+      "id": "76461167-12fd-4869-9ec0-1280b2fa4d76",
       "name": "IF: ¿Tiene quote_id?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -31808,
-        8944
+        -2944,
+        768
       ]
     },
     {
@@ -5058,13 +5066,13 @@
           "queryReplacement": "={{ [$('appointments/upsert_noauth').first().json.body.quote_id] }}"
         }
       },
-      "id": "aa30e538-33f6-4917-a682-148f34287503",
+      "id": "dfc42264-4388-4e99-9480-0ea65eb61cdb",
       "name": "Confirmar Quote",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31568,
-        8928
+        -2704,
+        752
       ],
       "alwaysOutputData": false,
       "credentials": {
@@ -5103,10 +5111,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -35792,
-        13728
+        -6928,
+        5552
       ],
-      "id": "cd39bca2-fec0-4f1e-959c-0aea05da2874",
+      "id": "cedf0f8e-14a6-498a-b1d8-6a9ebf8895df",
       "name": "If"
     },
     {
@@ -5228,10 +5236,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35584,
-        13648
+        -6720,
+        5472
       ],
-      "id": "b60a8471-ec77-4080-9e0e-ed5c7115bc24",
+      "id": "f35b7635-7e8c-4ae6-9363-8ae28523aa17",
       "name": "update rows in a calendar_sources",
       "alwaysOutputData": true,
       "credentials": {
@@ -5359,10 +5367,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35584,
-        13888
+        -6720,
+        5712
       ],
-      "id": "6e2aeec5-0590-4883-8465-46d38706a002",
+      "id": "14b3926b-aa67-4506-9e46-55244a0f4d18",
       "name": "Insert rows in a table2",
       "alwaysOutputData": true,
       "credentials": {
@@ -5487,10 +5495,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -35088,
-        10720
+        -6224,
+        2544
       ],
-      "id": "2eb5ba72-5427-4001-95bf-2485ab275188",
+      "id": "bec7e1ab-cc8f-4a56-b7fe-3004ff0c595a",
       "name": "Call_Get_Availability_Calendar"
     },
     {
@@ -5504,10 +5512,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -34512,
-        10608
+        -5648,
+        2432
       ],
-      "id": "4519d20f-ff8b-4bb3-a1ba-76dada88ba96",
+      "id": "db585189-5f34-4b8b-a584-c9839fa3d1eb",
       "name": "Error: Information incorrect5"
     },
     {
@@ -5624,10 +5632,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -35520,
-        11984
+        -6656,
+        3808
       ],
-      "id": "190ca5a5-b71f-435a-8719-2f30dd7bf561",
+      "id": "60b81d65-74a9-47f7-82e6-5ee42b241cd5",
       "name": "Call_Get_Availability_Calendar1"
     },
     {
@@ -5640,10 +5648,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -33200,
-        12480
+        -4336,
+        4304
       ],
-      "id": "20b0dde5-f344-4beb-9b78-6311c7eaf8fc",
+      "id": "b68e9fb0-9cb1-4675-81a9-7a52943e2c33",
       "name": "Sticky Note"
     },
     {
@@ -5675,10 +5683,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -32464,
-        12592
+        -3600,
+        4416
       ],
-      "id": "c56aaea2-0c89-4259-94c2-deec2ff0c188",
+      "id": "3f026bc3-e6b9-4e0d-81dd-750b95dc0b1d",
       "name": "Success"
     },
     {
@@ -5690,10 +5698,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -32464,
-        12768
+        -3600,
+        4592
       ],
-      "id": "c5ffd75b-c960-4ba7-84ec-b023d7fc58a4",
+      "id": "beb21127-ccc6-47a5-a09d-7455853d9c38",
       "name": "Error"
     },
     {
@@ -5725,10 +5733,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -32928,
-        12672
+        -4064,
+        4496
       ],
-      "id": "bbb69c35-5691-42f8-ba31-676fedd2a3a5",
+      "id": "bf42cdc5-5c8a-46f5-bdfa-aa44444a1a5d",
       "name": "If26"
     },
     {
@@ -5744,10 +5752,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -33136,
-        12672
+        -4272,
+        4496
       ],
-      "id": "a273e3ba-863c-4f33-a693-8f915dc21a2b",
+      "id": "b804c7ab-61c5-4cbd-9d5c-ff1d6a263a55",
       "name": "calendar_settings/upsert",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -5769,10 +5777,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -33136,
-        13040
+        -4272,
+        4864
       ],
-      "id": "e5da1230-a05f-4402-8e94-b0bcaf73a991",
+      "id": "58baac9c-83a0-43ab-a8de-17d712c602a1",
       "name": "calendar_settings/search",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -6043,10 +6051,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32704,
-        12576
+        -3840,
+        4400
       ],
-      "id": "beef83fd-5ef4-469e-8a32-81f3abca1e7f",
+      "id": "f5f37f39-9a61-446c-836c-fd2358fa8213",
       "name": "Update calendar_settings",
       "alwaysOutputData": false,
       "credentials": {
@@ -6317,10 +6325,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32704,
-        12768
+        -3840,
+        4592
       ],
-      "id": "e78ae511-6b38-4e6d-815e-bfdca209df3c",
+      "id": "f4cee9eb-445d-4178-9c20-b15b6dcf2f68",
       "name": "Insert calendar_settings",
       "alwaysOutputData": false,
       "credentials": {
@@ -6342,10 +6350,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32928,
-        13040
+        -4064,
+        4864
       ],
-      "id": "57053afc-6239-42d9-8e78-4d208340f456",
+      "id": "47fd2779-4505-456c-ba60-8f86cc9566d2",
       "name": "Select calendar_settings",
       "alwaysOutputData": true,
       "credentials": {
@@ -6374,10 +6382,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -32672,
-        12960
+        -3808,
+        4784
       ],
-      "id": "1db6ee37-0c98-4ca6-9f88-84a0d7dc5535",
+      "id": "9da18005-3ee8-4a76-88c7-03d2c60a8a49",
       "name": "Respond to Webhook5"
     },
     {
@@ -6390,10 +6398,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -32672,
-        13120
+        -3808,
+        4944
       ],
-      "id": "6a14e6ce-a31c-4c9f-b8e7-0f630408f33a",
+      "id": "aff7bf8b-adef-4a1f-856c-7b3303cbb3bd",
       "name": "Error: Information incorrect6"
     },
     {
@@ -6405,11 +6413,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -30384,
-        10928
+        -1520,
+        2992
       ],
       "typeVersion": 1,
-      "id": "f4a12bdc-0087-4b84-97fb-7c21f43877d5",
+      "id": "5f5f2253-4817-479f-91b3-57a629393af0",
       "name": "Flow Documentation1"
     },
     {
@@ -6421,24 +6429,24 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -30400,
-        10272
+        -1536,
+        2096
       ],
       "typeVersion": 1,
-      "id": "612c2071-0130-41b5-abaf-db048471c43b",
+      "id": "21628214-5c61-4ec5-aab8-c6c3c31cca43",
       "name": "Flow Documentation"
     },
     {
       "parameters": {
-        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\nconst { appointment_id, status, cancellation_reason, cancellation_note, changed_by, note, acknowledge_missing_identity_document } = body || {};\n\n// Normalize US/UK spelling and casing.\nconst raw = String(status ?? '').toLowerCase().trim();\nconst normalized = raw === 'canceled' ? 'cancelled' : raw;\n\nconst VALID = ['pending','scheduled','confirmed','arrived', 'arrived_late','in_progress','completed','no_show','cancelled', 'deleted'];\nconst VALID_REASONS = ['late','in_time','no_notice','by_doctor','by_clinic','other'];\n\nif (!appointment_id) throw new Error('appointment_id is required');\nif (!VALID.includes(normalized)) throw new Error(`Invalid status: ${status}`);\n\n// Cancellation reason validation\nlet reason = cancellation_reason ? String(cancellation_reason).toLowerCase().trim() : null;\nlet cnote = cancellation_note ? String(cancellation_note).trim() : null;\n\nif (normalized === 'cancelled') {\n  if (!reason) throw new Error(\"cancellation_reason is required when status='cancelled'\");\n  if (reason === 'reschedule') throw new Error(\"reason 'reschedule' can only be set by the reschedule endpoint\");\n  if (!VALID_REASONS.includes(reason)) throw new Error(`Invalid cancellation_reason: ${cancellation_reason}`);\n  if (reason === 'other' && (!cnote || cnote.length === 0)) throw new Error(\"cancellation_note is required when cancellation_reason='other'\");\n  if (reason !== 'other') cnote = null;\n} else {\n  // Not cancelled: clear any incoming reason/note to keep the row consistent.\n  reason = null;\n  cnote = null;\n}\n\nreturn [{ json: {\n  appointment_id: String(appointment_id),\n  status: normalized,\n  cancellation_reason: reason,\n  cancellation_note: cnote,\n  changed_by: changed_by ? String(changed_by) : null,\n  note: note ? String(note) : null,\n  // El usuario ya vio la advertencia de documento faltante y confirmó.\n  acknowledge_missing_identity_document: acknowledge_missing_identity_document === true || acknowledge_missing_identity_document === 'true',\n} }];"
+        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\nconst { appointment_id, status, cancellation_reason, cancellation_note, note, acknowledge_missing_identity_document } = body || {};\n\n// Normalize US/UK spelling and casing.\nconst raw = String(status ?? '').toLowerCase().trim();\nconst normalized = raw === 'canceled' ? 'cancelled' : raw;\n\nconst VALID = ['pending','scheduled','confirmed','arrived', 'arrived_late','in_progress','completed','no_show','cancelled', 'deleted'];\nconst VALID_REASONS = ['late','in_time','no_notice','by_doctor','by_clinic','other'];\n\nif (!appointment_id) throw new Error('appointment_id is required');\nif (!VALID.includes(normalized)) throw new Error(`Invalid status: ${status}`);\n\n// Cancellation reason validation\nlet reason = cancellation_reason ? String(cancellation_reason).toLowerCase().trim() : null;\nlet cnote = cancellation_note ? String(cancellation_note).trim() : null;\n\nif (normalized === 'cancelled') {\n  if (!reason) throw new Error(\"cancellation_reason is required when status='cancelled'\");\n  if (reason === 'reschedule') throw new Error(\"reason 'reschedule' can only be set by the reschedule endpoint\");\n  if (!VALID_REASONS.includes(reason)) throw new Error(`Invalid cancellation_reason: ${cancellation_reason}`);\n  if (reason === 'other' && (!cnote || cnote.length === 0)) throw new Error(\"cancellation_note is required when cancellation_reason='other'\");\n  if (reason !== 'other') cnote = null;\n} else {\n  // Not cancelled: clear any incoming reason/note to keep the row consistent.\n  reason = null;\n  cnote = null;\n}\n\nreturn [{ json: {\n  appointment_id: String(appointment_id),\n  status: normalized,\n  cancellation_reason: reason,\n  cancellation_note: cnote,\n  // Quién cambia el estado: siempre el usuario del token, nunca el body.\n  changed_by: $input.first().json.jwtPayload?.userId ? String($input.first().json.jwtPayload.userId) : null,\n  note: note ? String(note) : null,\n  // El usuario ya vio la advertencia de documento faltante y confirmó.\n  acknowledge_missing_identity_document: acknowledge_missing_identity_document === true || acknowledge_missing_identity_document === 'true',\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -29488,
-        10496
+        -624,
+        2320
       ],
-      "id": "982f608a-0a80-4676-894f-de6b39075cc2",
+      "id": "10a9285a-1697-4472-a5d0-612ade9f9b1b",
       "name": "Parse Input"
     },
     {
@@ -6450,10 +6458,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -29264,
-        10496
+        -400,
+        2320
       ],
-      "id": "497de38a-7bba-498d-843a-e961157fb6c0",
+      "id": "e8f8e1e3-d265-4b88-b7b5-02ae4959a3f7",
       "name": "Load Current Appointment",
       "credentials": {
         "postgres": {
@@ -6469,10 +6477,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -29040,
-        10496
+        -176,
+        2320
       ],
-      "id": "1a5d3d95-f0f5-4359-8f74-57aa6a921366",
+      "id": "9f0721a6-f36d-402a-b814-9fc4e4ea86d3",
       "name": "Check Current Status"
     },
     {
@@ -6503,10 +6511,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -28832,
-        10496
+        32,
+        2320
       ],
-      "id": "dc3f9609-7a8c-4ad2-bc5b-626c6ccc65c8",
+      "id": "cb34aeb7-f9e9-45d7-8eac-cc0526471d3f",
       "name": "Has Error?"
     },
     {
@@ -6520,25 +6528,27 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        -28608,
-        10368
+        256,
+        2192
       ],
-      "id": "defb7e8d-545a-4e49-bc8c-234cdc2138f4",
+      "id": "7f27d0b8-bd39-4a9f-856b-97ede8b4cf68",
       "name": "Respond Error"
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "-- Atomic update + audit insert. Cancellation_reason/note travel together.\nWITH updated AS (\n  UPDATE appointments\n  SET status              = '{{ $json.to_status }}',\n      cancellation_reason = NULLIF('{{ $json.cancellation_reason }}', 'null'),\n      cancellation_note   = NULLIF('{{ $json.cancellation_note }}', 'null'),\n      updated_at          = NOW()\n  WHERE id::text = '{{ $json.appointment_id }}'\n  RETURNING id::text AS id, status, cancellation_reason\n)\nINSERT INTO appointment_status_log (appointment_id, from_status, to_status, cancellation_reason, cancellation_note, changed_by, note)\nSELECT\n  '{{ $json.appointment_id }}',\n  '{{ $json.from_status }}',\n  '{{ $json.to_status }}',\n  NULLIF('{{ $json.cancellation_reason }}', 'null'),\n  NULLIF('{{ $json.cancellation_note }}', 'null'),\n  NULLIF('{{ $json.changed_by }}', 'null'),\n  NULLIF('{{ $json.note }}', 'null')\nFROM updated\nRETURNING appointment_id, from_status, to_status, cancellation_reason, changed_at::text AS changed_at;",
-        "options": {}
+        "query": "-- Cambio de estado + bitácora en una sentencia. $1 = payload JSON: nada se interpola en el SQL.\nWITH p AS (\n  SELECT $1::jsonb AS b\n),\nupdated AS (\n  UPDATE appointments\n  SET status              = (SELECT b ->> 'to_status' FROM p),\n      cancellation_reason = (SELECT b ->> 'cancellation_reason' FROM p),\n      cancellation_note   = (SELECT b ->> 'cancellation_note' FROM p),\n      updated_by          = coalesce(NULLIF((SELECT b ->> 'changed_by' FROM p), '')::uuid, updated_by),\n      updated_at          = NOW()\n  WHERE id::text = (SELECT b ->> 'appointment_id' FROM p)\n  RETURNING id::text AS id\n)\nINSERT INTO appointment_status_log (appointment_id, from_status, to_status, cancellation_reason, cancellation_note, changed_by, note)\nSELECT p.b ->> 'appointment_id', p.b ->> 'from_status', p.b ->> 'to_status',\n       p.b ->> 'cancellation_reason', p.b ->> 'cancellation_note', p.b ->> 'changed_by', p.b ->> 'note'\nFROM updated, p\nRETURNING appointment_id, from_status, to_status, cancellation_reason, changed_at::text AS changed_at;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json) ] }}"
+        }
       },
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -28608,
-        10608
+        256,
+        2464
       ],
-      "id": "eb324b75-1255-482b-b883-d09a20a941ea",
+      "id": "d9d58f15-f84d-4e2e-88e7-1f5e082dfb20",
       "name": "Apply Update + Log",
       "credentials": {
         "postgres": {
@@ -6549,15 +6559,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const rows = $input.all().filter(r => r.json.appointment_id);\nif (rows.length === 0) throw new Error('Update failed — no rows returned');\nconst r = rows[0].json;\nreturn [{ json: {\n  success: true,\n  code: 200,\n  appointment_id: r.appointment_id,\n  from_status: r.from_status,\n  status: r.to_status,\n  cancellation_reason: r.cancellation_reason || null,\n  changed_at: r.changed_at,\n} }];"
+        "jsCode": "const rows = $('Apply Update + Log').all().filter(r => r.json.appointment_id);\nif (rows.length === 0) throw new Error('Update failed — no rows returned');\nconst r = rows[0].json;\nreturn [{ json: {\n  success: true,\n  code: 200,\n  appointment_id: r.appointment_id,\n  from_status: r.from_status,\n  status: r.to_status,\n  cancellation_reason: r.cancellation_reason || null,\n  changed_at: r.changed_at,\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -28400,
-        10608
+        704,
+        2608
       ],
-      "id": "73391280-ad74-4929-ac35-e3053083d88a",
+      "id": "cbc4b084-9d76-4b19-af13-8ae1cdb6942e",
       "name": "Build Response"
     },
     {
@@ -6571,10 +6581,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        -28176,
-        10608
+        928,
+        2608
       ],
-      "id": "407b50e0-8fa8-4f3b-a6f7-f24a6d475401",
+      "id": "8afaa037-b5c7-4dfb-bf15-d29b017a67f1",
       "name": "Respond 200"
     },
     {
@@ -6584,10 +6594,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -29456,
-        11840
+        -624,
+        3856
       ],
-      "id": "e705e3f1-ca6f-47a6-a79f-457d320fff94",
+      "id": "529481de-dc94-44f3-b79c-b03e33d324b9",
       "name": "Parse Query",
       "disabled": true
     },
@@ -6600,10 +6610,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -29232,
-        11840
+        -400,
+        3856
       ],
-      "id": "a19cf650-9c3a-46eb-8543-8b6335ec535b",
+      "id": "f4c7575e-cdd0-4625-9b70-0358d6805981",
       "name": "Load Reminders",
       "credentials": {
         "postgres": {
@@ -6622,11 +6632,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -30384,
-        11648
+        -1552,
+        3664
       ],
       "typeVersion": 1,
-      "id": "d299996d-fa7b-4a29-9757-761e520cdb28",
+      "id": "b40f095b-bc49-4bf2-86c1-a7a14026d060",
       "name": "Flow Documentation2",
       "disabled": true
     },
@@ -6640,10 +6650,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -29664,
-        11840
+        -832,
+        3856
       ],
-      "id": "95fe802b-6f9c-43a5-8029-217c703cdbee",
+      "id": "3cadee77-3401-481f-bba4-64fa932b61be",
       "name": "Webhook2",
       "webhookId": "reminders-get",
       "credentials": {
@@ -6665,10 +6675,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        -29008,
-        11840
+        -176,
+        3856
       ],
-      "id": "169713cb-344a-4e70-b62d-9e9fad9f1f5b",
+      "id": "f90632c0-79dd-422a-a28a-9ecaa7542fe9",
       "name": "Respond 201",
       "disabled": true
     },
@@ -6683,10 +6693,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -29232,
-        13072
+        -400,
+        5088
       ],
-      "id": "389fa6f8-9588-4f04-a543-5768f57bb9de",
+      "id": "54a9e061-94ea-4b87-ae65-9e191c597740",
       "name": "Delete Reminder",
       "credentials": {
         "postgres": {
@@ -6760,10 +6770,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -29008,
-        13232
+        -176,
+        5248
       ],
-      "id": "f35194fb-1936-42d6-811a-bf985b2d8b91",
+      "id": "5f357b6c-5940-4660-aeab-8e9200de497d",
       "name": "Push calendar_changed (reminder delete)",
       "disabled": true
     },
@@ -6778,10 +6788,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        -28784,
-        13072
+        48,
+        5088
       ],
-      "id": "074e6cf4-c8b8-4a49-a635-df7bb5477142",
+      "id": "7c3f1c02-c56f-43f5-8d59-f7946f34cada",
       "name": "Respond",
       "disabled": true
     },
@@ -6794,11 +6804,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -30384,
-        12944
+        -1552,
+        4960
       ],
       "typeVersion": 1,
-      "id": "35d5a9ff-fb2b-4ae2-baa3-d90baba8d1db",
+      "id": "915b5c3d-ff79-4c59-99ca-5ee3b99d588f",
       "name": "Flow Documentation4"
     },
     {
@@ -6812,10 +6822,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -29664,
-        13072
+        -832,
+        5088
       ],
-      "id": "a7dfccdf-8d3f-4156-ab8c-76621aae74bc",
+      "id": "3ac4f9e5-de18-440e-9f84-c23aa6487cc8",
       "name": "Webhook4",
       "webhookId": "reminders-delete",
       "credentials": {
@@ -6833,10 +6843,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -29456,
-        13072
+        -624,
+        5088
       ],
-      "id": "e7f260dd-d1fa-461e-bd75-645ce0afc36b",
+      "id": "93af8305-7186-4621-b7f0-0c72989d71aa",
       "name": "Parse Input3",
       "disabled": true
     },
@@ -6847,10 +6857,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -29008,
-        13072
+        -176,
+        5088
       ],
-      "id": "951c6c09-b507-42d0-9e8b-c8d03a6687c3",
+      "id": "76126696-b931-432f-97f1-35ca8cfdfb00",
       "name": "Build Response3",
       "disabled": true
     },
@@ -6867,10 +6877,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -32080,
-        12656
+        -3216,
+        4480
       ],
-      "id": "eea1a468-cd8d-43cc-bf08-9e340ec2289f",
+      "id": "c31381ed-7f4f-4ac2-a484-f13d0816b136",
       "name": "GET appointments/filter-ids",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -6889,11 +6899,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -32192,
-        12480
+        -3328,
+        4304
       ],
       "typeVersion": 1,
-      "id": "a38f3ab8-be33-44e2-9856-781bdcf4e413",
+      "id": "3240c851-6120-48e3-9a83-3305bace32f4",
       "name": "Sticky Note1"
     },
     {
@@ -6907,10 +6917,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31664,
-        12656
+        -2800,
+        4480
       ],
-      "id": "41be735f-5a6c-4c49-b999-64d801335a60",
+      "id": "5ac8a14b-19ab-41ef-adf4-fc2caf0d1919",
       "name": "Get appointments ids",
       "alwaysOutputData": true,
       "credentials": {
@@ -6927,10 +6937,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -31456,
-        12656
+        -2592,
+        4480
       ],
-      "id": "4a199440-4253-4b73-ab6d-bc1c9c4a5199",
+      "id": "95b6e156-7cdd-4094-92fb-de06fe92ada3",
       "name": "Format output2"
     },
     {
@@ -6940,10 +6950,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -31872,
-        12656
+        -3008,
+        4480
       ],
-      "id": "92553158-0d69-42f0-b29a-c6a8d98ef758",
+      "id": "b280799e-b6a4-4c2b-b511-de8b6f9ea722",
       "name": "Code in JavaScript1"
     },
     {
@@ -6953,10 +6963,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -31456,
-        12864
+        -2592,
+        4688
       ],
-      "id": "6b2914b0-af57-465a-b41e-ab35aaa6a7e1",
+      "id": "52962e28-c30b-4c13-ae3b-2454713f1adf",
       "name": "Format output3"
     },
     {
@@ -6972,10 +6982,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -32080,
-        12864
+        -3216,
+        4688
       ],
-      "id": "9ccfdcad-bcba-497d-9b18-91ea16e3b326",
+      "id": "ea2d8986-443a-420e-8de8-10697a92db49",
       "name": "GET appointments/bulk-reassign-doctor",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -6996,10 +7006,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31664,
-        12864
+        -2800,
+        4688
       ],
-      "id": "e7d92a03-3f8f-4e3b-afea-54af2d3043a3",
+      "id": "59cd18c4-62a5-41e0-b87b-9a497f667337",
       "name": "Update appointments",
       "alwaysOutputData": true,
       "credentials": {
@@ -7017,10 +7027,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -31872,
-        12864
+        -3008,
+        4688
       ],
-      "id": "6d45e5a3-fca3-4073-95d9-d5e181939130",
+      "id": "977e536e-621c-4c53-bf7a-e7c9fac99098",
       "name": "Code in JavaScript2"
     },
     {
@@ -7034,10 +7044,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -29712,
-        10496
+        -848,
+        2320
       ],
-      "id": "db141257-42b1-4bb4-a739-7c79f636485c",
+      "id": "f1916e1d-b826-4394-ac12-a36b72774056",
       "name": "POST appointments/update_status",
       "webhookId": "appointments-update-status",
       "credentials": {
@@ -7058,10 +7068,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -28176,
-        10784
+        704,
+        2224
       ],
-      "id": "f5601517-fc32-4bec-8ad9-46bb95312369",
+      "id": "c40dfdde-db28-4171-b728-f5077ed98d91",
       "name": "Insert Update Notification",
       "credentials": {
         "postgres": {
@@ -7081,10 +7091,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -28400,
-        10784
+        480,
+        2320
       ],
-      "id": "5eaa4b6f-317d-4764-8505-2b203644fcd9",
+      "id": "babe0b03-6068-4438-b8f6-9b98db058b8d",
       "name": "Get appointment data",
       "credentials": {
         "postgres": {
@@ -7104,10 +7114,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32928,
-        11184
+        -4064,
+        3008
       ],
-      "id": "9fd0098f-aaa0-4558-a2e6-8dc1f495a579",
+      "id": "e9307ee1-4712-48d3-b7fe-3e93de2125e8",
       "name": "Get appointment data1",
       "credentials": {
         "postgres": {
@@ -7127,10 +7137,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32704,
-        11184
+        -3840,
+        3008
       ],
-      "id": "f4c35b17-8472-455f-b758-ec16e7837ebd",
+      "id": "70701333-4940-4021-8e7e-b81bfd3fdad5",
       "name": "Insert Create Notification",
       "credentials": {
         "postgres": {
@@ -7203,10 +7213,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -27728,
-        10784
+        1152,
+        2224
       ],
-      "id": "96fa5b98-4a88-4376-ae68-e83eb66ad7dc",
+      "id": "9f928710-11cc-4be0-8637-03892436f6af",
       "name": "Push event"
     },
     {
@@ -7273,10 +7283,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -32256,
-        11184
+        -3392,
+        3008
       ],
-      "id": "8ff29f19-05b5-4daf-8b87-303b0be2151b",
+      "id": "0d981d78-ba51-4ddb-9cba-2e3beabd3a67",
       "name": "Push event1"
     },
     {
@@ -7287,13 +7297,13 @@
           "queryReplacement": "={{ $json.query.user_id }}"
         }
       },
-      "id": "814ed9f2-ca26-499d-9874-19286c69a2cc",
+      "id": "e9fe7108-58b3-4ac6-8729-0b51e55f564c",
       "name": "Count cancelled appointments",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.4,
       "position": [
-        -31824,
-        13600
+        -2960,
+        5424
       ],
       "credentials": {
         "postgres": {
@@ -7308,13 +7318,13 @@
         "responseBody": "={{ { \"user_id\": $('GET user_cancelled_appointments_count').item.json.query.user_id, \"cancelled_count\": ($json.cancelled_count || 0) } }}",
         "options": {}
       },
-      "id": "91571f55-85cf-48c5-ab6a-5544f9479c7e",
+      "id": "ebd08ddf-d92d-4b7b-85a9-c496f6632d0f",
       "name": "Respond1",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
       "position": [
-        -31568,
-        13600
+        -2704,
+        5424
       ]
     },
     {
@@ -7326,11 +7336,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -32192,
-        13424
+        -3328,
+        5248
       ],
       "typeVersion": 1,
-      "id": "ba6dc0e7-9323-4eb9-9ad7-a8c06eb6af41",
+      "id": "f4405dc1-271e-4466-951a-7972f0cee9ba",
       "name": "Sticky Note2"
     },
     {
@@ -7340,13 +7350,13 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "f54f7c6e-080b-4b99-b126-e3c665445be0",
+      "id": "8beeac6a-d689-4fe5-8cfc-1f551b6d7327",
       "name": "GET user_cancelled_appointments_count",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -32096,
-        13600
+        -3232,
+        5424
       ],
       "webhookId": "user-cancelled-appointments-count",
       "credentials": {
@@ -7367,10 +7377,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -29264,
-        11216
+        -432,
+        3232
       ],
-      "id": "c841f644-866d-40f2-a452-94b3b5ef0e9a",
+      "id": "9dccf053-0f88-45e5-8232-4470f888767b",
       "name": "Load Original",
       "credentials": {
         "postgres": {
@@ -7386,10 +7396,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -29040,
-        11216
+        -208,
+        3232
       ],
-      "id": "0a0fef76-2b9c-4641-aea5-a4aff6fadbc7",
+      "id": "6acb7cd8-90e2-4b20-a8e6-018d1e3575cf",
       "name": "Validate Eligibility"
     },
     {
@@ -7403,10 +7413,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -28608,
-        11328
+        224,
+        3344
       ],
-      "id": "fbd397b9-6fd2-4d5a-9bca-ebfc9e7e1993",
+      "id": "19a5a683-ada0-4171-9701-1d037da37b4b",
       "name": "Apply Reschedule",
       "credentials": {
         "postgres": {
@@ -7426,10 +7436,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -29712,
-        11216
+        -880,
+        3232
       ],
-      "id": "d7328ad6-68d0-41bd-a51b-caf325fa744b",
+      "id": "78295894-883f-4684-bd3b-8825a7cda914",
       "name": "Webhook1",
       "webhookId": "appointments-reschedule",
       "credentials": {
@@ -7446,10 +7456,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -29488,
-        11216
+        -656,
+        3232
       ],
-      "id": "bc2a740e-00ed-43b1-b706-326abb745385",
+      "id": "2ab45961-2c4b-42a0-b0f2-e8d89d37dc45",
       "name": "Parse Input1"
     },
     {
@@ -7480,10 +7490,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -28832,
-        11216
+        0,
+        3232
       ],
-      "id": "23283283-73c8-456c-b8ae-d0b51a8fdb74",
+      "id": "387b5f1a-f74c-456c-ac9a-4ca778342b05",
       "name": "Has Error?1"
     },
     {
@@ -7497,10 +7507,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        -28608,
-        11088
+        224,
+        3104
       ],
-      "id": "e283ad9f-435d-480e-812e-370fd43641ea",
+      "id": "df83af38-2f51-4b49-9686-fddc069756a0",
       "name": "Respond Error1"
     },
     {
@@ -7510,10 +7520,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -28384,
-        11328
+        448,
+        3344
       ],
-      "id": "19aa298f-50a3-4dae-95c0-6a97d36d0b48",
+      "id": "070fbf74-ff70-449c-981e-bc20137df834",
       "name": "Build Response1"
     },
     {
@@ -7527,10 +7537,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        -28160,
-        11328
+        672,
+        3344
       ],
-      "id": "d893a786-cce0-4ad3-b17f-de19650c5906",
+      "id": "01da3862-b1c3-4a5a-bbcf-afa9919efbc5",
       "name": "Respond "
     },
     {
@@ -7544,10 +7554,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -29664,
-        12464
+        -832,
+        4480
       ],
-      "id": "42c9bb00-a71b-43f1-a13d-b51e1ff2ae33",
+      "id": "da91f602-1c62-4b7d-8c24-93ea7b06d511",
       "name": "Webhook",
       "webhookId": "reminders-upsert",
       "credentials": {
@@ -7565,10 +7575,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -29424,
-        12464
+        -592,
+        4480
       ],
-      "id": "a10d1330-5641-40b0-b196-98345db9d58e",
+      "id": "87a61dcd-5a1e-454d-82cc-29ea1fd00494",
       "name": "Validate Input",
       "disabled": true
     },
@@ -7583,10 +7593,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -29184,
-        12464
+        -352,
+        4480
       ],
-      "id": "08b26bdc-6297-4f22-9ff1-3a15f7da351f",
+      "id": "07bbf72d-35ca-4861-bc2e-a0cc367b316d",
       "name": "Upsert Reminder",
       "alwaysOutputData": true,
       "credentials": {
@@ -7604,10 +7614,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -28960,
-        12464
+        -128,
+        4480
       ],
-      "id": "d2fc1226-8ced-47c9-a3a3-4d0adb8d5fea",
+      "id": "f691dc13-045a-46ad-a909-b4cbe1b1cc55",
       "name": "Check Ownership",
       "disabled": true
     },
@@ -7639,10 +7649,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -28736,
-        12464
+        96,
+        4480
       ],
-      "id": "0111652f-0f29-4dee-9ca9-216ab34b5e94",
+      "id": "eb9242b9-9490-451e-b2bd-2513f3d258db",
       "name": "Has Error? (Reminder Ownership)",
       "disabled": true
     },
@@ -7710,10 +7720,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -28512,
-        12720
+        320,
+        4736
       ],
-      "id": "0c277a8b-1a8a-4616-8dc7-d66d03d7a331",
+      "id": "67140eab-d4b9-4953-b707-b553099922d4",
       "name": "Push calendar_changed (reminder upsert)",
       "disabled": true
     },
@@ -7728,10 +7738,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        -28512,
-        12560
+        320,
+        4576
       ],
-      "id": "5817bbcb-67b9-466e-ada0-c0219f0d965e",
+      "id": "2985654b-a0c8-4058-87dc-8900ce05e1f0",
       "name": "Respond 403",
       "disabled": true
     },
@@ -7744,11 +7754,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -30384,
-        12208
+        -1552,
+        4224
       ],
       "typeVersion": 1,
-      "id": "7a776f35-3c36-4e4c-a252-dc09ac17fc7b",
+      "id": "da5360ec-600e-4419-8da7-548083fa8d1d",
       "name": "Flow Documentation3"
     },
     {
@@ -7762,10 +7772,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        -28512,
-        12368
+        320,
+        4384
       ],
-      "id": "b2208a3e-bd3a-4974-89d6-5c33174f2322",
+      "id": "84215c62-4fcc-4c4d-beee-74a937658a88",
       "name": "Respond 202",
       "disabled": true
     },
@@ -7780,10 +7790,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -27936,
-        11472
+        896,
+        3488
       ],
-      "id": "60a5c819-5057-4343-9dbb-e4be344a425c",
+      "id": "fb1ec257-0027-415d-8173-e08c796a7fe6",
       "name": "Insert Reschedule Notification",
       "credentials": {
         "postgres": {
@@ -7856,10 +7866,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -27488,
-        11472
+        1344,
+        3488
       ],
-      "id": "3faba237-4e9c-4e21-989a-3a3ea87aa757",
+      "id": "0767ebd5-393e-4acd-823f-1ee9c17be221",
       "name": "Push Reschedule Event"
     },
     {
@@ -7873,10 +7883,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31248,
-        13024
+        -2384,
+        4848
       ],
-      "id": "fae6e9cb-ef28-49da-9c2b-361c1eb82743",
+      "id": "621ba873-6228-406e-8080-8611d8ccd3f9",
       "name": "Insert Reassign Notification",
       "credentials": {
         "postgres": {
@@ -7949,10 +7959,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -30800,
-        13024
+        -1936,
+        4848
       ],
-      "id": "9044cc38-e3ca-425d-b74d-091bb8420d20",
+      "id": "def3a36d-f779-4d9a-89c0-2f0b4324a8b1",
       "name": "Push Reassign Event"
     },
     {
@@ -7966,10 +7976,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -28384,
-        11472
+        448,
+        3488
       ],
-      "id": "ab1034df-d336-4e96-9db2-e362cdbbcdb1",
+      "id": "e2168254-a40f-4ca7-87bc-398ad1d6a7cd",
       "name": "Get Reschedule Appointment Data",
       "credentials": {
         "postgres": {
@@ -7985,10 +7995,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -28160,
-        11472
+        672,
+        3488
       ],
-      "id": "f47973fe-5114-4a1b-be9c-264d771fd59c",
+      "id": "9026c804-542a-4b83-8b34-b2c36195432e",
       "name": "Merge Reschedule Context"
     },
     {
@@ -8002,10 +8012,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31456,
-        13024
+        -2592,
+        4848
       ],
-      "id": "4b1d3863-9edb-4088-9277-9ff6b4ab0de9",
+      "id": "6c901384-623a-4feb-abb5-924d8c35a4ed",
       "name": "Get Reassign Appointment Data",
       "credentials": {
         "postgres": {
@@ -8025,10 +8035,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32928,
-        11008
+        -4064,
+        2832
       ],
-      "id": "daa0ff08-11a5-41c3-91d6-54a52c2ba1c6",
+      "id": "d5203016-85b0-450d-be18-ee50871a7dfb",
       "name": "Get Edit Appointment Data",
       "credentials": {
         "postgres": {
@@ -8048,10 +8058,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -32704,
-        11008
+        -3840,
+        2832
       ],
-      "id": "01e737e8-db26-4621-937b-ba3b186c5473",
+      "id": "d5a53ba7-c3e1-4636-aac5-9c7939918291",
       "name": "Insert Edit Notification",
       "credentials": {
         "postgres": {
@@ -8124,10 +8134,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        -32256,
-        11008
+        -3392,
+        2832
       ],
-      "id": "5d8c004f-3e42-49e5-8d85-0c71cd1cff46",
+      "id": "7686c382-53b8-4f14-8f24-6e5433b4a811",
       "name": "Push Edit Event"
     },
     {
@@ -8139,10 +8149,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35984,
-        9520
+        -7120,
+        1344
       ],
-      "id": "9c54804a-5594-4dfe-9913-da5124e4fc19",
+      "id": "c8a4445c-2625-496c-bb83-f10eca5c2302",
       "name": "Check Online Booking Enabled",
       "credentials": {
         "postgres": {
@@ -8180,10 +8190,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -35744,
-        9520
+        -6880,
+        1344
       ],
-      "id": "7b5618f7-a106-470f-995c-c9bb116ac4bc",
+      "id": "e9a9d225-d791-4e8d-afce-bad54e407a8a",
       "name": "Online Booking Enabled?"
     },
     {
@@ -8195,10 +8205,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34992,
-        9648
+        -6128,
+        1472
       ],
-      "id": "5f8a027f-35c1-48ba-b5f5-588fd829c76c",
+      "id": "4b8779c3-419a-4714-ae0f-2d5b3786e93c",
       "name": "Online Booking Disabled Message"
     },
     {
@@ -8211,10 +8221,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -34768,
-        9648
+        -5904,
+        1472
       ],
-      "id": "d01c797c-0eed-4f44-85d2-8782efdccbea",
+      "id": "bfe51a0a-f2c5-4bd1-9dc9-ac920c067484",
       "name": "Respond 403 Online Booking Disabled"
     },
     {
@@ -8223,13 +8233,13 @@
         "query": "SELECT\n  a.id,\n  TO_CHAR(a.start_datetime, 'YYYY-MM-DD HH24:MI:SS') AS start_datetime,\n  TO_CHAR(a.end_datetime, 'YYYY-MM-DD HH24:MI:SS') AS end_datetime,\n  a.description,\n  a.summary,\n  a.color,\n  a.calendar_source_id,\n  a.google_event_id,\n  a.status,\n  a.updated_at,\n  p.email AS patient_email,\n  d.email AS doctor_email,\n  cs.google_calendar_id\nFROM public.appointments a\nINNER JOIN public.calendar_sources cs\n  ON cs.id = a.calendar_source_id\nLEFT JOIN public.users p\n  ON a.patient_id = p.id\nLEFT JOIN public.users d\n  ON a.assignee_id = d.id\nWHERE NULLIF(BTRIM(a.google_event_id), '') IS NULL\n  AND COALESCE(a.status, '') NOT IN ('cancelled', 'canceled', 'deleted')\n  AND cs.is_active IS TRUE\n  AND NULLIF(BTRIM(cs.google_calendar_id), '') IS NOT NULL\nORDER BY a.start_datetime ASC\nLIMIT 100;",
         "options": {}
       },
-      "id": "3d56e46c-fa75-43f1-b186-f7f1f9042b66",
+      "id": "aba6aaa4-dbf3-4a62-8133-4b26508d8615",
       "name": "Find appointments without GCal ID",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.3,
       "position": [
-        -35184,
-        14848
+        -6320,
+        6672
       ],
       "credentials": {
         "postgres": {
@@ -8253,13 +8263,13 @@
           "summary": "={{ $json.summary }}"
         }
       },
-      "id": "bec50cc4-063b-43d2-861a-0753a8df4cef",
+      "id": "ca06ea9e-1353-4ba0-beb6-4d90425e8273",
       "name": "Create GCal Event1",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        -34928,
-        14848
+        -6064,
+        6672
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
@@ -8276,13 +8286,13 @@
           "queryReplacement": "={{ [ $json.id, $('Find appointments without GCal ID').item.json.id ] }}"
         }
       },
-      "id": "809d1496-5949-47c6-a532-357e152d448a",
+      "id": "198987f8-1308-4e2e-897f-b479504c5e17",
       "name": "Save GCal ID to DB1",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.3,
       "position": [
-        -34672,
-        14848
+        -5808,
+        6672
       ],
       "credentials": {
         "postgres": {
@@ -8300,11 +8310,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -36032,
-        14464
+        -7168,
+        6288
       ],
       "typeVersion": 1,
-      "id": "79852669-9fb7-4c1d-8ae2-065258c60249",
+      "id": "0160b438-93f3-4a52-91c5-10c21e1f9fe8",
       "name": "Sticky Note3"
     },
     {
@@ -8317,13 +8327,13 @@
           ]
         }
       },
-      "id": "338b107d-c65c-479a-b70f-56151e717e22",
+      "id": "32721f58-4790-40b7-ac82-4dfc583038bd",
       "name": "Every hour",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        -35920,
-        14848
+        -7056,
+        6672
       ]
     },
     {
@@ -8332,13 +8342,13 @@
         "channelName": "appointments_sync_channel",
         "options": {}
       },
-      "id": "58258c3a-6dd7-454c-88e6-979229e7629f",
+      "id": "9b94860a-835a-4ad5-bc52-1a4977e2f386",
       "name": "Postgres Trigger1",
       "type": "n8n-nodes-base.postgresTrigger",
       "typeVersion": 1,
       "position": [
-        -35920,
-        15344
+        -7056,
+        7168
       ],
       "credentials": {
         "postgres": {
@@ -8391,13 +8401,13 @@
         },
         "options": {}
       },
-      "id": "f0b1180d-e9aa-44de-99b2-639158d05946",
+      "id": "45c3e595-ec9b-43cb-a671-0a6b95a26049",
       "name": "Is Canceled?1",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -34448,
-        15344
+        -5584,
+        7168
       ]
     },
     {
@@ -8425,13 +8435,13 @@
         },
         "options": {}
       },
-      "id": "90b7345e-dfcb-4856-9f99-88e75290b11e",
+      "id": "6268935b-399c-4ef0-9d98-4381effff46d",
       "name": "Is Google Event ID empty?1",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -34224,
-        15456
+        -5360,
+        7280
       ]
     },
     {
@@ -8459,13 +8469,13 @@
         },
         "options": {}
       },
-      "id": "644ce987-0e36-48a8-9b63-5e38bb29cbaa",
+      "id": "06829897-d4e5-4453-821c-e90d872da2b8",
       "name": "Has Gcal Event?1",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -34224,
-        15168
+        -5360,
+        6992
       ]
     },
     {
@@ -8483,13 +8493,13 @@
           "summary": "={{ $('Fetch_Appointment_Data1').item.json.summary }}"
         }
       },
-      "id": "86ea5745-464d-4149-9182-7c0e08bbdae6",
+      "id": "ea2cdebf-90d7-4163-826c-ba92587a6e77",
       "name": "Create GCal Event2",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        -33984,
-        15344
+        -5120,
+        7168
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
@@ -8520,13 +8530,13 @@
           "summary": "={{ $('Fetch_Appointment_Data1').item.json.summary }}"
         }
       },
-      "id": "e9d995ca-bbe7-4f9c-bc9e-31dac5397421",
+      "id": "62b14cc7-5f66-463b-af78-cefeb8c0588b",
       "name": "Update GCal Event1",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        -33984,
-        15568
+        -5120,
+        7392
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
@@ -8543,13 +8553,13 @@
           "queryReplacement": "={{ [ $json.id, $('Fetch_Appointment_Data1').item.json.id ] }}"
         }
       },
-      "id": "0e28343f-acf6-4b74-81d6-a8d2196bbf27",
+      "id": "8b31b907-26b6-4ec3-ac66-115115eaa95c",
       "name": "Save GCal ID to DB2",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.3,
       "position": [
-        -33744,
-        15344
+        -4880,
+        7168
       ],
       "credentials": {
         "postgres": {
@@ -8569,13 +8579,13 @@
         "eventId": "={{ $('Fetch_Appointment_Data1').item.json.google_event_id }}",
         "options": {}
       },
-      "id": "084717eb-e451-4e6d-af7f-5f2546b5a17a",
+      "id": "a5896f51-4b44-49b7-b735-6df281dd10f6",
       "name": "Delete GCal Event1",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        -33744,
-        15136
+        -4880,
+        6960
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
@@ -8593,13 +8603,13 @@
           "queryReplacement": "={{ $json.calendar_source_id }}"
         }
       },
-      "id": "01e66706-2c8b-4122-962c-d5bf0edf8eec",
+      "id": "8e58a7dc-1275-46df-b7a1-3128d888a7af",
       "name": "Get_calendar_data1",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.3,
       "position": [
-        -34976,
-        15344
+        -6112,
+        7168
       ],
       "credentials": {
         "postgres": {
@@ -8646,10 +8656,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -34768,
-        15344
+        -5904,
+        7168
       ],
-      "id": "e8b37d48-27f8-4743-a473-b4c4c09424c5",
+      "id": "8c854887-1353-42c6-bd24-85fb5c076d50",
       "name": "If2"
     },
     {
@@ -8660,13 +8670,13 @@
           "queryReplacement": "={{ $('Postgres Trigger1').item.json.payload }}"
         }
       },
-      "id": "98b3b35b-c6e3-48e0-9063-763b4b91d919",
+      "id": "9c2ea575-b88b-44aa-9ec5-f76b0a4eaab6",
       "name": "Fetch_Appointment_Data1",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.3,
       "position": [
-        -35200,
-        15344
+        -6336,
+        7168
       ],
       "credentials": {
         "postgres": {
@@ -8686,13 +8696,13 @@
           ]
         }
       },
-      "id": "97292d3e-4392-4656-a3c3-2ceed69b9f48",
+      "id": "f427b8a5-4614-46e7-95fd-564c70c44cbf",
       "name": "Schedule Trigger1",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
-        -35904,
-        15792
+        -7040,
+        7616
       ]
     },
     {
@@ -8701,13 +8711,13 @@
         "query": "SELECT id, google_calendar_id\nFROM public.calendar_sources\nWHERE is_active = true\n  AND google_calendar_id IS NOT NULL\n  AND google_calendar_id <> '';",
         "options": {}
       },
-      "id": "bc2bb909-b52f-4fcc-86cb-2e354ca349e2",
+      "id": "bd1fff6f-8d7e-4788-ba4b-f1b9e8f7a4c8",
       "name": "Get_Active_Calendars1",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35200,
-        15792
+        -6336,
+        7616
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -8723,13 +8733,13 @@
       "parameters": {
         "options": {}
       },
-      "id": "ceec4155-0733-4991-b2a7-ea37a1c78876",
+      "id": "87a2898a-e1ca-4e25-b6b6-68e9acd1275f",
       "name": "Loop_Calendars1",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        -34960,
-        15792
+        -6096,
+        7616
       ]
     },
     {
@@ -8748,13 +8758,13 @@
           "showDeleted": true
         }
       },
-      "id": "b5acb53d-8e1f-41d0-92a2-c58827695ff3",
+      "id": "bc19785b-3587-41d3-b866-2a8cf6bd2c46",
       "name": "Get_Calendar_Events1",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        -34720,
-        15920
+        -5856,
+        7744
       ],
       "alwaysOutputData": true,
       "credentials": {
@@ -8769,13 +8779,13 @@
       "parameters": {
         "jsCode": "const calendarSourceId = $('Loop_Calendars1').item.json.id;\nconst items = $input.all();\n\nconst toNaive = (iso) => {\n  if (!iso) return null;\n  // Strip timezone: keep wall-clock time as YYYY-MM-DD HH:MM:SS\n  return iso.substring(0, 19).replace('T', ' ');\n};\n\n// Estados de la app: la cancelación se guarda como 'cancelled' y no existe\n// 'tentative' (se toma como pendiente de confirmar).\nconst mapStatus = (s) => {\n  if (s === 'cancelled') return 'cancelled';\n  if (s === 'tentative') return 'pending';\n  return 'scheduled';\n};\n\nconst valid = items\n  .filter((it) => it.json && it.json.id)\n  .map((it) => {\n    const ev = it.json;\n    const startIso = (ev.start && ev.start.dateTime)\n      ? ev.start.dateTime\n      : (ev.start && ev.start.date ? ev.start.date + 'T00:00:00' : null);\n    const endIso = (ev.end && ev.end.dateTime)\n      ? ev.end.dateTime\n      : (ev.end && ev.end.date ? ev.end.date + 'T00:00:00' : null);\n\n    return {\n      json: {\n        calendar_source_id: calendarSourceId,\n        google_event_id: ev.id,\n        summary: ev.summary || '(Sin título)',\n        status: mapStatus(ev.status),\n        start_datetime: toNaive(startIso),\n        end_datetime: toNaive(endIso),\n        color: ev.colorId || null,\n        notes: ev.description || null,\n      },\n    };\n  });\n\n// Always emit at least one item so the SplitInBatches loop continues\n// even when a calendar has no events. The Insert query filters out\n// items with null google_event_id.\nif (valid.length === 0) {\n  return [{\n    json: {\n      calendar_source_id: calendarSourceId,\n      google_event_id: null,\n      summary: null,\n      status: null,\n      start_datetime: null,\n      end_datetime: null,\n      color: null,\n      notes: null,\n    },\n  }];\n}\n\nreturn valid;\n"
       },
-      "id": "4aa98f2e-5aa4-4fed-9997-3c2fd7e085d3",
+      "id": "519ca3a9-4034-4c95-b8f7-0c2e858f419a",
       "name": "Map_Events1",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -34496,
-        15920
+        -5632,
+        7744
       ]
     },
     {
@@ -8786,13 +8796,13 @@
           "queryReplacement": "={{ [$json.calendar_source_id, $json.google_event_id, $json.summary, $json.status, $json.start_datetime, $json.end_datetime, $json.color, $json.notes] }}"
         }
       },
-      "id": "23aa00ce-557b-4d06-8132-65d7760078e5",
+      "id": "3a716b45-0666-4ed8-992d-d826f65c2d81",
       "name": "Insert_If_Missing1",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -34272,
-        15920
+        -5408,
+        7744
       ],
       "alwaysOutputData": true,
       "retryOnFail": true,
@@ -8870,10 +8880,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -28176,
-        10976
+        704,
+        2416
       ],
-      "id": "f178208e-8105-4ab4-a56d-61ca368116e3",
+      "id": "4a1ff679-281c-48f9-9cb2-7b3d1647d295",
       "name": "Push calendar_changed (status)"
     },
     {
@@ -8940,10 +8950,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -32704,
-        11360
+        -3840,
+        3184
       ],
-      "id": "1f930ff5-2193-4cb8-aea8-57faaa90885a",
+      "id": "223e9c99-76c7-4eb0-add9-5393c63d8fed",
       "name": "Push calendar_changed (create)"
     },
     {
@@ -9010,10 +9020,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -28160,
-        11632
+        672,
+        3648
       ],
-      "id": "1a7a84de-7a89-416c-bfaf-74ba9284997c",
+      "id": "f3dd115e-715e-49e5-99df-b5f0257d4fde",
       "name": "Push calendar_changed (reschedule)"
     },
     {
@@ -9080,10 +9090,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -31248,
-        13216
+        -2384,
+        5040
       ],
-      "id": "0ef212c4-cb1e-4d2e-ad44-7e01b08a4281",
+      "id": "bbae5278-5d25-49b3-99e3-772a5bd3ab2c",
       "name": "Push calendar_changed (reassign)"
     },
     {
@@ -9150,10 +9160,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -32704,
-        10784
+        -3840,
+        2608
       ],
-      "id": "2633be2e-1ac7-4388-b2a8-972a444f5ddc",
+      "id": "bfc0a95e-2b64-4db2-932a-76228c3095bf",
       "name": "Push calendar_changed (edit)"
     },
     {
@@ -9220,10 +9230,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -35232,
-        11680
+        -6368,
+        3504
       ],
-      "id": "746167ac-5d99-46c6-9d88-ccf6675e956b",
+      "id": "35e1894b-28b4-4ecc-b5c6-8e43d23fc392",
       "name": "Push calendar_changed (cancel)"
     },
     {
@@ -9290,10 +9300,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -34192,
-        11696
+        -5328,
+        3520
       ],
-      "id": "15496b15-e293-4034-9df4-8c47f4e4863d",
+      "id": "7820b8d6-693a-45d1-b202-a3c22dfa365b",
       "name": "Push calendar_changed (color)"
     },
     {
@@ -9360,10 +9370,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -33216,
-        10880
+        -4352,
+        2704
       ],
-      "id": "7170ac0c-280e-4000-81b5-8af2efdd5f66",
+      "id": "c8c4b3e1-425d-48fe-8011-8abcd2f86131",
       "name": "Push calendar_changed (move-old)"
     },
     {
@@ -9430,10 +9440,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -33120,
-        9360
+        -4256,
+        1184
       ],
-      "id": "7e2993e1-c988-4f96-91bd-0024a019bd23",
+      "id": "43ec9447-7b3e-45b1-88f1-4697150dc084",
       "name": "Push calendar_changed (move-old-noauth)"
     },
     {
@@ -9449,10 +9459,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -32032,
-        14016
+        -3168,
+        5840
       ],
-      "id": "4a74904c-8ae0-4ff1-b4b3-522b83d2136a",
+      "id": "f0d8f853-535c-4538-a8da-7c0095fb3e93",
       "name": "appointments/search",
       "webhookId": "02bf7847-1450-4717-a453-08483b689aed",
       "credentials": {
@@ -9465,18 +9475,18 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT a.id AS appointment_id,\n\ta.summary,\n\ta.start_datetime AS start,\n\ta.end_datetime AS end,\n\ta.patient_id AS patient_id,\n\tu.name AS patient_name,\n\tu.phone_number AS patient_phone,\n\tu.email AS patient_email,\n    u.identity_document as patient_identity_document,\n    CASE WHEN u.responsible_contact_id IS NOT NULL THEN\n        jsonb_build_object(\n            'id', rc.id,\n            'name', rc.name,\n            'email', rc.email,\n            'phone_number', rc.phone_number,\n            'address', rc.address\n        )\n    ELSE NULL END AS responsible_contact,\n\ta.assignee_id AS doctor_id,\n\td.name AS doctor_name,\n\td.email AS doctor_email,\n\ta.description,\n\ta.status,\n\ta.cancellation_reason,\n\ta.cancellation_note,\n\ta.created_at,\n\ta.calendar_source_id,\n\tgoogle_event_id AS google_event_id,\n    a.color,\n    a.invoice_id,\n    a.notes,\n    a.quote_id,\n    a.imported_from_google,\n    q.doc_no,\n    COALESCE(s.services_array, '[]'::jsonb) AS services\n\nFROM public.appointments a\nCROSS JOIN (\n    SELECT\n        unaccent(lower(btrim($1::text)))                      AS term,\n        regexp_replace(coalesce($1::text, ''), '\\D', '', 'g') AS phone\n) p\nINNER JOIN calendar_sources c ON c.id = a.calendar_source_id\nLEFT JOIN users u ON u.id = a.patient_id\nLEFT JOIN users rc ON rc.id = u.responsible_contact_id\nLEFT JOIN users d ON d.id = a.assignee_id\n-- Subconsulta para agregar los servicios por cada cita\nLEFT JOIN (\n    SELECT\n        asc_t.appointment_id,\n        jsonb_agg(\n            jsonb_build_object(\n                'id', sc.id,\n                'name', sc.name,\n                'price', sc.price\n            )\n        ) AS services_array\n    FROM appointment_service_catalog asc_t\n    INNER JOIN service_catalog sc ON asc_t.service_id = sc.id\n    GROUP BY asc_t.appointment_id\n) s ON s.appointment_id = a.id\nLEFT JOIN quotes q ON a.quote_id = q.id\n\nWHERE c.is_active IS TRUE\n  AND a.status <> 'deleted'\n  AND char_length(p.term) >= 2\n  AND ($2 IS NULL OR $2 = '' OR a.calendar_source_id = ANY (string_to_array($2, ',')::bigint[]))\n  AND (\n        unaccent(lower(coalesce(a.summary, '')))     LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(a.notes, '')))       LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(a.description, ''))) LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(u.name, '')))        LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(u.email, '')))       LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(u.identity_document, ''))) LIKE '%' || p.term || '%'\n     OR (char_length(p.phone) >= 3\n         AND (regexp_replace(coalesce(u.phone_number, ''), '\\D', '', 'g') LIKE '%' || p.phone || '%'\n           -- Teléfono fijo del paciente.\n           OR regexp_replace(coalesce(u.alternative_phone, ''), '\\D', '', 'g') LIKE '%' || p.phone || '%'))\n     -- Dependiente sin teléfono propio: se lo encuentra por el número de su tutor.\n     OR (char_length(p.phone) >= 3 AND u.is_dependant IS TRUE\n         AND (regexp_replace(coalesce(rc.phone_number, ''), '\\D', '', 'g') LIKE '%' || p.phone || '%'\n           OR regexp_replace(coalesce(rc.alternative_phone, ''), '\\D', '', 'g') LIKE '%' || p.phone || '%'))\n     OR unaccent(lower(coalesce(q.doc_no::text, '')))  LIKE '%' || p.term || '%'\n     OR EXISTS (\n          SELECT 1\n          FROM appointment_service_catalog xasc\n          INNER JOIN service_catalog xsc ON xsc.id = xasc.service_id\n          WHERE xasc.appointment_id = a.id\n            AND unaccent(lower(coalesce(xsc.name, ''))) LIKE '%' || p.term || '%'\n        )\n  )\nORDER BY abs(extract(epoch FROM (a.start_datetime - now()::timestamp))) ASC\nLIMIT LEAST(GREATEST(coalesce($3::int, 50), 1), 100)",
+        "query": "SELECT a.id AS appointment_id,\n\ta.summary,\n\ta.start_datetime AS start,\n\ta.end_datetime AS end,\n\ta.patient_id AS patient_id,\n\tu.name AS patient_name,\n\tu.phone_number AS patient_phone,\n\tu.email AS patient_email,\n    u.identity_document as patient_identity_document,\n    CASE WHEN u.responsible_contact_id IS NOT NULL THEN\n        jsonb_build_object(\n            'id', rc.id,\n            'name', rc.name,\n            'email', rc.email,\n            'phone_number', rc.phone_number,\n            'address', rc.address\n        )\n    ELSE NULL END AS responsible_contact,\n\ta.assignee_id AS doctor_id,\n\td.name AS doctor_name,\n\td.email AS doctor_email,\n\ta.description,\n\ta.status,\n\ta.cancellation_reason,\n\ta.cancellation_note,\n\ta.created_at,\n\ta.calendar_source_id,\n\tgoogle_event_id AS google_event_id,\n    a.color,\n    a.invoice_id,\n    a.notes,\n    a.quote_id,\n    a.imported_from_google,\n    a.is_walk_in,\n    q.doc_no,\n    COALESCE(s.services_array, '[]'::jsonb) AS services\n\nFROM public.appointments a\nCROSS JOIN (\n    SELECT\n        unaccent(lower(btrim($1::text)))                      AS term,\n        regexp_replace(coalesce($1::text, ''), '\\D', '', 'g') AS phone\n) p\nINNER JOIN calendar_sources c ON c.id = a.calendar_source_id\nLEFT JOIN users u ON u.id = a.patient_id\nLEFT JOIN users rc ON rc.id = u.responsible_contact_id\nLEFT JOIN users d ON d.id = a.assignee_id\n-- Subconsulta para agregar los servicios por cada cita\nLEFT JOIN (\n    SELECT\n        asc_t.appointment_id,\n        jsonb_agg(\n            jsonb_build_object(\n                'id', sc.id,\n                'name', sc.name,\n                'price', sc.price\n            )\n        ) AS services_array\n    FROM appointment_service_catalog asc_t\n    INNER JOIN service_catalog sc ON asc_t.service_id = sc.id\n    GROUP BY asc_t.appointment_id\n) s ON s.appointment_id = a.id\nLEFT JOIN quotes q ON a.quote_id = q.id\n\nWHERE c.is_active IS TRUE\n  AND a.status <> 'deleted'\n  AND char_length(p.term) >= 2\n  AND ($2 IS NULL OR $2 = '' OR a.calendar_source_id = ANY (string_to_array($2, ',')::bigint[]))\n  AND (\n        unaccent(lower(coalesce(a.summary, '')))     LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(a.notes, '')))       LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(a.description, ''))) LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(u.name, '')))        LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(u.email, '')))       LIKE '%' || p.term || '%'\n     OR unaccent(lower(coalesce(u.identity_document, ''))) LIKE '%' || p.term || '%'\n     OR (char_length(p.phone) >= 3\n         AND (regexp_replace(coalesce(u.phone_number, ''), '\\D', '', 'g') LIKE '%' || p.phone || '%'\n           -- Teléfono fijo del paciente.\n           OR regexp_replace(coalesce(u.alternative_phone, ''), '\\D', '', 'g') LIKE '%' || p.phone || '%'))\n     -- Dependiente sin teléfono propio: se lo encuentra por el número de su tutor.\n     OR (char_length(p.phone) >= 3 AND u.is_dependant IS TRUE\n         AND (regexp_replace(coalesce(rc.phone_number, ''), '\\D', '', 'g') LIKE '%' || p.phone || '%'\n           OR regexp_replace(coalesce(rc.alternative_phone, ''), '\\D', '', 'g') LIKE '%' || p.phone || '%'))\n     OR unaccent(lower(coalesce(q.doc_no::text, '')))  LIKE '%' || p.term || '%'\n     OR EXISTS (\n          SELECT 1\n          FROM appointment_service_catalog xasc\n          INNER JOIN service_catalog xsc ON xsc.id = xasc.service_id\n          WHERE xasc.appointment_id = a.id\n            AND unaccent(lower(coalesce(xsc.name, ''))) LIKE '%' || p.term || '%'\n        )\n  )\nORDER BY abs(extract(epoch FROM (a.start_datetime - now()::timestamp))) ASC\nLIMIT LEAST(GREATEST(coalesce($3::int, 50), 1), 100)",
         "options": {
           "queryReplacement": "={{ [$json.query.q, $json.query.calendar_source_ids || $json.query.calendar_ids || null, $json.query.limit || 50] }}"
         }
       },
-      "id": "7e44b66d-a09e-4be6-b684-7c6f48c5fc2c",
+      "id": "6170e2b7-2973-41a0-8237-ffee2b541a60",
       "name": "Search_Appointments",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31792,
-        14016
+        -2928,
+        5840
       ],
       "executeOnce": false,
       "alwaysOutputData": true,
@@ -9506,10 +9516,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -31552,
-        13920
+        -2688,
+        5744
       ],
-      "id": "e012a760-6458-4e70-96e9-1c84a09ae097",
+      "id": "7c1bcf00-4847-49c4-a51e-63af4a13a1c3",
       "name": "Respond to Webhook (Search)"
     },
     {
@@ -9522,10 +9532,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -31552,
-        14112
+        -2688,
+        5936
       ],
-      "id": "850844b4-b7c4-45ca-88e5-ebf29e6affec",
+      "id": "c761b74c-1b2f-400c-abbf-2f97d38f620c",
       "name": "Error: Search invalid"
     },
     {
@@ -9537,10 +9547,10 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -32704,
-        14464
+        -3840,
+        6288
       ],
-      "id": "be88cbdb-c4ae-460b-b76a-fe9556dc4893",
+      "id": "3107dcaa-9adc-4e38-865f-6c19f2eb57a7",
       "name": "Sticky Note — Calendar Status Display",
       "typeVersion": 1
     },
@@ -9556,10 +9566,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -31984,
-        14608
+        -3120,
+        6432
       ],
-      "id": "7cc198cf-aa9a-4000-a3a0-b899e15d29e5",
+      "id": "09125dab-d9e9-44d3-9082-2f211c1af106",
       "name": "calendar_status_display/search",
       "webhookId": "818a6c49-88ae-4cd3-871d-38d7e4a3bcb4",
       "credentials": {
@@ -9578,10 +9588,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31776,
-        14608
+        -2912,
+        6432
       ],
-      "id": "ba8e858b-3402-41a0-8c9a-3630fabadf8a",
+      "id": "9afa3cce-e2b6-4a82-a2cf-cb38f780b450",
       "name": "Select calendar_status_display",
       "alwaysOutputData": true,
       "credentials": {
@@ -9610,10 +9620,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -31552,
-        14512
+        -2688,
+        6336
       ],
-      "id": "50fc93d4-eba1-4053-82b8-ab2aaa0edb42",
+      "id": "c64939a4-9a9b-45a0-9d60-6e9809f30d0b",
       "name": "Respond calendar_status_display search"
     },
     {
@@ -9626,10 +9636,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -31552,
-        14704
+        -2688,
+        6528
       ],
-      "id": "583ef05f-9a87-4bd5-aafd-55501b2666f0",
+      "id": "82cb1550-7d3b-47ff-a590-83ff4691b166",
       "name": "Error calendar_status_display search"
     },
     {
@@ -9645,10 +9655,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -31984,
-        14960
+        -3120,
+        6784
       ],
-      "id": "671c65b1-f85d-4439-8324-445d5ad453ca",
+      "id": "b4199199-8e47-4f72-b69d-131fafe72fc3",
       "name": "calendar_status_display/upsert",
       "webhookId": "66168ec1-43a7-44cd-8f4e-55602fb0082a",
       "credentials": {
@@ -9669,10 +9679,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31776,
-        14960
+        -2912,
+        6784
       ],
-      "id": "678ada26-89d9-476c-a0cc-1d21b393e150",
+      "id": "c658c029-70ce-470d-88fa-a15a7fa10da8",
       "name": "Upsert calendar_status_display",
       "alwaysOutputData": true,
       "credentials": {
@@ -9692,10 +9702,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -31552,
-        14864
+        -2688,
+        6688
       ],
-      "id": "dd83a9fd-4dcf-40b7-846d-8abb6e2f5bf2",
+      "id": "a13dc42d-49f4-4155-b02f-9e65516ad529",
       "name": "Success calendar_status_display upsert"
     },
     {
@@ -9707,10 +9717,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -31552,
-        15056
+        -2688,
+        6880
       ],
-      "id": "8f054fb0-68b4-4b06-b11a-b0ed73949adc",
+      "id": "ca3b8ee2-b74f-43c9-b9ef-61bb41e7893c",
       "name": "Error calendar_status_display upsert"
     },
     {
@@ -9723,10 +9733,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -31328,
-        14864
+        -2464,
+        6688
       ],
-      "id": "075ad259-7b6c-4fb6-88ed-e4ada8851da8",
+      "id": "a5e167b3-39e3-4b7b-9ed8-4257877adf7c",
       "name": "Respond calendar_status_display upsert"
     },
     {
@@ -9739,10 +9749,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -31328,
-        15056
+        -2464,
+        6880
       ],
-      "id": "62aec130-a364-4f05-a07b-c485340172b3",
+      "id": "641eafc4-05cd-4d49-a5ef-991abf609a86",
       "name": "Respond calendar_status_display upsert error"
     },
     {
@@ -9758,10 +9768,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -31984,
-        15344
+        -3120,
+        7168
       ],
-      "id": "ada84fe6-d3d7-4f6a-8b1a-cfbfa3a213be",
+      "id": "65d567a2-3cce-4862-9e3d-0fbc4a44eb67",
       "name": "calendar_status_display/delete",
       "webhookId": "17ae5baf-94e7-4556-bd54-a8922333c063",
       "credentials": {
@@ -9782,10 +9792,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31776,
-        15344
+        -2912,
+        7168
       ],
-      "id": "7c7b750f-e252-403d-8d98-18be6df948c8",
+      "id": "65625532-b4e0-4e2c-932b-da0d2afa2925",
       "name": "Delete calendar_status_display",
       "alwaysOutputData": true,
       "credentials": {
@@ -9805,10 +9815,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -31552,
-        15248
+        -2688,
+        7072
       ],
-      "id": "98c8fae1-c3d0-4465-a685-4d611b206a9b",
+      "id": "8410c645-1f41-4b89-9a95-79934ec1de5b",
       "name": "Success calendar_status_display delete"
     },
     {
@@ -9820,10 +9830,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -31552,
-        15440
+        -2688,
+        7264
       ],
-      "id": "c72440c4-b240-43f2-80d6-d295aa183bc6",
+      "id": "53a0c7a7-9660-4114-a4c3-d503b1258033",
       "name": "Error calendar_status_display delete"
     },
     {
@@ -9836,10 +9846,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -31328,
-        15248
+        -2464,
+        7072
       ],
-      "id": "7a343a31-8869-44ef-ac45-ccbd0c523acd",
+      "id": "487daf8a-9599-43d0-a597-0fe8aae1848d",
       "name": "Respond calendar_status_display delete"
     },
     {
@@ -9852,10 +9862,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -31328,
-        15440
+        -2464,
+        7264
       ],
-      "id": "65719584-1a02-4c47-99f1-44b379a334e6",
+      "id": "17fa8b8f-b11c-4010-a6ef-7db4e61bcb15",
       "name": "Respond calendar_status_display delete error"
     },
     {
@@ -9887,10 +9897,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -32480,
-        11008
+        -3616,
+        2832
       ],
-      "id": "c2ad4f08-6f08-414d-93f9-2b7fbbc49ce7",
+      "id": "1e15fcfa-520c-46b0-ae65-ab8804b9c4d1",
       "name": "IF: ¿Notificación creada? (edit)"
     },
     {
@@ -9922,10 +9932,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -32480,
-        11184
+        -3616,
+        3008
       ],
-      "id": "81b4c706-b852-4363-80c3-ae21626163b2",
+      "id": "f6a16767-fec8-4738-bb47-bc5b254eea6a",
       "name": "IF: ¿Notificación creada? (create)"
     },
     {
@@ -9957,10 +9967,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -27952,
-        10784
+        928,
+        2224
       ],
-      "id": "a0f16fcc-3932-49d2-8885-e99a7c955a70",
+      "id": "d03d584f-1e15-4745-8273-1060b2c02a94",
       "name": "IF: ¿Notificación creada? (status)"
     },
     {
@@ -9992,10 +10002,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -27712,
-        11472
+        1120,
+        3488
       ],
-      "id": "db63212d-b1f9-4720-833c-ae1b307668cd",
+      "id": "3d6865ff-fad9-40cd-92b4-abb3f2795735",
       "name": "IF: ¿Notificación creada? (reschedule)"
     },
     {
@@ -10027,10 +10037,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -31024,
-        13024
+        -2160,
+        4848
       ],
-      "id": "73cfcd00-6e8e-4f4f-8411-3b2460836f37",
+      "id": "f78bd300-6ab2-4a1a-9aa5-509c52a8821b",
       "name": "IF: ¿Notificación creada? (reassign)"
     },
     {
@@ -10042,10 +10052,10 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -32704,
-        15600
+        -3840,
+        7424
       ],
-      "id": "15a5b965-909c-4231-8cc7-975cc9380d6f",
+      "id": "ecdb099d-1c65-48e1-b9c5-ff1c6718aa21",
       "name": "Sticky Note — Calendar Color Source",
       "typeVersion": 1
     },
@@ -10061,10 +10071,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -31984,
-        15744
+        -3120,
+        7568
       ],
-      "id": "9a287fe3-c760-4c0f-bb2c-db2a7fde9f12",
+      "id": "a09cf1b6-2ae2-4bfc-8f4a-cca8cf766f7b",
       "name": "calendar_color_source/search",
       "webhookId": "080b9954-5c72-45b0-84da-157a6ba5760d",
       "credentials": {
@@ -10083,10 +10093,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31776,
-        15744
+        -2912,
+        7568
       ],
-      "id": "d747bfc6-e03b-453c-949b-38a51b21cbea",
+      "id": "6c4ec3f4-0255-4222-ad03-e3f2d0605501",
       "name": "Select calendar_color_source",
       "alwaysOutputData": true,
       "credentials": {
@@ -10115,10 +10125,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -31552,
-        15648
+        -2688,
+        7472
       ],
-      "id": "7897993b-3bba-4e3c-ac4e-b4bb14d09d78",
+      "id": "96e58a15-edba-4912-8bea-a474c2ace15c",
       "name": "Respond calendar_color_source search"
     },
     {
@@ -10131,10 +10141,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -31552,
-        15840
+        -2688,
+        7664
       ],
-      "id": "9c5b0a5e-2cb4-44f7-8589-06a9ce88888f",
+      "id": "f7b60abc-a541-4746-979b-cb27227f9a33",
       "name": "Error calendar_color_source search"
     },
     {
@@ -10150,10 +10160,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -31984,
-        16096
+        -3120,
+        7920
       ],
-      "id": "cb81442e-95a8-4915-b4c3-7bc28ebbd50c",
+      "id": "a5599033-7e9a-497f-bfee-cd48ebf6fcd8",
       "name": "calendar_color_source/upsert",
       "webhookId": "c74f1e17-6e0c-43bb-b459-611690091d6d",
       "credentials": {
@@ -10174,10 +10184,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31776,
-        16096
+        -2912,
+        7920
       ],
-      "id": "c1ee4524-96c7-4564-8e67-67fb7c8976bd",
+      "id": "30cf5ccf-b129-4edd-bbb7-a0627279f283",
       "name": "Upsert calendar_color_source",
       "alwaysOutputData": true,
       "credentials": {
@@ -10197,10 +10207,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -31552,
-        16000
+        -2688,
+        7824
       ],
-      "id": "af5f7b2c-d730-414a-b6e0-85849d15a21e",
+      "id": "f84615ac-0310-4daa-813b-0ebdf99bfd2e",
       "name": "Success calendar_color_source upsert"
     },
     {
@@ -10212,10 +10222,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -31552,
-        16192
+        -2688,
+        8016
       ],
-      "id": "f9547bd9-f2ee-4af3-9f21-f0d2c5c26ac8",
+      "id": "1150a0b8-0288-4f15-a22b-b2cf96abb462",
       "name": "Error calendar_color_source upsert"
     },
     {
@@ -10228,10 +10238,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -31328,
-        16000
+        -2464,
+        7824
       ],
-      "id": "6d32b7ad-5ae4-4d6d-b32d-3d5abdc97b35",
+      "id": "fb4272dc-418a-4311-8bbe-370d709816b0",
       "name": "Respond calendar_color_source upsert"
     },
     {
@@ -10244,10 +10254,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -31328,
-        16192
+        -2464,
+        8016
       ],
-      "id": "901c23b3-3b73-452c-a892-3d6453f6ed42",
+      "id": "8f6e7bf2-3fbe-4411-9539-ef8580fa0925",
       "name": "Respond calendar_color_source upsert error"
     },
     {
@@ -10263,10 +10273,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -31984,
-        16480
+        -3120,
+        8304
       ],
-      "id": "1ec39bb7-af83-4f12-9ae1-ed860ee9d6aa",
+      "id": "64874509-0dcc-44c1-8d3d-40bdc4903b45",
       "name": "calendar_color_source/delete",
       "webhookId": "277a6811-751e-4534-8a65-e0a7fbc50227",
       "credentials": {
@@ -10287,10 +10297,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -31776,
-        16480
+        -2912,
+        8304
       ],
-      "id": "29a10546-362e-4ddb-a2a5-0c42335ff5ab",
+      "id": "06bc090c-2492-443e-9e34-89968698c8a4",
       "name": "Delete calendar_color_source",
       "alwaysOutputData": true,
       "credentials": {
@@ -10310,10 +10320,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -31552,
-        16384
+        -2688,
+        8208
       ],
-      "id": "3b085d48-f2e3-4a27-883b-8747067b93f1",
+      "id": "de78b3a0-2310-4ae5-a6eb-a42d0525703f",
       "name": "Success calendar_color_source delete"
     },
     {
@@ -10325,10 +10335,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -31552,
-        16576
+        -2688,
+        8400
       ],
-      "id": "a2f87a49-c3e2-4ced-b2d1-8159b4fdd70e",
+      "id": "e9854bb4-2fc0-4b02-a233-f710179af944",
       "name": "Error calendar_color_source delete"
     },
     {
@@ -10341,10 +10351,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        -31328,
-        16384
+        -2464,
+        8208
       ],
-      "id": "35db30bf-6a3e-47cf-b8e5-293b99c49801",
+      "id": "706104d5-e8eb-487c-b590-c792b2ef3a44",
       "name": "Respond calendar_color_source delete"
     },
     {
@@ -10357,10 +10367,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -31328,
-        16576
+        -2464,
+        8400
       ],
-      "id": "ee3c12a8-1613-4753-835e-c45b5f72fa52",
+      "id": "b5a4ced6-b91c-432a-995a-35a4f6167fa0",
       "name": "Respond calendar_color_source delete error"
     },
     {
@@ -10369,13 +10379,13 @@
         "query": "-- Modo de sincronización con Google Calendar (script 133):\n-- none | from_google | to_google | both. Sin la clave ⇒ none.\nSELECT COALESCE(\n  (SELECT LOWER(BTRIM(sc.value)) FROM public.system_configurations sc\n   WHERE sc.key = 'google_calendar_sync_mode' LIMIT 1),\n  'none'\n) AS sync_mode;",
         "options": {}
       },
-      "id": "cbf2ea14-bddc-4cfc-bcb6-b5ae016028f3",
+      "id": "bb9d5a01-f716-4d5f-a907-1873b87b4c9c",
       "name": "GCal Sync Mode (backfill)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35696,
-        14848
+        -6832,
+        6672
       ],
       "credentials": {
         "postgres": {
@@ -10409,13 +10419,13 @@
         },
         "options": {}
       },
-      "id": "ed689e2b-d2e3-4df0-9b1b-c5b9aea9a185",
+      "id": "82eaa578-9ae2-41ce-b1ef-d53959236b54",
       "name": "Sync backfill enabled?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -35472,
-        14848
+        -6608,
+        6672
       ]
     },
     {
@@ -10424,13 +10434,13 @@
         "query": "-- Modo de sincronización con Google Calendar (script 133):\n-- none | from_google | to_google | both. Sin la clave ⇒ none.\nSELECT COALESCE(\n  (SELECT LOWER(BTRIM(sc.value)) FROM public.system_configurations sc\n   WHERE sc.key = 'google_calendar_sync_mode' LIMIT 1),\n  'none'\n) AS sync_mode;",
         "options": {}
       },
-      "id": "7ee16631-c5db-4ebc-a59b-50886a6e8d97",
+      "id": "316c08fd-f2b4-4482-b1dc-db2d1ae14a2a",
       "name": "GCal Sync Mode (push)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35696,
-        15344
+        -6832,
+        7168
       ],
       "credentials": {
         "postgres": {
@@ -10464,13 +10474,13 @@
         },
         "options": {}
       },
-      "id": "f5725c8f-9b4e-4e96-8c20-9e77c567e9d5",
+      "id": "20fe962c-7904-4cce-9fec-e24e04b2a01b",
       "name": "Sync push enabled?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -35472,
-        15344
+        -6608,
+        7168
       ]
     },
     {
@@ -10479,13 +10489,13 @@
         "query": "-- Modo de sincronización con Google Calendar (script 133):\n-- none | from_google | to_google | both. Sin la clave ⇒ none.\nSELECT COALESCE(\n  (SELECT LOWER(BTRIM(sc.value)) FROM public.system_configurations sc\n   WHERE sc.key = 'google_calendar_sync_mode' LIMIT 1),\n  'none'\n) AS sync_mode;",
         "options": {}
       },
-      "id": "15c82b35-5860-4729-bd9b-bf39290040ba",
+      "id": "7c0bf47e-ec4a-4843-b36c-12191358745d",
       "name": "GCal Sync Mode (pull)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35680,
-        15792
+        -6816,
+        7616
       ],
       "credentials": {
         "postgres": {
@@ -10519,13 +10529,13 @@
         },
         "options": {}
       },
-      "id": "de7f9bef-17bc-46c9-a00b-5701f838f21d",
+      "id": "66d32443-e345-453d-9d91-6ddd4b5e08c8",
       "name": "Sync pull enabled?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -35456,
-        15792
+        -6592,
+        7616
       ]
     },
     {
@@ -10539,10 +10549,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -36064,
-        10880
+        -7200,
+        2704
       ],
-      "id": "7c134468-6f6f-4c17-adf9-6074d883d7e8",
+      "id": "b5e88178-ebd3-4e82-81e5-7acf88d6a560",
       "name": "Check Booking Window",
       "credentials": {
         "postgres": {
@@ -10580,10 +10590,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -35824,
-        10880
+        -6960,
+        2704
       ],
-      "id": "766ea496-5250-4025-9864-7dc980a2aea0",
+      "id": "b3a6f052-a877-4d85-ad4b-50aedf84dfad",
       "name": "Within Booking Window?"
     },
     {
@@ -10595,10 +10605,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -35584,
-        10672
+        -6720,
+        2496
       ],
-      "id": "b84bd7c1-de08-4d70-bdf0-aaa8058f2db5",
+      "id": "13999d32-f0c2-4277-a709-d6c3845d8f56",
       "name": "Booking Window Exceeded Message"
     },
     {
@@ -10611,10 +10621,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -35328,
-        10672
+        -6464,
+        2496
       ],
-      "id": "2952fd61-eceb-41db-a659-91bb531c3c57",
+      "id": "c1781e2b-d69e-438a-a22d-62c5232ac34e",
       "name": "Respond 422 Booking Window Exceeded"
     },
     {
@@ -10628,10 +10638,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -35504,
-        9360
+        -6640,
+        1184
       ],
-      "id": "ed5af9d6-4b81-4e5d-8a23-b2015239ff5b",
+      "id": "f8d82a34-5d4d-4787-889d-5de54ac66ab1",
       "name": "Check Booking Window (noauth)",
       "credentials": {
         "postgres": {
@@ -10669,10 +10679,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -35264,
-        9360
+        -6400,
+        1184
       ],
-      "id": "dd0d9268-f03c-4b19-92f6-0dc45ca7f638",
+      "id": "4f701198-31a7-4eac-a17c-6724ca6cf685",
       "name": "Within Booking Window? (noauth)"
     },
     {
@@ -10684,10 +10694,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -34992,
-        9152
+        -6128,
+        976
       ],
-      "id": "787282ee-3a13-4de9-8253-e2a7631a6293",
+      "id": "69d99a89-ae59-4761-8af1-6127f61703f9",
       "name": "Booking Window Exceeded Message (noauth)"
     },
     {
@@ -10700,10 +10710,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -34768,
-        9152
+        -5904,
+        976
       ],
-      "id": "df6b0b82-d7ed-414c-a1d6-3f638a95205f",
+      "id": "d285386f-c0c8-43c9-ba7e-b0b5d546a179",
       "name": "Respond 422 Booking Window Exceeded (noauth)"
     },
     {
@@ -10717,10 +10727,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33616,
-        13536
+        -4752,
+        5360
       ],
-      "id": "195e2efb-1dde-41b2-adda-a6f84f4c6c37",
+      "id": "70e28385-1717-4073-857c-4bf8b58ea319",
       "name": "Check holidays permission (upsert)",
       "credentials": {
         "postgres": {
@@ -10758,10 +10768,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -33408,
-        13440
+        -4544,
+        5264
       ],
-      "id": "b60c70f8-d6f3-4bb5-b783-a22585bcf47f",
+      "id": "3328626d-0f80-4ffd-9a61-d3de8d4a18ed",
       "name": "Holidays permission OK (upsert)"
     },
     {
@@ -10773,10 +10783,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -33184,
-        13632
+        -4320,
+        5456
       ],
-      "id": "1d1895fe-8a22-4adb-a73b-82acc328bcab",
+      "id": "8b7584d5-c9b9-442d-912f-7aa934941a0b",
       "name": "Holidays permission denied (upsert)"
     },
     {
@@ -10788,10 +10798,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -33408,
-        13632
+        -4544,
+        5456
       ],
-      "id": "099fce1b-b9fe-4f99-b4aa-90da39cc5a16",
+      "id": "09f4612d-ee90-4b01-aeac-5f369ce5918c",
       "name": "Holidays permission check failed (upsert)"
     },
     {
@@ -10805,10 +10815,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -33616,
-        13968
+        -4752,
+        5792
       ],
-      "id": "dfca8dbc-e7c3-4ea3-8a1d-f5f53fb16f0d",
+      "id": "0d58172b-9128-4309-955d-6a77f9a64faa",
       "name": "Check holidays permission (delete)",
       "credentials": {
         "postgres": {
@@ -10846,10 +10856,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -33408,
-        13968
+        -4544,
+        5792
       ],
-      "id": "db8abdd3-fcdf-4f90-a1c0-8804e986289f",
+      "id": "aa15c909-89f0-47d0-a48f-394a69df045f",
       "name": "Holidays permission OK (delete)"
     },
     {
@@ -10861,10 +10871,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -33184,
-        14144
+        -4320,
+        5968
       ],
-      "id": "45643a53-e0cf-4ec1-91ef-d43ce23e970e",
+      "id": "079a180f-54e0-4d59-80dd-1f250a8b245a",
       "name": "Holidays permission denied (delete)"
     },
     {
@@ -10876,10 +10886,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -33408,
-        14144
+        -4544,
+        5968
       ],
-      "id": "992d0df2-4fdd-4b29-8ab2-e01ecb37376d",
+      "id": "8f612452-25fe-4c17-9eb8-fb06f696c3cd",
       "name": "Holidays permission check failed (delete)"
     },
     {
@@ -10948,10 +10958,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -34352,
-        13664
+        -5488,
+        5488
       ],
-      "id": "243c01b2-0b69-49e2-9963-d27e4f4316ba",
+      "id": "2ae8ac55-ef84-4886-b23e-f951e1fbe64a",
       "name": "Push availability_changed (schedule upsert)",
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
@@ -11022,10 +11032,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -34576,
-        14064
+        -5712,
+        5888
       ],
-      "id": "1cbc5c81-b01d-4391-b9c8-3d159ea8906a",
+      "id": "0443d5ac-adbb-486d-acd9-d843d51cc629",
       "name": "Push availability_changed (schedule delete)",
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
@@ -11096,10 +11106,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -32736,
-        13440
+        -3872,
+        5264
       ],
-      "id": "3971140d-69fc-44f0-a84c-32f44d344c40",
+      "id": "32a4190d-a5d1-47ac-9ae7-eff58edf76de",
       "name": "Push availability_changed (exception upsert)",
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
@@ -11170,12 +11180,125 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        -32960,
-        13968
+        -4096,
+        5792
       ],
-      "id": "a401be4c-b23a-4326-b984-464fd7a983ec",
+      "id": "d959aaac-ac0c-4a62-b6c8-246d13b05711",
       "name": "Push availability_changed (exception delete)",
       "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "\n-- $1 id de la cita  $2 userId (token; vacío = sistema)\nWITH prev AS MATERIALIZED (\n    SELECT so.id, so.status::text AS old_status\n      FROM public.appointments a\n      JOIN public.study_orders so ON so.id = a.study_order_id\n     WHERE a.id = $1::int\n),\nsynced AS MATERIALIZED (\n    SELECT p.id, p.old_status,\n           public.study_order_sync_appointment($1::int, NULLIF($2::text, '')::uuid) AS new_status\n      FROM prev p\n)\nSELECT s.id::text AS order_id, s.old_status, s.new_status,\n       CASE WHEN s.old_status <> s.new_status AND s.new_status = 'completed' THEN 'completed'\n            WHEN s.old_status <> s.new_status AND s.old_status = 'completed' THEN 'reopened'\n            ELSE '' END AS change\n  FROM synced s;",
+        "options": {
+          "queryReplacement": "={{ [ $('Check Current Status').first().json.appointment_id, $('Check Current Status').first().json.changed_by || '' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        2608
+      ],
+      "id": "e1aab655-f07e-4cb3-9f9d-1f2c385a9e54",
+      "name": "Sync Study Order",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "\n-- $1 = id de la orden.  $2 = qué cambió, para el texto de la tarjeta.\n-- $3 = quién lo hizo. Si es el propio derivador, no se le avisa: nadie necesita\n--      una notificación de lo que acaba de hacer. Vacío = avisar igual.\n-- Aviso de sólo lectura al derivador. El estado que se manda es el DERIVADO de\n-- la vista, el mismo que ve la clínica.\n--\n-- RETURNING * y no sólo el user_id: lo que devuelve este nodo es EXACTAMENTE lo\n-- que viaja por SSE al navegador. El cliente normaliza esa fila igual que las\n-- que trae por REST, así que necesita id, type, status, metadata y created_at;\n-- con sólo el user_id la normalización devuelve null y el aviso se descarta en\n-- silencio — la notificación queda en la base y recién aparece al refrescar.\n-- Es la convención de los flujos de citas, que ya devuelven la fila entera.\nINSERT INTO public.notifications\n       (user_id, type, status, priority, patient_id, metadata, created_at)\nSELECT so.doctor_id,\n       'study_order_status_changed',\n       'pending',\n       'MEDIUM',\n       so.patient_id,\n\n       jsonb_build_object(\n           'order_id',      so.id::text,\n           'order_number',  so.order_number,\n           'source',        so.source,\n           'referring_doctor_name', so.referring_doctor_name,\n           'patient_id',    so.patient_id::text,\n           'patient_name',  so.patient_name,\n           'doctor_id',     so.doctor_id::text,\n           'doctor_name',   d.name,\n           'sede_name',     se.name,\n           'items_total',   (SELECT count(*) FROM public.study_order_items i\n                              WHERE i.study_order_id = so.id AND i.is_cancelled = false),\n           'items_summary', (SELECT string_agg(i.service_name, ', ' ORDER BY i.sort_order, i.service_name)\n                               FROM public.study_order_items i\n                              WHERE i.study_order_id = so.id AND i.is_cancelled = false)\n       ) || jsonb_build_object(\n           'board_status', b.board_status,\n           'change',       $2::text,\n           'cancellation_reason', so.cancellation_reason\n       ),\n       (now() AT TIME ZONE 'America/Montevideo')\n  FROM public.study_orders so\n  LEFT JOIN public.users d  ON d.id  = so.doctor_id\n  LEFT JOIN public.sedes se ON se.id = so.preferred_sede_id\n  LEFT JOIN public.v_study_orders_board b ON b.id = so.id\n WHERE so.id = $1::uuid\n   AND so.doctor_id IS NOT NULL\n   -- Un cambio vacío significa \"no pasó nada que contar\": /recompute es\n   -- idempotente y se llama de más a propósito, así que sin este guard el\n   -- derivador recibiría un aviso por cada recálculo que no cambió nada.\n   AND coalesce($2::text, '') <> ''\n   AND so.doctor_id IS DISTINCT FROM NULLIF($3::text, '')::uuid\nRETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [ $json.order_id || '00000000-0000-0000-0000-000000000000', $json.change || '', $('Check Current Status').first().json.changed_by || '' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        704,
+        2800
+      ],
+      "id": "99814c01-2f05-4593-af87-2d4c6bfd8c5a",
+      "name": "Notify Referring Doctor",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "so-sync-cond",
+              "leftValue": "={{ !!$json.user_id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        2800
+      ],
+      "id": "9306e8f1-a9d0-4d0c-8c56-1c0d2b023485",
+      "name": "IF: ¿Derivador avisado?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "W5SZnwkaTigFrHO6",
+          "mode": "list",
+          "cachedResultName": "Events"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "event_type": "study_order_status_changed",
+            "user_ids": "={{ [$json.user_id] }}",
+            "channels": "={{ [] }}",
+            "payload": "={{ $json }}"
+          }
+        },
+        "mode": "each",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        2800
+      ],
+      "id": "eb2d66cd-f68c-40b0-8265-949d1aa0a86c",
+      "name": "Push study_order_status_changed",
       "onError": "continueRegularOutput"
     }
   ],
@@ -12694,17 +12817,6 @@
       "main": [
         [
           {
-            "node": "Code in JavaScript",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Code in JavaScript": {
-      "main": [
-        [
-          {
             "node": "Get_Appointments",
             "type": "main",
             "index": 0
@@ -13270,7 +13382,7 @@
       "main": [
         [
           {
-            "node": "Build Response",
+            "node": "Sync Study Order",
             "type": "main",
             "index": 0
           },
@@ -14590,14 +14702,56 @@
           }
         ]
       ]
+    },
+    "Sync Study Order": {
+      "main": [
+        [
+          {
+            "node": "Build Response",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Referring Doctor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Referring Doctor": {
+      "main": [
+        [
+          {
+            "node": "IF: ¿Derivador avisado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: ¿Derivador avisado?": {
+      "main": [
+        [
+          {
+            "node": "Push study_order_status_changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "America/Montevideo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
   },
-  "versionId": "c366011d-84c4-4ded-b90c-49c6a9c3dfe4",
+  "versionId": "d42d0704-0969-4489-9353-d5cdfcfc72af",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"

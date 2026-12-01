@@ -301,6 +301,14 @@
     "appointments.field.notes": {
       "label": "Notas"
     },
+    "appointments.field.walk-in": {
+      "label": "Sin turno (atendido en el momento)",
+      "description": "Marcalo si el paciente vino sin turno y la cita se crea para registrar la atención. Queda a la vista en el detalle de la cita."
+    },
+    "appointments.badge.walk-in": {
+      "label": "Sin turno",
+      "description": "La cita se creó para un paciente que vino sin turno y se atendió en el momento."
+    },
     "appointments.btn.save": {
       "label": "Guardar la cita"
     },

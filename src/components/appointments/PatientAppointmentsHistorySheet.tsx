@@ -24,6 +24,7 @@ import { useTableViewMode } from '@/hooks/use-table-view-mode';
 import { api } from '@/services/api';
 
 import type { Appointment, AppointmentStatus, Calendar, CancellationReason, PatientSession } from '@/lib/types';
+import { readAppointmentWalkIn } from '@/lib/appointment-walk-in';
 import { API_ROUTES } from '@/constants/routes';
 import { normalizeAppointmentStatus, normalizeCancellationReason } from '@/constants/appointment-status';
 import { useAppointmentStatusDisplay } from '@/hooks/useAppointmentStatusDisplay';
@@ -122,6 +123,7 @@ export function PatientAppointmentsHistorySheet() {
           cancellation_reason: normalizeCancellationReason(
             apiAppt.cancellation_reason || apiAppt.cancellationReason || apiAppt.cancellationreason,
           ),
+          is_walk_in: readAppointmentWalkIn(apiAppt),
           cancellation_note: apiAppt.cancellation_note || apiAppt.cancellationNote || apiAppt.cancellationnote || null,
           created_at: apiAppt.created_at || apiAppt.createdat,
           google_calendar_id: apiAppt.google_calendar_id || apiAppt.googleCalendarId || undefined,

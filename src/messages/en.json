@@ -882,6 +882,7 @@
     "newPatients": "New patients",
     "vsSameWeekday": "vs. last {weekday}",
     "ofScheduled": "of {count} scheduled",
+    "walkInDetail": "{count} walk-in ({pct}%)",
     "previousMonth": "{month}: {value}",
     "pctOfProduced": "{pct}% of production",
     "newThisMonth": "{count} new this month",
@@ -1169,6 +1170,8 @@
       "loadingServices": "Loading services...",
       "selectUserFirst": "Select a patient first",
       "notes": "Notes",
+      "walkIn": "Walk-in",
+      "walkInHint": "Check it when the patient had no appointment and this one is created to record the visit.",
       "workflowServiceTitle": "Workflow Service",
       "workflowServiceDescription": "Scheduling this appointment will create a treatment plan with {steps} steps.",
       "workflowPlanCreated": "Treatment plan created for {name} ({steps} steps)",
@@ -1300,6 +1303,7 @@
       "noDoctors": "No doctors",
       "viewStatement": "View account statement",
       "importedFromGoogle": "Imported from Google Calendar",
+      "walkIn": "Walk-in (no appointment)",
       "summaryPlaceholder": "Event title"
     },
     "linkedSession": "Linked Clinic Session",
@@ -1356,6 +1360,7 @@
       "stepRef": "Plan step #{id}"
     },
     "importedFromGoogle": "Imported from Google Calendar",
+    "walkInBadge": "Walk-in (seen on the spot)",
     "enableSlot": {
       "menuItem": "Enable hours…",
       "title": "Enable hours",
@@ -9170,6 +9175,8 @@
     "kpi_con_sesion": "With Session",
     "kpi_duracion": "Avg. Duration",
     "kpi_sin_atender": "Unattended (overdue)",
+    "kpi_sin_turno": "Walk-ins",
+    "kpi_sin_turno_sub": "{count} of {total} attended",
     "filter_doctor": "Doctor",
     "filter_all_doctors": "All doctors",
     "filter_status": "Status",
@@ -9182,6 +9189,9 @@
     "filter_session_all": "With/without session",
     "filter_session_yes": "With registered session",
     "filter_session_no": "Without registered session",
+    "filter_walk_in_all": "Walk-in or booked",
+    "filter_walk_in_yes": "Walk-in only",
+    "filter_walk_in_no": "Booked only",
     "group_day": "By day",
     "group_week": "By week",
     "group_month": "By month",
@@ -9202,6 +9212,9 @@
     "col_duracion": "Duration",
     "col_presupuesto": "Quote",
     "col_sesion": "Session",
+    "col_sin_turno": "Walk-in",
+    "walk_in_yes": "Yes",
+    "walk_in_no": "No",
     "search_placeholder": "Search patient, doctor, service..."
   },
   "ReportCancelacionesPage": {

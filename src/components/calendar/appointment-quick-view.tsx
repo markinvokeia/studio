@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CalendarDays, History, MapPin, Pencil, Phone, Stethoscope, StickyNote, UserRound, X } from 'lucide-react';
+import { CalendarDays, DoorOpen, History, MapPin, Pencil, Phone, Stethoscope, StickyNote, UserRound, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -237,6 +237,16 @@ export function AppointmentSummary({
         >
           <CalendarDays className="h-3 w-3 shrink-0" aria-hidden />
           {t('importedFromGoogle')}
+        </span>
+      )}
+
+      {appointment.is_walk_in === true && (
+        <span
+          data-help-id="appointments.badge.walk-in"
+          className="flex w-fit items-center gap-1.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary"
+        >
+          <DoorOpen className="h-3 w-3 shrink-0" aria-hidden />
+          {t('walkInBadge')}
         </span>
       )}
 
