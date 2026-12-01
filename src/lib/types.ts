@@ -1168,6 +1168,9 @@ export type Appointment = {
   googleEventId?: string;
   /** La cita fue importada desde Google Calendar; no se creó desde la app. */
   imported_from_google?: boolean;
+  /** El paciente llegó sin turno y se lo atendió en el momento (`appointments.is_walk_in`).
+   *  `undefined` = el listado no lo trajo; al guardar no se manda y el backend conserva el valor. */
+  is_walk_in?: boolean;
   calendar_id?: string; // keeping legacy for a moment to avoid immediate break
   calendar_source_id?: string;
   calendar_name?: string;
@@ -1582,6 +1585,10 @@ export type DashboardExecutiveSummary = {
     var_dia_abs: number;
     var_mes_pct: number | null;
     agendados_hoy: number;
+    /** De las atenciones, las de pacientes que vinieron sin turno (`appointments.is_walk_in`).
+     *  Ausentes contra un workflow anterior al script 182. */
+    sin_turno_hoy?: number;
+    sin_turno_mes?: number;
   };
   pacientes_nuevos: { mes: number; var_pct: number | null };
 };
@@ -3647,6 +3654,15 @@ export interface ReportOcupacionSummary {
   tasa_canceladas: number;
   tasa_con_presupuesto: number;
   duracion_promedio_min: number;
+  /** Citas atendidas (completed, attended_late, arrived_late): la base de `tasa_sin_turno`.
+   *  Los campos de "sin turno" faltan contra un workflow anterior al script 182. */
+  atendidas?: number;
+  /** Atendidas de pacientes que vinieron sin turno (`appointments.is_walk_in`). */
+  sin_turno?: number;
+  /** Todas las citas sin turno del período, en cualquier estado. */
+  sin_turno_total?: number;
+  /** `sin_turno / atendidas`, en %. */
+  tasa_sin_turno?: number;
 }
 export interface ReportOcupacionByStatus {
   status: string;
@@ -3702,6 +3718,8 @@ export interface ReportOcupacionRow {
   cancellation_reason: string | null;
   has_quote: boolean;
   has_session: boolean;
+  /** El paciente vino sin turno (`appointments.is_walk_in`). Falta contra un workflow anterior. */
+  is_walk_in?: boolean;
   periodo: string;
 }
 export interface ReportOcupacionResponse {

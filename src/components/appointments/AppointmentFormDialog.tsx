@@ -232,6 +232,9 @@ export function AppointmentFormDialog({
         // Google Calendar; en el resto se autogenera a partir de paciente + servicios.
         summary: '',
         quote: null as Quote | null,
+        // "Sin turno (atendido en el momento)". `undefined` al editar una cita cuyo
+        // listado no trajo el dato: no se manda y el backend conserva el valor.
+        isWalkIn: false as boolean | undefined,
     });
 
     const [errors, setErrors] = React.useState<string[]>([]);
@@ -549,6 +552,7 @@ export function AppointmentFormDialog({
                         billing_status: 'not_invoiced',
                         createdAt: '',
                     } : null,
+                    isWalkIn: editingAppointment.is_walk_in,
                 });
                 setOriginalCalendarId(editingAppointment.calendar_source_id ?? '');
                 loadLinkedSession(editingAppointment);
@@ -578,6 +582,7 @@ export function AppointmentFormDialog({
                     notes: initialData.notes || '',
                     summary: initialData.summary || '',
                     quote: initialData.quote || null,
+                    isWalkIn: false,
                 });
                 setOriginalCalendarId(undefined);
             } else {
@@ -619,6 +624,7 @@ export function AppointmentFormDialog({
                     notes: '',
                     summary: '',
                     quote: null,
+                    isWalkIn: false,
                 });
                 setOriginalCalendarId(undefined);
             }
@@ -1032,6 +1038,8 @@ export function AppointmentFormDialog({
             payload.calendar_source_id = calendar?.id ? String(calendar.id) : '';
             payload.quote_id = appointment.quote?.id || null;
         }
+        // Sin el dato (cita de un listado que no lo trae) no se manda: el backend conserva el valor.
+        if (appointment.isWalkIn !== undefined) payload.is_walk_in = appointment.isWalkIn;
 
         // NEW FLOW: If creating with session, save payload and open session dialog WITHOUT creating appointment yet
         if (!isEditing && createSessionOnSave) {
@@ -1883,6 +1891,22 @@ export function AppointmentFormDialog({
                                     <Label htmlFor="notes">{t('createDialog.notes')}</Label>
                                     <Textarea id="notes" value={appointment.notes} onChange={e => { setHasBeenEdited(true); setAppointment(prev => ({ ...prev, notes: e.target.value })); }} />
                                 </div>
+                                {/* No aplica al reagendar (la cita nueva es de un turno ya pedido) ni a
+                                    los eventos importados de Google. */}
+                                {!isReschedule && !isImportedFromGoogle && (
+                                    <div className="flex items-start gap-2.5" data-help-id="appointments.field.walk-in">
+                                        <Checkbox
+                                            id="walkIn"
+                                            className="mt-0.5"
+                                            checked={appointment.isWalkIn === true}
+                                            onCheckedChange={checked => { setHasBeenEdited(true); setAppointment(prev => ({ ...prev, isWalkIn: checked === true })); }}
+                                        />
+                                        <div className="space-y-0.5">
+                                            <Label htmlFor="walkIn" className="cursor-pointer leading-snug">{t('createDialog.walkIn')}</Label>
+                                            <p className="text-xs text-muted-foreground">{t('createDialog.walkInHint')}</p>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
 

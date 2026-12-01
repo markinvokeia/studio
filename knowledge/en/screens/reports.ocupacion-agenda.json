@@ -3,7 +3,8 @@
   "summary": "Schedule occupancy.",
   "purpose": "Appointment analysis: how many were completed, canceled or no-shows, and how many ended in a quote or session.",
   "tips": [
-    "Choose the filters and tap «Generate»: the report isn't calculated on its own."
+    "Choose the filters and tap «Generate»: the report isn't calculated on its own.",
+    "«Walk-in» is the share of attended appointments for patients who came without one and were seen on the spot. It only counts since the mark exists: earlier appointments show as booked."
   ],
   "elements": {
     "reports.ocupacion-agenda.section.filters": {
@@ -49,6 +50,10 @@
     },
     "reports.ocupacion-agenda.filter.period": {
       "label": "Period"
+    },
+    "reports.ocupacion-agenda.filter.walk-in": {
+      "label": "Walk-in",
+      "description": "Shows only appointments for patients who came without one, or only booked ones. It affects the cards, charts, table and export."
     },
     "reports.ocupacion-agenda.section.period-options": {
       "label": "Period options"

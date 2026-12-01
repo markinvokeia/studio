@@ -1,5 +1,5 @@
 {
- "version": "d244c7356ef07a63",
+ "version": "a668b46a060935d0",
  "locale": "en",
  "journey": [
   {
@@ -2271,7 +2271,7 @@
      "source": "src/components/dashboard/monthly-evolution.tsx"
     },
     {
-     "description": "The same added up since the 1st of the month, compared with last month. Collections show what percentage of production has already come in; Monthly expenses comes from the expenses entered.",
+     "description": "The same added up since the 1st of the month, compared with last month. Collections show what percentage of production has already come in; Monthly expenses comes from the expenses entered. Under Visits, the number of walk-ins shows up when there were any.",
      "id": "dashboard.section.month",
      "kind": "section",
      "label": "Month to date",
@@ -2292,7 +2292,7 @@
      "source": "knowledge/screens/dashboard.json"
     },
     {
-     "description": "Production (what was invoiced today), Collections (what was collected), Visits (attended appointments, distinct patients and out of how many booked) and Cash result (payments minus expenses). Compared with the same weekday last week.",
+     "description": "Production (what was invoiced today), Collections (what was collected), Visits (attended appointments, distinct patients and out of how many booked; if there were walk-ins, how many and what share) and Cash result (payments minus expenses). Compared with the same weekday last week.",
      "id": "dashboard.section.today",
      "kind": "section",
      "label": "Today",
@@ -3395,6 +3395,13 @@
   {
    "elements": [
     {
+     "description": "The appointment was created for a patient who came without one and was seen on the spot.",
+     "id": "appointments.badge.walk-in",
+     "kind": "section",
+     "label": "Walk-in",
+     "source": "src/components/appointments/AppointmentPanel.tsx"
+    },
+    {
      "description": "Saves that day's closure.",
      "id": "appointments.block-slot.btn.submit",
      "kind": "btn",
@@ -4247,6 +4254,13 @@
      "kind": "field",
      "label": "Visible hours start",
      "source": "knowledge/screens/appointments.json"
+    },
+    {
+     "description": "Check it when the patient came without an appointment and this one is created to record the visit. It shows in the appointment details.",
+     "id": "appointments.field.walk-in",
+     "kind": "field",
+     "label": "Walk-in (seen on the spot)",
+     "source": "src/components/appointments/AppointmentFormDialog.tsx"
     },
     {
      "description": "Patient's name, phone, email or ID, or the appointment title.",
@@ -9596,6 +9610,12 @@
      "id": "appointments.field.time",
      "kind": "field",
      "label": "Time",
+     "source": "src/components/appointments/AppointmentFormDialog.tsx"
+    },
+    {
+     "id": "appointments.field.walk-in",
+     "kind": "field",
+     "label": "Walk-in",
      "source": "src/components/appointments/AppointmentFormDialog.tsx"
     },
     {
@@ -15665,6 +15685,13 @@
      "source": "src/components/reports/report-data-table.tsx"
     },
     {
+     "description": "Shows only appointments for patients who came without one, or only booked ones. It affects the cards, charts, table and export.",
+     "id": "reports.ocupacion-agenda.filter.walk-in",
+     "kind": "filter",
+     "label": "Walk-in",
+     "source": "src/app/[locale]/reports/ocupacion-agenda/page.tsx"
+    },
+    {
      "id": "reports.ocupacion-agenda.section.empty",
      "kind": "section",
      "label": "No data",
@@ -15724,7 +15751,8 @@
    "status": "draft",
    "summary": "Schedule occupancy.",
    "tips": [
-    "Choose the filters and tap «Generate»: the report isn't calculated on its own."
+    "Choose the filters and tap «Generate»: the report isn't calculated on its own.",
+    "«Walk-in» is the share of attended appointments for patients who came without one and were seen on the spot. It only counts since the mark exists: earlier appointments show as booked."
    ],
    "title": "Schedule Occupancy",
    "useCases": [

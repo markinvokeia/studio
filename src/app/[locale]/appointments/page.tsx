@@ -69,6 +69,7 @@ import { Appointment, AppointmentBulkFilterParams, AppointmentDatePreset, Appoin
 import { formatPhoneNumber } from '@/lib/phone-text';
 import { getEffectiveAppointmentContact, normalizeResponsibleContact, patchAppointmentsForPatient } from '@/lib/appointment-contact';
 import { parseClinicExceptions } from '@/lib/clinic-exceptions';
+import { readAppointmentWalkIn } from '@/lib/appointment-walk-in';
 import { getDependantContactInfo } from '@/components/patients/patient-form-utils';
 import { getDateFnsLocale } from '@/lib/locale';
 import { cn, toLocalISOString } from '@/lib/utils';
@@ -171,6 +172,9 @@ interface InlineAppointmentDraftState {
      *  en el resto se autogenera a partir de paciente + tratamientos. */
     summary: string;
     color?: string;
+    /** "Sin turno (atendido en el momento)". `undefined` = no se tocó y la cita editada no
+     *  trajo el dato: no se manda al guardar y el backend conserva el valor. */
+    isWalkIn?: boolean;
     /** Set when the inline card is editing an existing appointment (vs creating). */
     editing?: Appointment | null;
     /** When true, saving reschedules instead of updating the original appointment. */
@@ -196,6 +200,7 @@ function getInlineDraftSignature(draft: Omit<InlineAppointmentDraftState, 'initi
         notes: draft.notes,
         summary: draft.summary,
         color: draft.color ?? '',
+        walkIn: draft.isWalkIn === true,
     });
 }
 
@@ -660,6 +665,7 @@ function mapApiAppointmentRow(
                 imported_from_google: Boolean(
                     apiAppt.imported_from_google ?? apiAppt.importedFromGoogle ?? apiAppt.importedfromgoogle,
                 ),
+                is_walk_in: readAppointmentWalkIn(apiAppt),
                 calendar_source_id: calendarSourceId,
                 calendar_name: apiAppt.organizer?.displayName || calendar?.name || apiAppt.calendar_name,
                 color: finalColor,
@@ -1940,6 +1946,8 @@ export default function AppointmentsPage() {
                 color: draftColor,
                 quote_id: editing?.quote_id ?? inlineDraft.quoteId ?? null,
             };
+            // Sin el dato (no se tocó y la cita no lo trajo) no se manda: el backend conserva el valor.
+            if (inlineDraft.isWalkIn !== undefined) payload.is_walk_in = inlineDraft.isWalkIn;
             if (editing) {
                 payload.appointment_id = editing.id;
                 payload.google_event_id = editing.googleEventId;
@@ -2121,6 +2129,8 @@ export default function AppointmentsPage() {
                 importedFromGoogle={inlineDraft.editing?.imported_from_google === true}
                 summary={inlineDraft.summary}
                 onSummaryChange={(v) => setInlineDraft((d) => (d ? { ...d, summary: v } : d))}
+                walkIn={inlineDraft.isWalkIn === true}
+                onWalkInChange={inlineDraft.rescheduling ? undefined : (v) => setInlineDraft((d) => (d ? { ...d, isWalkIn: v } : d))}
                 overlapWarning={overlap}
                 availabilityStatus={inlineAvailability}
                 patientDebt={inlineDebt}
@@ -2248,6 +2258,7 @@ export default function AppointmentsPage() {
             summary: appointment.summary && appointment.summary !== t('createDialog.none') ? appointment.summary : '',
             // Solo el color propio: el resuelto (heredado) convertiría la herencia en etiqueta al guardar.
             color: getOwnAppointmentColor(appointment),
+            isWalkIn: appointment.is_walk_in,
             editing: appointment,
             rescheduling,
         }));

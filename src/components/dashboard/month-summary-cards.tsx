@@ -34,6 +34,8 @@ interface MonthCard {
   variation: string | null;
   tone: 'positive' | 'negative' | 'neutral';
   note: string | null;
+  /** Línea secundaria debajo de la nota (atenciones sin turno). */
+  detail?: string | null;
   badge?: React.ReactNode;
   muted?: boolean;
 }
@@ -60,6 +62,14 @@ export function MonthSummaryCards({ data, currency, isBranchFiltered, isLoading 
     data && data.produccion.mes && data.cobranza.mes !== null
       ? Math.round((data.cobranza.mes / data.produccion.mes) * 100)
       : null;
+
+/**
+ * "N sin turno (X%)" de las atenciones (`appointments.is_walk_in`). `null` sin el dato
+ * (workflow anterior al script 182) o sin ninguna: en una clínica que no usa la marca,
+ * un "0 sin turno" sería ruido.
+ */
+  const walkInDetail = (count: number | undefined, total: number): string | null =>
+    count ? t('walkInDetail', { count, pct: total ? Math.round((count / total) * 100) : 0 }) : null;
 
   const cards: MonthCard[] = data
     ? [
@@ -98,6 +108,7 @@ export function MonthSummaryCards({ data, currency, isBranchFiltered, isLoading 
                 t('distinctPatients', { count: data.pacientes_atendidos.mes }),
                 t('newThisMonth', { count: data.pacientes_nuevos.mes }),
               ].join(' · '),
+              detail: walkInDetail(data.atenciones.sin_turno_mes, data.atenciones.mes),
             }
           : {
               key: 'pacientes',
@@ -179,6 +190,9 @@ export function MonthSummaryCards({ data, currency, isBranchFiltered, isLoading 
                   >
                     {card.note}
                   </p>
+                )}
+                {card.detail && (
+                  <p className="mt-0.5 text-[10.5px] font-semibold text-muted-foreground">{card.detail}</p>
                 )}
               </Card>
             ))}

@@ -273,6 +273,14 @@
     "appointments.field.notes": {
       "label": "Notes"
     },
+    "appointments.field.walk-in": {
+      "label": "Walk-in (seen on the spot)",
+      "description": "Check it when the patient came without an appointment and this one is created to record the visit. It shows in the appointment details."
+    },
+    "appointments.badge.walk-in": {
+      "label": "Walk-in",
+      "description": "The appointment was created for a patient who came without one and was seen on the spot."
+    },
     "appointments.btn.save": {
       "label": "Save the appointment"
     },

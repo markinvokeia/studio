@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -64,6 +65,10 @@ interface InlineAppointmentDraftProps {
   /** Resumen/título del evento. Solo se usa cuando `importedFromGoogle`. */
   summary?: string;
   onSummaryChange?: (summary: string) => void;
+  /** "Sin turno (atendido en el momento)". La casilla solo se muestra cuando el host
+   *  pasa `onWalkInChange` (no aplica al reagendar ni a las citas importadas). */
+  walkIn?: boolean;
+  onWalkInChange?: (walkIn: boolean) => void;
   overlapWarning?: boolean;
   /** Resultado de la verificación de disponibilidad en el backend (consultorio y doctor). */
   availabilityStatus?: SlotAvailabilityStatus;
@@ -328,6 +333,8 @@ export function InlineAppointmentDraft({
   importedFromGoogle = false,
   summary = '',
   onSummaryChange,
+  walkIn = false,
+  onWalkInChange,
   overlapWarning,
   availabilityStatus = 'idle',
   patientDebt,
@@ -819,6 +826,17 @@ export function InlineAppointmentDraft({
             />
           </Field>
         </>
+      )}
+
+      {onWalkInChange && !importedFromGoogle && (
+        <label className="flex cursor-pointer items-center gap-1.5 pl-0.5 text-[11px] font-medium text-foreground" data-help-id="appointments.field.walk-in">
+          <Checkbox
+            checked={walkIn}
+            onCheckedChange={(checked) => onWalkInChange(checked === true)}
+            className="h-3.5 w-3.5"
+          />
+          {t('walkIn')}
+        </label>
       )}
 
       {/* Actions */}

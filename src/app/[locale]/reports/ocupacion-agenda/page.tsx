@@ -21,7 +21,7 @@ import type {
 import type { ColumnDef } from '@tanstack/react-table';
 import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import {
   Bar,
@@ -92,6 +92,8 @@ const CANCELLATION_REASON_LABELS: Record<string, string> = {
 
 interface DoctorOption { id: string; name: string; }
 interface CalendarOption { id: number; name: string; }
+/** Fila con la marca "sin turno" ya traducida: es lo que muestran la tabla y la exportación. */
+type OcupacionTableRow = ReportOcupacionRow & { walk_in_label: string };
 
 export default function OcupacionAgendaPage() {
   const t = useTranslations('ReportOcupacionAgendaPage');
@@ -106,6 +108,7 @@ export default function OcupacionAgendaPage() {
   const [calendarId, setCalendarId] = useState('all');
   const [hasQuote,   setHasQuote]   = useState('all');
   const [hasSession, setHasSession] = useState('all');
+  const [walkIn,     setWalkIn]     = useState('all');
 
   // ── Option lists ──────────────────────────────────────────────────────────
   const [doctors,   setDoctors]   = useState<DoctorOption[]>([]);
@@ -140,15 +143,19 @@ export default function OcupacionAgendaPage() {
       if (calendarId !== 'all') params.calendar_id  = calendarId;
       if (hasQuote   !== 'all') params.has_quote    = hasQuote;
       if (hasSession !== 'all') params.has_session  = hasSession;
+      if (walkIn     !== 'all') params.walk_in      = walkIn;
       const res = await api.get(API_ROUTES.REPORTS.OCUPACION_AGENDA, params);
       setData(res?.data ?? null);
     } finally {
       setIsLoading(false);
     }
-  }, [dateRange, doctorId, status, calendarId, hasQuote, hasSession]);
+  }, [dateRange, doctorId, status, calendarId, hasQuote, hasSession, walkIn]);
 
   const s           = data?.summary;
-  const rows        = data?.rows        ?? [];
+  const rows = useMemo<OcupacionTableRow[]>(
+    () => (data?.rows ?? []).map(r => ({ ...r, walk_in_label: r.is_walk_in ? t('walk_in_yes') : t('walk_in_no') })),
+    [data, t],
+  );
   const byPeriod    = data?.by_period   ?? [];
   const byDoctor    = data?.by_doctor   ?? [];
   const byStatus    = data?.by_status   ?? [];
@@ -163,6 +170,7 @@ export default function OcupacionAgendaPage() {
   if (calendarId !== 'all') activeParts.push(calendars.find(c => String(c.id) === calendarId)?.name ?? calendarId);
   if (hasQuote   !== 'all') activeParts.push(hasQuote === 'true' ? t('filter_quote_yes') : t('filter_quote_no'));
   if (hasSession !== 'all') activeParts.push(hasSession === 'true' ? t('filter_session_yes') : t('filter_session_no'));
+  if (walkIn     !== 'all') activeParts.push(walkIn === 'true' ? t('filter_walk_in_yes') : t('filter_walk_in_no'));
 
   const description = (
     <span>
@@ -176,7 +184,7 @@ export default function OcupacionAgendaPage() {
   );
 
   // ── Columns ───────────────────────────────────────────────────────────────
-  const columns: ColumnDef<ReportOcupacionRow>[] = [
+  const columns: ColumnDef<OcupacionTableRow>[] = [
     {
       accessorKey: 'start_datetime',
       header: t('col_fecha'),
@@ -269,9 +277,19 @@ export default function OcupacionAgendaPage() {
         ? <span className="text-xs font-medium text-blue-600 dark:text-blue-400">✓</span>
         : <span className="text-xs text-muted-foreground">—</span>,
     },
+    {
+      // accessorKey (y no id) para que la exportación lleve la columna con Sí/No.
+      accessorKey: 'walk_in_label',
+      header: t('col_sin_turno'),
+      size: 64,
+      enableSorting: false,
+      cell: ({ row }) => row.original.is_walk_in
+        ? <span className="text-xs font-medium text-primary">✓</span>
+        : <span className="text-xs text-muted-foreground">—</span>,
+    },
   ];
 
-  const { exportCSV, exportExcel, exportPDF } = useReportExport(columns, data?.rows ?? null, 'ocupacion-agenda');
+  const { exportCSV, exportExcel, exportPDF } = useReportExport(columns, data ? rows : null, 'ocupacion-agenda');
 
   // ── Filters UI ────────────────────────────────────────────────────────────
   const filters = (
@@ -325,6 +343,16 @@ export default function OcupacionAgendaPage() {
         </SelectContent>
       </Select>
 
+      {/* Sin turno (atendido en el momento) */}
+      <Select value={walkIn} onValueChange={setWalkIn}>
+        <SelectTrigger className="h-8 w-36 text-xs" data-help-id="reports.ocupacion-agenda.filter.walk-in"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t('filter_walk_in_all')}</SelectItem>
+          <SelectItem value="true">{t('filter_walk_in_yes')}</SelectItem>
+          <SelectItem value="false">{t('filter_walk_in_no')}</SelectItem>
+        </SelectContent>
+      </Select>
+
     </div>
   );
 
@@ -357,6 +385,14 @@ export default function OcupacionAgendaPage() {
             <ReportKPICard title={t('kpi_con_sesion')}      value={s.con_sesion} />
             <ReportKPICard title={t('kpi_duracion')}        value={`${s.duracion_promedio_min} min`} />
             <ReportKPICard title={t('kpi_sin_atender')}     value={s.sin_atender} variant={s.sin_atender > 0 ? 'warning' : undefined} />
+            {/* Sin los campos (workflow anterior al script 182) no se muestra: un 0% sería falso. */}
+            {s.tasa_sin_turno !== undefined && (
+              <ReportKPICard
+                title={t('kpi_sin_turno')}
+                value={`${s.tasa_sin_turno}%`}
+                subtitle={t('kpi_sin_turno_sub', { count: s.sin_turno ?? 0, total: s.atendidas ?? 0 })}
+              />
+            )}
           </div>
 
           {/* Chart: By period — full width */}

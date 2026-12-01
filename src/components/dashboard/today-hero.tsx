@@ -33,6 +33,8 @@ interface HeroCell {
   value: string;
   pill: string | null;
   note: string | null;
+  /** Línea secundaria debajo de la nota (atenciones sin turno). */
+  detail?: string | null;
   badge?: React.ReactNode;
 }
 
@@ -45,6 +47,14 @@ export function TodayHero({ data, currency, isBranchFiltered, isLoading }: Today
   // depende del día de la semana.
   const serverDate = parseDateOnly(data?.fecha_servidor);
   const weekday = serverDate ? format(serverDate, 'EEEE', { locale: getDateFnsLocale(locale) }) : '';
+
+/**
+ * "N sin turno (X%)" de las atenciones (`appointments.is_walk_in`). `null` sin el dato
+ * (workflow anterior al script 182) o sin ninguna: en una clínica que no usa la marca,
+ * un "0 sin turno" sería ruido.
+ */
+  const walkInDetail = (count: number | undefined, total: number): string | null =>
+    count ? t('walkInDetail', { count, pct: total ? Math.round((count / total) * 100) : 0 }) : null;
 
   const cells: HeroCell[] = data
     ? [
@@ -76,6 +86,7 @@ export function TodayHero({ data, currency, isBranchFiltered, isLoading }: Today
                 t('distinctPatients', { count: data.pacientes_atendidos.hoy }),
                 t('ofScheduled', { count: data.atenciones.agendados_hoy }),
               ].join(' · '),
+              detail: walkInDetail(data.atenciones.sin_turno_hoy, data.atenciones.hoy),
             }
           : {
               key: 'pacientes',
@@ -154,6 +165,9 @@ export function TodayHero({ data, currency, isBranchFiltered, isLoading }: Today
                       <span className="text-[10.5px] font-medium text-primary-foreground/55">{cell.note}</span>
                     )}
                   </div>
+                )}
+                {cell.detail && (
+                  <p className="mt-1 text-[10.5px] font-medium text-primary-foreground/55">{cell.detail}</p>
                 )}
               </div>
             ))}

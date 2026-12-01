@@ -75,11 +75,11 @@
     },
     "dashboard.section.today": {
       "label": "Hoy",
-      "description": "Producción (lo facturado hoy), Cobranza (lo cobrado), Atenciones (citas atendidas, pacientes distintos y de cuántos agendados) y Resultado de caja (cobros menos gastos). Se compara con el mismo día de la semana pasada."
+      "description": "Producción (lo facturado hoy), Cobranza (lo cobrado), Atenciones (citas atendidas, pacientes distintos y de cuántos agendados; si hubo pacientes sin turno, cuántos y qué porcentaje) y Resultado de caja (cobros menos gastos). Se compara con el mismo día de la semana pasada."
     },
     "dashboard.section.month": {
       "label": "Mes acumulado",
-      "description": "Lo mismo sumado desde el 1° del mes, comparado con el mes anterior. La cobranza dice qué porcentaje de lo producido ya entró; Gastos del mes sale de los gastos cargados."
+      "description": "Lo mismo sumado desde el 1° del mes, comparado con el mes anterior. La cobranza dice qué porcentaje de lo producido ya entró; Gastos del mes sale de los gastos cargados. Debajo de Atenciones aparece cuántas fueron de pacientes sin turno, si hubo alguna."
     },
     "dashboard.section.branches": {
       "label": "Sucursales",

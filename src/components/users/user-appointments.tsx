@@ -16,6 +16,7 @@ import { useAppointmentStatus, useCompleteAppointmentWithDocumentCheck } from '@
 import { useClinicHistory } from '@/hooks/useClinicHistory';
 import { useToast } from '@/hooks/use-toast';
 import { Appointment, AppointmentStatus, CancellationReason, Invoice, Order, PatientSession, QuoteItem, User, Service, Calendar as CalendarType } from '@/lib/types';
+import { readAppointmentWalkIn } from '@/lib/appointment-walk-in';
 import { api } from '@/services/api';
 import { getQuoteItems } from '@/services/quotes';
 import { recomputeStudyOrderForAppointment } from '@/services/study-orders';
@@ -235,6 +236,7 @@ async function getAppointmentsForUser(
         cancellation_reason: normalizeCancellationReason(
           apiAppt.cancellation_reason || apiAppt.cancellationReason || apiAppt.cancellationreason,
         ),
+        is_walk_in: readAppointmentWalkIn(apiAppt),
         cancellation_note: apiAppt.cancellation_note || apiAppt.cancellationNote || apiAppt.cancellationnote || null,
         created_at: apiAppt.created_at || apiAppt.createdat,
         google_calendar_id: apiAppt.google_calendar_id || undefined,

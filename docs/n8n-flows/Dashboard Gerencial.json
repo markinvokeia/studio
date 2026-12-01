@@ -10,13 +10,13 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "fc4cddda-9069-49bb-8d14-61e5fe4adb0c",
+      "id": "9ea29b8b-5f3c-4267-bdcc-81078f65e36e",
       "name": "GET /dashboard/executive-summary",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -176,
-        -64
+        -416,
+        80
       ],
       "webhookId": "a235ea2b-865e-4acb-8ded-7d25a3b01a88",
       "credentials": {
@@ -29,18 +29,18 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "/* Los rangos se comparan contra el timestamp (>= ini AND < fin + 1) y no contra col::date BETWEEN: las columnas no tienen zona, asi que es el mismo conjunto de dias, pero asi pueden usar los indices de fecha (script 162). */\n/* Resumen ejecutivo del panel gerencial: doble lectura HOY / MES ACUMULADO. \"Hoy\" lo define el servidor (los timestamps se guardan en hora local naive y la base corre en UTC). */\nWITH rr AS (\n  SELECT hoy, sede, mon,\n         date_trunc('month', hoy)::date AS mes_ini,\n         (hoy - 7) AS dia_ant,\n         (date_trunc('month', hoy) - interval '1 month')::date AS mes_ant_ini,\n         ((date_trunc('month', hoy) - interval '1 month')::date\n           + (hoy - date_trunc('month', hoy)::date)) AS mes_ant_fin\n  FROM (\n    /* ref_date solo se informa para pruebas y reprocesos; en uso normal viene vacio y manda el servidor. */\n    SELECT COALESCE($3::date, (now() AT TIME ZONE 'America/Montevideo')::date) AS hoy,\n           $1::int AS sede,\n           COALESCE($2::varchar, 'UYU') AS mon\n  ) r\n),\n/* Produccion = facturado por fecha de factura. La sede sale de la heuristica de cita mas cercana (100% de cobertura, ~1,2% de error) porque invoices.sede_id esta vacio. */\ninv AS (\n  SELECT i.created_at::date AS fecha, i.total, est.sede_id\n  FROM invoices i\n  CROSS JOIN rr\n  LEFT JOIN LATERAL (\n    SELECT cs.sede_id\n    FROM appointments a\n    JOIN calendar_sources cs ON cs.id = a.calendar_source_id\n    WHERE a.patient_id = i.user_id AND cs.sede_id IS NOT NULL\n      /* Sin filtro de sede el resultado de la heuristica no se usa: no se calcula. */\n      AND rr.sede IS NOT NULL\n    ORDER BY abs(extract(epoch FROM (a.start_datetime - i.created_at)))\n    LIMIT 1\n  ) est ON true\n  WHERE i.is_sales = true AND i.currency = rr.mon\n    AND i.created_at >= rr.mes_ant_ini AND i.created_at < rr.hoy + 1\n    AND (rr.sede IS NULL OR est.sede_id = rr.sede)\n),\n/* Cobranza: payments no tiene ninguna via a la sede (cash_session_id esta al 0%), asi que siempre es consolidada. El nodo Code lo declara con disponible_por_sede=false. */\npay AS (\n  SELECT p.created_at::date AS fecha, p.amount\n  FROM payments p CROSS JOIN rr\n  WHERE p.is_sales = true AND p.currency = rr.mon\n    AND p.created_at >= rr.mes_ant_ini AND p.created_at < rr.hoy + 1\n),\n/* Gastos: miscellaneous_transactions no tiene columna de sede. gas_filas permite distinguir \"sin datos cargados\" de \"cero\", que es la diferencia que pide CA-10. */\ngas AS (\n  SELECT mt.transaction_date AS fecha, mt.amount\n  FROM miscellaneous_transactions mt CROSS JOIN rr\n  WHERE mt.currency = rr.mon\n    AND mt.transaction_date BETWEEN rr.mes_ant_ini AND rr.hoy\n),\ncit AS (\n  SELECT a.start_datetime::date AS fecha, a.patient_id, a.status\n  FROM appointments a\n  JOIN calendar_sources cs ON cs.id = a.calendar_source_id\n  CROSS JOIN rr\n  WHERE a.start_datetime >= rr.mes_ant_ini AND a.start_datetime < rr.hoy + 1\n    AND (rr.sede IS NULL OR cs.sede_id = rr.sede)\n),\nnue AS (\n  /* Paciente nuevo = fecha de su primera cita atendida de la historia. NO se usa users.created_at: esa columna refleja la fecha de importacion (14.796 de las 14.979 fichas se crearon de golpe en julio 2026), no el alta real del paciente. */\n  SELECT f.primera AS fecha\n  FROM (\n    SELECT a.patient_id, min(a.start_datetime::date) AS primera\n    FROM appointments a\n    WHERE a.status IN ('completed','attended_late','arrived_late')\n    GROUP BY a.patient_id\n  ) f\n  CROSS JOIN rr\n  WHERE f.primera BETWEEN rr.mes_ant_ini AND rr.hoy\n)\nSELECT\n  rr.hoy AS fecha_servidor,\n  rr.sede AS sede_id,\n  rr.mon AS currency,\n  (SELECT COALESCE(SUM(total),0) FROM inv WHERE fecha = rr.hoy) AS prod_hoy,\n  (SELECT COALESCE(SUM(total),0) FROM inv WHERE fecha = rr.dia_ant) AS prod_dia_ant,\n  (SELECT COALESCE(SUM(total),0) FROM inv WHERE fecha BETWEEN rr.mes_ini AND rr.hoy) AS prod_mes,\n  (SELECT COALESCE(SUM(total),0) FROM inv WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin) AS prod_mes_ant,\n  (SELECT COALESCE(SUM(amount),0) FROM pay WHERE fecha = rr.hoy) AS cob_hoy,\n  (SELECT COALESCE(SUM(amount),0) FROM pay WHERE fecha = rr.dia_ant) AS cob_dia_ant,\n  (SELECT COALESCE(SUM(amount),0) FROM pay WHERE fecha BETWEEN rr.mes_ini AND rr.hoy) AS cob_mes,\n  (SELECT COALESCE(SUM(amount),0) FROM pay WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin) AS cob_mes_ant,\n  (SELECT COUNT(*) FROM gas) AS gas_filas,\n  (SELECT COALESCE(SUM(amount),0) FROM gas WHERE fecha = rr.hoy) AS gas_hoy,\n  (SELECT COALESCE(SUM(amount),0) FROM gas WHERE fecha BETWEEN rr.mes_ini AND rr.hoy) AS gas_mes,\n  (SELECT COUNT(DISTINCT patient_id) FROM cit\n     WHERE fecha = rr.hoy AND status IN ('completed','attended_late','arrived_late')) AS pac_hoy,\n  (SELECT COUNT(DISTINCT patient_id) FROM cit\n     WHERE fecha = rr.dia_ant AND status IN ('completed','attended_late','arrived_late')) AS pac_dia_ant,\n  (SELECT COUNT(DISTINCT patient_id) FROM cit\n     WHERE fecha BETWEEN rr.mes_ini AND rr.hoy\n       AND status IN ('completed','attended_late','arrived_late')) AS pac_mes,\n  (SELECT COUNT(DISTINCT patient_id) FROM cit\n     WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin\n       AND status IN ('completed','attended_late','arrived_late')) AS pac_mes_ant,\n  (SELECT COUNT(*) FROM cit WHERE fecha = rr.hoy) AS agendados_hoy,\n  /* Atenciones: cuenta citas atendidas, no personas. A diferencia de los pacientes unicos, es aditiva: la suma de los dias da el total del mes. */\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha = rr.hoy AND status IN ('completed','attended_late','arrived_late')) AS at_hoy,\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha = rr.dia_ant AND status IN ('completed','attended_late','arrived_late')) AS at_dia_ant,\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha BETWEEN rr.mes_ini AND rr.hoy\n       AND status IN ('completed','attended_late','arrived_late')) AS at_mes,\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin\n       AND status IN ('completed','attended_late','arrived_late')) AS at_mes_ant,\n  (SELECT COUNT(*) FROM nue WHERE fecha BETWEEN rr.mes_ini AND rr.hoy) AS nue_mes,\n  (SELECT COUNT(*) FROM nue WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin) AS nue_mes_ant\nFROM rr;",
+        "query": "/* Los rangos se comparan contra el timestamp (>= ini AND < fin + 1) y no contra col::date BETWEEN: las columnas no tienen zona, asi que es el mismo conjunto de dias, pero asi pueden usar los indices de fecha (script 162). */\n/* Resumen ejecutivo del panel gerencial: doble lectura HOY / MES ACUMULADO. \"Hoy\" lo define el servidor (los timestamps se guardan en hora local naive y la base corre en UTC). */\nWITH rr AS (\n  SELECT hoy, sede, mon,\n         date_trunc('month', hoy)::date AS mes_ini,\n         (hoy - 7) AS dia_ant,\n         (date_trunc('month', hoy) - interval '1 month')::date AS mes_ant_ini,\n         ((date_trunc('month', hoy) - interval '1 month')::date\n           + (hoy - date_trunc('month', hoy)::date)) AS mes_ant_fin\n  FROM (\n    /* ref_date solo se informa para pruebas y reprocesos; en uso normal viene vacio y manda el servidor. */\n    SELECT COALESCE($3::date, (now() AT TIME ZONE 'America/Montevideo')::date) AS hoy,\n           $1::int AS sede,\n           COALESCE($2::varchar, 'UYU') AS mon\n  ) r\n),\n/* Produccion = facturado por fecha de factura. La sede sale de la heuristica de cita mas cercana (100% de cobertura, ~1,2% de error) porque invoices.sede_id esta vacio. */\ninv AS (\n  SELECT i.created_at::date AS fecha, i.total, est.sede_id\n  FROM invoices i\n  CROSS JOIN rr\n  LEFT JOIN LATERAL (\n    SELECT cs.sede_id\n    FROM appointments a\n    JOIN calendar_sources cs ON cs.id = a.calendar_source_id\n    WHERE a.patient_id = i.user_id AND cs.sede_id IS NOT NULL\n      /* Sin filtro de sede el resultado de la heuristica no se usa: no se calcula. */\n      AND rr.sede IS NOT NULL\n    ORDER BY abs(extract(epoch FROM (a.start_datetime - i.created_at)))\n    LIMIT 1\n  ) est ON true\n  WHERE i.is_sales = true AND i.currency = rr.mon\n    AND i.created_at >= rr.mes_ant_ini AND i.created_at < rr.hoy + 1\n    AND (rr.sede IS NULL OR est.sede_id = rr.sede)\n),\n/* Cobranza: payments no tiene ninguna via a la sede (cash_session_id esta al 0%), asi que siempre es consolidada. El nodo Code lo declara con disponible_por_sede=false. */\npay AS (\n  SELECT p.created_at::date AS fecha, p.amount\n  FROM payments p CROSS JOIN rr\n  WHERE p.is_sales = true AND p.currency = rr.mon\n    AND p.created_at >= rr.mes_ant_ini AND p.created_at < rr.hoy + 1\n),\n/* Gastos: miscellaneous_transactions no tiene columna de sede. gas_filas permite distinguir \"sin datos cargados\" de \"cero\", que es la diferencia que pide CA-10. */\ngas AS (\n  SELECT mt.transaction_date AS fecha, mt.amount\n  FROM miscellaneous_transactions mt CROSS JOIN rr\n  WHERE mt.currency = rr.mon\n    AND mt.transaction_date BETWEEN rr.mes_ant_ini AND rr.hoy\n),\ncit AS (\n  SELECT a.start_datetime::date AS fecha, a.patient_id, a.status, a.is_walk_in\n  FROM appointments a\n  JOIN calendar_sources cs ON cs.id = a.calendar_source_id\n  CROSS JOIN rr\n  WHERE a.start_datetime >= rr.mes_ant_ini AND a.start_datetime < rr.hoy + 1\n    AND (rr.sede IS NULL OR cs.sede_id = rr.sede)\n),\nnue AS (\n  /* Paciente nuevo = fecha de su primera cita atendida de la historia. NO se usa users.created_at: esa columna refleja la fecha de importacion (14.796 de las 14.979 fichas se crearon de golpe en julio 2026), no el alta real del paciente. */\n  SELECT f.primera AS fecha\n  FROM (\n    SELECT a.patient_id, min(a.start_datetime::date) AS primera\n    FROM appointments a\n    WHERE a.status IN ('completed','attended_late','arrived_late')\n    GROUP BY a.patient_id\n  ) f\n  CROSS JOIN rr\n  WHERE f.primera BETWEEN rr.mes_ant_ini AND rr.hoy\n)\nSELECT\n  rr.hoy AS fecha_servidor,\n  rr.sede AS sede_id,\n  rr.mon AS currency,\n  (SELECT COALESCE(SUM(total),0) FROM inv WHERE fecha = rr.hoy) AS prod_hoy,\n  (SELECT COALESCE(SUM(total),0) FROM inv WHERE fecha = rr.dia_ant) AS prod_dia_ant,\n  (SELECT COALESCE(SUM(total),0) FROM inv WHERE fecha BETWEEN rr.mes_ini AND rr.hoy) AS prod_mes,\n  (SELECT COALESCE(SUM(total),0) FROM inv WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin) AS prod_mes_ant,\n  (SELECT COALESCE(SUM(amount),0) FROM pay WHERE fecha = rr.hoy) AS cob_hoy,\n  (SELECT COALESCE(SUM(amount),0) FROM pay WHERE fecha = rr.dia_ant) AS cob_dia_ant,\n  (SELECT COALESCE(SUM(amount),0) FROM pay WHERE fecha BETWEEN rr.mes_ini AND rr.hoy) AS cob_mes,\n  (SELECT COALESCE(SUM(amount),0) FROM pay WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin) AS cob_mes_ant,\n  (SELECT COUNT(*) FROM gas) AS gas_filas,\n  (SELECT COALESCE(SUM(amount),0) FROM gas WHERE fecha = rr.hoy) AS gas_hoy,\n  (SELECT COALESCE(SUM(amount),0) FROM gas WHERE fecha BETWEEN rr.mes_ini AND rr.hoy) AS gas_mes,\n  (SELECT COUNT(DISTINCT patient_id) FROM cit\n     WHERE fecha = rr.hoy AND status IN ('completed','attended_late','arrived_late')) AS pac_hoy,\n  (SELECT COUNT(DISTINCT patient_id) FROM cit\n     WHERE fecha = rr.dia_ant AND status IN ('completed','attended_late','arrived_late')) AS pac_dia_ant,\n  (SELECT COUNT(DISTINCT patient_id) FROM cit\n     WHERE fecha BETWEEN rr.mes_ini AND rr.hoy\n       AND status IN ('completed','attended_late','arrived_late')) AS pac_mes,\n  (SELECT COUNT(DISTINCT patient_id) FROM cit\n     WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin\n       AND status IN ('completed','attended_late','arrived_late')) AS pac_mes_ant,\n  (SELECT COUNT(*) FROM cit WHERE fecha = rr.hoy) AS agendados_hoy,\n  /* Atenciones: cuenta citas atendidas, no personas. A diferencia de los pacientes unicos, es aditiva: la suma de los dias da el total del mes. */\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha = rr.hoy AND status IN ('completed','attended_late','arrived_late')) AS at_hoy,\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha = rr.dia_ant AND status IN ('completed','attended_late','arrived_late')) AS at_dia_ant,\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha BETWEEN rr.mes_ini AND rr.hoy\n       AND status IN ('completed','attended_late','arrived_late')) AS at_mes,\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin\n       AND status IN ('completed','attended_late','arrived_late')) AS at_mes_ant,\n  /* Atenciones sin turno (appointments.is_walk_in, script 182): el paciente vino sin turno y se lo atendio en el momento. */\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha = rr.hoy AND is_walk_in\n       AND status IN ('completed','attended_late','arrived_late')) AS at_st_hoy,\n  (SELECT COUNT(*) FROM cit\n     WHERE fecha BETWEEN rr.mes_ini AND rr.hoy AND is_walk_in\n       AND status IN ('completed','attended_late','arrived_late')) AS at_st_mes,\n  (SELECT COUNT(*) FROM nue WHERE fecha BETWEEN rr.mes_ini AND rr.hoy) AS nue_mes,\n  (SELECT COUNT(*) FROM nue WHERE fecha BETWEEN rr.mes_ant_ini AND rr.mes_ant_fin) AS nue_mes_ant\nFROM rr;",
         "options": {
           "queryReplacement": "={{ [\n  $json.query.sede_id || null,\n  $json.query.currency || null,\n  $json.query.ref_date || null\n] }}"
         }
       },
-      "id": "1bbe7716-6927-4bd2-a7a5-d1e7f01f0a74",
+      "id": "e3b1ad35-dcad-43b6-93fa-6ed7d9b97617",
       "name": "Query Executive Summary",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        64,
-        -64
+        -176,
+        80
       ],
       "credentials": {
         "postgres": {
@@ -51,15 +51,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const r = $input.first().json;\n\nconst num = (v) => (v === null || v === undefined ? null : Number(v));\nconst int = (v) => Number(v || 0);\n/** Variacion porcentual con un decimal. null cuando no hay base de comparacion. */\nconst pct = (cur, prev) => {\n  const p = Number(prev || 0);\n  if (!p) return null;\n  return Math.round(((Number(cur || 0) - p) / p) * 1000) / 10;\n};\n\n// Vacio no es cero: mientras no haya un solo gasto cargado, gastos y resultado van en null\n// para que la UI muestre \"sin datos\" y no \"$ 0\".\nconst sinGastos = int(r.gas_filas) === 0;\n\nreturn [{ json: {\n  fecha_servidor: r.fecha_servidor,\n  sede_id: r.sede_id ?? null,\n  currency: r.currency,\n  // Los montos por sede salen de la heuristica de cita mas cercana, no de invoices.sede_id.\n  sede_source: 'estimated',\n  produccion: {\n    hoy: num(r.prod_hoy),\n    mes: num(r.prod_mes),\n    var_dia_pct: pct(r.prod_hoy, r.prod_dia_ant),\n    var_mes_pct: pct(r.prod_mes, r.prod_mes_ant),\n    mes_anterior: num(r.prod_mes_ant),\n  },\n  cobranza: {\n    hoy: num(r.cob_hoy),\n    mes: num(r.cob_mes),\n    var_dia_pct: pct(r.cob_hoy, r.cob_dia_ant),\n    var_mes_pct: pct(r.cob_mes, r.cob_mes_ant),\n    // payments no tiene via a la sede: el valor es siempre consolidado.\n    disponible_por_sede: false,\n  },\n  gastos: {\n    hoy: sinGastos ? null : num(r.gas_hoy),\n    mes: sinGastos ? null : num(r.gas_mes),\n    sin_datos: sinGastos,\n  },\n  resultado: {\n    hoy: sinGastos ? null : num(r.cob_hoy) - num(r.gas_hoy),\n    mes: sinGastos ? null : num(r.cob_mes) - num(r.gas_mes),\n    sin_datos: sinGastos,\n  },\n  pacientes_atendidos: {\n    hoy: int(r.pac_hoy),\n    mes: int(r.pac_mes),\n    var_dia_abs: int(r.pac_hoy) - int(r.pac_dia_ant),\n    var_mes_pct: pct(r.pac_mes, r.pac_mes_ant),\n    agendados_hoy: int(r.agendados_hoy),\n  },\n  atenciones: {\n    hoy: int(r.at_hoy),\n    mes: int(r.at_mes),\n    var_dia_abs: int(r.at_hoy) - int(r.at_dia_ant),\n    var_mes_pct: pct(r.at_mes, r.at_mes_ant),\n    agendados_hoy: int(r.agendados_hoy),\n  },\n  pacientes_nuevos: {\n    mes: int(r.nue_mes),\n    var_pct: pct(r.nue_mes, r.nue_mes_ant),\n  },\n} }];"
+        "jsCode": "const r = $input.first().json;\n\nconst num = (v) => (v === null || v === undefined ? null : Number(v));\nconst int = (v) => Number(v || 0);\n/** Variacion porcentual con un decimal. null cuando no hay base de comparacion. */\nconst pct = (cur, prev) => {\n  const p = Number(prev || 0);\n  if (!p) return null;\n  return Math.round(((Number(cur || 0) - p) / p) * 1000) / 10;\n};\n\n// Vacio no es cero: mientras no haya un solo gasto cargado, gastos y resultado van en null\n// para que la UI muestre \"sin datos\" y no \"$ 0\".\nconst sinGastos = int(r.gas_filas) === 0;\n\nreturn [{ json: {\n  fecha_servidor: r.fecha_servidor,\n  sede_id: r.sede_id ?? null,\n  currency: r.currency,\n  // Los montos por sede salen de la heuristica de cita mas cercana, no de invoices.sede_id.\n  sede_source: 'estimated',\n  produccion: {\n    hoy: num(r.prod_hoy),\n    mes: num(r.prod_mes),\n    var_dia_pct: pct(r.prod_hoy, r.prod_dia_ant),\n    var_mes_pct: pct(r.prod_mes, r.prod_mes_ant),\n    mes_anterior: num(r.prod_mes_ant),\n  },\n  cobranza: {\n    hoy: num(r.cob_hoy),\n    mes: num(r.cob_mes),\n    var_dia_pct: pct(r.cob_hoy, r.cob_dia_ant),\n    var_mes_pct: pct(r.cob_mes, r.cob_mes_ant),\n    // payments no tiene via a la sede: el valor es siempre consolidado.\n    disponible_por_sede: false,\n  },\n  gastos: {\n    hoy: sinGastos ? null : num(r.gas_hoy),\n    mes: sinGastos ? null : num(r.gas_mes),\n    sin_datos: sinGastos,\n  },\n  resultado: {\n    hoy: sinGastos ? null : num(r.cob_hoy) - num(r.gas_hoy),\n    mes: sinGastos ? null : num(r.cob_mes) - num(r.gas_mes),\n    sin_datos: sinGastos,\n  },\n  pacientes_atendidos: {\n    hoy: int(r.pac_hoy),\n    mes: int(r.pac_mes),\n    var_dia_abs: int(r.pac_hoy) - int(r.pac_dia_ant),\n    var_mes_pct: pct(r.pac_mes, r.pac_mes_ant),\n    agendados_hoy: int(r.agendados_hoy),\n  },\n  atenciones: {\n    hoy: int(r.at_hoy),\n    mes: int(r.at_mes),\n    var_dia_abs: int(r.at_hoy) - int(r.at_dia_ant),\n    var_mes_pct: pct(r.at_mes, r.at_mes_ant),\n    agendados_hoy: int(r.agendados_hoy),\n    // De las atenciones, cuantas fueron de pacientes que vinieron sin turno.\n    sin_turno_hoy: int(r.at_st_hoy),\n    sin_turno_mes: int(r.at_st_mes),\n  },\n  pacientes_nuevos: {\n    mes: int(r.nue_mes),\n    var_pct: pct(r.nue_mes, r.nue_mes_ant),\n  },\n} }];"
       },
-      "id": "98f1684c-2c23-400c-8554-5987fdaf2c63",
+      "id": "db5e5a47-15a6-43e2-9221-71655010d634",
       "name": "Build Executive Summary Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        304,
-        -64
+        64,
+        80
       ]
     },
     {
@@ -70,13 +70,13 @@
           "responseCode": 200
         }
       },
-      "id": "21d72292-6b90-4aba-b0d5-d70641c3ebab",
+      "id": "d5324578-b00b-4c78-bae5-067c30ffc2b1",
       "name": "Respond Executive Summary",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        544,
-        -64
+        304,
+        80
       ]
     },
     {
@@ -88,13 +88,13 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "342d6fc0-d3fe-4fc7-94a7-5a9fc0f81e4b",
+      "id": "3236c071-df73-451d-80c7-84cf340e1f78",
       "name": "GET /dashboard/produccion-sucursal",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -176,
-        176
+        -416,
+        320
       ],
       "webhookId": "3aa0d020-d131-4a18-adae-def9ecf0fd4f",
       "credentials": {
@@ -112,13 +112,13 @@
           "queryReplacement": "={{ [\n  $json.query.date_from,\n  $json.query.date_to,\n  $json.query.currency || null\n] }}"
         }
       },
-      "id": "a61d17d4-8339-4346-9217-52a2dea71375",
+      "id": "761509b0-90af-4aad-8ebf-dbe0d0bb77b9",
       "name": "Query Produccion Sucursal",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        64,
-        176
+        -176,
+        320
       ],
       "credentials": {
         "postgres": {
@@ -131,13 +131,13 @@
       "parameters": {
         "jsCode": "const rows = $input.all().map((i) => i.json);\n\nreturn [{ json: {\n  sede_source: 'estimated',\n  total: rows.reduce((s, r) => s + Number(r.produccion || 0), 0),\n  rows: rows.map((r) => ({\n    sede_id: Number(r.sede_id),\n    name: r.name,\n    produccion: Number(r.produccion || 0),\n    pacientes: Number(r.pacientes || 0),\n    atenciones: Number(r.atenciones || 0),\n    no_show: Number(r.no_show || 0),\n    ticket_promedio: r.ticket_promedio === null || r.ticket_promedio === undefined\n      ? null : Number(r.ticket_promedio),\n    pct: r.pct === null || r.pct === undefined ? 0 : Number(r.pct),\n  })),\n} }];"
       },
-      "id": "8ddcc50e-e3ce-4d39-8c5a-4f9076eda2ed",
+      "id": "254c2482-adc8-4127-bce9-4d790cef51fa",
       "name": "Build Produccion Sucursal Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        304,
-        176
+        64,
+        320
       ]
     },
     {
@@ -148,13 +148,13 @@
           "responseCode": 200
         }
       },
-      "id": "1d914a98-efe1-401c-962b-171053850b04",
+      "id": "8fc07e47-2d26-40fc-b9b0-e180846f27f7",
       "name": "Respond Produccion Sucursal",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        544,
-        176
+        304,
+        320
       ]
     },
     {
@@ -166,13 +166,13 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "01ba6d90-9e0f-4112-84d5-71a5c69f0013",
+      "id": "4eb1abad-0e64-4607-9da9-352d4fe1e11c",
       "name": "GET /dashboard/pacientes-por-dia",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -176,
-        416
+        -416,
+        560
       ],
       "webhookId": "628798b9-a4f9-4842-8236-d6c2cfd7b4c3",
       "credentials": {
@@ -190,13 +190,13 @@
           "queryReplacement": "={{ [\n  $json.query.date_from,\n  $json.query.date_to,\n  $json.query.sede_id || null,\n  $json.query.granularity || null,\n  $json.query.ref_date || null\n] }}"
         }
       },
-      "id": "0d326906-9160-40b0-a9a7-14bb3c057928",
+      "id": "b169e4ea-30a6-4356-b789-ad7aa6a8861c",
       "name": "Query Pacientes Por Dia",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        64,
-        416
+        -176,
+        560
       ],
       "credentials": {
         "postgres": {
@@ -209,13 +209,13 @@
       "parameters": {
         "jsCode": "const rows = $input.all().map((i) => i.json);\nconst granularity = rows[0]?.granularity ?? 'day';\n\n// El promedio se calcula sobre los periodos con actividad: incluir los domingos cerrados\n// hundiria el promedio y daria una lectura falsa del ritmo de la clinica.\nconst activos = rows.filter((r) => Number(r.pacientes || 0) > 0);\nconst media = (campo) =>\n  activos.length\n    ? Math.round(activos.reduce((s, r) => s + Number(r[campo] || 0), 0) / activos.length)\n    : 0;\nconst promedio = media('pacientes');\nconst promedioAtenciones = media('atenciones');\n\nreturn [{ json: {\n  granularity,\n  promedio,\n  promedio_atenciones: promedioAtenciones,\n  periodos_con_actividad: activos.length,\n  rows: rows.map((r) => ({\n    fecha_inicio: r.fecha_inicio,\n    fecha_fin: r.fecha_fin,\n    pacientes: Number(r.pacientes || 0),\n    nuevos: Number(r.nuevos || 0),\n    recurrentes: Number(r.recurrentes || 0),\n    atenciones: Number(r.atenciones || 0),\n    atenciones_nuevos: Number(r.atenciones_nuevos || 0),\n    atenciones_recurrentes: Number(r.atenciones_recurrentes || 0),\n    es_actual: r.es_actual === true,\n  })),\n} }];"
       },
-      "id": "5d5b24ea-c38b-415c-bd61-248899a003c7",
+      "id": "fcd2c4bf-ab38-419f-92fa-39711b37f7df",
       "name": "Build Pacientes Por Dia Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        304,
-        416
+        64,
+        560
       ]
     },
     {
@@ -226,13 +226,13 @@
           "responseCode": 200
         }
       },
-      "id": "55de4d3c-28da-42f9-869d-986689b6e75b",
+      "id": "ff28caf7-8191-435f-abdb-ca3dfd56894f",
       "name": "Respond Pacientes Por Dia",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        544,
-        416
+        304,
+        560
       ]
     },
     {
@@ -244,13 +244,13 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "e5fa78ba-b16b-42b9-b61b-971db07d1090",
+      "id": "f19c6b86-9948-4dc1-a886-271b8128acb4",
       "name": "GET /dashboard/ventas-por-servicio",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -176,
-        656
+        -416,
+        800
       ],
       "webhookId": "76c1e93c-df95-4ece-a825-78a528b5fef5",
       "credentials": {
@@ -268,13 +268,13 @@
           "queryReplacement": "={{ [\n  $json.query.date_from,\n  $json.query.date_to,\n  $json.query.sede_id || null,\n  $json.query.currency || null,\n  $json.query.limit || null\n] }}"
         }
       },
-      "id": "c730c09a-13d8-4fd7-8f94-e5aaab254a95",
+      "id": "acde5b54-0fcf-4354-bdd9-3924d78a17bb",
       "name": "Query Ventas Por Servicio",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        64,
-        656
+        -176,
+        800
       ],
       "credentials": {
         "postgres": {
@@ -287,13 +287,13 @@
       "parameters": {
         "jsCode": "const rows = $input.all().map((i) => i.json);\nconst total = Number(rows[0]?.total_periodo || 0);\n\n// Paleta --chart-1..5 de globals.css, en el mismo formato hsl(var(--chart-N)) que usa el resto\n// de los graficos, para que la tarjeta siga los temas claro/oscuro.\nconst COLORS = [\n  'hsl(var(--chart-5))', 'hsl(var(--chart-3))', 'hsl(var(--chart-2))',\n  'hsl(var(--chart-4))', 'hsl(var(--chart-1))',\n];\n\nreturn [{ json: {\n  total,\n  rows: rows.map((r, idx) => ({\n    name: r.name,\n    sales: Number(r.sales || 0),\n    percentage: total ? Math.round((Number(r.sales || 0) / total) * 1000) / 10 : 0,\n    color: COLORS[idx % COLORS.length],\n  })),\n} }];"
       },
-      "id": "5bedcd10-1b0a-4ee8-926b-989ae01dc88f",
+      "id": "29e03835-e293-4263-be84-80fd6a7f3bd7",
       "name": "Build Ventas Por Servicio Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        304,
-        656
+        64,
+        800
       ]
     },
     {
@@ -304,13 +304,13 @@
           "responseCode": 200
         }
       },
-      "id": "bb28906b-b59d-4110-9b71-4fdc09f92b75",
+      "id": "53193b3e-5c34-4073-a7d7-c39d820b5542",
       "name": "Respond Ventas Por Servicio",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        544,
-        656
+        304,
+        800
       ]
     },
     {
@@ -322,13 +322,13 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "1e21400d-2f46-472a-b3b0-2e6c627d165c",
+      "id": "0600c060-4f87-4ea9-8b69-e267ce0f2056",
       "name": "GET /dashboard/evolucion-mensual",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -176,
-        896
+        -416,
+        1040
       ],
       "webhookId": "139b470c-72e0-49e1-a446-4b0b1d29f8d2",
       "credentials": {
@@ -346,13 +346,13 @@
           "queryReplacement": "={{ [\n  $json.query.sede_id || null,\n  $json.query.currency || null,\n  $json.query.meses || null,\n  $json.query.ref_date || null\n] }}"
         }
       },
-      "id": "52a03897-0f9b-44a9-b5f3-674f21cb5a38",
+      "id": "985c6534-0061-4480-b287-caa86226a89c",
       "name": "Query Evolucion Mensual",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        64,
-        896
+        -176,
+        1040
       ],
       "credentials": {
         "postgres": {
@@ -365,13 +365,13 @@
       "parameters": {
         "jsCode": "const rows = $input.all().map((i) => i.json);\n\nconst num = (v) => (v === null || v === undefined ? null : Number(v));\n/** Variacion porcentual con un decimal. null cuando no hay base de comparacion. */\nconst pct = (cur, prev) => {\n  const p = Number(prev || 0);\n  if (!p) return null;\n  return Math.round(((Number(cur || 0) - p) / p) * 1000) / 10;\n};\n\n// Vacio no es cero, y se evalua mes a mes: un mes sin una sola fila de gasto va en null\n// para que la celda muestre un guion, no un \"$ 0\" que se leeria como \"no hubo gastos\".\n// La metrica entera se marca sin_datos solo si ningun mes de la ventana tiene gastos.\nconst tieneGastos = (r) => Number(r.gastos_filas || 0) > 0;\nconst hayGastos = rows.some(tieneGastos);\n\nconst meses = rows.map((r) => ({\n  mes: r.mes,\n  inicio: r.mes_inicio,\n  fin: r.mes_fin,\n  es_parcial: r.es_parcial === true,\n}));\n\nconst METRICAS = [\n  { key: 'produccion', tipo: 'moneda' },\n  { key: 'cobranza',   tipo: 'moneda' },\n  { key: 'atenciones', tipo: 'conteo' },\n  { key: 'pacientes',  tipo: 'conteo' },\n  { key: 'nuevos',     tipo: 'conteo' },\n  { key: 'gastos',     tipo: 'moneda' },\n];\n\nconst metricas = METRICAS.map(({ key, tipo }) => {\n  const sinDatos = key === 'gastos' && !hayGastos;\n  const valores = rows.map((r) =>\n    key === 'gastos' && !tieneGastos(r) ? null : sinDatos ? null : num(r[key]),\n  );\n\n  // La variacion del ultimo mes: si esta en curso se compara contra el mismo tramo de dias\n  // del mes anterior; si esta cerrado, contra el mes anterior completo.\n  const ult = rows[rows.length - 1];\n  const prev = rows[rows.length - 2];\n  let varPct = null;\n  if (!sinDatos && ult) {\n    varPct = ult.es_parcial === true\n      ? pct(ult[key], ult[key + '_ant_alineada'])\n      : pct(ult[key], prev ? prev[key] : null);\n  }\n\n  return { key, tipo, valores, var_pct: varPct, sin_datos: sinDatos };\n});\n\nreturn [{ json: { meses, metricas } }];"
       },
-      "id": "e9b56a09-0d06-42e7-a47d-532e416278d3",
+      "id": "a6f0ba1f-3179-424d-86c9-0689f3f1f6e4",
       "name": "Build Evolucion Mensual Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        304,
-        896
+        64,
+        1040
       ]
     },
     {
@@ -382,13 +382,13 @@
           "responseCode": 200
         }
       },
-      "id": "f3488932-df2c-4f68-81dc-59c4fb2b3d33",
+      "id": "8f8ab957-a28a-4e6a-bf32-fab693329971",
       "name": "Respond Evolucion Mensual",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        544,
-        896
+        304,
+        1040
       ]
     }
   ],
@@ -566,7 +566,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "3d78460b-f32f-4fc1-b36f-933fd6d8ee5e",
+  "versionId": "1fec1109-c02f-4ecd-abcc-ce14264b4c33",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"
