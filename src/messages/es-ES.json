@@ -11741,6 +11741,7 @@
       "patientEmail": "Email",
       "preferredSede": "Sede sugerida",
       "preferredSedePlaceholder": "Sin preferencia",
+      "preferredSedeHint": "Opcional. Si no la eliges, se define al agendar: queda la sede de la cita.",
       "deliverySection": "Medio de envío",
       "clinicalNotes": "Aclaración",
       "clinicalNotesPlaceholder": "Lo que la clínica tenga que saber antes del estudio",

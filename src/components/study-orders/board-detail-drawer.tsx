@@ -1,21 +1,30 @@
 'use client';
 
 import * as React from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useTranslations } from 'next-intl';
+
+import { SheetOverlay, SheetPortal } from '@/components/ui/sheet';
 
 import { cn } from '@/lib/utils';
 
 /**
- * Detalle de una orden sobre el Tablero: entra desde la derecha y deja el tablero a la
- * vista detrás. No es modal: se puede tocar otra tarjeta para cambiar de orden sin cerrarlo.
+ * Detalle de una orden sobre el Tablero: un Sheet que entra desde la derecha. Va en un portal
+ * por encima de todo (menú, encabezado, avisos de la agenda), con velo, foco atrapado adentro y
+ * Escape para cerrarlo, igual que el resto de los paneles laterales de la app.
  *
- * El ancho se ajusta arrastrando el borde izquierdo (se recuerda) y `expanded` lo lleva a todo el
- * ancho del tablero. Donde no hay lugar para el tablero al costado (celular) ocupa todo.
+ * El ancho se ajusta arrastrando el borde izquierdo (se recuerda) y `expanded` lo lleva a toda la
+ * pantalla. En pantallas angostas (celular) ocupa todo.
+ *
+ * Los diálogos que se abren desde el detalle (confirmar, anular, editar) quedan encima: Radix
+ * apila las capas y Escape cierra primero la de arriba.
  */
 
 export interface BoardDetailDrawerProps {
     open: boolean;
-    /** A todo el ancho del tablero. */
+    /** Escape lo cierra; la X del detalle llama a lo mismo por su cuenta. */
+    onClose: () => void;
+    /** A toda la pantalla. */
     expanded: boolean;
     /** Nombre del panel para lectores de pantalla. */
     label: string;
@@ -23,24 +32,38 @@ export interface BoardDetailDrawerProps {
 }
 
 const STORAGE_KEY = 'study-orders-board-drawer-width';
-/** Sin un ancho elegido por la persona, abre ocupando esta parte del tablero. */
+/** Sin un ancho elegido por la persona, abre ocupando esta parte de la pantalla. */
 const DEFAULT_FRACTION = 0.7;
 const MIN_WIDTH = 420;
 /** Lo mínimo del tablero que tiene que seguir viéndose al costado al agrandar el panel. */
 const BOARD_PEEK = 96;
-/** Por debajo de este ancho del tablero el panel lo ocupa todo. */
+/** Por debajo de este ancho de pantalla el panel la ocupa toda. */
 const FULL_BELOW = 720;
 
-export function BoardDetailDrawer({ open, expanded, label, children }: BoardDetailDrawerProps) {
+function useViewportWidth(): number {
+    const [width, setWidth] = React.useState(0);
+    React.useEffect(() => {
+        const update = () => setWidth(window.innerWidth);
+        update();
+        window.addEventListener('resize', update);
+        return () => window.removeEventListener('resize', update);
+    }, []);
+    return width;
+}
+
+export function BoardDetailDrawer({ open, onClose, expanded, label, children }: BoardDetailDrawerProps) {
     const t = useTranslations('StudyOrdersPage.board');
-    const hostRef = React.useRef<HTMLDivElement>(null);
-    const [hostWidth, setHostWidth] = React.useState(0);
-    /** Ancho elegido arrastrando el borde; null = el de por defecto (proporcional al tablero). */
+    const viewportWidth = useViewportWidth();
+    /** Ancho elegido arrastrando el borde; null = el de por defecto (proporcional a la pantalla). */
     const [width, setWidth] = React.useState<number | null>(null);
     const [isResizing, setIsResizing] = React.useState(false);
-    /** Entra deslizándose: arranca afuera y en el cuadro siguiente pasa a su lugar. */
-    const [entered, setEntered] = React.useState(false);
     const dragRef = React.useRef<{ startX: number; startWidth: number } | null>(null);
+
+    // Al cerrar, la orden deja de estar elegida y `children` llega vacío: se sigue mostrando la
+    // última mientras el panel sale deslizándose, en vez de un panel en blanco.
+    const [lastChildren, setLastChildren] = React.useState<React.ReactNode>(children);
+    if (children && children !== lastChildren) setLastChildren(children);
+    const content = children ?? lastChildren;
 
     React.useEffect(() => {
         try {
@@ -49,28 +72,9 @@ export function BoardDetailDrawer({ open, expanded, label, children }: BoardDeta
         } catch { /* sin storage: ancho por defecto */ }
     }, []);
 
-    // Ancho del tablero: limita el panel y decide si ocupa todo.
-    React.useLayoutEffect(() => {
-        const el = hostRef.current;
-        if (!el) return;
-        setHostWidth(el.getBoundingClientRect().width);
-        const observer = new ResizeObserver((entries) => {
-            const entry = entries[0];
-            if (entry) setHostWidth(entry.contentRect.width);
-        });
-        observer.observe(el);
-        return () => observer.disconnect();
-    }, []);
-
-    React.useEffect(() => {
-        if (!open) { setEntered(false); return; }
-        const frame = requestAnimationFrame(() => setEntered(true));
-        return () => cancelAnimationFrame(frame);
-    }, [open]);
-
-    const maxWidth = Math.max(MIN_WIDTH, hostWidth - BOARD_PEEK);
-    const full = expanded || (hostWidth > 0 && hostWidth < FULL_BELOW);
-    const appliedWidth = Math.min(Math.max(width ?? hostWidth * DEFAULT_FRACTION, MIN_WIDTH), maxWidth);
+    const maxWidth = Math.max(MIN_WIDTH, viewportWidth - BOARD_PEEK);
+    const full = expanded || (viewportWidth > 0 && viewportWidth < FULL_BELOW);
+    const appliedWidth = Math.min(Math.max(width ?? viewportWidth * DEFAULT_FRACTION, MIN_WIDTH), maxWidth);
 
     // Arrastre del borde con eventos de puntero: mouse, lápiz o dedo.
     const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -102,31 +106,27 @@ export function BoardDetailDrawer({ open, expanded, label, children }: BoardDeta
     };
 
     return (
-        // Capa sobre el tablero que no intercepta nada: solo el panel recibe clics.
-        <div ref={hostRef} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
-            {/* Velo sobre el tablero mientras el panel está abierto: lo deja atrás sin taparlo, y se
-                pueden seguir tocando las tarjetas para cambiar de orden. */}
-            <div
-                aria-hidden="true"
-                className={cn(
-                    'absolute inset-0 bg-foreground/25 transition-opacity duration-200 dark:bg-black/50',
-                    open && entered ? 'opacity-100' : 'opacity-0',
-                )}
-            />
-            {open && (
-                <aside
-                    aria-label={label}
+        <DialogPrimitive.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+            <SheetPortal>
+                <SheetOverlay />
+                <DialogPrimitive.Content
+                    aria-describedby={undefined}
+                    // Igual que el resto de los Sheet: un clic afuera (un aviso, el velo) no lo cierra.
+                    onPointerDownOutside={(e) => e.preventDefault()}
+                    onInteractOutside={(e) => e.preventDefault()}
                     className={cn(
-                        'pointer-events-auto absolute inset-y-0 right-0 flex flex-col bg-card shadow-2xl',
+                        'fixed inset-y-0 right-0 z-50 flex h-full flex-col bg-card shadow-2xl outline-none',
+                        'data-[state=open]:animate-in data-[state=closed]:animate-out',
+                        'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
+                        'data-[state=closed]:duration-200 data-[state=open]:duration-300',
                         // Solo el borde izquierdo, donde está el control del ancho: la tarjeta de
                         // adentro va sin marco, así no se cruzan esquinas redondeadas y rectas.
                         !full && 'border-l',
-                        'transition-[transform,width] duration-200 ease-out',
-                        isResizing && 'transition-none',
-                        entered ? 'translate-x-0' : 'translate-x-full',
+                        !isResizing && 'transition-[width] duration-200 ease-out',
                     )}
-                    style={{ width: full ? '100%' : appliedWidth }}
+                    style={{ width: full ? '100vw' : appliedWidth, maxWidth: '100vw' }}
                 >
+                    <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
                     {!full && (
                         <div
                             role="separator"
@@ -151,10 +151,10 @@ export function BoardDetailDrawer({ open, expanded, label, children }: BoardDeta
                             )} />
                         </div>
                     )}
-                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
-                </aside>
-            )}
-        </div>
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{content}</div>
+                </DialogPrimitive.Content>
+            </SheetPortal>
+        </DialogPrimitive.Root>
     );
 }
 

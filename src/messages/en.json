@@ -11741,6 +11741,7 @@
       "patientEmail": "Email",
       "preferredSede": "Preferred location",
       "preferredSedePlaceholder": "No preference",
+      "preferredSedeHint": "Optional. If not chosen, it is set when the order is scheduled: the location of the appointment.",
       "deliverySection": "Delivery method",
       "clinicalNotes": "Notes",
       "clinicalNotesPlaceholder": "Anything the clinic should know before the study",

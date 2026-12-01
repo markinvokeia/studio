@@ -937,7 +937,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const isMine = !isClinic;
 
     // El detalle de la orden elegida: en la lista va en el panel derecho de las dos columnas; en el
-    // tablero, en un panel que entra sobre el tablero (BoardDetailDrawer).
+    // tablero, en un Sheet que entra desde la derecha (BoardDetailDrawer).
     const detailPanel = selected ? (
         <StudyOrderDetailPanel
             orderId={selected.id}
@@ -1071,7 +1071,12 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                             )}
                         </CardContent>
                         {isBoard && (
-                            <BoardDetailDrawer open={!!selected} expanded={isDetailExpanded} label={t('board.detailLabel')}>
+                            <BoardDetailDrawer
+                                open={!!selected}
+                                onClose={handleCloseDetail}
+                                expanded={isDetailExpanded}
+                                label={t('board.detailLabel')}
+                            >
                                 {detailPanel}
                             </BoardDetailDrawer>
                         )}

@@ -127,12 +127,12 @@ const saveChatterPref = (open: boolean) => {
 };
 
 /** Datos obligatorios cuyo faltante frena el guardado (claves de `validation.*`). */
-type MissingField = 'patientNameRequired' | 'patientRequired' | 'sedeRequired' | 'frontRequired'
+type MissingField = 'patientNameRequired' | 'patientRequired' | 'frontRequired'
     | 'doctorRequired' | 'itemsRequired';
 
 /** Faltas que tienen un campo en el paso del paciente: el aviso va debajo de él y no al pie. */
 const FIELD_MISSING: ReadonlySet<MissingField> = new Set<MissingField>([
-    'patientNameRequired', 'patientRequired', 'sedeRequired', 'frontRequired', 'doctorRequired',
+    'patientNameRequired', 'patientRequired', 'frontRequired', 'doctorRequired',
 ]);
 
 interface SelectionState {
@@ -379,7 +379,10 @@ export function StudyOrderWizard({
      * duplicarla, y al cerrar se abre igual.
      */
     const [createdId, setCreatedId] = React.useState<string | null>(null);
-    /** Cargada por la clínica a mano: exige paciente con ficha, sede y frente; el resto, al confirmar. */
+    /**
+     * Cargada por la clínica a mano: exige paciente con ficha y frente; el resto, al confirmar. La
+     * sede no: todavía no se sabe adónde va, se define al agendar (la orden toma la de la cita).
+     */
     const [createdByDoctor, setCreatedByDoctor] = React.useState(false);
     const isClinicOrder = canChooseDoctor && !sourceIntakeId && !createdByDoctor;
 
@@ -920,12 +923,11 @@ export function StudyOrderWizard({
     const missingFilled = React.useMemo<Record<MissingField, boolean>>(() => ({
         patientNameRequired: !!patientName.trim(),
         patientRequired: !!patientId,
-        sedeRequired: !!sedeId,
         frontRequired: pendingImages.front instanceof File
             || (pendingImages.front !== 'remove' && images.some((image) => image.side === 'front')),
         doctorRequired: !!doctorId || withoutDoctor || !!referringDoctorName.trim(),
         itemsRequired: totalSelected > 0,
-    }), [patientName, patientId, sedeId, pendingImages, images, doctorId, withoutDoctor, referringDoctorName, totalSelected]);
+    }), [patientName, patientId, pendingImages, images, doctorId, withoutDoctor, referringDoctorName, totalSelected]);
 
     React.useEffect(() => {
         if (missing && missingFilled[missing]) {
@@ -946,7 +948,6 @@ export function StudyOrderWizard({
         if (!isClinicOrder && !missingFilled.patientNameRequired) return fail('patientNameRequired');
         if (isClinicOrder) {
             if (!missingFilled.patientRequired) return fail('patientRequired');
-            if (!missingFilled.sedeRequired) return fail('sedeRequired');
             if (!missingFilled.frontRequired) return fail('frontRequired');
             // El odontólogo se puede dejar para después, pero no más allá de confirmar.
             if (submitAfterSave && !missingFilled.doctorRequired) return fail('doctorRequired');
@@ -1655,14 +1656,12 @@ export function StudyOrderWizard({
                                                     <Label htmlFor="so-email" className="flex items-center gap-1.5">{t('form.patientEmail')}</Label>
                                                     <Input id="so-email" className="h-10" type="email" value={patientEmail} onChange={(e) => { setPatientEmail(e.target.value); markManual('email'); }} />
                                                 </div>
-                                                <div className="space-y-1.5" data-missing-field="sedeRequired">
-                                                    <Label className={cn('flex items-center gap-1.5', isMissing('sedeRequired') && 'text-destructive')}>
-                                                        {t('form.preferredSede')}
-                                                        {isClinicOrder && <span className="text-destructive" aria-hidden="true">*</span>}
-                                                    </Label>
+                                                {/* Opcional: si todavía no se sabe, la orden toma la sede de la cita al agendarla. */}
+                                                <div className="space-y-1.5">
+                                                    <Label className="flex items-center gap-1.5">{t('form.preferredSede')}</Label>
                                                     <Select value={sedeId} onValueChange={setSedeId}>
-                                                        <SelectTrigger aria-invalid={isMissing('sedeRequired') || undefined} className={cn(isMissing('sedeRequired') && 'border-destructive')}>
-                                                            <SelectValue placeholder={t(isClinicOrder ? 'form.sedePick' : 'form.preferredSedePlaceholder')} />
+                                                        <SelectTrigger>
+                                                            <SelectValue placeholder={t('form.preferredSedePlaceholder')} />
                                                         </SelectTrigger>
                                                         <SelectContent>
                                                             {sedes.map((sede) => (
@@ -1670,7 +1669,7 @@ export function StudyOrderWizard({
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
-                                                    {renderMissing('sedeRequired')}
+                                                    <p className="text-xs text-muted-foreground">{t('form.preferredSedeHint')}</p>
                                                 </div>
                                             </div>
 
