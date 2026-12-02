@@ -10,8 +10,8 @@ Envío automático de email al paciente (o a su responsable) cuando el **Alert S
 
 ## Flujos
 
-- **`docs/n8n-flows/Alert Email Auto-Send.json`** (nuevo): sub-flujo equivalente a *Alert WhatsApp Auto-Send*. Detalle en su sticky note.
-- **`docs/n8n-flows/Alert Scheduler.json`** (modificado):
+- **`n8n-workflows/alert-email-auto-send.json`** (nuevo): sub-flujo equivalente a *Alert WhatsApp Auto-Send*. Detalle en su sticky note.
+- **`n8n-workflows/alert-scheduler.json`** (modificado):
   `Should Auto-Send WhatsApp?` → `Send Alert WhatsApp` → **`Restore Alert Instances`** → **`Should Auto-Send Email?`** → **`Send Alert Email`** → `Update rule next execution`.
   `Send Alert WhatsApp` pasa a una sola salida (`continueRegularOutput`). `Success` / `Calculate metrics` registran `emails_sent` real en `alert_schedule_runs`.
 
@@ -42,7 +42,7 @@ Si la plantilla no trae layout propio se envuelve con el layout de la clínica, 
 
 ## SQL (DEV / cliente) — requiere confirmación antes de ejecutar
 
-1. **Plantillas 7 / 9 / 8**: [`docs/sql/alert-email-templates.sql`](sql/alert-email-templates.sql). Reemplaza `subject` y `body_html` de las filas existentes (las actuales usan `{{data.id}}`, `{{patient.full_name}}`, … y el flujo se negaría a enviarlas).
+1. **Plantillas 7 / 9 / 8**: [`scripts/db/alert-email-templates.sql`](../scripts/db/alert-email-templates.sql). Reemplaza `subject` y `body_html` de las filas existentes (las actuales usan `{{data.id}}`, `{{patient.full_name}}`, … y el flujo se negaría a enviarlas).
 
 ```sql
 -- 2) Factura: un solo aviso, 3 días antes del vencimiento (antes: ventana -5..+5 días,
@@ -98,7 +98,7 @@ Una cita ya confirmada recibe solo el botón "Cancelar". Si la cita ya está fue
 ### Despliegue
 
 1. Ejecutar `database/scripts/134_20261015_appointment-email-actions.sql`.
-2. Importar `docs/n8n-flows/Appointment Email Action (noauth).json` y **activarlo** (es público, sin JWT).
-3. Reimportar `docs/n8n-flows/Alert Email Auto-Send.json` (nodos nuevos `Store Action Token`, `Check Action Token`, `Token OK?`; volver a elegir la credencial Gmail).
-4. Reejecutar `docs/sql/alert-email-templates.sql` (la plantilla 7 cambia el botón "Llamar" por Confirmar / Cancelar).
+2. Importar `n8n-workflows/appointment-email-action-noauth.json` y **activarlo** (es público, sin JWT).
+3. Reimportar `n8n-workflows/alert-email-auto-send.json` (nodos nuevos `Store Action Token`, `Check Action Token`, `Token OK?`; volver a elegir la credencial Gmail).
+4. Reejecutar `scripts/db/alert-email-templates.sql` (la plantilla 7 cambia el botón "Llamar" por Confirmar / Cancelar).
 5. Probar con el modo prueba de email activo: abrir los dos enlaces y revisar `appointment_status_log`, `appointment_action_tokens` y la agenda.

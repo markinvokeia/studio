@@ -64,7 +64,7 @@ Lo que encontré en el código real, y que cambia lo que propone la guía técni
 | Pieza | | Detalle |
 |---|---|---|
 | `src/lib/perio` | N | `sequence.ts` (`probeSequence`), `stats.ts`, `diff.ts`, `assess.ts` (estabilidad, estadio, grado, riesgo), `plan.ts`, `dictation-parser.ts` (port de `parseDict`). Los tipos compartidos van a `src/lib/types.ts` (regla del repo) |
-| Flujo n8n `Perio Record` | N | `docs/n8n-flows/flow-perio-record.json`, mismo esqueleto que `flow-aesthetic-record.json` (22 webhooks, 1 Postgres por webhook). **Se importa a mano en n8n**: yo dejo el JSON |
+| Flujo n8n `Perio Record` | N | `n8n-workflows/flow-perio-record.json`, mismo esqueleto que `flow-aesthetic-record.json` (22 webhooks, 1 Postgres por webhook). **Se importa a mano en n8n**: yo dejo el JSON |
 | Servicio front | N | `src/services/perio-record.ts` con `unwrap`, normalizador y timeouts de `REQUEST_TIMEOUT_MS`, como `aesthetic-record.ts` |
 | Rutas | E | `API_ROUTES.PERIO_RECORD.*` en `src/constants/routes.ts` |
 | Dictado | E | `VoiceRecorderButton` (Web Speech API del navegador) ya existe. El parser determinístico va en el cliente (PR 1 o 5). El respaldo con LLM se apoya en el agente clínico `/ai/doctor/query`, **cuyo flujo no está exportado en el repo** |
@@ -108,8 +108,8 @@ Lo que encontré en el código real, y que cambia lo que propone la guía técni
 | No hay póntico en el odontograma | Sin regla, un puente se sondea como pieza presente | Decisión 2, PR 1 |
 | No hay cigarrillos por día ni HbA1c | Grado y riesgo sin datos | PR 3 (columnas + edición desde Diagnóstico) |
 | No hay framework de tests unitarios | Los 12 casos obligatorios no tienen dónde correr | PR 1 (Vitest), con tu visto bueno |
-| El flujo del agente clínico (`/ai/doctor/query`) no está exportado en el repo | No puedo extenderlo ni versionarlo | PR 5: exportarlo de n8n a `docs/n8n-flows/` |
-| Los flujos de `docs/n8n-flows` pueden no coincidir con producción | Riesgo de basarse en una copia vieja | Confirmar antes del PR 1 que la exportación de *Clinic History Workflows* está al día |
+| El flujo del agente clínico (`/ai/doctor/query`) no está exportado en el repo | No puedo extenderlo ni versionarlo | PR 5: exportarlo de n8n a `n8n-workflows/` |
+| Los flujos de `n8n-workflows` pueden no coincidir con producción | Riesgo de basarse en una copia vieja | Confirmar antes del PR 1 que la exportación de *Clinic History Workflows* está al día |
 | El MCP de Postgres no conectó en esta sesión | No validé el esquema vivo (columnas de `service_catalog`, `habitos_paciente`, `communication_templates`, roles) | Antes de escribir la migración del PR 1: reconectar y validar |
 | La rama local `periodoncia` está un commit detrás de `origin/periodoncia` (le falta el merge de estética) | El PR 1 depende de estética | `git pull --ff-only` antes de empezar |
 | El consentimiento de WhatsApp del paciente | No encontré el campo; la guía dice que sin consentimiento no se envía | PR 4: ubicarlo o definirlo |
@@ -178,7 +178,7 @@ Rama `perio/fase-1` desde `periodoncia` actualizada. Un PR contra `periodoncia`.
 
 ### n8n
 
-- `docs/n8n-flows/flow-perio-record.json`: `GET perio/exams`, `GET perio/exams/get`, `POST perio/exams/create`, `POST perio/sites/save`, `POST perio/teeth/save`, `POST perio/exams/close`, `POST perio/exams/delete`, con *Map error*.
+- `n8n-workflows/flow-perio-record.json`: `GET perio/exams`, `GET perio/exams/get`, `POST perio/exams/create`, `POST perio/sites/save`, `POST perio/teeth/save`, `POST perio/exams/close`, `POST perio/exams/delete`, con *Map error*.
 
 ### Frontend
 

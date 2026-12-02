@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Genera el workflow n8n de la ficha estética (docs/n8n-flows/flow-aesthetic-record.json).
+ * Genera el workflow n8n de la ficha estética (n8n-workflows/flow-aesthetic-record.json).
  * No editar el JSON a mano: se pisa en la próxima generación.
  *
  *   node scripts/n8n/generate-aesthetic-record-workflow.mjs
@@ -43,9 +43,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const OUT_FILE = join(ROOT, 'docs/n8n-flows/flow-aesthetic-record.json');
+const OUT_FILE = join(ROOT, 'n8n-workflows/flow-aesthetic-record.json');
 
-// Credenciales compartidas por los workflows de Invoke (mismas que docs/n8n-flows).
+// Credenciales compartidas por los workflows de Invoke (mismas que n8n-workflows).
 const PG_CREDENTIALS = { postgres: { id: '6b7Sjdnppbfve8ka', name: 'Postgres account' } };
 const JWT_CREDENTIALS = { jwtAuth: { id: 'C6sB1r7ab5H5EmJj', name: 'JWT Auth account' } };
 const DRIVE_CREDENTIALS = { googleDriveOAuth2Api: { id: 'k3vQaAkau21se8nC', name: 'Google Drive account 2' } };

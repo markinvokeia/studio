@@ -90,7 +90,7 @@ Reglas adicionales por endpoint:
 
 ## 2. Endpoints nuevos
 
-Los cuatro de auth son **públicos (noauth)** — el paciente todavía no tiene token. Hay precedente de variantes `_noauth` en `docs/n8n-flows/All Appointment Workflows.json`.
+Los cuatro de auth son **públicos (noauth)** — el paciente todavía no tiene token. Hay precedente de variantes `_noauth` en `n8n-workflows/all-appointment-workflows.json`.
 
 Todos responden `200` con el cuerpo indicado, o `4xx` con `{ "message": "..." }` — el cliente lee `message` vía el manejador de errores de `src/services/api.ts`.
 
@@ -126,7 +126,7 @@ SELECT EXISTS (
 ) AS has_upcoming_appointments
 ```
 
-> ⚠️ La columna es **`start_datetime`**, no `start_time`. El baseline de Liquibase está desactualizado; la referencia son las queries de `docs/n8n-flows/All Appointment Workflows.json`.
+> ⚠️ La columna es **`start_datetime`**, no `start_time`. El baseline de Liquibase está desactualizado; la referencia son las queries de `n8n-workflows/all-appointment-workflows.json`.
 
 > `user_id` y `name` sólo se devuelven cuando `found`. **No** agregar email en claro, teléfono ni cédula: este endpoint es público y responde a cualquiera que pruebe identificadores.
 
@@ -204,7 +204,7 @@ LIMIT 1;
    SELECT $user_id, r.id, TRUE FROM public.roles r WHERE r.name = 'Paciente'
    ON CONFLICT (user_id, role_id) DO UPDATE SET is_active = TRUE;
    ```
-5. Firmar el JWT con el nodo nativo `n8n-nodes-base.jwt` (`operation: sign`) usando **la misma credencial `jwtAuth` que `/api/auth/login`** — en este repo aparece con id `C6sB1r7ab5H5EmJj` en `docs/n8n-flows/Check requirements for first time password - Endpoint.json`. No hace falta conocer el valor del secreto: lo guarda la credencial.
+5. Firmar el JWT con el nodo nativo `n8n-nodes-base.jwt` (`operation: sign`) usando **la misma credencial `jwtAuth` que `/api/auth/login`** — en este repo aparece con id `C6sB1r7ab5H5EmJj` en `n8n-workflows/check-requirements-for-first-time-password-endpoint.json`. No hace falta conocer el valor del secreto: lo guarda la credencial.
 
    **Forma exacta del token** (verificada decodificando uno real del sistema):
    ```jsonc
@@ -258,7 +258,7 @@ LIMIT 1;
 
 ### 2.5 `POST /ai/patient/query` (con Bearer)
 
-Asistente virtual del portal. **No se reutiliza el Help Agent existente**: es staff-scoped y su webhook de chat en el header no lleva auth. Se modela sobre `docs/Agent_InvokeIA_Help_v3.json`.
+Asistente virtual del portal. **No se reutiliza el Help Agent existente**: es staff-scoped y su webhook de chat en el header no lleva auth. Se modela sobre `n8n-workflows/agent-invokeia-help.json`.
 
 ```jsonc
 // Request
@@ -615,12 +615,12 @@ con la seña a pagar y el plazo, y el mismo bloque llega en el correo de la rese
 4d. Importar `n8n-workflows/service-bookable-online.json`. **No hay que tocar
     `/catalogoservicios/upsert`**: ese flujo no persiste `bookable_online` y no
     hace falta que lo haga — el switch escribe por este endpoint dedicado.
-4e. En `docs/n8n-flows/All Appointment Workflows.json`, nodo
+4e. En `n8n-workflows/all-appointment-workflows.json`, nodo
     `Insert_Appointment1` (rama `_noauth`): ya quedó mapeado
     `calendar_source_id`, que antes se perdía. Reimportar ese workflow.
 5. Importar `n8n-workflows/patient-*.json` (auth, public-clinic, ai-query, portal-config-upsert, appointment-notify, email-bounce); asignar la credencial SMTP y el secreto JWT existentes. **Reimportar `patient-public-clinic.json` y `patient-portal-config-upsert.json`**: cambiaron para los campos de servicios.
 5b. Importar `n8n-workflows/service-image-{upload,get,delete}.json` y
-    `n8n-workflows/services-bookable-noauth.json`. **`service-image-get` y
+    `n8n-workflows/patient-portal-public-bookable-services.json`. **`service-image-get` y
     `services_noauth` van SIN autenticación**; los otros dos, con Bearer.
 5. Agregar `assert_self_or_staff` a los workflows de la lista de §1.
 6. Verificar con un token de paciente que `GET /webhook/users?filter_type=PACIENTE` devuelve **403** y que `GET /webhook/user_financial?user_id=<otro>` devuelve **403**.

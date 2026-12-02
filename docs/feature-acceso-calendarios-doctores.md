@@ -135,7 +135,7 @@ acceso (más su calendario propio), y se preselecciona su calendario por defecto
 
 ### 2.2 Flujos n8n
 
-**Nuevos** (en `docs/n8n-flows/`, vienen con `"active": false`):
+**Nuevos** (en `n8n-workflows/`, vienen con `"active": false`):
 - **`flow-calendar-users-search.json`** → `GET /webhook/calendar_users/search`. Un único flujo
   con filtros opcionales que cubre 3 modos:
   - `?calendar_source_id=` → doctores con acceso a un calendario (tab del Calendario).

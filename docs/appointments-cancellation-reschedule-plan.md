@@ -400,7 +400,7 @@ Cada paso es testable en aislamiento.
 **Nuevos**
 - `src/hooks/use-appointment-reschedule.ts`
 - `src/components/appointments/CancellationNoteDialog.tsx`
-- `docs/n8n-flows/flow-appointment-reschedule.json`
+- `n8n-workflows/flow-appointment-reschedule.json`
 
 **Modificados**
 - `src/lib/types.ts` (CancellationReason + columnas nuevas en Appointment)
@@ -415,4 +415,4 @@ Cada paso es testable en aislamiento.
 - `src/app/[locale]/appointments/page.tsx` (handler reschedule + item del context menu)
 - `src/components/users/user-appointments.tsx` (Reagendar)
 - `src/hooks/use-appointment-status.ts` (forward `cancellation_reason`)
-- `docs/n8n-flows/flow-appointment-update-status.json` (aceptar `cancellation_reason`)
+- `n8n-workflows/flow-appointment-update-status.json` (aceptar `cancellation_reason`)

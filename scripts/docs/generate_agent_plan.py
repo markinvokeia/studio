@@ -1,7 +1,7 @@
 """
 generate_agent_plan.py
 Genera el documento Word "Agente IA — Plan de Implementación" para Invoke IA.
-Uso: python3 scripts/generate_agent_plan.py
+Uso: python3 scripts/docs/generate_agent_plan.py
 Output: docs/agente-ia-plan-implementacion.docx
 """
 
@@ -12,7 +12,7 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 import os
 
-OUTPUT_PATH = os.path.join(os.path.dirname(__file__), "..", "docs", "agente-ia-plan-implementacion.docx")
+OUTPUT_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "agente-ia-plan-implementacion.docx")
 
 # ── Paleta de colores ──────────────────────────────────────────────────────────
 COLOR_PRIMARY   = RGBColor(0x1E, 0x40, 0xAF)   # azul oscuro

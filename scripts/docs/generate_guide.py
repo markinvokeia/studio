@@ -1,7 +1,7 @@
 """
 generate_guide.py
 Genera el documento Word "Guía de Uso — Invoke IA" para nuevos usuarios.
-Uso: python3 scripts/generate_guide.py
+Uso: python3 scripts/docs/generate_guide.py
 Output: docs/guia-uso-invoke-ia.docx
 """
 
@@ -13,7 +13,7 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 import os
 
-OUTPUT_PATH = os.path.join(os.path.dirname(__file__), "..", "docs", "guia-uso-invoke-ia.docx")
+OUTPUT_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "guia-uso-invoke-ia.docx")
 
 # ── Paleta de colores ──────────────────────────────────────────────────────────
 COLOR_PRIMARY   = RGBColor(0x1E, 0x40, 0xAF)   # azul oscuro

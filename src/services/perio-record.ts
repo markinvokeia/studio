@@ -3,7 +3,7 @@ import { normalizeTeeth } from '@/lib/perio/teeth';
 import type { PerioClosing, PerioDiagnosis, PerioExam, PerioScreening, PerioExamStatus, PerioExamType, PerioStats, PerioTooth } from '@/lib/types';
 import { api, REQUEST_TIMEOUT_MS } from '@/services/api';
 
-// Flujo n8n "Perio Record" (docs/n8n-flows/flow-perio-record.json) sobre las tablas de
+// Flujo n8n "Perio Record" (n8n-workflows/flow-perio-record.json) sobre las tablas de
 // database/scripts/163 (el diagnóstico, 164; el cierre, 165). El periodontograma se autoguarda entero (piezas y sitios); el estado,
 // la completitud y los índices los calcula la base.
 

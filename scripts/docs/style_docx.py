@@ -4,7 +4,7 @@ Invoke IA Documentation DOCX Styler
 Generates a modern, styled DOCX from the markdown guide.
 
 Usage:
-    python3 docs/style_docx.py
+    python3 scripts/docs/style_docx.py
 """
 import os
 import subprocess
@@ -19,7 +19,7 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
 # ── Paths ──────────────────────────────────────────────────────────────────
-DOCS_DIR = os.path.dirname(os.path.abspath(__file__))
+DOCS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs")
 MD_FILE   = os.path.join(DOCS_DIR, 'guia-uso-invoke-ia.md')
 DOCX_BASE = os.path.join(DOCS_DIR, 'guia-uso-invoke-ia-base.docx')
 DOCX_OUT  = os.path.join(DOCS_DIR, 'guia-uso-invoke-ia.docx')

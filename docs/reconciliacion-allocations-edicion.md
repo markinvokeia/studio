@@ -1,7 +1,7 @@
 # Reconciliación de allocations al editar tratamientos y pagos
 
 **Estado:** Implementado — flujos de n8n en producción, frontend ya los usa
-**Fuente:** `docs/n8n-flows/All Sales Quote endpoints.json`, `docs/n8n-flows/Payment.json`
+**Fuente:** `n8n-workflows/all-sales-quote-endpoints.json`, `n8n-workflows/payment.json`
 **Alcance:** `invoices`, `payments`, `payment_allocations`, `invoice_allocations`,
 `src/components/users/patient-ledger.tsx`
 
@@ -11,8 +11,8 @@ bloquear la edición por completo.
 
 ## 0. Estado actual
 
-Los dos flujos (`docs/n8n-flows/flow-invoice-edit-with-reallocation.json` y
-`docs/n8n-flows/flow-payment-edit-with-reallocation.json`) ya se pegaron en n8n. El frontend
+Los dos flujos (`n8n-workflows/flow-invoice-edit-with-reallocation.json` y
+`n8n-workflows/flow-payment-edit-with-reallocation.json`) ya se pegaron en n8n. El frontend
 en `patient-ledger.tsx` ya los usa:
 
 - **Tratamientos con pagos aplicados** (`parcial`/`pagado`) ahora se pueden editar in-line
@@ -167,7 +167,7 @@ hoy).
 
 ## 5. A confirmar antes de implementar
 
-Al armar el flujo de n8n para el Flujo A (`docs/n8n-flows/flow-invoice-edit-with-reallocation.json`)
+Al armar el flujo de n8n para el Flujo A (`n8n-workflows/flow-invoice-edit-with-reallocation.json`)
 se pudieron confirmar dos de los tres puntos que habían quedado pendientes:
 
 - ~~**Esquema exacto de `invoice_allocations`**~~ — **Confirmado.** El nodo `Insert invoice
@@ -186,7 +186,7 @@ se pudieron confirmar dos de los tres puntos que habían quedado pendientes:
 
 ## 5.1 Flujo A ya generado
 
-`docs/n8n-flows/flow-invoice-edit-with-reallocation.json` contiene el flujo completo y listo
+`n8n-workflows/flow-invoice-edit-with-reallocation.json` contiene el flujo completo y listo
 para copiar-pegar en el canvas de la workflow "All Sales Quote endpoints" en n8n — 20 nodos:
 validación de datos requeridos, chequeo de que la factura exista, actualización de la línea
 y recálculo del total, lectura + borrado de ambas fuentes de allocations, el cálculo FIFO
@@ -195,7 +195,7 @@ tabla que corresponda (`payment_allocations` o `invoice_allocations`) antes de r
 
 ## 5.2 Flujo B ya generado
 
-`docs/n8n-flows/flow-payment-edit-with-reallocation.json` — 27 nodos, construido reusando
+`n8n-workflows/flow-payment-edit-with-reallocation.json` — 27 nodos, construido reusando
 la estructura exacta de `payments/edit` (mismo sub-flujo `Is Cash session active workflow`,
 mismo patrón de `Remove cash movement` + reinsertar si el método final es efectivo), con
 tres extensiones sobre el endpoint original:

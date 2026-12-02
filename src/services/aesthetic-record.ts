@@ -17,7 +17,7 @@ import type {
 } from '@/lib/types';
 import { api } from '@/services/api';
 
-// Flujo n8n "Aesthetic Record" (docs/n8n-flows/flow-aesthetic-record.json) sobre las
+// Flujo n8n "Aesthetic Record" (n8n-workflows/flow-aesthetic-record.json) sobre las
 // tablas de database/scripts/151, 154 y 155. Las sesiones vienen ya con la forma de
 // AestheticSession. La sesión guiada se autoguarda: capas y marcas con cada cambio, y
 // firmas, fotos y notas en el momento, cada una con su endpoint.

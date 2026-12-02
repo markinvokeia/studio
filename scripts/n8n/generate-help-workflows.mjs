@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT_DIR = join(ROOT, 'n8n-workflows');
 
-// Credenciales compartidas por los workflows de Invoke (mismas que docs/n8n-flows).
+// Credenciales compartidas por los workflows de Invoke (mismas que n8n-workflows).
 const PG_CREDENTIALS = { postgres: { id: '6b7Sjdnppbfve8ka', name: 'Postgres account' } };
 const JWT_CREDENTIALS = { jwtAuth: { id: 'C6sB1r7ab5H5EmJj', name: 'JWT Auth account' } };
 const OPENAI_CREDENTIALS = { openAiApi: { id: '5Crz2RwSV99AIItb', name: 'OpenAi account 2' } };
@@ -74,7 +74,7 @@ function code(id, name, jsCode) {
 
 function pg(id, name, query, queryParams, { executeOnce = false } = {}) {
   // n8n lee los parámetros ($1, $2…) de `options.queryReplacement` (Postgres v2.x),
-  // como en los workflows exportados de docs/n8n-flows. `additionalFields.queryParams`
+  // como en los workflows exportados de n8n-workflows. `additionalFields.queryParams`
   // es de la v1 y la importación lo descarta.
   const options = queryParams && queryParams !== '={{ [] }}' ? { queryReplacement: queryParams } : {};
   return {

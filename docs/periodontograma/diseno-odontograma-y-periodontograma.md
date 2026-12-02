@@ -123,7 +123,7 @@ No hace falta migrar datos ni cambiar el flujo para O1.
 - Permisos nuevos solo si hacen falta (firmar y enmendar); el resto usa los `ODONTOGRAM_*` que ya existen.
 - Registro en `db_migrations`.
 
-**Flujo n8n nuevo `docs/n8n-flows/flow-dental-session.json`**, un nodo Postgres por webhook, con el *Map error* de estética: `GET dental/sessions/get`, `POST dental/sessions/save`, `POST dental/sessions/close`, `POST dental/sessions/void`, `POST dental/notes/add`.
+**Flujo n8n nuevo `n8n-workflows/flow-dental-session.json`**, un nodo Postgres por webhook, con el *Map error* de estética: `GET dental/sessions/get`, `POST dental/sessions/save`, `POST dental/sessions/close`, `POST dental/sessions/void`, `POST dental/notes/add`.
 
 **Cambios chicos en flujos existentes:**
 
