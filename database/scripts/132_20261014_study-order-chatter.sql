@@ -36,7 +36,7 @@
 -- Requiere la 071 (study_orders), la 075 (study_order_events) y la 129 (assigned_to).
 -- Idempotente.
 --
--- Número: la 131 ya la usa 131_20261014_study-order-intake-link-backfill.sql.
+-- Va después de 185–187 (necesita study_orders.assigned_to).
 -- =============================================================================
 
 BEGIN;

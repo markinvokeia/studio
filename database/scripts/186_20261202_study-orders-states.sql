@@ -1,12 +1,5 @@
--- =============================================================================
--- Órdenes de estudio — nueve estados y quién los cambia (C02.1)
--- =============================================================================
--- Contexto:
---
---   Hasta acá la orden guardaba cuatro estados (draft / submitted / completed / cancelled) y el
---   avance se derivaba de las citas en v_study_orders_board. La especificación pide nueve estados
---   y saber qué usuario hizo cada cambio: un estado derivado no tiene autor, así que pasa a
---   guardarse.
+-- =====================================================================
+-- Órdenes de estudio (2/3) — nueve estados, quién los cambia y tablero
 --
 --     draft               BORRADOR
 --     confirmed           CONFIRMADA
@@ -18,70 +11,29 @@
 --     delivered           ENTREGADA   (final)
 --     cancelled           CANCELADA   (final)
 --
---   1. Columnas delivered_at / delivered_by y CHECK con los nueve estados.
---   2. Conversión de las órdenes existentes ('submitted' se resuelve según sus citas).
---   3. study_order_transition_allowed(): la matriz de transiciones, en un solo lugar.
---   4. Triggers sobre study_orders.status: rechazan lo que no está en la matriz (SQLSTATE 'SO409')
---      y dejan un evento 'status_changed' {from, to} con su autor. Vale para cualquier camino.
---   5. study_order_set_status(): cambia el estado en nombre de alguien (usuario, paciente, sistema).
---   6. study_order_sync(): lleva la orden al estado que dicen sus citas, paso a paso.
---   7. Permiso STUDY_ORDERS_DELIVER y v_study_orders_board con board_status = status.
+--   1. study_order_transition_allowed(): la matriz de transiciones, en un solo lugar.
+--   2. study_order_status_from_appointments(): qué estado dicen las citas.
+--   3. Triggers sobre study_orders.status: rechazan lo que no está en la matriz
+--      (SQLSTATE 'SO409') y dejan un evento 'status_changed' {from, to} con su autor.
+--   4. study_order_set_status() / study_order_sync() / study_order_sync_appointment().
+--      study_order_sync() además completa la sede de la orden con la de su cita.
+--   5. v_study_orders_board con board_status = status.
 --
--- El autor sale de lo que fija study_order_set_status() o, en un UPDATE directo, de updated_by: un
--- UPDATE de status tiene que setear updated_by en la misma sentencia.
+-- IMPORTANTE: el tablero agrupa por board_status. Si alguien recrea esta
+-- vista con la versión vieja (board_status derivado de las citas: new /
+-- unscheduled / ...), las órdenes confirmadas dejan de verse en las columnas.
+-- Si pasa, volver a correr ESTE script.
 --
--- Requiere 071, 075, 126 y 129. Idempotente. Va junto con los flujos study-orders-* y el
--- frontend: los flujos viejos escriben 'submitted', que deja de ser un estado válido.
--- =============================================================================
+-- Requiere 185. Va junto con los flujos study-orders-* y All Appointment
+-- Workflows del mismo despliegue y con el frontend.
+--
+-- Idempotente: se puede ejecutar varias veces sin efectos secundarios.
+-- =====================================================================
 
 BEGIN;
 
 -- -----------------------------------------------------------------------------
--- 1. Columnas
--- -----------------------------------------------------------------------------
-ALTER TABLE public.study_orders
-    ADD COLUMN IF NOT EXISTS delivered_at timestamp without time zone,
-    ADD COLUMN IF NOT EXISTS delivered_by uuid;
-
-ALTER TABLE public.study_orders DROP CONSTRAINT IF EXISTS study_orders_delivered_by_fkey;
-ALTER TABLE public.study_orders
-    ADD CONSTRAINT study_orders_delivered_by_fkey
-        FOREIGN KEY (delivered_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-COMMENT ON COLUMN public.study_orders.status IS
-    'Estado de la orden (9 valores, ver study_order_transition_allowed). Desde "scheduled" hasta "completed" lo mueven las citas vía study_order_sync(); el resto, una persona.';
-COMMENT ON COLUMN public.study_orders.submitted_at IS
-    'Cuándo se confirmó la orden (salió de borrador).';
-COMMENT ON COLUMN public.study_orders.delivered_at IS
-    'Cuándo se marcó como entregada (hora de Montevideo).';
-COMMENT ON COLUMN public.study_orders.delivered_by IS
-    'Quién la marcó como entregada (users.id).';
-
--- -----------------------------------------------------------------------------
--- 2. Eventos: status_changed
--- -----------------------------------------------------------------------------
--- Se conservan los valores que el CHECK ya admite en cada entorno y se agrega el nuevo.
-DO $$
-DECLARE valores text[];
-BEGIN
-    SELECT array_agg(m[1]) INTO valores
-      FROM regexp_matches(
-               (SELECT pg_get_constraintdef(oid) FROM pg_constraint
-                 WHERE conrelid = 'public.study_order_events'::regclass
-                   AND conname = 'study_order_events_type_check'),
-               '''([^'']+)''', 'g') AS m;
-    IF valores IS NULL THEN
-        RAISE EXCEPTION '[179] No existe study_order_events_type_check: falta aplicar la 075/126/129';
-    END IF;
-    ALTER TABLE public.study_order_events DROP CONSTRAINT study_order_events_type_check;
-    EXECUTE format(
-        'ALTER TABLE public.study_order_events ADD CONSTRAINT study_order_events_type_check CHECK (event_type IN (%s))',
-        (SELECT string_agg(quote_literal(v), ', ')
-           FROM (SELECT DISTINCT v FROM unnest(valores || ARRAY['status_changed']) v) s));
-END $$;
-
--- -----------------------------------------------------------------------------
--- 3. Matriz de transiciones
+-- 1. Matriz de transiciones
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.study_order_transition_allowed(p_from text, p_to text)
 RETURNS boolean LANGUAGE sql IMMUTABLE AS $fn$
@@ -114,7 +66,7 @@ COMMENT ON FUNCTION public.study_order_transition_allowed(text, text) IS
     'Única definición de qué cambios de estado admite una orden de estudio.';
 
 -- -----------------------------------------------------------------------------
--- 4. Qué estado dicen las citas
+-- 2. Qué estado dicen las citas
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.study_order_status_from_appointments(p_order_id uuid, p_current text)
 RETURNS text LANGUAGE sql VOLATILE AS $fn$
@@ -162,32 +114,7 @@ RETURNS text LANGUAGE sql VOLATILE AS $fn$
 $fn$;
 
 -- -----------------------------------------------------------------------------
--- 5. Conversión de lo que ya existe
--- -----------------------------------------------------------------------------
--- Los triggers se quitan antes: 'submitted' no está en la matriz y la conversión no es un cambio
--- de estado hecho por nadie, así que no deja renglones en el historial.
-DROP TRIGGER IF EXISTS trg_study_order_status_guard ON public.study_orders;
-DROP TRIGGER IF EXISTS trg_study_order_status_log   ON public.study_orders;
-ALTER TABLE public.study_orders DROP CONSTRAINT IF EXISTS study_orders_status_check;
-
-UPDATE public.study_orders so
-   SET status = public.study_order_status_from_appointments(so.id, 'submitted'),
-       completed_at = CASE WHEN public.study_order_status_from_appointments(so.id, 'submitted') = 'completed'
-                           THEN coalesce(so.completed_at, now() AT TIME ZONE 'America/Montevideo')
-                           ELSE so.completed_at END
- WHERE so.status = 'submitted';
-
-ALTER TABLE public.study_orders
-    ADD CONSTRAINT study_orders_status_check
-        CHECK (status IN ('draft', 'confirmed', 'pending_scheduling', 'scheduled', 'patient_present',
-                          'in_execution', 'completed', 'delivered', 'cancelled'));
-
-DROP INDEX IF EXISTS public.idx_study_orders_pending_ack;
-CREATE INDEX idx_study_orders_pending_ack
-    ON public.study_orders (submitted_at DESC) WHERE status = 'confirmed' AND acknowledged_at IS NULL;
-
--- -----------------------------------------------------------------------------
--- 6. Guarda e historial
+-- 3. Guarda e historial
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.study_order_status_guard()
 RETURNS trigger LANGUAGE plpgsql AS $fn$
@@ -238,6 +165,9 @@ BEGIN
 END;
 $fn$;
 
+DROP TRIGGER IF EXISTS trg_study_order_status_guard ON public.study_orders;
+DROP TRIGGER IF EXISTS trg_study_order_status_log   ON public.study_orders;
+
 CREATE TRIGGER trg_study_order_status_guard
     BEFORE UPDATE OF status ON public.study_orders
     FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status)
@@ -249,7 +179,7 @@ CREATE TRIGGER trg_study_order_status_log
     EXECUTE FUNCTION public.study_order_status_log();
 
 -- -----------------------------------------------------------------------------
--- 7. Cambiar el estado en nombre de alguien
+-- 4. Cambiar el estado en nombre de alguien
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.study_order_set_status(
     p_order_id uuid, p_to text, p_actor_id uuid,
@@ -295,6 +225,20 @@ BEGIN
         RETURN v_cur;
     END IF;
 
+    -- Sin sede todavía: toma la de la cita (la que se acaba de atar, o la primera viva).
+    UPDATE public.study_orders so
+       SET preferred_sede_id = s.sede_id
+      FROM (SELECT cs.sede_id
+              FROM public.appointments a
+              JOIN public.calendar_sources cs ON cs.id = a.calendar_source_id
+             WHERE a.study_order_id = p_order_id
+               AND a.status NOT IN ('cancelled', 'canceled', 'deleted', 'no_show')
+               AND cs.sede_id IS NOT NULL
+             ORDER BY (a.id = p_appointment_id) DESC NULLS LAST, a.start_datetime, a.id
+             LIMIT 1) s
+     WHERE so.id = p_order_id
+       AND so.preferred_sede_id IS NULL;
+
     v_target := public.study_order_status_from_appointments(p_order_id, v_cur);
 
     WHILE v_cur <> v_target LOOP
@@ -319,7 +263,7 @@ END;
 $fn$;
 
 COMMENT ON FUNCTION public.study_order_sync(uuid, uuid, text, integer) IS
-    'Recalcula el estado según las citas, en nombre de quien movió la cita. Idempotente: sin cambios no escribe nada.';
+    'Recalcula el estado según las citas, en nombre de quien movió la cita. Si la orden no tiene sede, toma la de su cita. Idempotente: sin cambios no escribe nada.';
 
 -- La orden de una cita, si tiene. La llama /appointments/update_status después de cambiar la cita.
 CREATE OR REPLACE FUNCTION public.study_order_sync_appointment(p_appointment_id integer, p_actor_id uuid)
@@ -335,9 +279,9 @@ END;
 $fn$;
 
 -- -----------------------------------------------------------------------------
--- 8. Vista de la bandeja
+-- 5. Vista de la bandeja
 -- -----------------------------------------------------------------------------
--- Mismas columnas que la 077; board_status pasa a ser el estado guardado.
+-- board_status es el estado guardado: una columna del tablero por estado.
 CREATE OR REPLACE VIEW public.v_study_orders_board AS
 WITH item_state AS (
     SELECT i.study_order_id,
@@ -384,28 +328,17 @@ SELECT o.id,
   LEFT JOIN item_state s ON s.study_order_id = o.id
  GROUP BY o.id;
 
--- -----------------------------------------------------------------------------
--- 9. Permiso para marcar la entrega
--- -----------------------------------------------------------------------------
-INSERT INTO permissions (name, description, code, module, submenu, permission_type)
-VALUES ('Entregar Orden de Estudio', 'Marcar como entregada una orden con los estudios completados',
-        'STUDY_ORDERS_DELIVER', 'study_orders', 'study-orders', 'write')
-ON CONFLICT (code) DO NOTHING;
+COMMENT ON VIEW public.v_study_orders_board IS
+    'Bandeja y tablero de órdenes. board_status = status (los nueve estados guardados).';
 
--- Los roles que ya trabajan la bandeja.
-INSERT INTO role_permissions (role_id, permission_id)
-SELECT DISTINCT rp.role_id, pd.id
-  FROM role_permissions rp
-  JOIN permissions pk ON pk.id = rp.permission_id AND pk.code = 'STUDY_ORDERS_ACKNOWLEDGE'
- CROSS JOIN permissions pd
- WHERE pd.code = 'STUDY_ORDERS_DELIVER'
-ON CONFLICT (role_id, permission_id) DO NOTHING;
-
+-- -----------------------------------------------------------------------
+-- Registro de migración
+-- -----------------------------------------------------------------------
 INSERT INTO public.db_migrations (script_name, version_tag, notes)
 VALUES (
-    '179_20261125_study-order-nine-states.sql',
+    '186_20261202_study-orders-states.sql',
     'v1',
-    'Órdenes de estudio — nueve estados guardados, matriz de transiciones, historial con autor y permiso STUDY_ORDERS_DELIVER'
+    'Órdenes de estudio (2/3) — matriz de nueve estados, guarda SO409 e historial con autor, sync con las citas (toma la sede de la cita) y v_study_orders_board con board_status = status'
 )
 ON CONFLICT (script_name) DO UPDATE
     SET applied_at  = NOW(),
@@ -413,39 +346,3 @@ ON CONFLICT (script_name) DO UPDATE
         notes       = EXCLUDED.notes;
 
 COMMIT;
-
--- =============================================================================
--- Verificación
--- =============================================================================
--- SELECT status, count(*) FROM study_orders GROUP BY 1 ORDER BY 1;
--- SELECT study_order_transition_allowed('confirmed', 'scheduled') AS valida,   -- true
---        study_order_transition_allowed('draft', 'completed')     AS invalida; -- false
-
--- =============================================================================
--- Rollback manual (los nueve estados vuelven a cuatro; se pierde el detalle)
--- =============================================================================
--- BEGIN;
--- DROP TRIGGER IF EXISTS trg_study_order_status_guard ON public.study_orders;
--- DROP TRIGGER IF EXISTS trg_study_order_status_log ON public.study_orders;
--- ALTER TABLE public.study_orders DROP CONSTRAINT IF EXISTS study_orders_status_check;
--- UPDATE public.study_orders SET status = CASE WHEN status = 'delivered' THEN 'completed' ELSE 'submitted' END
---  WHERE status NOT IN ('draft', 'completed', 'cancelled');
--- ALTER TABLE public.study_orders ADD CONSTRAINT study_orders_status_check
---     CHECK (status IN ('draft', 'submitted', 'completed', 'cancelled'));
--- DROP INDEX IF EXISTS public.idx_study_orders_pending_ack;
--- CREATE INDEX idx_study_orders_pending_ack ON public.study_orders (submitted_at DESC)
---     WHERE status = 'submitted' AND acknowledged_at IS NULL;
--- -- Volver a correr la sección 2 de la 077 (v_study_orders_board) y después:
--- DROP FUNCTION IF EXISTS public.study_order_sync_appointment(integer, uuid);
--- DROP FUNCTION IF EXISTS public.study_order_sync(uuid, uuid, text, integer);
--- DROP FUNCTION IF EXISTS public.study_order_set_status(uuid, text, uuid, text, jsonb);
--- DROP FUNCTION IF EXISTS public.study_order_status_from_appointments(uuid, text);
--- DROP FUNCTION IF EXISTS public.study_order_status_guard();
--- DROP FUNCTION IF EXISTS public.study_order_status_log();
--- DROP FUNCTION IF EXISTS public.study_order_transition_allowed(text, text);
--- DELETE FROM public.study_order_events WHERE event_type = 'status_changed';
--- DELETE FROM role_permissions WHERE permission_id = (SELECT id FROM permissions WHERE code = 'STUDY_ORDERS_DELIVER');
--- DELETE FROM permissions WHERE code = 'STUDY_ORDERS_DELIVER';
--- ALTER TABLE public.study_orders DROP COLUMN IF EXISTS delivered_at, DROP COLUMN IF EXISTS delivered_by;
--- DELETE FROM public.db_migrations WHERE script_name = '179_20261125_study-order-nine-states.sql';
--- COMMIT;

@@ -6,7 +6,7 @@ La bandeja de órdenes de estudio suma una segunda vista, **Estados**: un tabler
 
 `Borrador → Confirmada → Agenda pendiente → Agendada → Paciente presente → En ejecución → Estudio completado → Entregada`, más `Cancelada`.
 
-Se guardan en `study_orders.status` (migración 179). `board_status` es el mismo valor. Cada columna muestra su total. No hay tope por columna: cada una trae 20 tarjetas y, al llegar a su final con el scroll, pide las 20 siguientes de esa columna sola (`column` + `offset`), con un botón "Cargar más" de respaldo. Al recargar después de una acción se vuelve a pedir lo que ya estaba a la vista (hasta 200 por columna). "Ordenar por" (en la barra, se recuerda por navegador) define el orden dentro de cada columna (`sort`): prioridad (atrasadas primero, después las más recientes; es el default), fecha de envío, paciente, doctor (solo en la bandeja de la clínica), sede o número de orden. La columna Cancelada arranca plegada; el plegado se recuerda por navegador.
+Se guardan en `study_orders.status` (migración 186). `board_status` es el mismo valor. Cada columna muestra su total. No hay tope por columna: cada una trae 20 tarjetas y, al llegar a su final con el scroll, pide las 20 siguientes de esa columna sola (`column` + `offset`), con un botón "Cargar más" de respaldo. Al recargar después de una acción se vuelve a pedir lo que ya estaba a la vista (hasta 200 por columna). "Ordenar por" (en la barra, se recuerda por navegador) define el orden dentro de cada columna (`sort`): prioridad (atrasadas primero, después las más recientes; es el default), fecha de envío, paciente, doctor (solo en la bandeja de la clínica), sede o número de orden. La columna Cancelada arranca plegada; el plegado se recuerda por navegador.
 
 | Desde | Puede pasar a |
 |---|---|
@@ -57,23 +57,29 @@ Cada tarjeta tiene un botón **Ver resumen** (ícono de ojo) con los datos princ
 
 ## Despliegue
 
-1. **Base de datos:** aplicar `database/scripts/129_20261013_study-order-assignment.sql`. Es idempotente y hace lo siguiente:
-   - Agrega `study_orders.assigned_to`, `assigned_at` y `assigned_by`, con su índice.
-   - Suma los eventos `assigned` y `unassigned` al CHECK de `study_order_events`.
-   - Crea el permiso `STUDY_ORDERS_ASSIGN` y se lo da a los roles que ya tienen `STUDY_ORDERS_ACKNOWLEDGE`.
-   - Amplía el CHECK de `notifications.type` con `study_order_assigned`.
-   Después aplicar `database/scripts/130_20261013_study-order-assign-staff-roles.sql`, que le da `STUDY_ORDERS_ASSIGN` (y la bandeja de la clínica) a los roles recepcionista, gerente y administrador buscándolos por nombre. Los permisos se leen al cargar la página: después de aplicarla alcanza con recargar.
-2. **n8n:** importar los workflows nuevos `study-orders-board.json`, `study-orders-assign.json` y `study-orders-assignees.json`, y los regenerados `study-orders-list.json` y `study-orders-detail.json`. Los cinco salen de `node scripts/n8n/generate-study-order-workflows.mjs` (SQL en `scripts/n8n/study-orders-sql.mjs`). Hay que editar el generador, no los JSON.
-3. **Frontend:** nada extra. Usa la dependencia nueva `@dnd-kit/core`.
+### Base de datos
 
-Endpoints nuevos: `GET /study-orders/board`, `POST /study-orders/assign` y `GET /study-orders/assignees`. `GET /study-orders` acepta `assigned=me|none|<uuid>`, y la lista y el detalle devuelven `assigned_to`, `assigned_to_name` y `assigned_at`.
+El módulo se instala con tres migraciones, en orden, sobre una base al día con `main`. Reemplazan a las migraciones sueltas que tenía el módulo (tablas, eventos, técnicos, WhatsApp, asignación, nueve estados, hora de la clínica y sede al agendar). Las tres son idempotentes.
 
-### Nueve estados (C02.1)
+1. `database/scripts/185_20261202_study-orders-schema.sql`: tablas, columnas, claves, índices, triggers de fecha (hora de Montevideo) y de auditoría, y opciones del formulario.
+2. `database/scripts/186_20261202_study-orders-states.sql`: matriz de los nueve estados, guarda SO409, historial con autor, `study_order_sync()` (toma la sede de la cita) y `v_study_orders_board` con `board_status = status`.
+3. `database/scripts/187_20261202_study-orders-access.sql`: roles `operador` y `agente_ia`, permisos asignados **por nombre de rol** (administrador, gerente, super admin, recepcionista, medico, odontologo), rama `OPERADOR` en `get_users_filtered` (se agrega a la definición actual, no la reescribe), tipos de notificación del módulo (se suman a los que ya hay) y claves `whatsapp_orders_*` apagadas.
 
-1. Aplicar `database/scripts/179_20261125_study-order-nine-states.sql` (después de la 132).
-2. Importar todos los `n8n-workflows/study-orders-*.json` (incluye el nuevo `study-orders-status.json`) y `n8n-workflows/all-appointment-workflows.json`.
-3. Publicar el frontend. Los tres pasos van juntos.
-4. Aplicar `database/scripts/180_20261126_study-orders-clinic-time.sql`. Pasa a hora de la clínica las fechas automáticas del módulo (`created_at`/`updated_at`). Donde nunca corrió la 077, corrige además las fechas ya guardadas en UTC. Sin la 180, en la Actividad «Se creó la orden» y «Se agendó una cita» aparecen tres horas después de los cambios de estado. **No correr la 077 a esta altura**: recrea la vista del tablero con los estados viejos.
+Aparte, y solo si hace falta:
+
+- `073_20260906_study-orders-catalog-backfill.sql` carga el catálogo de la orden (12 categorías y sus servicios). Solo en una clínica que no lo tenga: si ya lo curó (borró o renombró servicios), recrea lo borrado.
+- `132_20261014_study-order-chatter.sql` (mensajes, notas y seguidores) va después de las tres, cuando se encienda `chatter` en `STUDY_ORDERS_FEATURES`.
+
+Si las órdenes confirmadas dejan de verse en el tablero, la vista quedó con la versión vieja (`board_status` derivado de las citas: `new`, `unscheduled`…). Volver a correr la 186.
+
+### n8n y frontend
+
+Van juntos con la base:
+
+1. Importar todos los `n8n-workflows/study-orders-*.json` y `n8n-workflows/all-appointment-workflows.json`. Los de órdenes salen de `node scripts/n8n/generate-study-order-workflows.mjs` (SQL en `scripts/n8n/study-orders-sql.mjs`): hay que editar el generador, no los JSON.
+2. Publicar el frontend.
+
+Endpoints de la asignación: `GET /study-orders/board`, `POST /study-orders/assign` y `GET /study-orders/assignees`. `GET /study-orders` acepta `assigned=me|none|<uuid>`, y la lista y el detalle devuelven `assigned_to`, `assigned_to_name` y `assigned_at`.
 
 «All Appointment Workflows» fija `settings.timezone = America/Montevideo`. Sin eso, `$now` sale con la zona de la instancia de n8n y la hora de creación de citas y notificaciones queda corrida.
 

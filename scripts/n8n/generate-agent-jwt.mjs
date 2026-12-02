@@ -3,7 +3,7 @@
  * generate-agent-jwt.mjs
  * ---------------------------------------------------------------------------
  * Firma el JWT del usuario de servicio "Agente WhatsApp" (migración
- * 122_20260930_whatsapp-agent-service-user.sql) con el MISMO secreto que usa la
+ * 187_20261202_study-orders-access.sql) con el MISMO secreto que usa la
  * credencial "JWT Auth account" de n8n.
  *
  * Claims idénticos a los que emite /api/auth/login:
