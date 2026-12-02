@@ -12,17 +12,20 @@
  * odontograma (autorizado para la promo; se borran después con cleanup.mjs).
  *
  * Salida: videos/promo-voice/clips/voice-<locale>.webm + .json (marcas en ms desde el comienzo).
+ *
+ * Otro guion con la misma máquina: PROMO=<carpeta> (scripts/videos/<carpeta>/script.mjs → videos/<carpeta>/),
+ * por ejemplo PROMO=demo-pitch para la demo del pitch.
  */
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { SCRIPT } from './script.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const OUT = join(ROOT, 'videos', 'promo-voice', 'clips');
+const PROMO = process.env.PROMO ?? 'promo-voice';
+const { SCRIPT } = await import(pathToFileURL(join(ROOT, 'scripts', 'videos', PROMO, 'script.mjs')).href);
+const OUT = join(ROOT, 'videos', PROMO, 'clips');
 const BASE = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
 const LOCALE = process.argv[2] ?? 'es';
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
@@ -79,6 +82,18 @@ function initScript() {
       el.lastChild.textContent = `«${words.slice(0, n).join(' ')}${n < words.length ? '…' : '»'}`;
       if (n >= words.length) clearInterval(window.__captionTimer);
     }, step);
+  };
+  // El rótulo de la escena (abajo a la izquierda, siempre en el mismo lugar): lo que se está viendo.
+  window.__label = (text) => {
+    let el = document.getElementById('__promo-label');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = '__promo-label';
+      el.style.cssText = 'position:fixed;left:24px;bottom:24px;z-index:2147483647;max-width:46vw;padding:10px 18px;border-radius:14px;background:rgba(24,12,48,.82);color:#fff;font:600 18px/1.35 Inter,system-ui,sans-serif;border-left:4px solid #a78bfa;box-shadow:0 8px 24px rgba(60,20,90,.3);pointer-events:none;transition:opacity .3s;opacity:0';
+      document.body.appendChild(el);
+    }
+    if (text) el.textContent = text;
+    el.style.opacity = text ? '1' : '0';
   };
   // Un cursor a la vista (la grabación no muestra el del sistema): se mueve suave hasta lo que se toca.
   window.__cursor = (x, y, ms = 900) => {
@@ -162,7 +177,7 @@ const marks = [];
 let capture = null;
 /** Cuánto dura la voz de cada frase (la acción pasa cuando termina de hablar). */
 const voiceMs = (key) => {
-  const file = join(ROOT, 'videos', 'promo-voice', 'audio', LOCALE, `${key}.mp3`);
+  const file = join(ROOT, 'videos', PROMO, 'audio', LOCALE, `${key}.mp3`);
   try { return Math.round(Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString().trim()) * 1000); } catch { return 0; }
 };
 const clip = `voice-${LOCALE}${process.env.CLIP ? `-${process.env.CLIP}` : ''}`;
@@ -183,7 +198,7 @@ const ctx = {
   start: async () => { capture = await startCapture(page, size, clip); },
   mark: (key) => { const at = Math.round((Date.now() / 1000 - capture.t0) * 1000); marks.push({ key, at }); console.log(`[promo-voice] ${key} @${at}ms`); },
   /** Lo dice: subtítulo al ritmo de la voz, la frase al reconocedor al terminar, espera la respuesta y la deja ver. */
-  say: async (key, text, { waitFor, hold = 2500, timeout } = {}) => {
+  say: async (key, text, { waitFor, hold = 2500, timeout, label } = {}) => {
     const ms = voiceMs(key);
     await page.evaluate(([t, d]) => { window.__captionMs = d; window.__caption(t); }, [text, ms]);
     ctx.mark(key);
@@ -192,8 +207,17 @@ const ctx = {
     if (!ok) throw new Error(`El micrófono no estaba escuchando para «${text}»`);
     ctx.mark(`${key}.said`);
     await settled(text, timeout);
-    if (waitFor) await waitFor().catch((e) => console.warn(`[promo-voice] ${key}: ${String(e.message).split('\n')[0]}`));
+    if (waitFor) {
+      await waitFor().catch((e) => {
+        const why = `${key}: ${String(e.message).split('\n')[0]}`;
+        // STRICT=1: la toma se corta en el primer paso que no dio lo esperado (para no editar una toma mala).
+        if (process.env.STRICT === '1') throw new Error(why);
+        console.warn(`[promo-voice] ${why}`);
+      });
+    }
     ctx.mark(`${key}.ready`);
+    // El rótulo de la escena aparece con la respuesta.
+    if (label !== undefined) await page.evaluate((t) => window.__label(t), label);
     // El subtítulo se va cuando ya se ve la respuesta; la respuesta queda a la vista.
     await page.waitForTimeout(700);
     await page.evaluate(() => window.__caption(''));

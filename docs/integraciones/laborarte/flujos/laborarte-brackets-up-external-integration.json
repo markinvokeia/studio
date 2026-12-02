@@ -1,0 +1,349 @@
+{
+  "name": "Laborarte - Brackets Up External Integration",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# GET Eventos de calendarios\n",
+        "height": 880,
+        "width": 1456
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -256
+      ],
+      "id": "17bb94f7-bb23-4103-b96d-bc65f134c6a8",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        304,
+        -128
+      ],
+      "id": "55ae279b-9814-444d-a9f1-7511ceb9f600",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify([{\"error\": \"query_failed\", \"message\": \"No se pudo consultar la agenda. Reintenten en unos minutos; si sigue fallando, avísennos.\"}]) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        304,
+        16
+      ],
+      "id": "a25ab715-91cb-42a2-9e94-2c91d7bffcf2",
+      "name": "Error: Information incorrect1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id AS appointment_id,\n\ta.summary,\n\ta.start_datetime AS start,\n\ta.end_datetime AS end,\n\ta.patient_id AS patient_id,\n\tu.name AS patient_name,\n\tu.phone_number AS patient_phone,\n\tu.email AS patient_email,\n    u.identity_document as patient_identity_document,\n    CASE WHEN u.responsible_contact_id IS NOT NULL THEN\n        jsonb_build_object(\n            'id', rc.id,\n            'name', rc.name,\n            'email', rc.email,\n            'phone_number', rc.phone_number,\n            'address', rc.address\n        )\n    ELSE NULL END AS responsible_contact,\n\ta.assignee_id AS doctor_id,\n\td.name AS doctor_name,\n\td.email AS doctor_email,\n\ta.description,\n\ta.status,\n\ta.cancellation_reason,\n\ta.cancellation_note,\n\ta.created_at,\n\ta.calendar_source_id,\n\tgoogle_event_id AS google_event_id,\n    a.color,    \n    a.notes,\n    COALESCE(s.services_array, '[]'::jsonb) AS services\n\nFROM public.appointments a\nINNER JOIN calendar_sources c ON c.id = a.calendar_source_id\nLEFT JOIN users u ON u.id = a.patient_id\nLEFT JOIN users rc ON rc.id = u.responsible_contact_id\nLEFT JOIN users d ON d.id = a.assignee_id\n-- Subconsulta para agregar los servicios por cada cita\nLEFT JOIN (\n    SELECT \n        asc_t.appointment_id,\n        jsonb_agg(\n            jsonb_build_object(\n                'id', sc.id,\n                'name', sc.name,\n                'price', sc.price\n            )\n        ) AS services_array\n    FROM appointment_service_catalog asc_t\n    INNER JOIN service_catalog sc ON asc_t.service_id = sc.id\n    GROUP BY asc_t.appointment_id\n) s ON s.appointment_id = a.id\nLEFT JOIN quotes q ON a.quote_id = q.id\n\nWHERE (\n  c.is_active IS TRUE \n  AND a.start_datetime >= $1 \n  AND a.end_datetime <= $2\n  AND ($3 IS NULL OR a.calendar_source_id = ANY (string_to_array($3, ',')::bigint[]))\n  AND ($4 IS NULL OR a.patient_id = $4)\n  AND ($6 IS NULL OR a.assignee_id = $6)\n  AND $5 IS NULL\n  AND a.status <> 'deleted'\n)\nOR ($5 IS NOT NULL AND a.id = $5)",
+        "options": {
+          "queryReplacement": "={{ [$json.query.startingDateAndTime, $json.query.endingDateAndTime, $json.query.calendar_source_ids || $json.query.calendar_ids, $json.query.user_id, $json.query.appointment_id, $json.query.doctor_id] }}"
+        }
+      },
+      "id": "565b4431-a496-4c86-ac36-214510203083",
+      "name": "Get_Appointments",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        80,
+        -64
+      ],
+      "executeOnce": false,
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "path": "users_appointments_external",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*",
+          "rawBody": true
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -144,
+        288
+      ],
+      "id": "8baa6769-1608-498d-a393-1b6904d8b564",
+      "name": "users_appointments_external",
+      "webhookId": "1839386e-e795-4387-809a-504b88e6fd49"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida la API key de integraciones externas y normaliza los filtros\n// antes de pasar al nodo compartido Get_Appointments.\n// Salidas (las lee el Switch siguiente): 0 = OK, 1 = 401, 2 = 400.\n\n// key -> cliente. Para revocar, borrar la línea; para rotar, agregar la nueva y luego borrar la vieja.\nconst API_KEYS = {\n  'lbrt_f0de02a09e1e0a06dd19bf79bd1569e5db8ebdad34b4f179': 'laborarte',\n};\n// Calendarios (consultorios) que puede leer la integración. Vacío = todos los activos.\nconst ALLOWED_CALENDAR_IDS = [];\nconst TZ = 'America/Montevideo';\nconst MAX_DAYS = 31;\nconst UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\nconst req = $input.first().json;\nconst headers = req.headers || {};\nconst query = req.query || {};\nconst first = (v) => (Array.isArray(v) ? v[0] : v);\n\n// Datos de la petición para el registro (external_api_log). La key no se registra.\nconst ctx = {\n  endpoint: 'users_appointments_external',\n  started_at: Date.now(),\n  execution_id: String($execution.id),\n  ip: String(first(headers['x-forwarded-for']) || '').split(',')[0].trim() || null,\n  user_agent: String(first(headers['user-agent']) || '').slice(0, 300) || null,\n  query,\n};\n\nconst fail = (output, status, error, message) => [\n  { json: { validation: { output, status }, body: { error, message }, ctx } },\n];\n\n// Comparación en tiempo constante para no filtrar la key por tiempos de respuesta.\nfunction safeEqual(a, b) {\n  if (a.length !== b.length) return false;\n  let diff = 0;\n  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);\n  return diff === 0;\n}\n\nconst provided = String(first(headers['x-api-key']) || '').trim();\nconst matchedKey = provided ? Object.keys(API_KEYS).find((k) => safeEqual(provided, k)) : undefined;\nif (!matchedKey) {\n  return fail(1, 401, 'unauthorized', 'Falta el header x-api-key o no es válido.');\n}\nconst client = API_KEYS[matchedKey];\nctx.client = client;\n\n// Fechas: 'YYYY-MM-DD HH:mm[:ss]' (hora local de la clínica) o ISO 8601 con offset.\n// Con offset se convierte a hora de Montevideo, que es como se guardan las citas.\nfunction parseDate(raw) {\n  const s = String(first(raw) ?? '').trim();\n  if (!/^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}/.test(s)) return null;\n  const iso = s.replace(' ', 'T');\n  const hasOffset = /(Z|[+-]\\d{2}:?\\d{2})$/i.test(iso);\n  const dt = hasOffset\n    ? DateTime.fromISO(iso, { setZone: true }).setZone(TZ)\n    : DateTime.fromISO(iso, { zone: TZ });\n  return dt.isValid ? dt : null;\n}\n\nconst start = parseDate(query.startingDateAndTime);\nconst end = parseDate(query.endingDateAndTime);\nif (!start || !end) {\n  return fail(2, 400, 'invalid_dates',\n    'startingDateAndTime y endingDateAndTime son obligatorios, con formato YYYY-MM-DD HH:mm:ss o ISO 8601 con offset.');\n}\nif (end <= start) {\n  return fail(2, 400, 'invalid_range', 'endingDateAndTime debe ser posterior a startingDateAndTime.');\n}\nif (end.diff(start, 'days').days > MAX_DAYS) {\n  return fail(2, 400, 'range_too_large', `El rango no puede superar ${MAX_DAYS} días.`);\n}\n\nconst out = {\n  startingDateAndTime: start.toFormat('yyyy-MM-dd HH:mm:ss'),\n  endingDateAndTime: end.toFormat('yyyy-MM-dd HH:mm:ss'),\n};\n\nconst calRaw = String(first(query.calendar_source_ids) ?? '').replace(/\\s/g, '');\nif (calRaw && !/^\\d+(,\\d+)*$/.test(calRaw)) {\n  return fail(2, 400, 'invalid_calendar_source_ids', 'calendar_source_ids debe ser una lista de ids numéricos separados por coma.');\n}\nlet calIds = calRaw ? calRaw.split(',') : [];\nif (ALLOWED_CALENDAR_IDS.length) {\n  const allowed = ALLOWED_CALENDAR_IDS.map(String);\n  if (calIds.some((id) => !allowed.includes(id))) {\n    return fail(2, 400, 'calendar_not_allowed', 'Alguno de los calendar_source_ids no está habilitado para esta integración.');\n  }\n  if (!calIds.length) calIds = allowed;\n}\nif (calIds.length) out.calendar_source_ids = calIds.join(',');\n\nfor (const name of ['doctor_id', 'user_id']) {\n  const v = String(first(query[name]) ?? '').trim();\n  if (!v) continue;\n  if (!UUID_RE.test(v)) return fail(2, 400, `invalid_${name}`, `${name} debe ser un UUID.`);\n  out[name] = v;\n}\n\n// appointment_id y calendar_ids no se aceptan por esta vía: el primero saltea los filtros de fecha y calendario.\nctx.client = client;\nreturn [{ json: { validation: { output: 0, status: 200, client }, query: out, ctx } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        288
+      ],
+      "id": "a0dc77ce-8a21-434a-98f6-dd3eda9bed08",
+      "name": "Validate API key (external)"
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ $json.validation.output }}"
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        304,
+        288
+      ],
+      "id": "bc807c65-e58c-4463-94d5-c4b391983c86",
+      "name": "Route external auth"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": 401,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "WWW-Authenticate",
+                "value": "ApiKey header=\"x-api-key\""
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        528,
+        288
+      ],
+      "id": "67c480ab-b4c0-4410-95a8-378cb43d0da0",
+      "name": "Error: 401 Unauthorized"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        528,
+        448
+      ],
+      "id": "bea682d1-22c7-4627-85ea-35663bc80e8a",
+      "name": "Error: 400 Bad request (external)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma la fila de external_api_log después de responder (no suma demora a la respuesta).\n// Entrada, código, error y respuesta; la respuesta se corta a LOG_MAX_CHARS caracteres.\nconst LOG_MAX_CHARS = 4000;\n\nconst v = $('Validate API key (external)').first().json;\nconst ctx = v.ctx || {};\nconst items = $input.all().map((i) => i.json);\n\nlet status = 200;\nlet body = items;\nlet errorCode = null;\nlet errorMessage = null;\nlet responseItems = null;\n\nif (v.validation.output !== 0) {\n  // 401 / 400 de validación\n  status = v.validation.status;\n  body = v.body;\n  errorCode = v.body?.error ?? null;\n  errorMessage = v.body?.message ?? null;\n} else if (items.length === 1 && items[0]?.error !== undefined && items[0]?.appointment_id === undefined) {\n  // Falló Get_Appointments: al cliente le llegó el error genérico; acá se guarda el detalle.\n  status = 400;\n  body = [{\"error\": \"query_failed\", \"message\": \"No se pudo consultar la agenda. Reintenten en unos minutos; si sigue fallando, avísennos.\"}];\n  errorCode = 'query_failed';\n  errorMessage = String(items[0].error?.message || items[0].error).slice(0, 2000);\n} else {\n  responseItems = items.filter((r) => r && r.appointment_id != null).length;\n}\n\nconst text = JSON.stringify(body ?? null);\nconst truncated = text.length > LOG_MAX_CHARS;\n\nreturn [{\n  json: {\n    log: {\n      execution_id: ctx.execution_id ?? null,\n      endpoint: ctx.endpoint || 'users_appointments_external',\n      client: ctx.client ?? null,\n      ip: ctx.ip ?? null,\n      user_agent: ctx.user_agent ?? null,\n      request_params: ctx.query ?? null,\n      status_code: status,\n      is_error: status >= 400,\n      error_code: errorCode,\n      error_message: errorMessage,\n      response_body: truncated ? text.slice(0, LOG_MAX_CHARS) : text,\n      response_chars: text.length,\n      response_truncated: truncated,\n      response_items: responseItems,\n      duration_ms: ctx.started_at ? Date.now() - ctx.started_at : null,\n    },\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        96
+      ],
+      "id": "1de57f74-4c53-4e52-ad73-469df4a8ef95",
+      "name": "Build access log"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.external_api_log\n  (execution_id, endpoint, client, ip, user_agent, request_params, status_code, is_error,\n   error_code, error_message, response_body, response_chars, response_truncated, response_items, duration_ms)\nSELECT execution_id, endpoint, client, ip, user_agent, request_params, status_code, coalesce(is_error, false),\n       error_code, error_message, response_body, response_chars, coalesce(response_truncated, false), response_items, duration_ms\n  FROM jsonb_populate_record(NULL::public.external_api_log, $1::jsonb);",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.log)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        976,
+        96
+      ],
+      "id": "c4585268-0994-46f6-8cd6-4bac31d73d43",
+      "name": "Save access log",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get_Appointments": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Information incorrect1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "users_appointments_external": {
+      "main": [
+        [
+          {
+            "node": "Validate API key (external)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate API key (external)": {
+      "main": [
+        [
+          {
+            "node": "Route external auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route external auth": {
+      "main": [
+        [
+          {
+            "node": "Get_Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: 401 Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: 400 Bad request (external)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Build access log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error: Information incorrect1": {
+      "main": [
+        [
+          {
+            "node": "Build access log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error: 401 Unauthorized": {
+      "main": [
+        [
+          {
+            "node": "Build access log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error: 400 Bad request (external)": {
+      "main": [
+        [
+          {
+            "node": "Build access log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build access log": {
+      "main": [
+        [
+          {
+            "node": "Save access log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "12a2251a-75a2-411a-b4b3-711db0bf5054",
+  "meta": {
+    "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"
+  },
+  "nodeGroups": [],
+  "id": "l2ikXsopm5bYjVdw",
+  "tags": []
+}

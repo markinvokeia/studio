@@ -1,0 +1,295 @@
+{
+  "name": "Laborarte - Brackets Up · sedes_external",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# GET sedes_external\nSedes activas con sus consultorios. Solo con la API key de Laborarte; cada petición queda en `external_api_log`.",
+        "height": 560,
+        "width": 1560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        1888
+      ],
+      "id": "f8dd7d96-be85-4425-9361-5eefbdda75e1",
+      "name": "Sticky Note sedes_external"
+    },
+    {
+      "parameters": {
+        "path": "sedes_external",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        64,
+        2080
+      ],
+      "id": "b13f07ca-c2da-41b5-956d-65f4b380cbff",
+      "name": "LIST /sedes_external",
+      "webhookId": "15f21bd0-5172-4a29-ae00-5557f8977663"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida la API key de integraciones externas. Sin parámetros: el servicio no recibe filtros.\n// Salidas (las lee el Switch siguiente): 0 = OK, 1 = 401.\n\n// key -> cliente. Para revocar, borrar la línea; para rotar, agregar la nueva y luego borrar la vieja.\nconst API_KEYS = {\n  'lbrt_f0de02a09e1e0a06dd19bf79bd1569e5db8ebdad34b4f179': 'laborarte',\n};\n\nconst req = $input.first().json;\nconst headers = req.headers || {};\nconst first = (v) => (Array.isArray(v) ? v[0] : v);\n\n// Datos de la petición para el registro (external_api_log). La key no se registra.\nconst ctx = {\n  endpoint: 'sedes_external',\n  started_at: Date.now(),\n  execution_id: String($execution.id),\n  ip: String(first(headers['x-forwarded-for']) || '').split(',')[0].trim() || null,\n  user_agent: String(first(headers['user-agent']) || '').slice(0, 300) || null,\n  query: req.query || {},\n};\n\n// Comparación en tiempo constante para no filtrar la key por tiempos de respuesta.\nfunction safeEqual(a, b) {\n  if (a.length !== b.length) return false;\n  let diff = 0;\n  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);\n  return diff === 0;\n}\n\nconst provided = String(first(headers['x-api-key']) || '').trim();\nconst matchedKey = provided ? Object.keys(API_KEYS).find((k) => safeEqual(provided, k)) : undefined;\nif (!matchedKey) {\n  return [{ json: { validation: { output: 1, status: 401 }, body: { error: 'unauthorized', message: 'Falta el header x-api-key o no es válido.' }, ctx } }];\n}\nctx.client = API_KEYS[matchedKey];\nreturn [{ json: { validation: { output: 0, status: 200, client: ctx.client }, ctx } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        2080
+      ],
+      "id": "e5e3ce7e-daec-4170-8e34-f83ab59c6335",
+      "name": "Validate API key (sedes)"
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.validation.output }}"
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        512,
+        2080
+      ],
+      "id": "09fce5fd-b9bb-4771-ae01-7ece77a0f97c",
+      "name": "Route auth (sedes)"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Sedes activas con sus consultorios activos (contrato hito 2, GET sedes_external).\n-- Una sola fila con el array armado: sin sedes devuelve [].\nSELECT COALESCE(jsonb_agg(x.sede ORDER BY x.sede_id), '[]'::jsonb) AS sedes\nFROM (\n    SELECT s.id AS sede_id,\n           jsonb_build_object(\n               'sede_id', s.id,\n               'name', s.name,\n               'address', s.address,\n               'phone', s.phone,\n               'calendars', COALESCE(\n                   jsonb_agg(jsonb_build_object('calendar_source_id', c.id, 'name', c.name) ORDER BY c.id)\n                       FILTER (WHERE c.id IS NOT NULL),\n                   '[]'::jsonb)\n           ) AS sede\n      FROM public.sedes s\n      LEFT JOIN public.calendar_sources c ON c.sede_id = s.id AND c.is_active IS TRUE\n     WHERE s.is_active IS TRUE\n     GROUP BY s.id\n) x;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        736,
+        1984
+      ],
+      "id": "2c91a960-31f6-41a0-a305-0044e13a5b35",
+      "name": "Select sedes",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.sedes) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        960,
+        1904
+      ],
+      "id": "07409ea8-5be4-4eca-8b7c-e45b6ec9b62f",
+      "name": "Respond 200 (sedes)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\"error\": \"internal_error\", \"message\": \"No se pudieron consultar las sedes. Reintenten con espera; si sigue fallando, avísennos.\"}) }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        960,
+        2064
+      ],
+      "id": "d06c6761-bfa6-4f39-a7c6-e39a69475210",
+      "name": "Error 500 (sedes)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": 401,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "WWW-Authenticate",
+                "value": "ApiKey header=\"x-api-key\""
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        736,
+        2224
+      ],
+      "id": "a62f108c-dc6f-42d6-8ef3-65c65fb79112",
+      "name": "Error 401 (sedes)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma la fila de external_api_log después de responder (no suma demora a la respuesta).\n// Entrada, código, error y respuesta; la respuesta se corta a LOG_MAX_CHARS caracteres.\nconst LOG_MAX_CHARS = 4000;\n\nconst v = $('Validate API key (sedes)').first().json;\nconst ctx = v.ctx || {};\nconst items = $input.all().map((i) => i.json);\n\nlet status = 200;\nlet body = null;\nlet errorCode = null;\nlet errorMessage = null;\nlet responseItems = null;\n\nif (v.validation.output !== 0) {\n  status = v.validation.status;\n  body = v.body;\n  errorCode = v.body?.error ?? null;\n  errorMessage = v.body?.message ?? null;\n} else if (!Array.isArray(items[0]?.sedes)) {\n  // Falló Select sedes: al cliente le llegó el 500 genérico; acá se guarda el detalle.\n  status = 500;\n  body = {\"error\": \"internal_error\", \"message\": \"No se pudieron consultar las sedes. Reintenten con espera; si sigue fallando, avísennos.\"};\n  errorCode = 'db_error';\n  errorMessage = String(items[0]?.error?.message || items[0]?.error || 'Select sedes falló').slice(0, 2000);\n} else {\n  body = items[0].sedes;\n  responseItems = body.length;\n}\n\nconst text = JSON.stringify(body ?? null);\nconst truncated = text.length > LOG_MAX_CHARS;\n\nreturn [{\n  json: {\n    log: {\n      execution_id: ctx.execution_id ?? null,\n      endpoint: ctx.endpoint || 'sedes_external',\n      client: ctx.client ?? null,\n      ip: ctx.ip ?? null,\n      user_agent: ctx.user_agent ?? null,\n      request_params: ctx.query ?? null,\n      status_code: status,\n      is_error: status >= 400,\n      error_code: errorCode,\n      error_message: errorMessage,\n      response_body: truncated ? text.slice(0, LOG_MAX_CHARS) : text,\n      response_chars: text.length,\n      response_truncated: truncated,\n      response_items: responseItems,\n      duration_ms: ctx.started_at ? Date.now() - ctx.started_at : null,\n    },\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        2080
+      ],
+      "id": "193d6b57-04ed-4205-846a-6fc05a737c60",
+      "name": "Build access log (sedes)"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.external_api_log\n  (execution_id, endpoint, client, ip, user_agent, request_params, status_code, is_error,\n   error_code, error_message, response_body, response_chars, response_truncated, response_items, duration_ms)\nSELECT execution_id, endpoint, client, ip, user_agent, request_params, status_code, coalesce(is_error, false),\n       error_code, error_message, response_body, response_chars, coalesce(response_truncated, false), response_items, duration_ms\n  FROM jsonb_populate_record(NULL::public.external_api_log, $1::jsonb);",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.log)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1408,
+        2080
+      ],
+      "id": "0b36e9e8-1eeb-4a36-bbce-e2638571546d",
+      "name": "Save access log (sedes)",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "LIST /sedes_external": {
+      "main": [
+        [
+          {
+            "node": "Validate API key (sedes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate API key (sedes)": {
+      "main": [
+        [
+          {
+            "node": "Route auth (sedes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route auth (sedes)": {
+      "main": [
+        [
+          {
+            "node": "Select sedes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error 401 (sedes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select sedes": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 (sedes)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error 500 (sedes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 (sedes)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (sedes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error 500 (sedes)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (sedes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error 401 (sedes)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (sedes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build access log (sedes)": {
+      "main": [
+        [
+          {
+            "node": "Save access log (sedes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"
+  }
+}
