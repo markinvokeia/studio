@@ -1,5 +1,8 @@
 {
+  "id": "U5Sp0v9Ahn8Ixo4o",
   "name": "Study Orders - Public Book (noauth)",
+  "active": true,
+  "versionId": "ccebea55-f8c0-4b8e-8c63-23695ac113e8",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        3888,
+        208
       ],
-      "id": "pubbook-doc",
+      "id": "4ac75776-1222-4aaf-819a-0766a45906c9",
       "name": "Contrato"
     },
     {
@@ -29,24 +32,24 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        4448,
+        400
       ],
-      "id": "pubbook-wh",
+      "id": "240fe48f-60d3-4799-9622-7006d31e59d2",
       "name": "Webhook",
       "webhookId": "study-orders-pubbook"
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst b = $json.body || {};\nconst token = (b.token || '').toString().trim();\nif (!token) return [{ json: { __error: true, __code: 400, __message: 'token es requerido' } }];\n\nconst cal = (b.calendar_source_id || '').toString().trim();\nconst start = (b.start || '').toString().trim();\nconst end = (b.end || '').toString().trim();\nif (!cal || !start || !end) {\n  return [{ json: { __error: true, __code: 400, __message: 'calendar_source_id, start y end son requeridos' } }];\n}\nif (new Date(end) <= new Date(start)) {\n  return [{ json: { __error: true, __code: 400, __message: 'El fin tiene que ser posterior al inicio' } }];\n}\nif (new Date(start) <= new Date()) {\n  return [{ json: { __error: true, __code: 400, __message: 'No se puede agendar en el pasado' } }];\n}\n\nreturn [{ json: {\n  token_hash: crypto.createHash('sha256').update(token).digest('hex'),\n  payload: JSON.stringify({ calendar_source_id: cal, start, end, summary: (b.summary || '').toString().trim() }),\n} }];"
+        "jsCode": "const crypto = require('crypto');\nconst b = $json.body || {};\nconst token = (b.token || '').toString().trim();\nif (!token) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'token' }, __message: 'token es requerido' } }];\n\nconst cal = (b.calendar_source_id || '').toString().trim();\nconst start = (b.start || '').toString().trim();\nconst end = (b.end || '').toString().trim();\nif (!cal || !start || !end) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'calendar_source_id, start, end' }, __message: 'calendar_source_id, start y end son requeridos' } }];\n}\nif (new Date(end) <= new Date(start)) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_TIME_RANGE', __message: 'El fin tiene que ser posterior al inicio' } }];\n}\nif (new Date(start) <= new Date()) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'APPOINTMENT_IN_PAST', __message: 'No se puede agendar en el pasado' } }];\n}\n\nreturn [{ json: {\n  token_hash: crypto.createHash('sha256').update(token).digest('hex'),\n  payload: JSON.stringify({ calendar_source_id: cal, start, end, summary: (b.summary || '').toString().trim() }),\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        4672,
+        400
       ],
-      "id": "pubbook-val",
+      "id": "8cd11e78-beb5-473f-a90e-3bfaa6cd4543",
       "name": "Validar Datos"
     },
     {
@@ -77,10 +80,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        4896,
+        400
       ],
-      "id": "pubbook-if",
+      "id": "8685597d-9343-48d6-9cf9-a584cc4bc0f5",
       "name": "¿Hubo error?"
     },
     {
@@ -94,31 +97,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        5120,
+        512
       ],
-      "id": "pubbook-sql",
+      "id": "57e7e557-f49a-4885-9d9a-202536ccd2ea",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __message: 'No se pudo reservar: el link venció o ya se usó, o el horario elegido no está disponible' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Cita reservada' } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_BOOKING_FAILED', __message: 'No se pudo reservar: el link venció o ya se usó, o el horario elegido no está disponible' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Cita reservada' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        5328,
+        512
       ],
-      "id": "pubbook-fmt",
+      "id": "b3c1448a-eac1-477c-bccc-add6b9d820a2",
       "name": "Formatear Respuesta"
     },
     {
@@ -149,10 +152,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        5552,
+        512
       ],
-      "id": "pubbook-if2",
+      "id": "0010eca2-f8f8-45a6-ae60-34e973095ed9",
       "name": "¿Error de negocio?"
     },
     {
@@ -166,16 +169,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        5776,
+        608
       ],
-      "id": "pubbook-ok",
+      "id": "d7c2f4ce-187a-4490-92b2-549969408035",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -183,10 +186,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        5776,
+        336
       ],
-      "id": "pubbook-err",
+      "id": "44006cf1-a1f0-4cf6-b82f-5175e4b01a61",
       "name": "Responder Error"
     },
     {
@@ -200,10 +203,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        400
+        6000,
+        800
       ],
-      "id": "pubbook-event",
+      "id": "a7deaa83-27b0-4b74-a318-de744d52afae",
       "name": "Registrar evento",
       "credentials": {
         "postgres": {
@@ -224,10 +227,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        220
+        6000,
+        608
       ],
-      "id": "pubbook-notify-0",
+      "id": "718eaa01-841c-451a-b897-4940f9c3b40d",
       "name": "Notificar derivador",
       "credentials": {
         "postgres": {
@@ -265,10 +268,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        220
+        6208,
+        608
       ],
-      "id": "pubbook-has-recipient-0",
+      "id": "8bb3666f-5d33-4e46-8d92-1a5b090cc7d3",
       "name": "¿Hay a quién avisar? derivador"
     },
     {
@@ -279,7 +282,6 @@
           "mode": "list",
           "cachedResultName": "Events"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -288,15 +290,17 @@
             "channels": "={{ [] }}",
             "payload": "={{ $json }}"
           }
-        }
+        },
+        "mode": "each",
+        "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        220
+        6432,
+        608
       ],
-      "id": "pubbook-push-0",
+      "id": "00fa766d-cc0f-4f07-af48-4daa23d5a8ff",
       "name": "Empujar por SSE derivador",
       "onError": "continueRegularOutput"
     },
@@ -311,10 +315,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        400
+        6000,
+        800
       ],
-      "id": "pubbook-notify-1",
+      "id": "3ef47ed3-54c2-4c29-951e-a79d9ae2c2db",
       "name": "Notificar recepción",
       "credentials": {
         "postgres": {
@@ -352,10 +356,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        400
+        6208,
+        800
       ],
-      "id": "pubbook-has-recipient-1",
+      "id": "6b7ba28c-308a-435c-b74a-6babd5fac480",
       "name": "¿Hay a quién avisar? recepción"
     },
     {
@@ -366,7 +370,6 @@
           "mode": "list",
           "cachedResultName": "Events"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -375,15 +378,17 @@
             "channels": "={{ [] }}",
             "payload": "={{ $json }}"
           }
-        }
+        },
+        "mode": "each",
+        "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        400
+        6432,
+        800
       ],
-      "id": "pubbook-push-1",
+      "id": "dc4c92fe-4c66-4447-8b9f-c88ba1f8d9f9",
       "name": "Empujar por SSE recepción",
       "onError": "continueRegularOutput"
     }
@@ -498,8 +503,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "Notificar recepción": {
@@ -521,8 +525,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "¿Error de negocio?": {
@@ -545,10 +548,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

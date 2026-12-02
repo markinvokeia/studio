@@ -15,6 +15,7 @@ import { EventStreamProvider } from '@/context/event-stream-context';
 import { ClinicPreferencesInitializer } from '@/components/clinic/ClinicPreferencesInitializer';
 import { LicenseInitializer } from '@/components/license/LicenseInitializer';
 import { MissingIdentityDocumentDialog } from '@/components/appointments/MissingIdentityDocumentDialog';
+import { ApiErrorTranslatorInitializer } from '@/components/i18n/api-error-translator-initializer';
 import { getTestEnvironmentIndicator, type RuntimeConfig } from '@/lib/runtime-config';
 
 
@@ -83,6 +84,7 @@ export default async function LocaleLayout({
               `,
             }}
           />
+          <ApiErrorTranslatorInitializer />
           <TVDisplayProvider>
             <EventStreamProvider>
               <NotificationsProvider>

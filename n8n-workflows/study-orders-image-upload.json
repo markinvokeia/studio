@@ -1,5 +1,8 @@
 {
+  "id": "PpDAVjguIEaumYVc",
   "name": "Study Orders - Image Upload",
+  "active": true,
+  "versionId": "a712176c-5dc8-45b6-8667-df3c5fc2e169",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -600,
-        -260
+        -240,
+        -176
       ],
-      "id": "img-up-1",
+      "id": "75e50ba3-bd63-4843-ac9e-a483166e4251",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        368,
+        96
       ],
-      "id": "img-up-2",
+      "id": "59f883e7-f389-43fe-81a5-73863ba0623b",
       "name": "Webhook",
       "webhookId": "study-orders-img-upload",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\nconst side = (b.side || '').toString().trim();\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) return [{ json: { __error: true, __code: 400, __message: 'order_id es requerido' } }];\nif (!['front', 'back'].includes(side)) return [{ json: { __error: true, __code: 400, __message: 'side debe ser front o back' } }];\n\nconst bin = $input.first().binary || {};\nconst key = Object.keys(bin)[0];\nif (!key) return [{ json: { __error: true, __code: 400, __message: 'Falta el archivo' } }];\nconst f = bin[key];\nconst mime = String(f.mimeType || '').toLowerCase().split(';')[0].trim();\nconst EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };\nif (!EXT[mime]) return [{ json: { __error: true, __code: 400, __message: 'Formato no admitido. Usá JPG, PNG, WEBP o PDF.' } }];\nconst buf = await this.helpers.getBinaryDataBuffer(0, key);\nif (buf.length === 0) return [{ json: { __error: true, __code: 400, __message: 'El archivo está vacío' } }];\nif (buf.length > 10485760) return [{ json: { __error: true, __code: 400, __message: 'El archivo supera los 10 MB' } }];\nreturn [{\n  json: { user_id: String(userId), order_id: orderId, side, mime, ext: EXT[mime] },\n  binary: { data: f },\n}];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\nconst side = (b.side || '').toString().trim();\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id' }, __message: 'order_id es requerido' } }];\nif (!['front', 'back'].includes(side)) return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'side' }, __message: 'side debe ser front o back' } }];\n\nconst bin = $input.first().binary || {};\nconst key = Object.keys(bin)[0];\nif (!key) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'file' }, __message: 'Falta el archivo' } }];\nconst f = bin[key];\nconst mime = String(f.mimeType || '').toLowerCase().split(';')[0].trim();\nconst EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };\nif (!EXT[mime]) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_FORMAT_NOT_SUPPORTED', __message: 'Formato no admitido. Usá JPG, PNG, WEBP o PDF.' } }];\nconst buf = await this.helpers.getBinaryDataBuffer(0, key);\nif (buf.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_EMPTY', __message: 'El archivo está vacío' } }];\nif (buf.length > 10485760) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_TOO_LARGE', __params: { max_mb: 10 }, __message: 'El archivo supera los 10 MB' } }];\nreturn [{\n  json: { user_id: String(userId), order_id: orderId, side, mime, ext: EXT[mime] },\n  binary: { data: f },\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
+        608,
+        96
       ],
-      "id": "img-up-3",
+      "id": "353971e3-4ef8-4473-b98f-5bdbcd68fa9e",
       "name": "Validar Datos"
     },
     {
@@ -84,16 +87,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        480,
-        0
+        848,
+        96
       ],
-      "id": "img-up-4",
+      "id": "7abb882c-0ed1-4893-9760-df7123e36ec7",
       "name": "¿Datos OK?"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 500, message: $json.__message || \"No se pudo completar la operación\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 500, message: $json.__message || \"No se pudo completar la operación\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 500 }}"
         }
@@ -101,10 +104,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        720,
-        260
+        1088,
+        352
       ],
-      "id": "img-up-5",
+      "id": "bc4a7fea-f3bb-4a0a-84fa-31f43a5bfb22",
       "name": "Responder Error"
     },
     {
@@ -118,18 +121,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        720,
-        0
+        1088,
+        96
       ],
-      "id": "img-up-6",
+      "id": "df47583a-f7e0-431e-8d48-942d4a3ae72f",
       "name": "Permiso",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -159,10 +162,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        0
+        1328,
+        96
       ],
-      "id": "img-up-7",
+      "id": "28c137d9-16c7-40e5-9784-e13384e62380",
       "name": "¿Editable?"
     },
     {
@@ -176,10 +179,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1200,
-        260
+        1568,
+        352
       ],
-      "id": "img-up-8",
+      "id": "9e2a518d-df83-4ac4-8ae4-04ef0d95610e",
       "name": "Responder 409"
     },
     {
@@ -189,10 +192,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
-        0
+        1568,
+        96
       ],
-      "id": "img-up-9",
+      "id": "65a61854-d18f-4744-9555-c39842789d54",
       "name": "Preparar Archivo"
     },
     {
@@ -203,7 +206,6 @@
           "mode": "list",
           "cachedResultName": "Attachements CRUD"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -257,18 +259,19 @@
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
         },
+        "mode": "each",
         "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1440,
-        0
+        1808,
+        96
       ],
-      "id": "img-up-10",
+      "id": "bfac60cb-e82b-4201-96a0-a7294c91a580",
       "name": "Guardar Adjunto",
-      "onError": "continueRegularOutput",
-      "alwaysOutputData": true
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -281,10 +284,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1680,
-        0
+        2048,
+        96
       ],
-      "id": "img-up-11",
+      "id": "d65f5268-7215-48d4-96ec-8781f1d05b28",
       "name": "Resultado",
       "credentials": {
         "postgres": {
@@ -295,15 +298,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const row = $input.first().json;\nif (row.ok !== true) return [{ json: { __error: true, __code: 502, __message: 'No se pudo guardar la imagen. Probá de nuevo.' } }];\nreturn [{ json: { __data: { images: row.images || [] }, __message: 'Imagen guardada' } }];"
+        "jsCode": "const row = $input.first().json;\nif (row.ok !== true) return [{ json: { __error: true, __code: 502, __error_code: 'STUDY_ORDER_IMAGE_SAVE_FAILED', __message: 'No se pudo guardar la imagen. Probá de nuevo.' } }];\nreturn [{ json: { __data: { images: row.images || [] }, __message: 'Imagen guardada' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
-        0
+        2288,
+        96
       ],
-      "id": "img-up-12",
+      "id": "47979d0b-3caf-4f07-9521-766ca6f51c0c",
       "name": "Formatear Respuesta"
     },
     {
@@ -334,10 +337,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2160,
-        0
+        2528,
+        96
       ],
-      "id": "img-up-13",
+      "id": "c02c0ff8-2d30-434a-bee2-c62f3d420bac",
       "name": "¿Guardado?"
     },
     {
@@ -351,10 +354,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        2400,
-        0
+        2768,
+        96
       ],
-      "id": "img-up-14",
+      "id": "10d1b76e-0a75-467d-8946-b30c1cc0f437",
       "name": "Responder OK"
     },
     {
@@ -364,10 +367,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
-        0
+        3008,
+        96
       ],
-      "id": "img-up-15",
+      "id": "de9257fc-79ba-4919-8a00-e7e5f5735d69",
       "name": "Anteriores"
     },
     {
@@ -378,7 +381,6 @@
           "mode": "list",
           "cachedResultName": "Attachements CRUD"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -431,15 +433,16 @@
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
         },
+        "mode": "each",
         "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2880,
-        0
+        3248,
+        96
       ],
-      "id": "img-up-16",
+      "id": "8cdf4d2b-0ef1-4a5b-b6d8-605bca7a1a44",
       "name": "Borrar Anteriores",
       "onError": "continueRegularOutput"
     }
@@ -600,10 +603,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

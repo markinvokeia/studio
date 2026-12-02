@@ -1,5 +1,8 @@
 {
+  "id": "YbB1jsxdP6BtOPS2",
   "name": "Appointments - Technicians By Ids",
+  "active": true,
+  "versionId": "6e5d77ca-21b0-43b7-ac42-4c5e2577cf86",
   "nodes": [
     {
       "parameters": {
@@ -11,15 +14,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        2480,
+        -368
       ],
-      "id": "apptec-doc",
+      "id": "8c7f25e8-902f-48f4-be53-731aa7a3c513",
       "name": "Contrato"
     },
     {
       "parameters": {
-        "httpMethod": "GET",
         "path": "appointments/technicians",
         "authentication": "jwtAuth",
         "responseMode": "responseNode",
@@ -30,10 +32,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        3040,
+        -192
       ],
-      "id": "apptec-wh",
+      "id": "c113f33f-dd56-4601-9fd6-031bdbf23d51",
       "name": "Webhook",
       "webhookId": "study-orders-apptec",
       "credentials": {
@@ -45,15 +47,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\n\n// Se aceptan separados por coma (lo natural en un query) y se limpian: un id no\n// numerico rompe el cast a int del SQL.\nconst raw = ($json.query?.appointment_ids || '').toString();\nconst ids = raw.split(',').map((v) => v.trim()).filter((v) => /^\\d+$/.test(v)).slice(0, 500);\n\n// Una lista vacia sigue igual y devuelve cero filas: un calendario sin citas no\n// es un error, y cortar aca con 400 obligaria al cliente a decidir si llamar.\nreturn [{ json: { user_id: String(userId), payload: JSON.stringify({ appointment_ids: ids }) } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\n\n// Se aceptan separados por coma (lo natural en un query) y se limpian: un id no\n// numerico rompe el cast a int del SQL.\nconst raw = ($json.query?.appointment_ids || '').toString();\nconst ids = raw.split(',').map((v) => v.trim()).filter((v) => /^\\d+$/.test(v)).slice(0, 500);\n\n// Una lista vacia sigue igual y devuelve cero filas: un calendario sin citas no\n// es un error, y cortar aca con 400 obligaria al cliente a decidir si llamar.\nreturn [{ json: { user_id: String(userId), payload: JSON.stringify({ appointment_ids: ids }) } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        3264,
+        -192
       ],
-      "id": "apptec-val",
+      "id": "7e81d30b-52a4-48e6-bfa8-1344c04ab97d",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +86,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        3488,
+        -192
       ],
-      "id": "apptec-if",
+      "id": "9534c593-f4b1-48fa-99a7-1e02bbdca980",
       "name": "¿Hubo error?"
     },
     {
@@ -101,19 +103,19 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        3712,
+        -64
       ],
-      "id": "apptec-sql",
+      "id": "eec111c5-a2d2-4bb6-8a32-3eaaa4d530a2",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -122,10 +124,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        3920,
+        -64
       ],
-      "id": "apptec-fmt",
+      "id": "ddd815b4-4840-4c92-969d-3484eda09a00",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +158,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        4144,
+        -64
       ],
-      "id": "apptec-if2",
+      "id": "7768001d-5200-4c08-a650-95cf37d5b25d",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +175,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        4368,
+        32
       ],
-      "id": "apptec-ok",
+      "id": "5805a9ce-f74a-482c-a5f2-558d8e11ac39",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +192,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        4368,
+        -256
       ],
-      "id": "apptec-err",
+      "id": "5c8275b7-ce74-48c3-b50f-1ccf41a979b4",
       "name": "Responder Error"
     }
   ],
@@ -287,10 +289,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import type { ColumnFiltersState, PaginationState, RowSelectionState, SortingState } from '@tanstack/react-table';
+import type { ColumnFiltersState, PaginationState, RowSelectionState } from '@tanstack/react-table';
 import { ArrowUpDown, ClipboardList, FileUp, Globe, Inbox, LayoutList, MessageCircle, Pencil, PlusCircle, RefreshCw, Search, SquareKanban, UserCheck, UserPlus, UserRound, UserX, Users, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -104,13 +104,11 @@ interface TableWithCardsProps {
     onRowSelect: (rows: StudyOrderListItem[]) => void;
     pagination: PaginationState;
     setPagination: React.Dispatch<React.SetStateAction<PaginationState>>;
-    sorting: SortingState;
-    setSorting: React.Dispatch<React.SetStateAction<SortingState>>;
     columnFilters: ColumnFiltersState;
     setColumnFilters: React.Dispatch<React.SetStateAction<ColumnFiltersState>>;
     bucket: string;
     onBucketChange: (value: string) => void;
-    /** Filtro de origen (solo en la bandeja de la clínica): se pinta junto al de estado. */
+    /** Filtros de origen y responsable (solo en la clínica) y "Ordenar por": se pintan junto al de estado. */
     originFilter?: React.ReactNode;
     /** Acciones junto a "Nueva orden" (importar). */
     createActions?: React.ReactNode;
@@ -269,7 +267,7 @@ function ViewModeSwitch({ value, onChange }: { value: StudyOrdersViewMode; onCha
     );
 }
 
-/** Criterios de orden del tablero, en el orden en que se ofrecen. */
+/** Criterios de "Ordenar por" (lista y tablero), en el orden en que se ofrecen. */
 const BOARD_SORTS: StudyOrderBoardSort[] = [
     'priority', 'submitted_at:desc', 'submitted_at:asc', 'patient_name:asc', 'patient_name:desc',
     'doctor_name:asc', 'doctor_name:desc', 'sede_name:asc', 'order_number:desc', 'order_number:asc',
@@ -281,7 +279,7 @@ const boardSortKey = (sort: StudyOrderBoardSort) => sort.replace(':', '_') as
     'priority' | 'submitted_at_desc' | 'submitted_at_asc' | 'patient_name_asc' | 'patient_name_desc'
     | 'doctor_name_asc' | 'doctor_name_desc' | 'sede_name_asc' | 'order_number_desc' | 'order_number_asc';
 
-/** "Ordenar por" del tablero: el orden de las tarjetas dentro de cada columna. */
+/** "Ordenar por": el de la lista y el de las tarjetas dentro de cada columna del tablero. */
 function BoardSortSelect({ value, onChange, showDoctor }: { value: StudyOrderBoardSort; onChange: (value: StudyOrderBoardSort) => void; showDoctor: boolean }) {
     const t = useTranslations('StudyOrdersPage.board.sort');
     const compact = useDataTableToolbarCompact();
@@ -403,7 +401,7 @@ const BUCKET_ENABLED = {
 function StudyOrdersTableWithCards({
     scope,
     orders, total, columns, selected, rowSelection, setRowSelection, onRowSelect,
-    pagination, setPagination, sorting, setSorting, columnFilters, setColumnFilters,
+    pagination, setPagination, columnFilters, setColumnFilters,
     bucket, onBucketChange, originFilter, createActions, onCreate, onEditOrder, onAssignOrder, onRefresh, isRefreshing, isLoading,
 }: TableWithCardsProps) {
     const t = useTranslations('StudyOrdersPage');
@@ -444,8 +442,6 @@ function StudyOrdersTableWithCards({
             pagination={pagination}
             onPaginationChange={setPagination}
             manualPagination
-            sorting={sorting}
-            onSortingChange={setSorting}
             columnFilters={columnFilters}
             onColumnFiltersChange={setColumnFilters}
             filterColumnId="patient_name"
@@ -591,7 +587,8 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     }, [viewStorageKey]);
     const isBoard = viewMode === 'board';
 
-    // Tablero: orden de las tarjetas (se recuerda), búsqueda propia y recarga después de cada acción.
+    // "Ordenar por": uno solo para la lista y el tablero, y se recuerda.
+    // Tablero: búsqueda propia y recarga después de cada acción.
     // Las columnas no tienen tope: cada una carga más al llegar a su final.
     const [boardSort, setBoardSortState] = React.useState<StudyOrderBoardSort>('priority');
     React.useEffect(() => {
@@ -640,11 +637,6 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         return value === 'drafts' ? 'draft' : value;
     });
     const [pagination, setPagination] = React.useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
-    // Por número de orden descendente, que es cronológico: la secuencia
-    // OE-AAAA-NNNNNN se emite en orden. La columna `submitted_at` dejó de
-    // existir al fusionarse con `order_number`, y apuntar el orden a una
-    // columna inexistente rompía la tabla.
-    const [sorting, setSorting] = React.useState<SortingState>([{ id: 'order_number', desc: true }]);
     const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
 
     const [pendingSubmit, setPendingSubmitOrder] = React.useState<PendingOrder | null>(null);
@@ -679,7 +671,6 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
             if (silent) setIsRefreshing(true);
             else setIsLoading(true);
 
-            const sort = sorting[0] ? `${sorting[0].id}:${sorting[0].desc ? 'desc' : 'asc'}` : undefined;
             const { items, total: count } = await getStudyOrders({
                 scope,
                 boardStatus: bucket === 'all' ? undefined : bucket,
@@ -687,7 +678,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 search: searchTerm || undefined,
                 assigned: canSeeAll && STUDY_ORDERS_FEATURES.assign ? assigned : undefined,
                 slaHours: DEFAULT_SLA_HOURS,
-                sort,
+                sort: effectiveBoardSort,
                 page: pagination.pageIndex + 1,
                 limit: pagination.pageSize,
             });
@@ -697,14 +688,14 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
             setIsLoading(false);
             setIsRefreshing(false);
         },
-        [scope, bucket, sourceFilter, canSeeAll, assigned, searchTerm, sorting, pagination.pageIndex, pagination.pageSize],
+        [scope, bucket, sourceFilter, canSeeAll, assigned, searchTerm, effectiveBoardSort, pagination.pageIndex, pagination.pageSize],
     );
 
     // Cualquier cambio de filtro vuelve a la primera página, o se pediría una
     // página que ya no existe.
     React.useEffect(() => {
         setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
-    }, [bucket, origin, assigned, searchTerm]);
+    }, [bucket, origin, assigned, searchTerm, effectiveBoardSort]);
 
     // Debounce: la búsqueda por paciente escribe letra a letra. En la vista Estados la lista no
     // se pide: el tablero trae lo suyo.
@@ -1048,18 +1039,17 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                 onRowSelect={handleRowSelect}
                                 pagination={pagination}
                                 setPagination={setPagination}
-                                sorting={sorting}
-                                setSorting={setSorting}
                                 columnFilters={columnFilters}
                                 setColumnFilters={setColumnFilters}
                                 bucket={bucket}
                                 onBucketChange={setBucket}
-                                originFilter={isClinic ? (
+                                originFilter={
                                     <>
-                                        {STUDY_ORDERS_FEATURES.whatsapp && <OriginFilter value={origin} onChange={setOrigin} />}
-                                        {STUDY_ORDERS_FEATURES.assign && canSeeAll && <AssignedFilter value={assigned} onChange={setAssigned} />}
+                                        {isClinic && STUDY_ORDERS_FEATURES.whatsapp && <OriginFilter value={origin} onChange={setOrigin} />}
+                                        {isClinic && STUDY_ORDERS_FEATURES.assign && canSeeAll && <AssignedFilter value={assigned} onChange={setAssigned} />}
+                                        <BoardSortSelect value={effectiveBoardSort} onChange={setBoardSort} showDoctor={isClinic} />
                                     </>
-                                ) : undefined}
+                                }
                                 createActions={canImport ? <ImportOrderButton onClick={() => setIsImportOpen(true)} /> : undefined}
                                 onCreate={canCreate ? handleCreate : undefined}
                                 onEditOrder={canUpdate ? handleEdit : undefined}

@@ -1,3 +1,4 @@
+import { localizeApiError } from '@/lib/api-error-translation';
 import { getWebhookBaseUrl } from '@/lib/runtime-config';
 
 export interface ApiRequestError extends Error {
@@ -54,7 +55,8 @@ const buildUrl = (endpoint: string, params?: Record<string, string>, query?: Rec
 };
 
 const createApiRequestError = (message: string, status: number, data: unknown): ApiRequestError => {
-    const error = new Error(message) as ApiRequestError;
+    // Con `error_code` el texto sale de ApiErrors.* en el idioma activo; si no, el del servidor.
+    const error = new Error(localizeApiError(data, message)) as ApiRequestError;
     error.status = status;
     error.data = data;
     error.isHttpError = true;

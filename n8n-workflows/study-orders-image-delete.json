@@ -1,5 +1,8 @@
 {
+  "id": "zw8Y2ic0JHV88zvs",
   "name": "Study Orders - Image Delete",
+  "active": true,
+  "versionId": "fc01d75e-0e7c-4be0-90cf-8846bb621223",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -600,
-        -260
+        0,
+        0
       ],
-      "id": "img-del-1",
+      "id": "8ad134f8-b512-40b4-a143-f87b98296449",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        608,
+        272
       ],
-      "id": "img-del-2",
+      "id": "899a8ec5-4800-44ad-9f47-e9d349038291",
       "name": "Webhook",
       "webhookId": "study-orders-img-delete",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\nconst side = (b.side || '').toString().trim();\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) return [{ json: { __error: true, __code: 400, __message: 'order_id es requerido' } }];\nif (!['front', 'back'].includes(side)) return [{ json: { __error: true, __code: 400, __message: 'side debe ser front o back' } }];\nreturn [{ json: { user_id: String(userId), order_id: orderId, side } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\nconst side = (b.side || '').toString().trim();\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id' }, __message: 'order_id es requerido' } }];\nif (!['front', 'back'].includes(side)) return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'side' }, __message: 'side debe ser front o back' } }];\nreturn [{ json: { user_id: String(userId), order_id: orderId, side } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
+        848,
+        272
       ],
-      "id": "img-del-3",
+      "id": "bb2c9c92-12bb-4d8d-8715-44048fc7ec7d",
       "name": "Validar Datos"
     },
     {
@@ -84,16 +87,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        480,
-        0
+        1088,
+        272
       ],
-      "id": "img-del-4",
+      "id": "97e59167-bca4-43a5-83ca-4b30abe274e1",
       "name": "¿Datos OK?"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 500, message: $json.__message || \"No se pudo completar la operación\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 500, message: $json.__message || \"No se pudo completar la operación\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 500 }}"
         }
@@ -101,10 +104,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        720,
-        260
+        1328,
+        528
       ],
-      "id": "img-del-5",
+      "id": "42cbd2e6-0daf-4425-b1e1-69357646bb63",
       "name": "Responder Error"
     },
     {
@@ -118,18 +121,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        720,
-        0
+        1328,
+        272
       ],
-      "id": "img-del-6",
+      "id": "38009c46-170f-4e1e-8eb5-e75175a4a1a2",
       "name": "Permiso",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -159,10 +162,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        0
+        1568,
+        272
       ],
-      "id": "img-del-7",
+      "id": "556ce5c0-339c-4a2d-9411-0ed629d503a2",
       "name": "¿Editable?"
     },
     {
@@ -176,10 +179,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1200,
-        260
+        1808,
+        528
       ],
-      "id": "img-del-8",
+      "id": "e0ebc813-d5cf-4f2c-80d2-c43429a1256b",
       "name": "Responder 409"
     },
     {
@@ -210,10 +213,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1200,
-        0
+        1808,
+        272
       ],
-      "id": "img-del-9",
+      "id": "1b1b59cd-b594-45ae-9764-f7e6f302b5d8",
       "name": "¿Hay imagen?"
     },
     {
@@ -223,10 +226,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
-        -120
+        2048,
+        144
       ],
-      "id": "img-del-10",
+      "id": "ed608551-91d7-44e8-be08-9e64f1fe936f",
       "name": "Separar"
     },
     {
@@ -237,7 +240,6 @@
           "mode": "list",
           "cachedResultName": "Attachements CRUD"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -290,18 +292,19 @@
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
         },
+        "mode": "each",
         "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        -120
+        2288,
+        144
       ],
-      "id": "img-del-11",
+      "id": "eb2cf031-2912-40cd-b44d-556f90774d91",
       "name": "Borrar Adjunto",
-      "onError": "continueRegularOutput",
-      "alwaysOutputData": true
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -310,10 +313,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
-        0
+        2528,
+        272
       ],
-      "id": "img-del-12",
+      "id": "486b50b3-b5c4-4703-a325-947c3fcd215e",
       "name": "Juntar"
     },
     {
@@ -327,10 +330,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2160,
-        0
+        2768,
+        272
       ],
-      "id": "img-del-13",
+      "id": "8970daf1-48c7-4a77-bd12-128ea495ac2f",
       "name": "Resultado",
       "credentials": {
         "postgres": {
@@ -341,15 +344,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const row = $input.first().json;\nif (row.ok !== true) return [{ json: { __error: true, __code: 502, __message: 'No se pudo quitar la imagen. Probá de nuevo.' } }];\nreturn [{ json: { __data: { images: row.images || [] }, __message: 'Imagen quitada' } }];"
+        "jsCode": "const row = $input.first().json;\nif (row.ok !== true) return [{ json: { __error: true, __code: 502, __error_code: 'STUDY_ORDER_IMAGE_DELETE_FAILED', __message: 'No se pudo quitar la imagen. Probá de nuevo.' } }];\nreturn [{ json: { __data: { images: row.images || [] }, __message: 'Imagen quitada' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2400,
-        0
+        3008,
+        272
       ],
-      "id": "img-del-14",
+      "id": "1770256f-b2fd-4f01-9c99-1cea4b772f32",
       "name": "Formatear Respuesta"
     },
     {
@@ -380,10 +383,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2640,
-        0
+        3248,
+        272
       ],
-      "id": "img-del-15",
+      "id": "a9c4a1c4-5b60-4372-9d06-36640816d471",
       "name": "¿Guardado?"
     },
     {
@@ -397,10 +400,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        2880,
-        0
+        3488,
+        272
       ],
-      "id": "img-del-16",
+      "id": "2c0556a2-1855-4405-a37b-08e1d042903c",
       "name": "Responder OK"
     }
   ],
@@ -567,10 +570,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

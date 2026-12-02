@@ -131,7 +131,7 @@ const stickyNode = (id, content, position, height = 420) => ({
  * mismo sobre que los casos felices.
  */
 const RESPOND_OK = '={{ { code: 200, message: $json.__message || "OK", data: $json.__data, meta: $json.__meta } }}';
-const RESPOND_ERR = '={{ { code: $json.__code || 400, message: $json.__message || "Error", data: null } }}';
+const RESPOND_ERR = '={{ { code: $json.__code || 400, message: $json.__message || "Error", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}';
 
 /** Envuelve el resultado de Postgres en el sobre común. */
 const formatCode = (body) => `
@@ -165,7 +165,7 @@ workflows.push({
     validate: `
 // Este endpoint no toma parámetros: sólo se verifica que haya sujeto.
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 return [{ json: { user_id: String(userId) } }];`.trim(),
     sql: OPTIONS_SQL,
     replacement: '={{ [] }}',
@@ -184,7 +184,7 @@ workflows.push({
     id: 'list',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 
 const q = $json.query || {};
 const page  = Math.max(1, parseInt(q.page, 10) || 1);
@@ -241,7 +241,7 @@ workflows.push({
     id: 'board',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 
 const q = $json.query || {};
 const COLUMNS = ${JSON.stringify(BOARD_COLUMNS)};
@@ -293,15 +293,15 @@ workflows.push({
     id: 'detail',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const id = ($json.query?.id || '').trim();
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'El parámetro id es requerido' } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'El parámetro id es requerido' } }];
 return [{ json: { user_id: String(userId), id } }];`.trim(),
     sql: DETAIL_SQL,
     replacement: '={{ [ $json.user_id, $json.id ] }}',
     format: formatCode(`
 if (!rows.length || !rows[0].data) {
-  return [{ json: { __error: true, __code: 404, __message: 'Orden no encontrada' } }];
+  return [{ json: { __error: true, __code: 404, __error_code: 'STUDY_ORDER_NOT_FOUND', __message: 'Orden no encontrada' } }];
 }
 return [{ json: { __data: rows[0].data } }];`),
 });
@@ -316,17 +316,17 @@ workflows.push({
     id: 'upsert',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 
 const b = $json.body || {};
 const name = (b.patient_name || '').toString().trim();
-if (!name) return [{ json: { __error: true, __code: 400, __message: 'patient_name es requerido' } }];
+if (!name) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'patient_name' }, __message: 'patient_name es requerido' } }];
 
 // Sin estudios se puede guardar el borrador: al confirmar hace falta al menos uno.
 const items = Array.isArray(b.items) ? b.items : [];
 for (const it of items) {
   if (!it.service_id || !it.section_code) {
-    return [{ json: { __error: true, __code: 400, __message: 'Cada línea necesita service_id y section_code' } }];
+    return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'items' }, __message: 'Cada línea necesita service_id y section_code' } }];
   }
 }
 
@@ -372,10 +372,10 @@ return [{ json: { user_id: String(userId), payload: JSON.stringify(payload) } }]
     format: formatCode(`
 const id = rows[0]?.id;
 const missing = { patient: 'Elegí el paciente de la orden', sede: 'Elegí la sede de la orden' }[rows[0]?.missing];
-if (missing) return [{ json: { __error: true, __code: 400, __message: missing } }];
+if (missing) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_PATIENT_REQUIRED', __message: missing } }];
 if (!id) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'La orden no se puede modificar: ya fue enviada o no te pertenece' } }];
+    __error_code: 'STUDY_ORDER_NOT_EDITABLE', __message: 'La orden no se puede modificar: ya fue enviada o no te pertenece' } }];
 }
 // Va aparte de __data: es para la bitácora, el cliente no lo necesita.
 return [{ json: { __data: { id }, __changes: Array.isArray(rows[0].changes) ? rows[0].changes : [], __message: 'Orden guardada' } }];`),
@@ -391,9 +391,9 @@ workflows.push({
     id: 'submit',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const id = ($json.body?.id || '').toString().trim();
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];
 const withoutDoctor = $json.body?.without_doctor;
 return [{ json: { user_id: String(userId), id, without_doctor: String(withoutDoctor === true || withoutDoctor === 'true') } }];`.trim(),
     sql: SUBMIT_CLINIC_SQL,
@@ -409,7 +409,7 @@ const pendingReview = Number(rows[0]?.pending_review || 0);
 if (!rows.length || !rows[0].id) {
   if (pendingReview > 0) {
     return [{ json: { __error: true, __code: 409,
-      __message: pendingReview === 1
+      __error_code: 'STUDY_ORDER_PENDING_REVIEW', __params: { count: pendingReview }, __message: pendingReview === 1
         ? 'La orden no se puede confirmar: queda 1 punto sin revisar contra el original'
         : 'La orden no se puede confirmar: quedan ' + pendingReview + ' puntos sin revisar contra el original' } }];
   }
@@ -420,10 +420,23 @@ if (!rows.length || !rows[0].id) {
     doctor: 'falta el odontólogo (o marcar que no tiene)',
   }[rows[0]?.missing];
   if (missing) {
-    return [{ json: { __error: true, __code: 409, __message: 'La orden no se puede confirmar: ' + missing } }];
+    return [{ json: { __error: true, __code: 409, __error_code: 'STUDY_ORDER_SUBMIT_MISSING', __params: { field: rows[0].missing }, __message: 'La orden no se puede confirmar: ' + missing } }];
+  }
+  const r = rows[0] || {};
+  if (!r.current_status) {
+    return [{ json: { __error: true, __code: 404, __error_code: 'STUDY_ORDER_NOT_FOUND', __message: 'Orden no encontrada' } }];
+  }
+  if (r.current_status !== 'draft') {
+    return [{ json: { __error: true, __code: 409, __error_code: 'STUDY_ORDER_NOT_DRAFT', __message: 'La orden no se puede confirmar: ya no es un borrador' } }];
+  }
+  if (r.is_allowed === false) {
+    return [{ json: { __error: true, __code: 403, __error_code: 'STUDY_ORDER_NOT_OWNED', __message: 'La orden no se puede confirmar: no te pertenece' } }];
+  }
+  if (Number(r.items_active || 0) === 0) {
+    return [{ json: { __error: true, __code: 409, __error_code: 'STUDY_ORDER_NO_ITEMS', __message: 'La orden no se puede confirmar: falta agregar al menos un estudio' } }];
   }
   return [{ json: { __error: true, __code: 409,
-    __message: 'La orden no se puede confirmar: ya no es un borrador, no te pertenece o no tiene estudios' } }];
+    __error_code: 'STUDY_ORDER_CANNOT_SUBMIT', __message: 'La orden no se puede confirmar: ya no es un borrador, no te pertenece o no tiene estudios' } }];
 }
 return [{ json: { __data: rows[0], __message: 'Orden confirmada' } }];`),
 });
@@ -438,16 +451,16 @@ workflows.push({
     id: 'del',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const id = ($json.body?.id || $json.query?.id || '').toString().trim();
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];
 return [{ json: { user_id: String(userId), id } }];`.trim(),
     sql: DELETE_SQL,
     replacement: '={{ [ $json.user_id, $json.id ] }}',
     format: formatCode(`
 if (!rows.length) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'Sólo se pueden eliminar borradores propios' } }];
+    __error_code: 'STUDY_ORDER_CANNOT_DELETE', __message: 'Sólo se pueden eliminar borradores propios' } }];
 }
 return [{ json: { __data: { id: rows[0].id }, __message: 'Borrador eliminado' } }];`),
 });
@@ -462,9 +475,9 @@ workflows.push({
     id: 'ack',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const id = ($json.body?.id || '').toString().trim();
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];
 return [{ json: { user_id: String(userId), id } }];`.trim(),
     event: { replacement: `={{ JSON.stringify({ order_id: $('Validar Datos').first().json.id, event_type: 'acknowledged', actor_id: $('Validar Datos').first().json.user_id }) }}` },
     sql: ACKNOWLEDGE_SQL,
@@ -477,7 +490,7 @@ return [{ json: { user_id: String(userId), id } }];`.trim(),
     format: formatCode(`
 if (!rows.length) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'La orden ya fue tomada, no está confirmada, o no tenés permiso' } }];
+    __error_code: 'STUDY_ORDER_CANNOT_ACKNOWLEDGE', __message: 'La orden ya fue tomada, no está confirmada, o no tenés permiso' } }];
 }
 return [{ json: { __data: rows[0], __message: 'Orden tomada' } }];`),
 });
@@ -492,14 +505,14 @@ workflows.push({
     id: 'assign',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const body = $json.body || {};
 const id = (body.id || '').toString().trim();
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];
 // null / '' = dejar sin asignar.
 const assignee = (body.user_id || '').toString().trim();
 if (assignee && !/^[0-9a-f-]{36}$/i.test(assignee)) {
-  return [{ json: { __error: true, __code: 400, __message: 'user_id inválido' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'user_id' }, __message: 'user_id inválido' } }];
 }
 return [{ json: { user_id: String(userId), id, assignee } }];`.trim(),
     // Volver a asignar al mismo no deja renglón: event_type vacío y LOG_EVENT_SQL no inserta.
@@ -514,7 +527,7 @@ return [{ json: { user_id: String(userId), id, assignee } }];`.trim(),
     format: formatCode(`
 if (!rows.length) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'No se pudo asignar: la orden no está en la bandeja, el usuario no es staff o no tenés permiso' } }];
+    __error_code: 'STUDY_ORDER_CANNOT_ASSIGN', __message: 'No se pudo asignar: la orden no está en la bandeja, el usuario no es staff o no tenés permiso' } }];
 }
 const row = rows[0];
 // Volver a asignar al mismo no es un cambio: no deja evento ni avisa.
@@ -536,7 +549,7 @@ workflows.push({
     id: 'assignees',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 return [{ json: { user_id: String(userId) } }];`.trim(),
     sql: ASSIGNEES_SQL,
     replacement: '={{ [ $json.user_id ] }}',
@@ -554,12 +567,12 @@ workflows.push({
     id: 'cancel',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const id = (b.id || '').toString().trim();
 const reason = (b.reason || '').toString().trim();
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];
-if (!reason) return [{ json: { __error: true, __code: 400, __message: 'El motivo de anulación es requerido' } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];
+if (!reason) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_CANCEL_REASON_REQUIRED', __message: 'El motivo de anulación es requerido' } }];
 return [{ json: { user_id: String(userId), id, reason } }];`.trim(),
     sql: CANCEL_SQL,
     replacement: '={{ [ $json.user_id, $json.id, $json.reason ] }}',
@@ -583,7 +596,7 @@ return [{ json: { user_id: String(userId), id, reason } }];`.trim(),
     format: formatCode(`
 if (!rows.length) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'La orden no se puede anular: ya fue tomada por la clínica, no está en un estado anulable, o no tenés permiso' } }];
+    __error_code: 'STUDY_ORDER_CANNOT_CANCEL', __message: 'La orden no se puede anular: ya fue tomada por la clínica, no está en un estado anulable, o no tenés permiso' } }];
 }
 return [{ json: { __data: rows[0], __message: 'Orden anulada' } }];`),
 });
@@ -598,13 +611,13 @@ workflows.push({
     id: 'status',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const id = (b.id || '').toString().trim();
 const status = (b.status || '').toString().trim();
 const STATES = ${JSON.stringify(BOARD_COLUMNS)};
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];
-if (!STATES.includes(status)) return [{ json: { __error: true, __code: 400, __message: 'Estado desconocido: ' + status } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];
+if (!STATES.includes(status)) return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'status' }, __message: 'Estado desconocido: ' + status } }];
 return [{ json: { user_id: String(userId), id, status } }];`.trim(),
     sql: STATUS_SQL,
     replacement: '={{ [ $json.user_id, $json.id, $json.status ] }}',
@@ -615,16 +628,16 @@ return [{ json: { user_id: String(userId), id, status } }];`.trim(),
     },
     format: formatCode(`
 const r = rows[0];
-if (!r) return [{ json: { __error: true, __code: 404, __message: 'La orden no existe o no la podés ver' } }];
+if (!r) return [{ json: { __error: true, __code: 404, __error_code: 'STUDY_ORDER_NOT_FOUND', __message: 'La orden no existe o no la podés ver' } }];
 if (!r.status) {
   const L = { draft: 'Borrador', confirmed: 'Confirmada', pending_scheduling: 'Agenda pendiente', scheduled: 'Agendada',
     patient_present: 'Paciente presente', in_execution: 'En ejecución', completed: 'Estudio completado',
     delivered: 'Entregada', cancelled: 'Cancelada' };
   if (!r.allowed) return [{ json: { __error: true, __code: 409,
-    __message: 'Cambio de estado no permitido: ' + L[r.from_status] + ' → ' + L[r.to_status] } }];
+    __error_code: 'STUDY_ORDER_TRANSITION_NOT_ALLOWED', __params: { from: r.from_status, to: r.to_status }, __message: 'Cambio de estado no permitido: ' + L[r.from_status] + ' → ' + L[r.to_status] } }];
   if (!r.manual) return [{ json: { __error: true, __code: 409,
-    __message: 'El paso a ' + L[r.to_status] + ' no se hace a mano: lo produce su propia acción o la cita' } }];
-  return [{ json: { __error: true, __code: 403, __message: 'No tenés permiso para pasar la orden a ' + L[r.to_status] } }];
+    __error_code: 'STUDY_ORDER_TRANSITION_AUTOMATIC', __params: { to: r.to_status }, __message: 'El paso a ' + L[r.to_status] + ' no se hace a mano: lo produce su propia acción o la cita' } }];
+  return [{ json: { __error: true, __code: 403, __error_code: 'STUDY_ORDER_TRANSITION_FORBIDDEN', __params: { to: r.to_status }, __message: 'No tenés permiso para pasar la orden a ' + L[r.to_status] } }];
 }
 return [{ json: { __data: { id: r.id, order_number: r.order_number, from_status: r.from_status, status: r.status },
                   __message: 'Estado actualizado' } }];`),
@@ -640,7 +653,7 @@ workflows.push({
     id: 'resched',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 
 const b = $json.body || {};
 const orderId = (b.order_id || '').toString().trim();
@@ -649,13 +662,13 @@ const start = (b.start || '').toString().trim();
 const end = (b.end || '').toString().trim();
 
 if (!orderId || !apptId) {
-  return [{ json: { __error: true, __code: 400, __message: 'order_id y appointment_id son requeridos' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id, appointment_id' }, __message: 'order_id y appointment_id son requeridos' } }];
 }
 if (!start || !end) {
-  return [{ json: { __error: true, __code: 400, __message: 'start y end son requeridos' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'start, end' }, __message: 'start y end son requeridos' } }];
 }
 if (new Date(end) <= new Date(start)) {
-  return [{ json: { __error: true, __code: 400, __message: 'El fin tiene que ser posterior al inicio' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_TIME_RANGE', __message: 'El fin tiene que ser posterior al inicio' } }];
 }
 
 return [{ json: {
@@ -673,7 +686,7 @@ return [{ json: {
     format: formatCode(`
 if (!rows.length) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'No se pudo mover la cita: no pertenece a esta orden, ya fue atendida o cancelada, o no tenés permiso' } }];
+    __error_code: 'STUDY_ORDER_CANNOT_RESCHEDULE', __message: 'No se pudo mover la cita: no pertenece a esta orden, ya fue atendida o cancelada, o no tenés permiso' } }];
 }
 return [{ json: { __data: rows[0], __message: 'Cita reprogramada' } }];`),
 });
@@ -688,12 +701,12 @@ workflows.push({
     id: 'link',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const orderId = (b.order_id || '').toString().trim();
 const apptId = (b.appointment_id || '').toString().trim();
 if (!orderId || !apptId) {
-  return [{ json: { __error: true, __code: 400, __message: 'order_id y appointment_id son requeridos' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id, appointment_id' }, __message: 'order_id y appointment_id son requeridos' } }];
 }
 // Lista cerrada: el tipo de evento termina en la línea de tiempo del derivador
 // y no puede ser lo que el cliente quiera. 'scheduled' cuando la cita se ata por
@@ -712,7 +725,7 @@ return [{ json: {
     format: formatCode(`
 if (!rows.length) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'No se pudo atar la cita: ya pertenece a otra orden, o no tenés permiso sobre esta' } }];
+    __error_code: 'STUDY_ORDER_CANNOT_LINK_APPOINTMENT', __message: 'No se pudo atar la cita: ya pertenece a otra orden, o no tenés permiso sobre esta' } }];
 }
 return [{ json: { __data: rows[0], __message: 'Cita vinculada a la orden' } }];`),
     notify: {
@@ -732,9 +745,9 @@ workflows.push({
     id: 'byappt',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const id = ($json.query?.appointment_id || '').toString().trim();
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'appointment_id es requerido' } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'appointment_id' }, __message: 'appointment_id es requerido' } }];
 return [{ json: { user_id: String(userId), appointment_id: id } }];`.trim(),
     sql: BY_APPOINTMENT_SQL,
     replacement: '={{ [ $json.user_id, $json.appointment_id ] }}',
@@ -753,10 +766,10 @@ workflows.push({
     id: 'recomp',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const id = (b.id || '').toString().trim();
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];
 
 // Lista cerrada: el 'change' termina en la bitácora y en la tarjeta del doctor,
 // y no puede ser lo que el cliente quiera.
@@ -811,10 +824,10 @@ workflows.push({
 const crypto = require('crypto');
 
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const orderId = (b.order_id || '').toString().trim();
-if (!orderId) return [{ json: { __error: true, __code: 400, __message: 'order_id es requerido' } }];
+if (!orderId) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id' }, __message: 'order_id es requerido' } }];
 
 const days = Math.min(Math.max(parseInt(b.days_valid, 10) || 7, 1), 90);
 const maxUses = Math.min(Math.max(parseInt(b.max_uses, 10) || 1, 1), 10);
@@ -845,7 +858,7 @@ return [{ json: {
     format: formatCode(`
 if (!rows.length) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'No se pudo generar el link: la orden no está confirmada, no tiene ficha de paciente, o no tenés permiso' } }];
+    __error_code: 'STUDY_ORDER_CANNOT_CREATE_BOOKING_LINK', __message: 'No se pudo generar el link: la orden no está confirmada, no tiene ficha de paciente, o no tenés permiso' } }];
 }
 // El token en claro se devuelve acá y no vuelve a existir en ningún lado.
 return [{ json: { __data: { ...rows[0], token: $('Validar Datos').first().json.token_clear },
@@ -864,7 +877,7 @@ workflows.push({
     validate: `
 const crypto = require('crypto');
 const token = ($json.query?.token || '').toString().trim();
-if (!token) return [{ json: { __error: true, __code: 400, __message: 'token es requerido' } }];
+if (!token) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'token' }, __message: 'token es requerido' } }];
 return [{ json: { token_hash: crypto.createHash('sha256').update(token).digest('hex') } }];`.trim(),
     sql: PUBLIC_DETAIL_SQL,
     replacement: '={{ [ $json.token_hash ] }}',
@@ -872,7 +885,7 @@ return [{ json: { token_hash: crypto.createHash('sha256').update(token).digest('
 if (!rows.length) {
   // Un solo mensaje para vencido, revocado, agotado e inexistente: distinguirlos
   // le confirmaría a un curioso que el token existió alguna vez.
-  return [{ json: { __error: true, __code: 404, __message: 'El link no es válido o ya venció' } }];
+  return [{ json: { __error: true, __code: 404, __error_code: 'STUDY_ORDER_BOOKING_LINK_INVALID', __message: 'El link no es válido o ya venció' } }];
 }
 return [{ json: { __data: rows[0] } }];`),
 });
@@ -890,19 +903,19 @@ workflows.push({
 const crypto = require('crypto');
 const b = $json.body || {};
 const token = (b.token || '').toString().trim();
-if (!token) return [{ json: { __error: true, __code: 400, __message: 'token es requerido' } }];
+if (!token) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'token' }, __message: 'token es requerido' } }];
 
 const cal = (b.calendar_source_id || '').toString().trim();
 const start = (b.start || '').toString().trim();
 const end = (b.end || '').toString().trim();
 if (!cal || !start || !end) {
-  return [{ json: { __error: true, __code: 400, __message: 'calendar_source_id, start y end son requeridos' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'calendar_source_id, start, end' }, __message: 'calendar_source_id, start y end son requeridos' } }];
 }
 if (new Date(end) <= new Date(start)) {
-  return [{ json: { __error: true, __code: 400, __message: 'El fin tiene que ser posterior al inicio' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_TIME_RANGE', __message: 'El fin tiene que ser posterior al inicio' } }];
 }
 if (new Date(start) <= new Date()) {
-  return [{ json: { __error: true, __code: 400, __message: 'No se puede agendar en el pasado' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'APPOINTMENT_IN_PAST', __message: 'No se puede agendar en el pasado' } }];
 }
 
 return [{ json: {
@@ -915,7 +928,7 @@ return [{ json: {
     format: formatCode(`
 if (!rows.length) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'No se pudo reservar: el link venció o ya se usó, o el horario elegido no está disponible' } }];
+    __error_code: 'STUDY_ORDER_BOOKING_FAILED', __message: 'No se pudo reservar: el link venció o ya se usó, o el horario elegido no está disponible' } }];
 }
 return [{ json: { __data: rows[0], __message: 'Cita reservada' } }];`),
     // El paciente reservó por su cuenta: se enteran el derivador y la clínica.
@@ -947,10 +960,10 @@ workflows.push({
     id: 'asgtec',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const apptId = (b.appointment_id || '').toString().trim();
-if (!apptId) return [{ json: { __error: true, __code: 400, __message: 'appointment_id es requerido' } }];
+if (!apptId) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'appointment_id' }, __message: 'appointment_id es requerido' } }];
 // Vacío es válido: significa desasignar.
 const techId = (b.technician_id || '').toString().trim();
 return [{ json: {
@@ -963,7 +976,7 @@ return [{ json: {
     format: formatCode(`
 if (!rows.length) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'No se pudo asignar: la cita está cancelada, el destinatario no es un operador, o no tenés permiso' } }];
+    __error_code: 'TECHNICIAN_CANNOT_ASSIGN', __message: 'No se pudo asignar: la cita está cancelada, el destinatario no es un operador, o no tenés permiso' } }];
 }
 return [{ json: { __data: rows[0], __message: 'Técnico asignado' } }];`),
 });
@@ -978,12 +991,12 @@ workflows.push({
     id: 'tectask',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const q = $json.query || {};
 const from = (q.from || q.startingDateAndTime || '').toString().trim();
 const to = (q.to || q.endingDateAndTime || '').toString().trim();
 if (!from || !to) {
-  return [{ json: { __error: true, __code: 400, __message: 'from y to son requeridos' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'from, to' }, __message: 'from y to son requeridos' } }];
 }
 // Uno o el otro: con calendario, todo lo de ese calendario; sin calendario, lo
 // asignado al sujeto del token. El tecnico NO se acepta por parametro — sale
@@ -1011,7 +1024,7 @@ workflows.push({
     id: 'apptec',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 
 // Se aceptan separados por coma (lo natural en un query) y se limpian: un id no
 // numerico rompe el cast a int del SQL.
@@ -1243,7 +1256,7 @@ workflows.push({
     id: 'wa-intakes',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const q = $json.query || {};
 const page = Math.max(1, parseInt(q.page, 10) || 1);
 const limit = Math.min(100, Math.max(1, parseInt(q.limit, 10) || 25));
@@ -1271,17 +1284,17 @@ workflows.push({
     id: 'wa-resolve',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const id = (b.id || '').toString().trim();
-if (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];
+if (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];
 return [{ json: { user_id: String(userId), payload: JSON.stringify({ id, note: (b.note || '').toString().slice(0, 500) }) } }];`.trim(),
     sql: RESOLVE_INTAKE_SQL,
     replacement: '={{ [ $json.user_id, $json.payload ] }}',
     format: formatCode(`
 if (!rows.length || !rows[0].id) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'No se pudo marcar como resuelta: ya estaba resuelta, no está derivada o no tenés permiso' } }];
+    __error_code: 'STUDY_ORDER_INTAKE_CANNOT_RESOLVE', __message: 'No se pudo marcar como resuelta: ya estaba resuelta, no está derivada o no tenés permiso' } }];
 }
 return [{ json: { __data: rows[0], __message: 'Derivación resuelta' } }];`),
 });
@@ -1304,7 +1317,7 @@ Mismo alcance que editar la orden (la propia o, con VIEW_ALL, cualquiera); una o
     id: 'review-update',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const orderId = (b.order_id || '').toString().trim();
 // \`item_ids\` (lote) o \`item_id\` (un punto, como antes).
@@ -1312,10 +1325,10 @@ const rawIds = Array.isArray(b.item_ids) ? b.item_ids : (b.item_id ? [b.item_id]
 const itemIds = [...new Set(rawIds.map((id) => (id || '').toString().trim()))];
 const status = (b.status || '').toString().trim();
 if (!orderId || itemIds.length === 0 || itemIds.length > 200 || !itemIds.every((id) => /^[0-9a-f]{12}$/.test(id))) {
-  return [{ json: { __error: true, __code: 400, __message: 'order_id e item_ids son requeridos' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id, item_ids' }, __message: 'order_id e item_ids son requeridos' } }];
 }
 if (!['pending', 'confirmed', 'corrected', 'dismissed'].includes(status)) {
-  return [{ json: { __error: true, __code: 400, __message: 'status debe ser confirmed, corrected, dismissed o pending' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'status' }, __message: 'status debe ser confirmed, corrected, dismissed o pending' } }];
 }
 const note = (b.note || '').toString().trim().slice(0, 500);
 return [{ json: { user_id: String(userId), payload: JSON.stringify({ order_id: orderId, item_ids: itemIds, status, note }) } }];`.trim(),
@@ -1324,7 +1337,7 @@ return [{ json: { user_id: String(userId), payload: JSON.stringify({ order_id: o
     format: formatCode(`
 if (!rows.length || !rows[0].order_id) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'No se pudo marcar: los puntos ya estaban revisados, no son de esta orden o no tenés permiso' } }];
+    __error_code: 'STUDY_ORDER_REVIEW_CANNOT_UPDATE', __message: 'No se pudo marcar: los puntos ya estaban revisados, no son de esta orden o no tenés permiso' } }];
 }
 return [{ json: { __data: rows[0], __message: Number(rows[0].updated) === 1 ? 'Punto actualizado' : 'Puntos actualizados' } }];`),
 });
@@ -1356,15 +1369,15 @@ Misma regla de acceso que el detalle (**404** sin acceso). Las **notas** son int
     id: 'chatter',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const id = ($json.query?.id || '').toString().trim();
-if (!${UUID_RE}.test(id)) return [{ json: { __error: true, __code: 400, __message: 'El parámetro id es requerido' } }];
+if (!${UUID_RE}.test(id)) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'El parámetro id es requerido' } }];
 return [{ json: { user_id: String(userId), id } }];`.trim(),
     sql: CHATTER_SQL,
     replacement: '={{ [ $json.user_id, $json.id ] }}',
     format: formatCode(`
 if (!rows.length || !rows[0].data) {
-  return [{ json: { __error: true, __code: 404, __message: 'Orden no encontrada' } }];
+  return [{ json: { __error: true, __code: 404, __error_code: 'STUDY_ORDER_NOT_FOUND', __message: 'Orden no encontrada' } }];
 }
 return [{ json: { __data: rows[0].data } }];`),
 });
@@ -1390,17 +1403,17 @@ Seguidores de la orden.
     id: 'followers',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const orderId = (b.order_id || '').toString().trim();
-if (!${UUID_RE}.test(orderId)) return [{ json: { __error: true, __code: 400, __message: 'order_id es requerido' } }];
+if (!${UUID_RE}.test(orderId)) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id' }, __message: 'order_id es requerido' } }];
 const action = (b.action || '').toString().trim();
 if (!['follow', 'unfollow', 'add', 'remove'].includes(action)) {
-  return [{ json: { __error: true, __code: 400, __message: 'action debe ser follow, unfollow, add o remove' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'action' }, __message: 'action debe ser follow, unfollow, add o remove' } }];
 }
 const target = (b.user_id || '').toString().trim();
 if ((action === 'add' || action === 'remove') && !${UUID_RE}.test(target)) {
-  return [{ json: { __error: true, __code: 400, __message: 'user_id es requerido' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'user_id' }, __message: 'user_id es requerido' } }];
 }
 return [{ json: { user_id: String(userId), payload: JSON.stringify({ order_id: orderId, action, user_id: target }) } }];`.trim(),
     sql: FOLLOWERS_SQL,
@@ -1408,7 +1421,7 @@ return [{ json: { user_id: String(userId), payload: JSON.stringify({ order_id: o
     format: formatCode(`
 if (!rows.length || !rows[0].order_id) {
   return [{ json: { __error: true, __code: 409,
-    __message: 'No se pudieron cambiar los seguidores: sin permiso, sin acceso a la orden o usuario no válido' } }];
+    __error_code: 'STUDY_ORDER_FOLLOWERS_CANNOT_UPDATE', __message: 'No se pudieron cambiar los seguidores: sin permiso, sin acceso a la orden o usuario no válido' } }];
 }
 const MESSAGES = { follow: 'Ahora seguís la orden', unfollow: 'Dejaste de seguir la orden', add: 'Seguidor agregado', remove: 'Seguidor quitado' };
 return [{ json: { __data: { followers: rows[0].followers ?? [], is_following: rows[0].is_following === true }, __message: MESSAGES[rows[0].action] || 'OK' } }];`),
@@ -1432,9 +1445,9 @@ Requiere STUDY_ORDERS_VIEW_ALL y STUDY_ORDERS_MESSAGE (sin ellos devuelve una li
     id: 'follower-cands',
     validate: `
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const id = ($json.query?.id || '').toString().trim();
-if (!${UUID_RE}.test(id)) return [{ json: { __error: true, __code: 400, __message: 'El parámetro id es requerido' } }];
+if (!${UUID_RE}.test(id)) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'El parámetro id es requerido' } }];
 return [{ json: { user_id: String(userId), id } }];`.trim(),
     sql: FOLLOWER_CANDIDATES_SQL,
     replacement: '={{ [ $json.user_id, $json.id ] }}',

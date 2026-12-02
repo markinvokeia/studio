@@ -1,5 +1,8 @@
 {
+  "id": "hRC0DqPUK5SjcK5e",
   "name": "Study Orders - Import",
+  "active": true,
+  "versionId": "7718b2f1-38d5-4119-be0a-eccd52712f30",
   "nodes": [
     {
       "parameters": {
@@ -14,10 +17,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        -512,
+        112
       ],
-      "id": "so-import-1",
+      "id": "7a10fd97-b139-4b6e-bddb-789a5e8d1f98",
       "name": "Import: Webhook",
       "webhookId": "study-orders-import",
       "credentials": {
@@ -29,15 +32,15 @@
     },
     {
       "parameters": {
-        "jsCode": "// Los archivos llegan como binarios del webhook (uno por campo del multipart). Se valida\n// cantidad, tipo y tamaño antes de abrir nada: un archivo que el modelo no puede leer (HEIC,\n// Word...) se rechaza acá con un mensaje claro en lugar de terminar en un borrador vacío.\nconst userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\n\nconst MAX_FILES = 6;\nconst MAX_BYTES = 10485760;\nconst ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];\nconst bin = $input.first().binary || {};\nconst keys = Object.keys(bin).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));\nif (keys.length === 0) return [{ json: { __error: true, __code: 400, __message: 'Subí al menos una foto o PDF de la orden.' } }];\nif (keys.length > MAX_FILES) return [{ json: { __error: true, __code: 400, __message: 'Una orden admite hasta ' + MAX_FILES + ' archivos.' } }];\n\nconst files = [];\nfor (let i = 0; i < keys.length; i++) {\n  const b = bin[keys[i]];\n  const mime = String(b.mimeType || '').toLowerCase().split(';')[0].trim();\n  const name = String(b.fileName || keys[i]);\n  if (!ALLOWED.includes(mime)) {\n    return [{ json: { __error: true, __code: 400, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];\n  }\n  const buf = await this.helpers.getBinaryDataBuffer(0, keys[i]);\n  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' está vacío.' } }];\n  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];\n  files.push({ key: keys[i], file_name: name, mime, size: buf.length });\n}\nreturn [{ json: { user_id: String(userId), files }, binary: bin }];"
+        "jsCode": "// Los archivos llegan como binarios del webhook (uno por campo del multipart). Se valida\n// cantidad, tipo y tamaño antes de abrir nada: un archivo que el modelo no puede leer (HEIC,\n// Word...) se rechaza acá con un mensaje claro en lugar de terminar en un borrador vacío.\nconst userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\n\nconst MAX_FILES = 6;\nconst MAX_BYTES = 10485760;\nconst ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];\nconst bin = $input.first().binary || {};\nconst keys = Object.keys(bin).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));\nif (keys.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_IMPORT_FILES_REQUIRED', __message: 'Subí al menos una foto o PDF de la orden.' } }];\nif (keys.length > MAX_FILES) return [{ json: { __error: true, __code: 400, __error_code: 'FILES_TOO_MANY', __params: { max: MAX_FILES }, __message: 'Una orden admite hasta ' + MAX_FILES + ' archivos.' } }];\n\nconst files = [];\nfor (let i = 0; i < keys.length; i++) {\n  const b = bin[keys[i]];\n  const mime = String(b.mimeType || '').toLowerCase().split(';')[0].trim();\n  const name = String(b.fileName || keys[i]);\n  if (!ALLOWED.includes(mime)) {\n    return [{ json: { __error: true, __code: 400, __error_code: 'FILE_FORMAT_NOT_SUPPORTED_NAMED', __params: { name }, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];\n  }\n  const buf = await this.helpers.getBinaryDataBuffer(0, keys[i]);\n  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_EMPTY_NAMED', __params: { name }, __message: 'El archivo ' + name + ' está vacío.' } }];\n  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_TOO_LARGE_NAMED', __params: { name, max_mb: 10 }, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];\n  files.push({ key: keys[i], file_name: name, mime, size: buf.length });\n}\nreturn [{ json: { user_id: String(userId), files }, binary: bin }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
+        -272,
+        112
       ],
-      "id": "so-import-2",
+      "id": "3b856b35-754f-42c8-9b3f-6c412fa2662a",
       "name": "Import: Validate"
     },
     {
@@ -68,16 +71,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        480,
-        0
+        -32,
+        112
       ],
-      "id": "so-import-3",
+      "id": "e710ab02-7d70-4d5c-b4e2-c650336b7907",
       "name": "Import: Input OK?"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -85,10 +88,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        720,
-        220
+        208,
+        336
       ],
-      "id": "so-import-4",
+      "id": "5a2ea213-3615-48da-9882-ec0098330c97",
       "name": "Import: Respond Error"
     },
     {
@@ -102,18 +105,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        720,
-        0
+        208,
+        112
       ],
-      "id": "so-import-5",
+      "id": "5119dc83-2036-4e94-96fe-97adaa3c8b04",
       "name": "Import: Create Intake",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -143,10 +146,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        0
+        448,
+        112
       ],
-      "id": "so-import-6",
+      "id": "342b01a3-7011-486b-b0e6-248e78be8413",
       "name": "Import: Allowed?"
     },
     {
@@ -160,10 +163,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1200,
-        220
+        688,
+        336
       ],
-      "id": "so-import-7",
+      "id": "cab4cec5-045a-4552-b746-ddbccc0e3946",
       "name": "Import: Respond Forbidden"
     },
     {
@@ -173,10 +176,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
-        0
+        688,
+        112
       ],
-      "id": "so-import-8",
+      "id": "e87e3381-65fb-4d1a-bfca-94d3b031e4f9",
       "name": "Import: Split Files"
     },
     {
@@ -235,10 +238,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1440,
-        0
+        928,
+        112
       ],
-      "id": "so-import-9",
+      "id": "feeb08bb-fbbe-444b-a209-8009622af814",
       "name": "Import: Store Original",
       "onError": "continueRegularOutput"
     },
@@ -249,10 +252,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        0
+        1168,
+        112
       ],
-      "id": "so-import-10",
+      "id": "2741105e-57e5-44cc-a82f-591703141e53",
       "name": "Import: Collect Media"
     },
     {
@@ -266,18 +269,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1920,
-        0
+        1408,
+        112
       ],
-      "id": "so-import-11",
+      "id": "84f8e81c-fe18-4fd6-b26c-85c8558ab9da",
       "name": "Import: Save Media",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -290,10 +293,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        2160,
-        0
+        1648,
+        112
       ],
-      "id": "so-import-12",
+      "id": "da9b163f-b573-4efc-87e6-5e475eabeb75",
       "name": "Import: Respond Accepted"
     },
     {
@@ -352,10 +355,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2400,
-        0
+        1888,
+        112
       ],
-      "id": "so-import-13",
+      "id": "c2106b45-f140-4c2e-98e7-fae311bfdc1a",
       "name": "Import: Read Order",
       "onError": "continueRegularOutput"
     },
@@ -366,10 +369,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
-        0
+        2128,
+        112
       ],
-      "id": "so-import-14",
+      "id": "ba0a56a0-e2f0-4ff2-b3cc-5479bd19ea97",
       "name": "Import: Build Draft"
     },
     {
@@ -383,18 +386,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2880,
-        0
+        2368,
+        112
       ],
-      "id": "so-import-15",
+      "id": "88fe1be0-2293-4c9d-8f16-c5a37fd3a50a",
       "name": "Import: Create Draft",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
     {
@@ -425,10 +428,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3120,
-        0
+        2608,
+        112
       ],
-      "id": "so-import-16",
+      "id": "4c78d8d6-3df4-4a83-8ee8-3eaf381be1e4",
       "name": "Import: Draft Created?"
     },
     {
@@ -442,18 +445,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        3360,
-        -120
+        2848,
+        -16
       ],
-      "id": "so-import-17",
+      "id": "ba0ff12d-000b-4fce-9a05-e2875b718b1c",
       "name": "Import: Save Review Items",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
     {
@@ -467,18 +470,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        3600,
-        -120
+        3088,
+        -16
       ],
-      "id": "so-import-18",
+      "id": "87e65936-1693-446f-86e4-d2ee0049df79",
       "name": "Import: Log Created",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
     {
@@ -492,22 +495,21 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        3840,
-        0
+        3328,
+        112
       ],
-      "id": "so-import-19",
+      "id": "98b22c88-9354-4bd7-922a-2ab3b8879aaf",
       "name": "Import: Close Intake",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
-        "httpMethod": "GET",
         "path": "study-orders/import/status",
         "authentication": "jwtAuth",
         "responseMode": "responseNode",
@@ -518,10 +520,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        520
+        -512,
+        640
       ],
-      "id": "so-import-20",
+      "id": "758cf538-6c65-403f-96fc-1ee2ea94e23c",
       "name": "Status: Webhook",
       "webhookId": "study-orders-import-status",
       "credentials": {
@@ -533,15 +535,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst intakeId = String(($json.query || {}).intake_id || '').trim();\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(intakeId)) {\n  return [{ json: { __error: true, __code: 400, __message: 'intake_id es requerido' } }];\n}\nreturn [{ json: { user_id: String(userId), intake_id: intakeId } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst intakeId = String(($json.query || {}).intake_id || '').trim();\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(intakeId)) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'intake_id' }, __message: 'intake_id es requerido' } }];\n}\nreturn [{ json: { user_id: String(userId), intake_id: intakeId } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        520
+        -272,
+        640
       ],
-      "id": "so-import-21",
+      "id": "689c5193-e427-4683-90e9-a703e877a43d",
       "name": "Status: Validate"
     },
     {
@@ -572,16 +574,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        480,
-        520
+        -32,
+        640
       ],
-      "id": "so-import-22",
+      "id": "8b80831e-3f4b-460d-a2bd-ce97929a75c9",
       "name": "Status: Input OK?"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -589,10 +591,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        720,
-        720
+        208,
+        832
       ],
-      "id": "so-import-23",
+      "id": "54daa0b9-b39e-4189-884f-97ebcecd647c",
       "name": "Status: Respond Error"
     },
     {
@@ -606,18 +608,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        720,
-        520
+        208,
+        640
       ],
-      "id": "so-import-24",
+      "id": "86605990-45f1-4424-bbfc-37e4e0fed79f",
       "name": "Status: Load",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -647,10 +649,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        520
+        448,
+        640
       ],
-      "id": "so-import-25",
+      "id": "98b3a9d4-c0c9-40ec-a711-f6e1a5690291",
       "name": "Status: Found?"
     },
     {
@@ -664,10 +666,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1200,
-        440
+        688,
+        560
       ],
-      "id": "so-import-26",
+      "id": "d362d063-abe8-4247-bd8a-0a184ac302a6",
       "name": "Status: Respond"
     },
     {
@@ -681,26 +683,26 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1200,
-        620
+        688,
+        736
       ],
-      "id": "so-import-27",
+      "id": "d82c8cea-60db-483f-9669-5b0f92093051",
       "name": "Status: Respond Not Found"
     },
     {
       "parameters": {
-        "width": 620,
+        "content": "## Study Orders - Import (generado)\n\n**No editar a mano**: `scripts/n8n/generate-study-order-import-workflow.mjs`.\n\n**POST /study-orders/import** (multipart `file0`, `file1`, …; hasta 6 archivos JPG/PNG/WEBP/PDF de 10 MB): abre el intake (`channel = import`), guarda los originales en Drive y responde **202** `{ intake_id }`. Después lee la orden con `WhatsApp - Study Order Intake` (modo `import`), crea el **borrador** (sin doctor, `source_intake_id`) con los puntos a revisar bloqueantes y cierra el intake (`order_created` / `failed`).\n\n**GET /study-orders/import/status?intake_id=** → `{ status: processing | done | failed, order_id, order_number, items_total, review_pending }`.\n\nPermisos: STUDY_ORDERS_CREATE_FOR_DOCTOR + STUDY_ORDERS_VIEW_ALL. Requiere la migración 127.",
         "height": 400,
-        "color": 4,
-        "content": "## Study Orders - Import (generado)\n\n**No editar a mano**: `scripts/n8n/generate-study-order-import-workflow.mjs`.\n\n**POST /study-orders/import** (multipart `file0`, `file1`, …; hasta 6 archivos JPG/PNG/WEBP/PDF de 10 MB): abre el intake (`channel = import`), guarda los originales en Drive y responde **202** `{ intake_id }`. Después lee la orden con `WhatsApp - Study Order Intake` (modo `import`), crea el **borrador** (sin doctor, `source_intake_id`) con los puntos a revisar bloqueantes y cierra el intake (`order_created` / `failed`).\n\n**GET /study-orders/import/status?intake_id=** → `{ status: processing | done | failed, order_id, order_number, items_total, review_pending }`.\n\nPermisos: STUDY_ORDERS_CREATE_FOR_DOCTOR + STUDY_ORDERS_VIEW_ALL. Requiere la migración 127."
+        "width": 620,
+        "color": 4
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        0,
-        -300
+        -512,
+        -384
       ],
-      "id": "so-import-note",
+      "id": "7441445c-6506-4e0e-af31-6c5843d0b974",
       "name": "Notas"
     }
   ],
@@ -973,7 +975,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
   "tags": []
 }

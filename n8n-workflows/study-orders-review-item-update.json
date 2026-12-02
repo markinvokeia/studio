@@ -1,5 +1,8 @@
 {
+  "id": "OuCJuwTJFduQXI3b",
   "name": "Study Orders - Review Item Update",
+  "active": true,
+  "versionId": "be20c5d4-f7ed-458c-ac34-5aaeaca3299a",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        4272,
+        -176
       ],
-      "id": "review-update-doc",
+      "id": "78802700-0599-494e-96f9-cd8df916c56c",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        4832,
+        16
       ],
-      "id": "review-update-wh",
+      "id": "11d6e029-32e0-4ae0-894e-01e70f327342",
       "name": "Webhook",
       "webhookId": "study-orders-review-update",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\n// `item_ids` (lote) o `item_id` (un punto, como antes).\nconst rawIds = Array.isArray(b.item_ids) ? b.item_ids : (b.item_id ? [b.item_id] : []);\nconst itemIds = [...new Set(rawIds.map((id) => (id || '').toString().trim()))];\nconst status = (b.status || '').toString().trim();\nif (!orderId || itemIds.length === 0 || itemIds.length > 200 || !itemIds.every((id) => /^[0-9a-f]{12}$/.test(id))) {\n  return [{ json: { __error: true, __code: 400, __message: 'order_id e item_ids son requeridos' } }];\n}\nif (!['pending', 'confirmed', 'corrected', 'dismissed'].includes(status)) {\n  return [{ json: { __error: true, __code: 400, __message: 'status debe ser confirmed, corrected, dismissed o pending' } }];\n}\nconst note = (b.note || '').toString().trim().slice(0, 500);\nreturn [{ json: { user_id: String(userId), payload: JSON.stringify({ order_id: orderId, item_ids: itemIds, status, note }) } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\n// `item_ids` (lote) o `item_id` (un punto, como antes).\nconst rawIds = Array.isArray(b.item_ids) ? b.item_ids : (b.item_id ? [b.item_id] : []);\nconst itemIds = [...new Set(rawIds.map((id) => (id || '').toString().trim()))];\nconst status = (b.status || '').toString().trim();\nif (!orderId || itemIds.length === 0 || itemIds.length > 200 || !itemIds.every((id) => /^[0-9a-f]{12}$/.test(id))) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id, item_ids' }, __message: 'order_id e item_ids son requeridos' } }];\n}\nif (!['pending', 'confirmed', 'corrected', 'dismissed'].includes(status)) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'status' }, __message: 'status debe ser confirmed, corrected, dismissed o pending' } }];\n}\nconst note = (b.note || '').toString().trim().slice(0, 500);\nreturn [{ json: { user_id: String(userId), payload: JSON.stringify({ order_id: orderId, item_ids: itemIds, status, note }) } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        5056,
+        16
       ],
-      "id": "review-update-val",
+      "id": "a1e5f12c-cfe6-4102-acfe-345d11ac2918",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        5280,
+        16
       ],
-      "id": "review-update-if",
+      "id": "18fe01b2-8c61-4bf7-92c2-d861426b8260",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +104,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        5504,
+        128
       ],
-      "id": "review-update-sql",
+      "id": "26a1ac6c-34a4-4695-a547-40c820b677df",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length || !rows[0].order_id) {\n  return [{ json: { __error: true, __code: 409,\n    __message: 'No se pudo marcar: los puntos ya estaban revisados, no son de esta orden o no tenés permiso' } }];\n}\nreturn [{ json: { __data: rows[0], __message: Number(rows[0].updated) === 1 ? 'Punto actualizado' : 'Puntos actualizados' } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length || !rows[0].order_id) {\n  return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_REVIEW_CANNOT_UPDATE', __message: 'No se pudo marcar: los puntos ya estaban revisados, no son de esta orden o no tenés permiso' } }];\n}\nreturn [{ json: { __data: rows[0], __message: Number(rows[0].updated) === 1 ? 'Punto actualizado' : 'Puntos actualizados' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        5712,
+        128
       ],
-      "id": "review-update-fmt",
+      "id": "809b6017-2185-4467-9cc5-85c1fefeb8a6",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        5936,
+        128
       ],
-      "id": "review-update-if2",
+      "id": "263f6e8b-2f42-46e2-a2cb-0927974e7749",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        6160,
+        224
       ],
-      "id": "review-update-ok",
+      "id": "87ca724b-6dbe-45a7-8491-74f81aa00575",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        6160,
+        -64
       ],
-      "id": "review-update-err",
+      "id": "ecbfeb35-1459-49e3-b5f0-e6e005de9fbe",
       "name": "Responder Error"
     }
   ],
@@ -287,10 +290,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

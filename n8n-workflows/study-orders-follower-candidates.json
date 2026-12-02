@@ -1,5 +1,8 @@
 {
+  "id": "ZOv2zCkR1Xb3NYpb",
   "name": "Study Orders - Follower Candidates",
+  "active": true,
+  "versionId": "f3455da2-b476-43e5-b52c-f1edd52fa7ea",
   "nodes": [
     {
       "parameters": {
@@ -11,15 +14,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        -272,
+        -240
       ],
-      "id": "follower-cands-doc",
+      "id": "a5729b52-b9f8-4686-bcd9-ab3828f7af9c",
       "name": "Contrato"
     },
     {
       "parameters": {
-        "httpMethod": "GET",
         "path": "study-orders/followers/candidates",
         "authentication": "jwtAuth",
         "responseMode": "responseNode",
@@ -30,10 +32,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        288,
+        -64
       ],
-      "id": "follower-cands-wh",
+      "id": "29ebe2cb-79dc-4ad2-8b76-15d6e78282a1",
       "name": "Webhook",
       "webhookId": "study-orders-follower-cands",
       "credentials": {
@@ -45,15 +47,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst id = ($json.query?.id || '').toString().trim();\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return [{ json: { __error: true, __code: 400, __message: 'El parámetro id es requerido' } }];\nreturn [{ json: { user_id: String(userId), id } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst id = ($json.query?.id || '').toString().trim();\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'El parámetro id es requerido' } }];\nreturn [{ json: { user_id: String(userId), id } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        512,
+        -64
       ],
-      "id": "follower-cands-val",
+      "id": "f626bdfb-a156-4567-ba7c-31c53a036c67",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +86,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        736,
+        -64
       ],
-      "id": "follower-cands-if",
+      "id": "d4395ae8-c20a-46c4-b2d4-f7a1f9515ed8",
       "name": "¿Hubo error?"
     },
     {
@@ -101,19 +103,19 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        960,
+        64
       ],
-      "id": "follower-cands-sql",
+      "id": "15bb86cc-0232-46ea-a71e-c452a1b6658b",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -122,10 +124,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        1168,
+        64
       ],
-      "id": "follower-cands-fmt",
+      "id": "b8fb402f-9cab-4fd2-8775-74add78cfac8",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +158,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        1392,
+        64
       ],
-      "id": "follower-cands-if2",
+      "id": "dc787452-826e-40eb-ad07-9844fcb81204",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +175,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        1616,
+        160
       ],
-      "id": "follower-cands-ok",
+      "id": "9412dfbd-5957-47c1-8ba8-9a3b5448849e",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +192,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        1616,
+        -128
       ],
-      "id": "follower-cands-err",
+      "id": "4dc85d48-44f5-4eab-ad0f-40214ed6ce38",
       "name": "Responder Error"
     }
   ],
@@ -287,10 +289,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

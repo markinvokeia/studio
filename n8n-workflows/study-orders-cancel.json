@@ -1,5 +1,8 @@
 {
+  "id": "mV6fFnP7tE3FZDgp",
   "name": "Study Orders - Cancel",
+  "active": true,
+  "versionId": "39708d5a-5533-4e8a-9907-86b1eddca00a",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        6912,
+        -432
       ],
-      "id": "cancel-doc",
+      "id": "aa2668eb-06aa-4c52-92d2-3967a78ce16b",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        7472,
+        -256
       ],
-      "id": "cancel-wh",
+      "id": "c4e339b5-bbe1-4f3b-b375-376f0661558c",
       "name": "Webhook",
       "webhookId": "study-orders-cancel",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst id = (b.id || '').toString().trim();\nconst reason = (b.reason || '').toString().trim();\nif (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];\nif (!reason) return [{ json: { __error: true, __code: 400, __message: 'El motivo de anulación es requerido' } }];\nreturn [{ json: { user_id: String(userId), id, reason } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst id = (b.id || '').toString().trim();\nconst reason = (b.reason || '').toString().trim();\nif (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];\nif (!reason) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_CANCEL_REASON_REQUIRED', __message: 'El motivo de anulación es requerido' } }];\nreturn [{ json: { user_id: String(userId), id, reason } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        7696,
+        -256
       ],
-      "id": "cancel-val",
+      "id": "da72a9b0-bc1f-4ecf-97dc-25c296e87f65",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        7920,
+        -256
       ],
-      "id": "cancel-if",
+      "id": "a097453b-adcb-4c08-b965-39d4cd6a74e8",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +104,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        8144,
+        -128
       ],
-      "id": "cancel-sql",
+      "id": "c3341d05-ac56-42e4-af81-91fc0f47bfc3",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __message: 'La orden no se puede anular: ya fue tomada por la clínica, no está en un estado anulable, o no tenés permiso' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Orden anulada' } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_CANNOT_CANCEL', __message: 'La orden no se puede anular: ya fue tomada por la clínica, no está en un estado anulable, o no tenés permiso' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Orden anulada' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        8352,
+        -128
       ],
-      "id": "cancel-fmt",
+      "id": "ab596abd-2427-4d52-a0bc-a04abdc35384",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        8576,
+        -128
       ],
-      "id": "cancel-if2",
+      "id": "61d765b0-a47c-4f25-9d04-808daf07c223",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        8800,
+        -32
       ],
-      "id": "cancel-ok",
+      "id": "1c046fea-3d31-4960-b9e2-896f3e94fc6b",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        8800,
+        -320
       ],
-      "id": "cancel-err",
+      "id": "9a37ffc1-bd59-4b83-87c8-14a579ca8f5f",
       "name": "Responder Error"
     },
     {
@@ -207,10 +210,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        220
+        9024,
+        -32
       ],
-      "id": "cancel-notify-0",
+      "id": "30ab9d38-4891-4688-a795-c577a112db5f",
       "name": "Notificar derivador",
       "credentials": {
         "postgres": {
@@ -248,10 +251,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        220
+        9232,
+        -32
       ],
-      "id": "cancel-has-recipient-0",
+      "id": "682d7f7a-8651-4b8c-ad31-184a8a5e6eb4",
       "name": "¿Hay a quién avisar? derivador"
     },
     {
@@ -262,7 +265,6 @@
           "mode": "list",
           "cachedResultName": "Events"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -271,15 +273,17 @@
             "channels": "={{ [] }}",
             "payload": "={{ $json }}"
           }
-        }
+        },
+        "mode": "each",
+        "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        220
+        9456,
+        -32
       ],
-      "id": "cancel-push-0",
+      "id": "b68f3e67-6c7d-4be3-a0b1-6d0ca13ef861",
       "name": "Empujar por SSE derivador",
       "onError": "continueRegularOutput"
     },
@@ -294,10 +298,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        400
+        9024,
+        160
       ],
-      "id": "cancel-notify-1",
+      "id": "a31a601d-642b-463a-a54a-9cd16931a809",
       "name": "Notificar recepción",
       "credentials": {
         "postgres": {
@@ -335,10 +339,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        400
+        9232,
+        160
       ],
-      "id": "cancel-has-recipient-1",
+      "id": "2ec1d00d-5858-4439-a06c-be56d1d2c456",
       "name": "¿Hay a quién avisar? recepción"
     },
     {
@@ -349,7 +353,6 @@
           "mode": "list",
           "cachedResultName": "Events"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -358,15 +361,17 @@
             "channels": "={{ [] }}",
             "payload": "={{ $json }}"
           }
-        }
+        },
+        "mode": "each",
+        "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        400
+        9456,
+        160
       ],
-      "id": "cancel-push-1",
+      "id": "dea1e798-cb19-4a04-8b48-3fd174f7bee5",
       "name": "Empujar por SSE recepción",
       "onError": "continueRegularOutput"
     }
@@ -476,8 +481,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "Notificar recepción": {
@@ -499,8 +503,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "¿Error de negocio?": {
@@ -523,10 +526,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

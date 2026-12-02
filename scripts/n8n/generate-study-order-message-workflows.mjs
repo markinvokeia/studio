@@ -44,7 +44,7 @@ const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_BODY = 5000;
 
 const RESPOND_OK = '={{ { code: 200, message: $json.__message || "OK", data: $json.__data, meta: $json.__meta } }}';
-const RESPOND_ERR = '={{ { code: $json.__code || 400, message: $json.__message || "Error", data: null } }}';
+const RESPOND_ERR = '={{ { code: $json.__code || 400, message: $json.__message || "Error", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}';
 const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
 /** Arma un workflow con `add` (nodos) y `link` (conexiones), como el de la importación. */
@@ -116,24 +116,24 @@ No editar a mano: \`scripts/n8n/generate-study-order-message-workflows.mjs\`.`,
     code('Validar Datos', `// Los campos de texto llegan en body (multipart o JSON) y los archivos como binarios, uno por
 // campo. Todo se valida antes de tocar la base: un archivo que no se puede mostrar se rechaza acá.
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 
 const b = $json.body || {};
 const orderId = (b.order_id || '').toString().trim();
-if (!${UUID_RE}.test(orderId)) return [{ json: { __error: true, __code: 400, __message: 'order_id es requerido' } }];
+if (!${UUID_RE}.test(orderId)) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id' }, __message: 'order_id es requerido' } }];
 const kind = (b.kind || '').toString().trim();
 if (!['message', 'note'].includes(kind)) {
-  return [{ json: { __error: true, __code: 400, __message: 'kind debe ser message o note' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'kind' }, __message: 'kind debe ser message o note' } }];
 }
 const text = (b.body ?? '').toString().trim();
-if (text.length > ${MAX_BODY}) return [{ json: { __error: true, __code: 400, __message: 'El mensaje no puede superar los ${MAX_BODY} caracteres' } }];
+if (text.length > ${MAX_BODY}) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_MESSAGE_TOO_LONG', __params: { max: ${MAX_BODY} }, __message: 'El mensaje no puede superar los ${MAX_BODY} caracteres' } }];
 
 const MAX_FILES = ${MAX_FILES};
 const MAX_BYTES = ${MAX_BYTES};
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const bin = $input.first().binary || {};
 const keys = Object.keys(bin).sort((a, c) => a.localeCompare(c, undefined, { numeric: true }));
-if (keys.length > MAX_FILES) return [{ json: { __error: true, __code: 400, __message: 'Un mensaje admite hasta ' + MAX_FILES + ' archivos.' } }];
+if (keys.length > MAX_FILES) return [{ json: { __error: true, __code: 400, __error_code: 'FILES_TOO_MANY', __params: { max: MAX_FILES }, __message: 'Un mensaje admite hasta ' + MAX_FILES + ' archivos.' } }];
 
 const files = [];
 for (const key of keys) {
@@ -141,14 +141,14 @@ for (const key of keys) {
   const mime = String(f.mimeType || '').toLowerCase().split(';')[0].trim();
   const name = String(f.fileName || key);
   if (!ALLOWED.includes(mime)) {
-    return [{ json: { __error: true, __code: 400, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];
+    return [{ json: { __error: true, __code: 400, __error_code: 'FILE_FORMAT_NOT_SUPPORTED_NAMED', __params: { name }, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];
   }
   const buf = await this.helpers.getBinaryDataBuffer(0, key);
-  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' está vacío.' } }];
-  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];
+  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_EMPTY_NAMED', __params: { name }, __message: 'El archivo ' + name + ' está vacío.' } }];
+  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_TOO_LARGE_NAMED', __params: { name, max_mb: 10 }, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];
   files.push({ key, file_name: name, mime, size: buf.length });
 }
-if (!text && files.length === 0) return [{ json: { __error: true, __code: 400, __message: 'El mensaje está vacío' } }];
+if (!text && files.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_MESSAGE_EMPTY', __message: 'El mensaje está vacío' } }];
 
 return [{
   json: {
@@ -223,10 +223,10 @@ return v.json.files.map((f) => {
 
     code('Formatear Respuesta', `const row = $input.all().map((i) => i.json).find((r) => r && r.id) || null;
 if (!row) {
-  return [{ json: { __error: true, __code: 500, __message: 'No se pudo leer el mensaje publicado' } }];
+  return [{ json: { __error: true, __code: 500, __error_code: 'STUDY_ORDER_MESSAGE_NOT_READABLE', __message: 'No se pudo leer el mensaje publicado' } }];
 }
 if (row.deleted === true) {
-  return [{ json: { __error: true, __code: 502, __message: 'No se pudieron guardar los archivos. Probá de nuevo.' } }];
+  return [{ json: { __error: true, __code: 502, __error_code: 'FILES_SAVE_FAILED', __message: 'No se pudieron guardar los archivos. Probá de nuevo.' } }];
 }
 const failed = Number(row.failed_attachments) || 0;
 const { deleted, ...message } = row;
@@ -299,12 +299,12 @@ No editar a mano: \`scripts/n8n/generate-study-order-message-workflows.mjs\`.`,
     }, [x(0), 0], { webhookId: 'study-orders-msg-file', credentials: JWT });
 
     code('Validar Datos', `const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const q = $json.query || {};
 const messageId = (q.message_id || '').toString().trim();
 const fileId = parseInt(q.id, 10);
 if (!${UUID_RE}.test(messageId) || !Number.isFinite(fileId)) {
-  return [{ json: { __error: true, __code: 400, __message: 'message_id e id son requeridos' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'message_id, id' }, __message: 'message_id e id son requeridos' } }];
 }
 return [{ json: { user_id: String(userId), message_id: messageId, file_id: fileId } }];`, [x(1), 0]);
     link('Webhook', 'Validar Datos');

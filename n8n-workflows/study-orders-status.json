@@ -1,5 +1,8 @@
 {
+  "id": "zaEB0j6utUN59xMi",
   "name": "Study Orders - Status",
+  "active": true,
+  "versionId": "a2bb0bb9-f375-44d7-834a-299019a1c663",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        -320,
+        -224
       ],
-      "id": "status-doc",
+      "id": "7889875c-2ac2-4b9a-bcc5-5e270ef11cd0",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        240,
+        -48
       ],
-      "id": "status-wh",
+      "id": "16a7a702-0929-4fc3-9ff9-267f10b85209",
       "name": "Webhook",
       "webhookId": "study-orders-status",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst id = (b.id || '').toString().trim();\nconst status = (b.status || '').toString().trim();\nconst STATES = [\"draft\",\"confirmed\",\"pending_scheduling\",\"scheduled\",\"patient_present\",\"in_execution\",\"completed\",\"delivered\",\"cancelled\"];\nif (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];\nif (!STATES.includes(status)) return [{ json: { __error: true, __code: 400, __message: 'Estado desconocido: ' + status } }];\nreturn [{ json: { user_id: String(userId), id, status } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst id = (b.id || '').toString().trim();\nconst status = (b.status || '').toString().trim();\nconst STATES = [\"draft\",\"confirmed\",\"pending_scheduling\",\"scheduled\",\"patient_present\",\"in_execution\",\"completed\",\"delivered\",\"cancelled\"];\nif (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];\nif (!STATES.includes(status)) return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'status' }, __message: 'Estado desconocido: ' + status } }];\nreturn [{ json: { user_id: String(userId), id, status } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        464,
+        -48
       ],
-      "id": "status-val",
+      "id": "22d4239e-f358-483d-adaa-9c9153408d69",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        688,
+        -48
       ],
-      "id": "status-if",
+      "id": "15caadb0-98b8-48b6-ade0-d6a6b8c55df5",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +104,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        912,
+        80
       ],
-      "id": "status-sql",
+      "id": "8bf77980-0e7e-4d14-a55c-82b8c2c71bbc",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nconst r = rows[0];\nif (!r) return [{ json: { __error: true, __code: 404, __message: 'La orden no existe o no la podés ver' } }];\nif (!r.status) {\n  const L = { draft: 'Borrador', confirmed: 'Confirmada', pending_scheduling: 'Agenda pendiente', scheduled: 'Agendada',\n    patient_present: 'Paciente presente', in_execution: 'En ejecución', completed: 'Estudio completado',\n    delivered: 'Entregada', cancelled: 'Cancelada' };\n  if (!r.allowed) return [{ json: { __error: true, __code: 409,\n    __message: 'Cambio de estado no permitido: ' + L[r.from_status] + ' → ' + L[r.to_status] } }];\n  if (!r.manual) return [{ json: { __error: true, __code: 409,\n    __message: 'El paso a ' + L[r.to_status] + ' no se hace a mano: lo produce su propia acción o la cita' } }];\n  return [{ json: { __error: true, __code: 403, __message: 'No tenés permiso para pasar la orden a ' + L[r.to_status] } }];\n}\nreturn [{ json: { __data: { id: r.id, order_number: r.order_number, from_status: r.from_status, status: r.status },\n                  __message: 'Estado actualizado' } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nconst r = rows[0];\nif (!r) return [{ json: { __error: true, __code: 404, __error_code: 'STUDY_ORDER_NOT_FOUND', __message: 'La orden no existe o no la podés ver' } }];\nif (!r.status) {\n  const L = { draft: 'Borrador', confirmed: 'Confirmada', pending_scheduling: 'Agenda pendiente', scheduled: 'Agendada',\n    patient_present: 'Paciente presente', in_execution: 'En ejecución', completed: 'Estudio completado',\n    delivered: 'Entregada', cancelled: 'Cancelada' };\n  if (!r.allowed) return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_TRANSITION_NOT_ALLOWED', __params: { from: r.from_status, to: r.to_status }, __message: 'Cambio de estado no permitido: ' + L[r.from_status] + ' → ' + L[r.to_status] } }];\n  if (!r.manual) return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_TRANSITION_AUTOMATIC', __params: { to: r.to_status }, __message: 'El paso a ' + L[r.to_status] + ' no se hace a mano: lo produce su propia acción o la cita' } }];\n  return [{ json: { __error: true, __code: 403, __error_code: 'STUDY_ORDER_TRANSITION_FORBIDDEN', __params: { to: r.to_status }, __message: 'No tenés permiso para pasar la orden a ' + L[r.to_status] } }];\n}\nreturn [{ json: { __data: { id: r.id, order_number: r.order_number, from_status: r.from_status, status: r.status },\n                  __message: 'Estado actualizado' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        1120,
+        80
       ],
-      "id": "status-fmt",
+      "id": "23e054b2-9b55-454b-93c8-4a1ccdd771aa",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        1344,
+        80
       ],
-      "id": "status-if2",
+      "id": "958a472d-9492-45b4-8659-69b7516e2f7f",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        1568,
+        176
       ],
-      "id": "status-ok",
+      "id": "09a4ac53-172a-4fca-bae3-1e4be8b652ce",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        1568,
+        -112
       ],
-      "id": "status-err",
+      "id": "050d7946-1efd-40b9-9557-5c2c2456b347",
       "name": "Responder Error"
     },
     {
@@ -207,10 +210,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        220
+        1792,
+        176
       ],
-      "id": "status-notify-0",
+      "id": "4a039562-2a2a-4dcb-802a-94bff2b7379a",
       "name": "Notificar",
       "credentials": {
         "postgres": {
@@ -248,10 +251,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        220
+        2000,
+        176
       ],
-      "id": "status-has-recipient-0",
+      "id": "466e3990-6d14-4fc8-8acd-54d3ae0fc5c3",
       "name": "¿Hay a quién avisar?"
     },
     {
@@ -262,7 +265,6 @@
           "mode": "list",
           "cachedResultName": "Events"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -271,15 +273,17 @@
             "channels": "={{ [] }}",
             "payload": "={{ $json }}"
           }
-        }
+        },
+        "mode": "each",
+        "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        220
+        2224,
+        176
       ],
-      "id": "status-push-0",
+      "id": "4025a3eb-a98e-4064-b2d8-0d5fe9ca3edc",
       "name": "Empujar por SSE",
       "onError": "continueRegularOutput"
     }
@@ -384,8 +388,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "¿Error de negocio?": {
@@ -408,10 +411,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

@@ -1,5 +1,8 @@
 {
+  "id": "5QPMmcS0nbuFkDBg",
   "name": "Appointments - Technician Tasks",
+  "active": true,
+  "versionId": "8c129d19-e964-4b4d-87c4-54f13feb464b",
   "nodes": [
     {
       "parameters": {
@@ -11,15 +14,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        5264,
+        -768
       ],
-      "id": "tectask-doc",
+      "id": "2bcf65ab-2f77-42e8-b94f-5051c7966713",
       "name": "Contrato"
     },
     {
       "parameters": {
-        "httpMethod": "GET",
         "path": "appointments/technician-tasks",
         "authentication": "jwtAuth",
         "responseMode": "responseNode",
@@ -30,10 +32,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        5824,
+        -592
       ],
-      "id": "tectask-wh",
+      "id": "3013ed78-8051-41fd-893a-f27802ca041b",
       "name": "Webhook",
       "webhookId": "study-orders-tectask",
       "credentials": {
@@ -45,15 +47,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst q = $json.query || {};\nconst from = (q.from || q.startingDateAndTime || '').toString().trim();\nconst to = (q.to || q.endingDateAndTime || '').toString().trim();\nif (!from || !to) {\n  return [{ json: { __error: true, __code: 400, __message: 'from y to son requeridos' } }];\n}\n// Uno o el otro: con calendario, todo lo de ese calendario; sin calendario, lo\n// asignado al sujeto del token. El tecnico NO se acepta por parametro — sale\n// siempre del token, para que no haya forma de que el filtro se caiga.\nconst calendarId = (q.calendar_source_id || '').toString().trim();\n\nreturn [{ json: {\n  user_id: String(userId),\n  payload: JSON.stringify({ from, to, calendar_source_id: /^\\d+$/.test(calendarId) ? calendarId : '' }),\n} }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst q = $json.query || {};\nconst from = (q.from || q.startingDateAndTime || '').toString().trim();\nconst to = (q.to || q.endingDateAndTime || '').toString().trim();\nif (!from || !to) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'from, to' }, __message: 'from y to son requeridos' } }];\n}\n// Uno o el otro: con calendario, todo lo de ese calendario; sin calendario, lo\n// asignado al sujeto del token. El tecnico NO se acepta por parametro — sale\n// siempre del token, para que no haya forma de que el filtro se caiga.\nconst calendarId = (q.calendar_source_id || '').toString().trim();\n\nreturn [{ json: {\n  user_id: String(userId),\n  payload: JSON.stringify({ from, to, calendar_source_id: /^\\d+$/.test(calendarId) ? calendarId : '' }),\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        6048,
+        -592
       ],
-      "id": "tectask-val",
+      "id": "cecd9c83-614b-4172-89b7-9d680d7418e6",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +86,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        6272,
+        -592
       ],
-      "id": "tectask-if",
+      "id": "4acda5d3-8766-436f-8779-13dc8d228afa",
       "name": "¿Hubo error?"
     },
     {
@@ -101,19 +103,19 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        6496,
+        -464
       ],
-      "id": "tectask-sql",
+      "id": "fbae72ab-6aee-413a-9138-30bf97a6004d",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -122,10 +124,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        6704,
+        -464
       ],
-      "id": "tectask-fmt",
+      "id": "bbacad1a-d4fd-42bd-8829-4b1ea913f65c",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +158,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        6928,
+        -464
       ],
-      "id": "tectask-if2",
+      "id": "c6b4cad0-88af-4be3-97f7-56a20539dd65",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +175,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        7152,
+        -368
       ],
-      "id": "tectask-ok",
+      "id": "66b6beb5-6497-4968-9dc1-74358e2f25a9",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +192,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        7152,
+        -656
       ],
-      "id": "tectask-err",
+      "id": "f6e6512d-c01e-4130-82b2-18e7a95bf117",
       "name": "Responder Error"
     }
   ],
@@ -287,10 +289,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

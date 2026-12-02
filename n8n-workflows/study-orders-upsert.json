@@ -1,5 +1,8 @@
 {
+  "id": "wfkHii6uDsIk48BQ",
   "name": "Study Orders - Upsert",
+  "active": true,
+  "versionId": "b9f6a99a-6df6-4a0a-b917-44de19eb8840",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        6032,
+        -608
       ],
-      "id": "upsert-doc",
+      "id": "fba0cabb-33d9-48bd-a39c-30cdf42b2454",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        6592,
+        -432
       ],
-      "id": "upsert-wh",
+      "id": "dcbe4d43-1e48-4962-b6d2-04de5e0e12af",
       "name": "Webhook",
       "webhookId": "study-orders-upsert",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\n\nconst b = $json.body || {};\nconst name = (b.patient_name || '').toString().trim();\nif (!name) return [{ json: { __error: true, __code: 400, __message: 'patient_name es requerido' } }];\n\n// Sin estudios se puede guardar el borrador: al confirmar hace falta al menos uno.\nconst items = Array.isArray(b.items) ? b.items : [];\nfor (const it of items) {\n  if (!it.service_id || !it.section_code) {\n    return [{ json: { __error: true, __code: 400, __message: 'Cada línea necesita service_id y section_code' } }];\n  }\n}\n\nconst str = (v) => (v ?? '').toString().trim();\n\n// Un solo objeto: el SQL lee cada campo por nombre, así que no hay orden que\n// mantener sincronizado entre este nodo y la consulta.\nconst payload = {\n  id: str(b.id),\n  doctor_id: str(b.doctor_id),\n  // true ⇒ la orden queda SIN doctor derivador (sólo con CREATE_FOR_DOCTOR).\n  without_doctor: b.without_doctor === true || b.without_doctor === 'true',\n  source: str(b.source),\n  referring_doctor_name: str(b.referring_doctor_name),\n  source_intake_id: str(b.source_intake_id),\n  patient_id: str(b.patient_id),\n  patient_name: name,\n  patient_document: str(b.patient_document),\n  patient_email: str(b.patient_email),\n  patient_phone: str(b.patient_phone),\n  regions: b.regions ?? {},\n  section_modifiers: b.section_modifiers ?? {},\n  texts: b.texts ?? {},\n  delivery_methods: b.delivery_methods ?? [],\n  clinical_notes: (b.clinical_notes ?? '').toString(),\n  preferred_sede_id: str(b.preferred_sede_id),\n  items: items.map((it) => ({\n    service_id: str(it.service_id),\n    service_name: str(it.service_name),\n    section_code: str(it.section_code),\n    sort_order: Number(it.sort_order) || 0,\n    quantity: Number(it.quantity) || 1,\n    modifiers: it.modifiers ?? {},\n    notes: str(it.notes),\n  })),\n};\n\nreturn [{ json: { user_id: String(userId), payload: JSON.stringify(payload) } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\n\nconst b = $json.body || {};\nconst name = (b.patient_name || '').toString().trim();\nif (!name) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'patient_name' }, __message: 'patient_name es requerido' } }];\n\n// Sin estudios se puede guardar el borrador: al confirmar hace falta al menos uno.\nconst items = Array.isArray(b.items) ? b.items : [];\nfor (const it of items) {\n  if (!it.service_id || !it.section_code) {\n    return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'items' }, __message: 'Cada línea necesita service_id y section_code' } }];\n  }\n}\n\nconst str = (v) => (v ?? '').toString().trim();\n\n// Un solo objeto: el SQL lee cada campo por nombre, así que no hay orden que\n// mantener sincronizado entre este nodo y la consulta.\nconst payload = {\n  id: str(b.id),\n  doctor_id: str(b.doctor_id),\n  // true ⇒ la orden queda SIN doctor derivador (sólo con CREATE_FOR_DOCTOR).\n  without_doctor: b.without_doctor === true || b.without_doctor === 'true',\n  source: str(b.source),\n  referring_doctor_name: str(b.referring_doctor_name),\n  source_intake_id: str(b.source_intake_id),\n  patient_id: str(b.patient_id),\n  patient_name: name,\n  patient_document: str(b.patient_document),\n  patient_email: str(b.patient_email),\n  patient_phone: str(b.patient_phone),\n  regions: b.regions ?? {},\n  section_modifiers: b.section_modifiers ?? {},\n  texts: b.texts ?? {},\n  delivery_methods: b.delivery_methods ?? [],\n  clinical_notes: (b.clinical_notes ?? '').toString(),\n  preferred_sede_id: str(b.preferred_sede_id),\n  items: items.map((it) => ({\n    service_id: str(it.service_id),\n    service_name: str(it.service_name),\n    section_code: str(it.section_code),\n    sort_order: Number(it.sort_order) || 0,\n    quantity: Number(it.quantity) || 1,\n    modifiers: it.modifiers ?? {},\n    notes: str(it.notes),\n  })),\n};\n\nreturn [{ json: { user_id: String(userId), payload: JSON.stringify(payload) } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        6816,
+        -432
       ],
-      "id": "upsert-val",
+      "id": "761b4150-f347-463b-a105-ccd82185c2a5",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        7040,
+        -432
       ],
-      "id": "upsert-if",
+      "id": "451e7fac-5bd2-4ac1-99a7-643d37e592bb",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +104,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        7264,
+        -304
       ],
-      "id": "upsert-sql",
+      "id": "c4f05f5c-5e9a-4739-bb89-1e607283bd91",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nconst id = rows[0]?.id;\nconst missing = { patient: 'Elegí el paciente de la orden', sede: 'Elegí la sede de la orden' }[rows[0]?.missing];\nif (missing) return [{ json: { __error: true, __code: 400, __message: missing } }];\nif (!id) {\n  return [{ json: { __error: true, __code: 409,\n    __message: 'La orden no se puede modificar: ya fue enviada o no te pertenece' } }];\n}\n// Va aparte de __data: es para la bitácora, el cliente no lo necesita.\nreturn [{ json: { __data: { id }, __changes: Array.isArray(rows[0].changes) ? rows[0].changes : [], __message: 'Orden guardada' } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nconst id = rows[0]?.id;\nconst missing = { patient: 'Elegí el paciente de la orden', sede: 'Elegí la sede de la orden' }[rows[0]?.missing];\nif (missing) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_PATIENT_REQUIRED', __message: missing } }];\nif (!id) {\n  return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_NOT_EDITABLE', __message: 'La orden no se puede modificar: ya fue enviada o no te pertenece' } }];\n}\n// Va aparte de __data: es para la bitácora, el cliente no lo necesita.\nreturn [{ json: { __data: { id }, __changes: Array.isArray(rows[0].changes) ? rows[0].changes : [], __message: 'Orden guardada' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        7472,
+        -304
       ],
-      "id": "upsert-fmt",
+      "id": "60a12263-633a-4bca-b3b3-b2ce950e73b8",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        7696,
+        -304
       ],
-      "id": "upsert-if2",
+      "id": "f8f2ba71-247e-4bc6-8160-7f186176c2fa",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        7920,
+        -208
       ],
-      "id": "upsert-ok",
+      "id": "84457fdb-8e63-41b8-829b-4a19a22856c4",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        7920,
+        -496
       ],
-      "id": "upsert-err",
+      "id": "c3e9dec4-0f68-4b1f-8ce0-7f6656cc695a",
       "name": "Responder Error"
     },
     {
@@ -207,10 +210,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        400
+        8144,
+        -32
       ],
-      "id": "upsert-event",
+      "id": "69aa7d23-2518-4c7f-a677-bbb224b96515",
       "name": "Registrar evento",
       "credentials": {
         "postgres": {
@@ -322,10 +325,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

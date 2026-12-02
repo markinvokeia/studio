@@ -1,5 +1,8 @@
 {
+  "id": "3AkUyEHoiRCSRBp0",
   "name": "Study Orders - Acknowledge",
+  "active": true,
+  "versionId": "4eb7807d-b7c1-41c2-8dde-f3f788fb7a39",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        6832,
+        -176
       ],
-      "id": "ack-doc",
+      "id": "dcc117cf-ddfe-4a86-bb89-34d84e58982b",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        7392,
+        16
       ],
-      "id": "ack-wh",
+      "id": "812fb7c0-c3fd-4c32-b265-44a7fa18a3d5",
       "name": "Webhook",
       "webhookId": "study-orders-ack",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst id = ($json.body?.id || '').toString().trim();\nif (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];\nreturn [{ json: { user_id: String(userId), id } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst id = ($json.body?.id || '').toString().trim();\nif (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];\nreturn [{ json: { user_id: String(userId), id } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        7616,
+        16
       ],
-      "id": "ack-val",
+      "id": "15297ed1-6f20-47a3-a3d9-8a677da69fac",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        7840,
+        16
       ],
-      "id": "ack-if",
+      "id": "cfc86938-a203-4778-9e31-e7378ce0a19a",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +104,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        8064,
+        128
       ],
-      "id": "ack-sql",
+      "id": "4a76a4f5-aaa0-4dfc-99a6-a14de90d127e",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __message: 'La orden ya fue tomada, no está confirmada, o no tenés permiso' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Orden tomada' } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_CANNOT_ACKNOWLEDGE', __message: 'La orden ya fue tomada, no está confirmada, o no tenés permiso' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Orden tomada' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        8272,
+        128
       ],
-      "id": "ack-fmt",
+      "id": "a909f27a-1876-4e20-98ba-fadceea5f7d9",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        8496,
+        128
       ],
-      "id": "ack-if2",
+      "id": "91759b20-40cb-469c-9d44-b46577f5cf03",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        8720,
+        224
       ],
-      "id": "ack-ok",
+      "id": "86be53a9-53c1-48fd-9f8b-49a718490be7",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        8720,
+        -64
       ],
-      "id": "ack-err",
+      "id": "817654d3-32ef-47c7-b584-56a25a630068",
       "name": "Responder Error"
     },
     {
@@ -207,10 +210,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        400
+        8944,
+        416
       ],
-      "id": "ack-event",
+      "id": "60ba7d49-f8ee-4f59-9517-263a48f5cd6e",
       "name": "Registrar evento",
       "credentials": {
         "postgres": {
@@ -231,10 +234,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        220
+        8944,
+        224
       ],
-      "id": "ack-notify-0",
+      "id": "02d7ae4e-8fc8-4f8a-865f-2d4a67eb4eb8",
       "name": "Notificar",
       "credentials": {
         "postgres": {
@@ -272,10 +275,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        220
+        9152,
+        224
       ],
-      "id": "ack-has-recipient-0",
+      "id": "cb82d5ef-fb65-42e8-b2ad-c854aadd0f9c",
       "name": "¿Hay a quién avisar?"
     },
     {
@@ -286,7 +289,6 @@
           "mode": "list",
           "cachedResultName": "Events"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -295,15 +297,17 @@
             "channels": "={{ [] }}",
             "payload": "={{ $json }}"
           }
-        }
+        },
+        "mode": "each",
+        "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        220
+        9376,
+        224
       ],
-      "id": "ack-push-0",
+      "id": "665068d8-ccf9-4b9e-b8b7-7ea454dc7fc3",
       "name": "Empujar por SSE",
       "onError": "continueRegularOutput"
     }
@@ -413,8 +417,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "¿Error de negocio?": {
@@ -437,10 +440,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

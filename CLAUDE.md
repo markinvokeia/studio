@@ -158,6 +158,8 @@ Los datos viven en `.n8n/` del **checkout principal** (fuera de git, compartido 
 5. Si `push` aborta porque el remoto cambió, no forzar: `diff --remote`, rehacer los cambios sobre la versión nueva (`pull`) y volver a preguntar.
 6. **Después de un push**, volver a ejecutar `copy` para que la copia de la rama tenga el `versionId` publicado.
 
+**Errores traducibles:** todo error que devuelva un workflow lleva un código estable además del texto en español: en los nodos Code `__error_code: 'CODIGO'` (y `__params: { … }` si el texto lleva datos), y el nodo que responde el error suma `error_code: $json.__error_code || null, params: $json.__params || null` al sobre. El texto de cada código va en `ApiErrors.<CODIGO>` de **todos** los `src/messages/*.json` (los `params` son los placeholders ICU); `src/lib/api-error-translation.ts` lo traduce en la capa de API, y si falta muestra el `message` del servidor. Al crear o tocar cualquier workflow que todavía no lo tenga, migrar sus errores en el mismo cambio. `pnpm i18n:api-errors` (también en el pre-commit) falla si un código no tiene texto.
+
 Excepción: los workflows generados no se editan a mano ni se pisan con `copy`. Se cambia el generador y se regeneran: `help-*.json` (`pnpm n8n:help`), `flow-perio-record.json` y `flow-aesthetic-record.json` (`node scripts/n8n/generate-{perio,aesthetic}-record-workflow.mjs`).
 
 ## Postgres MCP (base de datos de DEV)

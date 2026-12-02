@@ -119,6 +119,8 @@ export const StudyOrderColumnsWrapper = ({
             // 100px para dos datos cortos que siempre se leen juntos.
             accessorKey: 'order_number',
             size: WIDTHS.order,
+            // El orden lo elige "Ordenar por" de la barra (el mismo que el tablero), en el servidor.
+            enableSorting: false,
             header: ({ column }) => <DataTableColumnHeader column={column} title={t('orderNumber')} />,
             cell: ({ row }) => (
                 <div className="min-w-0 leading-snug">
@@ -136,6 +138,7 @@ export const StudyOrderColumnsWrapper = ({
         {
             accessorKey: 'patient_name',
             size: WIDTHS.patient,
+            enableSorting: false,
             header: ({ column }) => <DataTableColumnHeader column={column} title={t('patient')} />,
             cell: ({ row }) => (
                 <div className="min-w-0">
@@ -200,9 +203,6 @@ export const StudyOrderColumnsWrapper = ({
             id: 'status',
             accessorKey: 'board_status',
             size: WIDTHS.status,
-            // El backend no sabe ordenar por estado derivado: se calcula en la
-            // vista y no está en la lista blanca de `sort`. Sin esto la cabecera
-            // parecería ordenable y el clic no haría nada visible.
             enableSorting: false,
             header: ({ column }) => <DataTableColumnHeader column={column} title={t('status')} />,
             cell: ({ row }) => (

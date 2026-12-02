@@ -41,12 +41,12 @@ const nodes = [
     {
         parameters: {
             jsCode: `const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const q = $json.query || {};
 const intakeId = (q.intake_id || '').toString().trim();
 const fileId = parseInt(q.id, 10);
 if (!/^[0-9a-f-]{36}$/i.test(intakeId) || !Number.isFinite(fileId)) {
-  return [{ json: { __error: true, __code: 400, __message: 'intake_id e id son requeridos' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'intake_id, id' }, __message: 'intake_id e id son requeridos' } }];
 }
 return [{ json: { user_id: String(userId), intake_id: intakeId, file_id: fileId } }];`,
         },
@@ -117,7 +117,7 @@ SELECT a.drive_file_id, a.file_name, a.mime_type
     {
         parameters: {
             respondWith: 'json',
-            responseBody: '={{ JSON.stringify({ code: $json.__code || 400, message: $json.__message || "Solicitud inválida" }) }}',
+            responseBody: '={{ JSON.stringify({ code: $json.__code || 400, message: $json.__message || "Solicitud inválida", error_code: $json.__error_code || null, params: $json.__params || null }) }}',
             options: { responseCode: '={{ $json.__code || 400 }}' },
         },
         type: 'n8n-nodes-base.respondToWebhook', typeVersion: 1.1, position: [780, 200], id: 'wa-file-err', name: 'Responder Error',

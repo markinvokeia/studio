@@ -1,5 +1,8 @@
 {
+  "id": "CK7rw9oUzZQuxhnP",
   "name": "Study Orders - Assign",
+  "active": true,
+  "versionId": "fc591929-a95d-4e54-bfb9-71c8985ec8c8",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        2960,
+        -352
       ],
-      "id": "assign-doc",
+      "id": "db5633e3-c0ce-4d16-b4af-a54e19dd5781",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        3520,
+        -176
       ],
-      "id": "assign-wh",
+      "id": "48a9a187-34f4-400e-997e-711cb6904351",
       "name": "Webhook",
       "webhookId": "study-orders-assign",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst body = $json.body || {};\nconst id = (body.id || '').toString().trim();\nif (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];\n// null / '' = dejar sin asignar.\nconst assignee = (body.user_id || '').toString().trim();\nif (assignee && !/^[0-9a-f-]{36}$/i.test(assignee)) {\n  return [{ json: { __error: true, __code: 400, __message: 'user_id inválido' } }];\n}\nreturn [{ json: { user_id: String(userId), id, assignee } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst body = $json.body || {};\nconst id = (body.id || '').toString().trim();\nif (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];\n// null / '' = dejar sin asignar.\nconst assignee = (body.user_id || '').toString().trim();\nif (assignee && !/^[0-9a-f-]{36}$/i.test(assignee)) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'user_id' }, __message: 'user_id inválido' } }];\n}\nreturn [{ json: { user_id: String(userId), id, assignee } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        3744,
+        -176
       ],
-      "id": "assign-val",
+      "id": "2dd743d1-758d-448f-9901-5e00a09a2f08",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        3968,
+        -176
       ],
-      "id": "assign-if",
+      "id": "0980e9ee-0c72-4655-b7cb-9023d649a867",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +104,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        4192,
+        -48
       ],
-      "id": "assign-sql",
+      "id": "fe78e75f-542b-41a5-8c06-696122a30da8",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __message: 'No se pudo asignar: la orden no está en la bandeja, el usuario no es staff o no tenés permiso' } }];\n}\nconst row = rows[0];\n// Volver a asignar al mismo no es un cambio: no deja evento ni avisa.\nconst changed = (row.previous_assigned_to || '') !== (row.assigned_to || '');\nreturn [{ json: {\n  __data: row,\n  __changed: changed,\n  __message: row.assigned_to ? 'Orden asignada' : 'Orden sin asignar',\n} }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_CANNOT_ASSIGN', __message: 'No se pudo asignar: la orden no está en la bandeja, el usuario no es staff o no tenés permiso' } }];\n}\nconst row = rows[0];\n// Volver a asignar al mismo no es un cambio: no deja evento ni avisa.\nconst changed = (row.previous_assigned_to || '') !== (row.assigned_to || '');\nreturn [{ json: {\n  __data: row,\n  __changed: changed,\n  __message: row.assigned_to ? 'Orden asignada' : 'Orden sin asignar',\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        4400,
+        -48
       ],
-      "id": "assign-fmt",
+      "id": "d82cbe1f-be43-479f-a6f9-2732e725fd62",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        4624,
+        -48
       ],
-      "id": "assign-if2",
+      "id": "324410e5-6be7-48ef-9a61-19d1ecd6e910",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        4848,
+        48
       ],
-      "id": "assign-ok",
+      "id": "6aab24f2-ac1e-4248-a8c2-36c6b670e6dc",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        4848,
+        -240
       ],
-      "id": "assign-err",
+      "id": "3377d660-caaa-4770-882b-39bc9614b85c",
       "name": "Responder Error"
     },
     {
@@ -207,10 +210,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        400
+        5072,
+        240
       ],
-      "id": "assign-event",
+      "id": "1861c018-d0bb-4e1f-ba3b-b5f543d63633",
       "name": "Registrar evento",
       "credentials": {
         "postgres": {
@@ -231,10 +234,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        220
+        5072,
+        48
       ],
-      "id": "assign-notify-0",
+      "id": "5987c17a-4f3e-49ed-ac8a-dfde4e4b844b",
       "name": "Notificar",
       "credentials": {
         "postgres": {
@@ -272,10 +275,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        220
+        5280,
+        48
       ],
-      "id": "assign-has-recipient-0",
+      "id": "2c04d896-722a-4fa5-89b5-54165b3a7f1b",
       "name": "¿Hay a quién avisar?"
     },
     {
@@ -286,7 +289,6 @@
           "mode": "list",
           "cachedResultName": "Events"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -295,15 +297,17 @@
             "channels": "={{ [] }}",
             "payload": "={{ $json }}"
           }
-        }
+        },
+        "mode": "each",
+        "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        220
+        5504,
+        48
       ],
-      "id": "assign-push-0",
+      "id": "2b8811c2-b288-4d62-9990-c8f898faeda6",
       "name": "Empujar por SSE",
       "onError": "continueRegularOutput"
     }
@@ -413,8 +417,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "¿Error de negocio?": {
@@ -437,10 +440,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

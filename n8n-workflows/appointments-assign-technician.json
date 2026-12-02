@@ -1,5 +1,8 @@
 {
+  "id": "VFy9FdvQqBJgXmWe",
   "name": "Appointments - Assign Technician",
+  "active": true,
+  "versionId": "fb8ecba4-3e9a-467c-bac4-2b9334becfa3",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        2416,
+        -784
       ],
-      "id": "asgtec-doc",
+      "id": "08efd08e-f3a6-47c8-b59f-abeefc5e157d",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        2976,
+        -608
       ],
-      "id": "asgtec-wh",
+      "id": "5ceac63d-1e79-4f7d-878a-dbce438f5b0b",
       "name": "Webhook",
       "webhookId": "study-orders-asgtec",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst apptId = (b.appointment_id || '').toString().trim();\nif (!apptId) return [{ json: { __error: true, __code: 400, __message: 'appointment_id es requerido' } }];\n// Vacío es válido: significa desasignar.\nconst techId = (b.technician_id || '').toString().trim();\nreturn [{ json: {\n  user_id: String(userId),\n  appointment_id: apptId,\n  payload: JSON.stringify({ appointment_id: apptId, technician_id: techId }),\n} }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst apptId = (b.appointment_id || '').toString().trim();\nif (!apptId) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'appointment_id' }, __message: 'appointment_id es requerido' } }];\n// Vacío es válido: significa desasignar.\nconst techId = (b.technician_id || '').toString().trim();\nreturn [{ json: {\n  user_id: String(userId),\n  appointment_id: apptId,\n  payload: JSON.stringify({ appointment_id: apptId, technician_id: techId }),\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        3200,
+        -608
       ],
-      "id": "asgtec-val",
+      "id": "2a8773b2-5ecd-45cf-a191-59f9da109f66",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        3424,
+        -608
       ],
-      "id": "asgtec-if",
+      "id": "d6e92731-e5e6-4d4c-a06a-ff5e8ad45b01",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +104,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        3648,
+        -480
       ],
-      "id": "asgtec-sql",
+      "id": "e3339ef5-9da2-4c2b-b688-de4e864d74e0",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __message: 'No se pudo asignar: la cita está cancelada, el destinatario no es un operador, o no tenés permiso' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Técnico asignado' } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __error_code: 'TECHNICIAN_CANNOT_ASSIGN', __message: 'No se pudo asignar: la cita está cancelada, el destinatario no es un operador, o no tenés permiso' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Técnico asignado' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        3856,
+        -480
       ],
-      "id": "asgtec-fmt",
+      "id": "f1fef7ab-a696-4312-8b8b-66f5cb38bdc1",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        4080,
+        -480
       ],
-      "id": "asgtec-if2",
+      "id": "710a57cb-162b-4922-9dca-e3153aa60c2d",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        4304,
+        -384
       ],
-      "id": "asgtec-ok",
+      "id": "c4c7a044-4e1b-4cd3-a6da-19e6986d7cbe",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        4304,
+        -672
       ],
-      "id": "asgtec-err",
+      "id": "bec0ca2f-a4dc-44c8-ad0f-7978ed9fe349",
       "name": "Responder Error"
     }
   ],
@@ -287,10 +290,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

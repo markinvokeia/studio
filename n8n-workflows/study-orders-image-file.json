@@ -1,5 +1,8 @@
 {
+  "id": "BHXXx8wiqALGsb60",
   "name": "Study Orders - Image File",
+  "active": true,
+  "versionId": "20aedb20-ab31-46bf-a566-ddc2ff8292e0",
   "nodes": [
     {
       "parameters": {
@@ -11,15 +14,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -600,
-        -260
+        0,
+        0
       ],
-      "id": "img-file-1",
+      "id": "4116601d-4465-43d4-95b4-4c067a422244",
       "name": "Contrato"
     },
     {
       "parameters": {
-        "httpMethod": "GET",
         "path": "study-orders/images/file",
         "authentication": "jwtAuth",
         "responseMode": "responseNode",
@@ -30,10 +32,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        608,
+        272
       ],
-      "id": "img-file-2",
+      "id": "96a915d0-192d-4b5e-8638-f2150174da6d",
       "name": "Webhook",
       "webhookId": "study-orders-img-file",
       "credentials": {
@@ -45,15 +47,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst q = $json.query || {};\nconst orderId = (q.order_id || '').toString().trim();\nconst fileId = parseInt(q.id, 10);\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId) || !Number.isFinite(fileId)) {\n  return [{ json: { __error: true, __code: 400, __message: 'order_id e id son requeridos' } }];\n}\nreturn [{ json: { user_id: String(userId), order_id: orderId, file_id: fileId } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst q = $json.query || {};\nconst orderId = (q.order_id || '').toString().trim();\nconst fileId = parseInt(q.id, 10);\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId) || !Number.isFinite(fileId)) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id, id' }, __message: 'order_id e id son requeridos' } }];\n}\nreturn [{ json: { user_id: String(userId), order_id: orderId, file_id: fileId } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
+        848,
+        272
       ],
-      "id": "img-file-3",
+      "id": "dce0fa90-3921-4cf5-a8f3-bf880287830f",
       "name": "Validar Datos"
     },
     {
@@ -84,16 +86,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        480,
-        0
+        1088,
+        272
       ],
-      "id": "img-file-4",
+      "id": "874647a2-da88-4358-a1f8-dae5748352bd",
       "name": "¿Datos OK?"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 500, message: $json.__message || \"No se pudo completar la operación\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 500, message: $json.__message || \"No se pudo completar la operación\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -101,10 +103,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        720,
-        220
+        1328,
+        480
       ],
-      "id": "img-file-5",
+      "id": "a1b433e6-53a3-465d-8bcf-3eeb2066a836",
       "name": "Responder Error"
     },
     {
@@ -118,18 +120,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        720,
-        0
+        1328,
+        272
       ],
-      "id": "img-file-6",
+      "id": "9ec857f5-6800-48ba-bc0e-e35da31be96e",
       "name": "Buscar Archivo",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -159,10 +161,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        0
+        1568,
+        272
       ],
-      "id": "img-file-7",
+      "id": "ae696949-b024-4e8c-a10b-80005dd08bbd",
       "name": "¿Encontrado?"
     },
     {
@@ -178,10 +180,10 @@
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        1200,
-        -80
+        1808,
+        192
       ],
-      "id": "img-file-8",
+      "id": "0cf768f7-e4e5-4c2a-8523-af069a799fbf",
       "name": "Descargar de Drive",
       "credentials": {
         "googleDriveOAuth2Api": {
@@ -200,10 +202,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1440,
-        -80
+        2048,
+        192
       ],
-      "id": "img-file-9",
+      "id": "5abd333d-40e5-485c-9ee5-9a7e3a2a267b",
       "name": "Responder Archivo"
     },
     {
@@ -217,10 +219,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1200,
-        120
+        1808,
+        384
       ],
-      "id": "img-file-10",
+      "id": "d7f06560-aae3-4122-af3f-930112a35c85",
       "name": "Responder 404"
     }
   ],
@@ -307,10 +309,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

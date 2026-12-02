@@ -1,5 +1,8 @@
 {
+  "id": "Yvt2eyJFFWUWMh8h",
   "name": "Study Orders - Public Detail (noauth)",
+  "active": true,
+  "versionId": "a689d5ba-7d6e-43d2-84d1-4605a7823700",
   "nodes": [
     {
       "parameters": {
@@ -11,15 +14,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        2048,
+        -800
       ],
-      "id": "pubdet-doc",
+      "id": "fd9235a8-68b0-4d16-ba04-0b8f4db19ebc",
       "name": "Contrato"
     },
     {
       "parameters": {
-        "httpMethod": "GET",
         "path": "study-orders/public_noauth",
         "responseMode": "responseNode",
         "options": {
@@ -29,24 +31,24 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        2608,
+        -624
       ],
-      "id": "pubdet-wh",
+      "id": "f9dc49ff-5f44-4b2f-ad5b-3336aba892e3",
       "name": "Webhook",
       "webhookId": "study-orders-pubdet"
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst token = ($json.query?.token || '').toString().trim();\nif (!token) return [{ json: { __error: true, __code: 400, __message: 'token es requerido' } }];\nreturn [{ json: { token_hash: crypto.createHash('sha256').update(token).digest('hex') } }];"
+        "jsCode": "const crypto = require('crypto');\nconst token = ($json.query?.token || '').toString().trim();\nif (!token) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'token' }, __message: 'token es requerido' } }];\nreturn [{ json: { token_hash: crypto.createHash('sha256').update(token).digest('hex') } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        2832,
+        -624
       ],
-      "id": "pubdet-val",
+      "id": "0f9bee9e-294a-47f8-bd3b-275b8d1b4eb6",
       "name": "Validar Datos"
     },
     {
@@ -77,10 +79,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        3056,
+        -624
       ],
-      "id": "pubdet-if",
+      "id": "1f6f78e4-eae1-4db2-bcf5-8cb774d874fb",
       "name": "¿Hubo error?"
     },
     {
@@ -94,31 +96,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        3280,
+        -496
       ],
-      "id": "pubdet-sql",
+      "id": "f8a0468c-50e8-4d5c-abce-0cd4fd85a933",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  // Un solo mensaje para vencido, revocado, agotado e inexistente: distinguirlos\n  // le confirmaría a un curioso que el token existió alguna vez.\n  return [{ json: { __error: true, __code: 404, __message: 'El link no es válido o ya venció' } }];\n}\nreturn [{ json: { __data: rows[0] } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  // Un solo mensaje para vencido, revocado, agotado e inexistente: distinguirlos\n  // le confirmaría a un curioso que el token existió alguna vez.\n  return [{ json: { __error: true, __code: 404, __error_code: 'STUDY_ORDER_BOOKING_LINK_INVALID', __message: 'El link no es válido o ya venció' } }];\n}\nreturn [{ json: { __data: rows[0] } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        3488,
+        -496
       ],
-      "id": "pubdet-fmt",
+      "id": "7d62c831-22b3-4fa1-a7a8-de9bcc0b16f9",
       "name": "Formatear Respuesta"
     },
     {
@@ -149,10 +151,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        3712,
+        -496
       ],
-      "id": "pubdet-if2",
+      "id": "87591028-add2-4c42-9208-6cd80c010185",
       "name": "¿Error de negocio?"
     },
     {
@@ -166,16 +168,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        3936,
+        -400
       ],
-      "id": "pubdet-ok",
+      "id": "6533617b-decd-4858-afa2-63a593ce6d38",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -183,10 +185,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        3936,
+        -688
       ],
-      "id": "pubdet-err",
+      "id": "5d848139-4b31-4e34-b675-d99045d5fa66",
       "name": "Responder Error"
     }
   ],
@@ -280,10 +282,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

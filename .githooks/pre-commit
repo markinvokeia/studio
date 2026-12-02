@@ -24,6 +24,16 @@ if printf '%s\n' "$STAGED" | grep -q '^src/messages/'; then
   fi
 fi
 
+# Errores de n8n: cada error_code que devuelve un flujo tiene que tener su texto en
+# ApiErrors.* de todos los locales. Ver scripts/i18n/check-api-error-codes.mjs.
+if printf '%s\n' "$STAGED" | grep -qE '^(src/messages/|n8n-workflows/|scripts/n8n/)'; then
+  if ! node scripts/i18n/check-api-error-codes.mjs; then
+    echo ""
+    echo "✖ Hay error_code de n8n sin texto (ver arriba): agregá ApiErrors.<CODE> en todos los locales y hacé git add."
+    exit 1
+  fi
+fi
+
 if printf '%s\n' "$STAGED" | grep -qE '^(src/|knowledge/|scripts/knowledge/)'; then
   if ! node scripts/knowledge/build-catalog.mjs; then
     echo ""

@@ -1,5 +1,8 @@
 {
+  "id": "vMiRV2kaMyEbq9Tt",
   "name": "Study Orders - Assignees",
+  "active": true,
+  "versionId": "43a918ef-e19f-46cb-a3a4-740c2a20af9a",
   "nodes": [
     {
       "parameters": {
@@ -11,15 +14,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        1744,
+        -352
       ],
-      "id": "assignees-doc",
+      "id": "f327514e-c967-463d-8537-8e35d5d309ef",
       "name": "Contrato"
     },
     {
       "parameters": {
-        "httpMethod": "GET",
         "path": "study-orders/assignees",
         "authentication": "jwtAuth",
         "responseMode": "responseNode",
@@ -30,10 +32,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        2304,
+        -176
       ],
-      "id": "assignees-wh",
+      "id": "5f1e8d9e-7c11-4d94-90b4-0d19314d6491",
       "name": "Webhook",
       "webhookId": "study-orders-assignees",
       "credentials": {
@@ -45,15 +47,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nreturn [{ json: { user_id: String(userId) } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nreturn [{ json: { user_id: String(userId) } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        2528,
+        -176
       ],
-      "id": "assignees-val",
+      "id": "3b111c4a-b9a8-4609-9028-0cb632bf68d8",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +86,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        2752,
+        -176
       ],
-      "id": "assignees-if",
+      "id": "d9739a89-c711-43cb-8088-f5f254ffa497",
       "name": "¿Hubo error?"
     },
     {
@@ -101,19 +103,19 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        2976,
+        -48
       ],
-      "id": "assignees-sql",
+      "id": "53049966-f545-4196-8f87-346fbb8e7084",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -122,10 +124,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        3184,
+        -48
       ],
-      "id": "assignees-fmt",
+      "id": "3dac8ba5-1914-4659-b051-850198a3d572",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +158,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        3408,
+        -48
       ],
-      "id": "assignees-if2",
+      "id": "bf4794a3-452e-468e-b921-fe9df19b3a8f",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +175,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        3632,
+        48
       ],
-      "id": "assignees-ok",
+      "id": "c85a83d7-1c69-4ed5-8d4f-10b0ef7e68b4",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +192,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        3632,
+        -240
       ],
-      "id": "assignees-err",
+      "id": "18247071-4870-4c40-91b4-e8ee88edaa85",
       "name": "Responder Error"
     }
   ],
@@ -287,10 +289,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

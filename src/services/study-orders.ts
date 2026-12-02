@@ -27,6 +27,7 @@ import type {
     StudyOrderUpsertPayload,
 } from '@/lib/types';
 import { api, REQUEST_TIMEOUT_MS } from './api';
+import { localizeApiError } from '@/lib/api-error-translation';
 import { cachedBlob, peekBlobUrl } from '@/lib/blob-cache';
 
 /**
@@ -60,9 +61,10 @@ function unwrap<T>(raw: unknown): { data: T; total: number } {
 
     // n8n puede responder 200 con el error adentro; hay que mirar el cuerpo.
     if (body.error || (typeof body.code === 'number' && body.code >= 400)) {
-        throw new Error(
+        throw new Error(localizeApiError(
+            body,
             body.message || (typeof body.error === 'string' ? body.error : 'Error del servidor'),
-        );
+        ));
     }
 
     // Un flujo que responde el payload pelado sigue funcionando.

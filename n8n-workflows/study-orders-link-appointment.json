@@ -1,5 +1,8 @@
 {
+  "id": "mSEZoJd6x1DNxYsq",
   "name": "Study Orders - Link Appointment",
+  "active": true,
+  "versionId": "20e96cba-2a1e-46cd-9dc5-696711aed102",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        6080,
+        -1008
       ],
-      "id": "link-doc",
+      "id": "7abd5d86-fae8-4f8a-92f2-5020614fe7b9",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        6640,
+        -832
       ],
-      "id": "link-wh",
+      "id": "6b289aa9-f40b-4c9f-bcb8-f27e8b3bc5f2",
       "name": "Webhook",
       "webhookId": "study-orders-link",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\nconst apptId = (b.appointment_id || '').toString().trim();\nif (!orderId || !apptId) {\n  return [{ json: { __error: true, __code: 400, __message: 'order_id y appointment_id son requeridos' } }];\n}\n// Lista cerrada: el tipo de evento termina en la línea de tiempo del derivador\n// y no puede ser lo que el cliente quiera. 'scheduled' cuando la cita se ata por\n// primera vez; 'appointment_updated' cuando se editó una que ya estaba atada.\nconst EVENTS = ['scheduled', 'appointment_updated'];\nconst evt = EVENTS.includes((b.event_type || '').toString()) ? b.event_type : 'scheduled';\n\nreturn [{ json: {\n  user_id: String(userId),\n  event_type: evt,\n  payload: JSON.stringify({ order_id: orderId, appointment_id: apptId }),\n} }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\nconst apptId = (b.appointment_id || '').toString().trim();\nif (!orderId || !apptId) {\n  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id, appointment_id' }, __message: 'order_id y appointment_id son requeridos' } }];\n}\n// Lista cerrada: el tipo de evento termina en la línea de tiempo del derivador\n// y no puede ser lo que el cliente quiera. 'scheduled' cuando la cita se ata por\n// primera vez; 'appointment_updated' cuando se editó una que ya estaba atada.\nconst EVENTS = ['scheduled', 'appointment_updated'];\nconst evt = EVENTS.includes((b.event_type || '').toString()) ? b.event_type : 'scheduled';\n\nreturn [{ json: {\n  user_id: String(userId),\n  event_type: evt,\n  payload: JSON.stringify({ order_id: orderId, appointment_id: apptId }),\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        6864,
+        -832
       ],
-      "id": "link-val",
+      "id": "8cd46a58-441e-4c0b-b888-d039cb990e2d",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        7088,
+        -832
       ],
-      "id": "link-if",
+      "id": "1289230c-84e0-4835-bef4-03cb4346d30a",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +104,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        7312,
+        -704
       ],
-      "id": "link-sql",
+      "id": "903b759d-26ec-4f7b-852b-e4fff9493ed3",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __message: 'No se pudo atar la cita: ya pertenece a otra orden, o no tenés permiso sobre esta' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Cita vinculada a la orden' } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_CANNOT_LINK_APPOINTMENT', __message: 'No se pudo atar la cita: ya pertenece a otra orden, o no tenés permiso sobre esta' } }];\n}\nreturn [{ json: { __data: rows[0], __message: 'Cita vinculada a la orden' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        7520,
+        -704
       ],
-      "id": "link-fmt",
+      "id": "2499fd1b-26be-4cb1-8e53-07e033a98b66",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        7744,
+        -704
       ],
-      "id": "link-if2",
+      "id": "b1551bb3-e877-4805-b371-208da26af26c",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        7968,
+        -608
       ],
-      "id": "link-ok",
+      "id": "e0c9be1c-0938-4425-905f-27a070fa928e",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        7968,
+        -896
       ],
-      "id": "link-err",
+      "id": "28910dbd-0369-429e-88c8-803481adc7e8",
       "name": "Responder Error"
     },
     {
@@ -207,10 +210,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        400
+        8192,
+        -432
       ],
-      "id": "link-event",
+      "id": "a9fe684d-84f1-4f81-a58a-75ae4a045fdf",
       "name": "Registrar evento",
       "credentials": {
         "postgres": {
@@ -231,10 +234,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        220
+        8192,
+        -608
       ],
-      "id": "link-notify-0",
+      "id": "8ee0a852-4e51-4cad-98f6-6b214555d15a",
       "name": "Notificar",
       "credentials": {
         "postgres": {
@@ -272,10 +275,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        220
+        8400,
+        -608
       ],
-      "id": "link-has-recipient-0",
+      "id": "d1cfdd53-f2d3-4819-8ca1-0fba8207b900",
       "name": "¿Hay a quién avisar?"
     },
     {
@@ -286,7 +289,6 @@
           "mode": "list",
           "cachedResultName": "Events"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -295,15 +297,17 @@
             "channels": "={{ [] }}",
             "payload": "={{ $json }}"
           }
-        }
+        },
+        "mode": "each",
+        "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        220
+        8624,
+        -608
       ],
-      "id": "link-push-0",
+      "id": "cbcbcedc-815e-4627-9b15-2f78dca60605",
       "name": "Empujar por SSE",
       "onError": "continueRegularOutput"
     }
@@ -413,8 +417,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "¿Error de negocio?": {
@@ -437,10 +440,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

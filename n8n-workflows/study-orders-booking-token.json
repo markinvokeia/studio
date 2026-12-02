@@ -1,5 +1,8 @@
 {
+  "id": "Gzo4drUDaFkBl5Aw",
   "name": "Study Orders - Booking Token",
+  "active": true,
+  "versionId": "6226a829-6609-47dc-b597-6e5c794aba13",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        2272,
+        -816
       ],
-      "id": "btok-doc",
+      "id": "7d90c742-1d7b-44d6-8691-eee664556b98",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        2832,
+        -640
       ],
-      "id": "btok-wh",
+      "id": "8b730bd4-d794-4365-893d-f24284c6d14d",
       "name": "Webhook",
       "webhookId": "study-orders-btok",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\n\nconst userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\nif (!orderId) return [{ json: { __error: true, __code: 400, __message: 'order_id es requerido' } }];\n\nconst days = Math.min(Math.max(parseInt(b.days_valid, 10) || 7, 1), 90);\nconst maxUses = Math.min(Math.max(parseInt(b.max_uses, 10) || 1, 1), 10);\n\n// 32 bytes en base64url: suficiente para que no se adivine y corto para un\n// WhatsApp. El claro se devuelve y se olvida; a la base va sólo el hash.\nconst clear = crypto.randomBytes(32).toString('base64url');\nconst hash = crypto.createHash('sha256').update(clear).digest('hex');\n\n// En hora de pared de la clinica, no UTC. La columna expires_at no lleva zona y\n// el SQL la compara contra now() AT TIME ZONE 'America/Montevideo'; con un\n// toISOString() el token venceria tres horas antes de lo que dice su fecha.\nconst expires = new Date(Date.now() + days * 86400000);\nconst expiresAt = new Intl.DateTimeFormat('sv-SE', {\n  timeZone: 'America/Montevideo',\n  year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,\n}).format(expires);\n\nreturn [{ json: {\n  user_id: String(userId),\n  token_clear: clear,\n  payload: JSON.stringify({ order_id: orderId, token_hash: hash, expires_at: expiresAt, max_uses: maxUses }),\n} }];"
+        "jsCode": "const crypto = require('crypto');\n\nconst userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst orderId = (b.order_id || '').toString().trim();\nif (!orderId) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id' }, __message: 'order_id es requerido' } }];\n\nconst days = Math.min(Math.max(parseInt(b.days_valid, 10) || 7, 1), 90);\nconst maxUses = Math.min(Math.max(parseInt(b.max_uses, 10) || 1, 1), 10);\n\n// 32 bytes en base64url: suficiente para que no se adivine y corto para un\n// WhatsApp. El claro se devuelve y se olvida; a la base va sólo el hash.\nconst clear = crypto.randomBytes(32).toString('base64url');\nconst hash = crypto.createHash('sha256').update(clear).digest('hex');\n\n// En hora de pared de la clinica, no UTC. La columna expires_at no lleva zona y\n// el SQL la compara contra now() AT TIME ZONE 'America/Montevideo'; con un\n// toISOString() el token venceria tres horas antes de lo que dice su fecha.\nconst expires = new Date(Date.now() + days * 86400000);\nconst expiresAt = new Intl.DateTimeFormat('sv-SE', {\n  timeZone: 'America/Montevideo',\n  year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,\n}).format(expires);\n\nreturn [{ json: {\n  user_id: String(userId),\n  token_clear: clear,\n  payload: JSON.stringify({ order_id: orderId, token_hash: hash, expires_at: expiresAt, max_uses: maxUses }),\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        3056,
+        -640
       ],
-      "id": "btok-val",
+      "id": "6c2bd528-9741-47b2-b194-f2b2d4a604ba",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        3280,
+        -640
       ],
-      "id": "btok-if",
+      "id": "82b57084-dbb8-40e1-a419-1a0955274253",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +104,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        3504,
+        -512
       ],
-      "id": "btok-sql",
+      "id": "10552585-846b-46b3-9d8b-ecce5002f90d",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __message: 'No se pudo generar el link: la orden no está confirmada, no tiene ficha de paciente, o no tenés permiso' } }];\n}\n// El token en claro se devuelve acá y no vuelve a existir en ningún lado.\nreturn [{ json: { __data: { ...rows[0], token: $('Validar Datos').first().json.token_clear },\n                  __message: 'Link generado' } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length) {\n  return [{ json: { __error: true, __code: 409,\n    __error_code: 'STUDY_ORDER_CANNOT_CREATE_BOOKING_LINK', __message: 'No se pudo generar el link: la orden no está confirmada, no tiene ficha de paciente, o no tenés permiso' } }];\n}\n// El token en claro se devuelve acá y no vuelve a existir en ningún lado.\nreturn [{ json: { __data: { ...rows[0], token: $('Validar Datos').first().json.token_clear },\n                  __message: 'Link generado' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        3712,
+        -512
       ],
-      "id": "btok-fmt",
+      "id": "330ab7a2-4458-4123-a69c-2e6f22fbbd9a",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        3936,
+        -512
       ],
-      "id": "btok-if2",
+      "id": "9ce5e23c-f2a1-4e0a-a627-013255ceb43b",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        4160,
+        -416
       ],
-      "id": "btok-ok",
+      "id": "16b24e2b-772a-41d7-b25b-8de65b7e312f",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        4160,
+        -704
       ],
-      "id": "btok-err",
+      "id": "e2ed0214-9d30-42b0-94ea-4ec39fbf8a57",
       "name": "Responder Error"
     },
     {
@@ -207,10 +210,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        400
+        4384,
+        -240
       ],
-      "id": "btok-event",
+      "id": "7cc6371f-00ec-4736-b01b-c9db61c45458",
       "name": "Registrar evento",
       "credentials": {
         "postgres": {
@@ -322,10 +325,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

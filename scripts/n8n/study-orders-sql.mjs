@@ -239,6 +239,25 @@ const inboxRowColumns = (t) => `${t}.id::text, ${t}.order_number, ${t}.doctor_id
                         ${t}.review_pending,
                         ${t}.assigned_to::text, ${t}.assigned_to_name, ${t}.assigned_at`;
 
+/**
+ * "Ordenar por" de la bandeja, el mismo en la lista y en el tablero. priority: primero las
+ * atrasadas, después las más recientes. Los demás criterios desempatan por fecha y número, así que
+ * paginar con offset no repite ni saltea órdenes.
+ */
+const INBOX_ORDER_BY = `
+    CASE WHEN a.sort = 'priority'          THEN b.is_overdue END DESC NULLS LAST,
+    CASE WHEN a.sort = 'submitted_at:asc'  THEN coalesce(b.submitted_at, b.created_at) END ASC,
+    CASE WHEN a.sort = 'patient_name:asc'  THEN lower(b.patient_name) END ASC NULLS LAST,
+    CASE WHEN a.sort = 'patient_name:desc' THEN lower(b.patient_name) END DESC NULLS LAST,
+    CASE WHEN a.sort = 'doctor_name:asc'   THEN lower(coalesce(b.doctor_name, b.referring_doctor_name)) END ASC NULLS LAST,
+    CASE WHEN a.sort = 'doctor_name:desc'  THEN lower(coalesce(b.doctor_name, b.referring_doctor_name)) END DESC NULLS LAST,
+    CASE WHEN a.sort = 'sede_name:asc'     THEN lower(b.preferred_sede_name) END ASC NULLS LAST,
+    CASE WHEN a.sort = 'order_number:asc'  THEN b.order_number END ASC,
+    CASE WHEN a.sort = 'order_number:desc' THEN b.order_number END DESC,
+    coalesce(b.submitted_at, b.created_at) DESC,
+    b.order_number DESC,
+    b.id`;
+
 export const LIST_SQL = `
 -- $1 = userId del token.  $2 = filtros como JSON.
 -- Dos parámetros por el mismo motivo que el upsert: sin array posicional no hay
@@ -250,6 +269,7 @@ q AS (
 args AS (
     SELECT coalesce(NULLIF(f ->> 'scope', ''), 'mine')          AS scope,
            coalesce(NULLIF(f ->> 'board_status', ''), 'all')    AS board_status,${INBOX_ARGS}
+           -- Sin sort (ficha del paciente, selector de la cita): las más recientes primero.
            coalesce(NULLIF(f ->> 'sort', ''), 'submitted_at:desc') AS sort,
            coalesce((f ->> 'limit')::int, 25)                   AS lim,
            coalesce((f ->> 'offset')::int, 0)                   AS off
@@ -257,16 +277,11 @@ args AS (
 ),${inboxBaseCte({ withBucket: true })}
 SELECT (SELECT count(*) FROM base) AS total,
        coalesce((
-         SELECT json_agg(row_to_json(x))
-           FROM (SELECT ${inboxRowColumns('b')}
+         SELECT json_agg(row_to_json(x) ORDER BY x.rn)
+           FROM (SELECT row_number() OVER (ORDER BY ${INBOX_ORDER_BY}) AS rn,
+                        ${inboxRowColumns('b')}
                    FROM base b CROSS JOIN args a
-                  ORDER BY
-                    CASE WHEN a.sort = 'submitted_at:asc'   THEN b.submitted_at END ASC,
-                    CASE WHEN a.sort = 'patient_name:asc'   THEN b.patient_name END ASC,
-                    CASE WHEN a.sort = 'patient_name:desc'  THEN b.patient_name END DESC,
-                    CASE WHEN a.sort = 'order_number:asc'   THEN b.order_number END ASC,
-                    CASE WHEN a.sort = 'order_number:desc'  THEN b.order_number END DESC,
-                    b.submitted_at DESC NULLS LAST, b.created_at DESC
+                  ORDER BY rn
                   LIMIT (SELECT lim FROM args) OFFSET (SELECT off FROM args)) x
        ), '[]'::json) AS items;`;
 
@@ -295,23 +310,8 @@ args AS (
 ),${inboxBaseCte({ withBucket: false })},
 ranked AS (
     SELECT b.*,
-           -- Orden dentro de cada columna. priority (por defecto): primero las atrasadas, después
-           -- las más recientes. Los demás criterios desempatan por fecha y número, así que cargar
-           -- más con offset no repite ni saltea tarjetas.
-           row_number() OVER (PARTITION BY b.board_status
-                              ORDER BY
-                                CASE WHEN a.sort = 'priority'          THEN b.is_overdue END DESC NULLS LAST,
-                                CASE WHEN a.sort = 'submitted_at:asc'  THEN coalesce(b.submitted_at, b.created_at) END ASC,
-                                CASE WHEN a.sort = 'patient_name:asc'  THEN lower(b.patient_name) END ASC NULLS LAST,
-                                CASE WHEN a.sort = 'patient_name:desc' THEN lower(b.patient_name) END DESC NULLS LAST,
-                                CASE WHEN a.sort = 'doctor_name:asc'   THEN lower(coalesce(b.doctor_name, b.referring_doctor_name)) END ASC NULLS LAST,
-                                CASE WHEN a.sort = 'doctor_name:desc'  THEN lower(coalesce(b.doctor_name, b.referring_doctor_name)) END DESC NULLS LAST,
-                                CASE WHEN a.sort = 'sede_name:asc'     THEN lower(b.preferred_sede_name) END ASC NULLS LAST,
-                                CASE WHEN a.sort = 'order_number:asc'  THEN b.order_number END ASC,
-                                CASE WHEN a.sort = 'order_number:desc' THEN b.order_number END DESC,
-                                coalesce(b.submitted_at, b.created_at) DESC,
-                                b.order_number DESC,
-                                b.id) AS rn
+           -- Orden dentro de cada columna: el mismo "Ordenar por" que la lista.
+           row_number() OVER (PARTITION BY b.board_status ORDER BY ${INBOX_ORDER_BY}) AS rn
       FROM base b
       CROSS JOIN args a
 )
@@ -601,11 +601,11 @@ before AS (
      WHERE v.id IS NOT NULL
        AND so.id = v.id::uuid
 ),
--- Orden que carga la clínica a mano: paciente con ficha y sede son obligatorios desde el borrador.
+-- Orden que carga la clínica a mano: paciente con ficha y es obligatorio desde el borrador.
+-- La sede no: se define al agendar (la orden toma la de la cita, ver study_order_sync).
 -- Las del agente y las importadas (source_intake_id) no: se completan al revisarlas.
 missing AS (
-    SELECT CASE WHEN v.patient_id IS NULL        THEN 'patient'
-                WHEN v.preferred_sede_id IS NULL THEN 'sede' END AS field
+    SELECT CASE WHEN v.patient_id IS NULL        THEN 'patient' END AS field
       FROM vals v
      WHERE (SELECT can_create_for_doctor FROM perms)
        AND v.source = 'portal'
@@ -757,7 +757,6 @@ const MISSING_TO_CONFIRM_CTE = `
 missing AS (
     SELECT CASE
              WHEN so.patient_id IS NULL        THEN 'patient'
-             WHEN so.preferred_sede_id IS NULL THEN 'sede'
              WHEN NOT EXISTS (SELECT 1 FROM public.attachments at
                                WHERE at.source_name = 'study_order_front' AND at.source_id = so.id::text)
                                                THEN 'front'
@@ -861,7 +860,13 @@ SELECT u.id::text, u.order_number, u.doctor_id::text, u.patient_name, u.submitte
        (SELECT count(*) FROM moved) AS moved_appointments,
        coalesce((SELECT status FROM synced), CASE WHEN u.id IS NOT NULL THEN 'confirmed' END) AS status,
        (SELECT count(*) FROM pending_review) AS pending_review${clinicRules ? `,
-       (SELECT field FROM missing) AS missing` : ''}
+       (SELECT field FROM missing) AS missing,
+       -- Para decir POR QUÉ no se confirmó (sólo se leen cuando updated no devolvió nada).
+       (SELECT so.status FROM public.study_orders so WHERE so.id = $2::uuid) AS current_status,
+       (SELECT so.doctor_id = $1::uuid OR coalesce((SELECT can_view_all FROM perms), false)
+          FROM public.study_orders so WHERE so.id = $2::uuid) AS is_allowed,
+       (SELECT count(*) FROM public.study_order_items i
+         WHERE i.study_order_id = $2::uuid AND i.is_cancelled = false) AS items_active` : ''}
   FROM (SELECT 1) one
   LEFT JOIN updated u ON true
   LEFT JOIN public.users d ON d.id = u.doctor_id;`;

@@ -1,5 +1,8 @@
 {
+  "id": "cn2Q0ttmuvc6s1LY",
   "name": "Study Orders - Options",
+  "active": true,
+  "versionId": "49bb8368-257a-4681-ae6b-3b5688f69b2d",
   "nodes": [
     {
       "parameters": {
@@ -11,15 +14,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        1456,
+        -400
       ],
-      "id": "opts-doc",
+      "id": "26fef6ea-95ed-450d-aa50-01da86b04ba0",
       "name": "Contrato"
     },
     {
       "parameters": {
-        "httpMethod": "GET",
         "path": "study-orders/options",
         "authentication": "jwtAuth",
         "responseMode": "responseNode",
@@ -30,10 +32,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        2016,
+        -224
       ],
-      "id": "opts-wh",
+      "id": "68220a99-acdd-4dc8-9c36-4151a070165c",
       "name": "Webhook",
       "webhookId": "study-orders-opts",
       "credentials": {
@@ -45,15 +47,15 @@
     },
     {
       "parameters": {
-        "jsCode": "// Este endpoint no toma parámetros: sólo se verifica que haya sujeto.\nconst userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nreturn [{ json: { user_id: String(userId) } }];"
+        "jsCode": "// Este endpoint no toma parámetros: sólo se verifica que haya sujeto.\nconst userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nreturn [{ json: { user_id: String(userId) } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        2240,
+        -224
       ],
-      "id": "opts-val",
+      "id": "e6da94e4-a3fc-41bd-9ced-f6ab25ba6cd0",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +86,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        2464,
+        -224
       ],
-      "id": "opts-if",
+      "id": "9ee49cab-118a-4f33-addf-ce4b343d9c2a",
       "name": "¿Hubo error?"
     },
     {
@@ -101,19 +103,19 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        2688,
+        -96
       ],
-      "id": "opts-sql",
+      "id": "540d338f-6970-483b-a9cc-7fa4b42f575c",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -122,10 +124,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        2896,
+        -96
       ],
-      "id": "opts-fmt",
+      "id": "2a4c7886-ccc4-4be3-944c-10e3c6c03214",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +158,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        3120,
+        -96
       ],
-      "id": "opts-if2",
+      "id": "3e9eea4a-187e-4532-8c2c-0dd55b2aca3a",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +175,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        3344,
+        0
       ],
-      "id": "opts-ok",
+      "id": "2eacf38f-05c5-4cd2-a509-ff1f86ee22e5",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +192,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        3344,
+        -288
       ],
-      "id": "opts-err",
+      "id": "59db1e6d-3e5b-4f56-a218-c85e3c62c3e8",
       "name": "Responder Error"
     }
   ],
@@ -287,10 +289,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

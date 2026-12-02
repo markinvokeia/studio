@@ -1,5 +1,8 @@
 {
+  "id": "xtGcv29jc9QQun7V",
   "name": "Study Orders - Extract",
+  "active": true,
+  "versionId": "60a0e4e2-8612-43a9-8b7f-611efd8a5934",
   "nodes": [
     {
       "parameters": {
@@ -14,10 +17,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        1712,
+        -16
       ],
-      "id": "so-extract-1",
+      "id": "6d96c199-6f74-4c65-bc77-c34067a122c0",
       "name": "Extract: Webhook",
       "webhookId": "study-orders-extract",
       "credentials": {
@@ -29,15 +32,15 @@
     },
     {
       "parameters": {
-        "jsCode": "// Frente obligatorio y dorso opcional (campos 'front' y 'back' del multipart). Se valida tipo y\n// tamaño antes de llamar al modelo, y cada archivo queda como data URL para el pedido.\nconst userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\n\nconst MAX_BYTES = 10485760;\nconst ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];\nconst bin = $input.first().binary || {};\nconst keyOf = (side) => Object.keys(bin).find((k) => k === side || k.startsWith(side));\nif (!keyOf('front')) return [{ json: { __error: true, __code: 400, __message: 'Subí la foto del frente de la orden.' } }];\n\nconst files = [];\nfor (const side of ['front', 'back']) {\n  const key = keyOf(side);\n  if (!key) continue;\n  const b = bin[key];\n  const mime = String(b.mimeType || '').toLowerCase().split(';')[0].trim();\n  const name = String(b.fileName || side);\n  if (!ALLOWED.includes(mime)) {\n    return [{ json: { __error: true, __code: 400, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];\n  }\n  const buf = await this.helpers.getBinaryDataBuffer(0, key);\n  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' está vacío.' } }];\n  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];\n  files.push({ id: side, file_name: name, mime, data_url: 'data:' + mime + ';base64,' + buf.toString('base64') });\n}\nreturn [{ json: { user_id: String(userId), files } }];"
+        "jsCode": "// Frente obligatorio y dorso opcional (campos 'front' y 'back' del multipart). Se valida tipo y\n// tamaño antes de llamar al modelo, y cada archivo queda como data URL para el pedido.\nconst userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\n\nconst MAX_BYTES = 10485760;\nconst ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];\nconst bin = $input.first().binary || {};\nconst keyOf = (side) => Object.keys(bin).find((k) => k === side || k.startsWith(side));\nif (!keyOf('front')) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_FRONT_REQUIRED', __message: 'Subí la foto del frente de la orden.' } }];\n\nconst files = [];\nfor (const side of ['front', 'back']) {\n  const key = keyOf(side);\n  if (!key) continue;\n  const b = bin[key];\n  const mime = String(b.mimeType || '').toLowerCase().split(';')[0].trim();\n  const name = String(b.fileName || side);\n  if (!ALLOWED.includes(mime)) {\n    return [{ json: { __error: true, __code: 400, __error_code: 'FILE_FORMAT_NOT_SUPPORTED_NAMED', __params: { name }, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];\n  }\n  const buf = await this.helpers.getBinaryDataBuffer(0, key);\n  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_EMPTY_NAMED', __params: { name }, __message: 'El archivo ' + name + ' está vacío.' } }];\n  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_TOO_LARGE_NAMED', __params: { name, max_mb: 10 }, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];\n  files.push({ id: side, file_name: name, mime, data_url: 'data:' + mime + ';base64,' + buf.toString('base64') });\n}\nreturn [{ json: { user_id: String(userId), files } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
+        1952,
+        -16
       ],
-      "id": "so-extract-2",
+      "id": "a414c353-6c19-452d-afa7-e36265ff591e",
       "name": "Extract: Validate"
     },
     {
@@ -68,16 +71,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        480,
-        0
+        2192,
+        -16
       ],
-      "id": "so-extract-3",
+      "id": "1a4c9c67-8d48-46bc-81b2-d04702cf48fc",
       "name": "Extract: Input OK?"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -85,10 +88,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        720,
-        220
+        2432,
+        208
       ],
-      "id": "so-extract-4",
+      "id": "4e7a1597-2782-49ab-a039-12794849c987",
       "name": "Extract: Respond Error"
     },
     {
@@ -102,18 +105,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        720,
-        0
+        2432,
+        -16
       ],
-      "id": "so-extract-5",
+      "id": "6fd32bb9-4141-48e8-a5c3-a922c2691e21",
       "name": "Extract: Load Context",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -143,10 +146,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        0
+        2672,
+        -16
       ],
-      "id": "so-extract-6",
+      "id": "a0938011-afb7-47e4-813a-f00432b36c29",
       "name": "Extract: Allowed?"
     },
     {
@@ -160,10 +163,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1200,
-        220
+        2912,
+        208
       ],
-      "id": "so-extract-7",
+      "id": "8161d197-1ac4-450e-9aa2-25e5e07790e7",
       "name": "Extract: Respond Forbidden"
     },
     {
@@ -173,10 +176,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
-        0
+        2912,
+        -16
       ],
-      "id": "so-extract-8",
+      "id": "14776f78-83fd-4516-bfec-b4e5f7bcbf55",
       "name": "Extract: Build Vision Request"
     },
     {
@@ -189,32 +192,32 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.body) }}",
         "options": {
-          "timeout": 180000,
           "response": {
             "response": {
               "neverError": true,
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 180000
         }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1440,
-        0
+        3152,
+        -16
       ],
-      "id": "so-extract-9",
+      "id": "9acd4abb-d5a2-4b84-9d7a-3f23f4e8bc4a",
       "name": "Extract: Vision Request",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
       "credentials": {
         "openAiApi": {
           "id": "5Crz2RwSV99AIItb",
           "name": "OpenAi account 2"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 3000
+      }
     },
     {
       "parameters": {
@@ -223,10 +226,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        0
+        3392,
+        -16
       ],
-      "id": "so-extract-10",
+      "id": "8a9cdff9-7588-43d8-a24a-25d1c64b04ca",
       "name": "Extract: Parse"
     },
     {
@@ -240,18 +243,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1920,
-        0
+        3632,
+        -16
       ],
-      "id": "so-extract-11",
+      "id": "47283a7d-6dd2-4d82-b04f-deb72e372dec",
       "name": "Extract: Lookup Patients",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -260,10 +263,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        0
+        3872,
+        -16
       ],
-      "id": "so-extract-12",
+      "id": "fdb12822-e118-4b6b-822e-1fb8d336cf32",
       "name": "Extract: Build Prefill"
     },
     {
@@ -294,10 +297,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2400,
-        0
+        4112,
+        -16
       ],
-      "id": "so-extract-13",
+      "id": "8f9ff213-cb2b-4706-93a9-125475a2676d",
       "name": "Extract: Read OK?"
     },
     {
@@ -311,10 +314,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        2640,
-        -80
+        4352,
+        -96
       ],
-      "id": "so-extract-14",
+      "id": "6b74ee03-df20-44a6-ae17-7b6811ebccce",
       "name": "Extract: Respond"
     },
     {
@@ -328,26 +331,26 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        2640,
-        120
+        4352,
+        112
       ],
-      "id": "so-extract-15",
+      "id": "af0b7999-0b39-49eb-8128-f96b44d312a5",
       "name": "Extract: Respond Read Failed"
     },
     {
       "parameters": {
-        "width": 620,
+        "content": "## Study Orders - Extract (generado)\n\n**No editar a mano**: `scripts/n8n/generate-study-order-extract-workflow.mjs`.\n\n**POST /study-orders/extract** (multipart `front` obligatorio, `back` opcional; JPG/PNG/WEBP/PDF de 10 MB): lee la orden con el modelo de visión, busca al paciente por documento y responde `{ prefill, marks, summary }`.\n\n**No guarda nada** (ni intake, ni orden, ni adjuntos). Sin agente ni validador de WhatsApp.\n\nPermisos: STUDY_ORDERS_CREATE_FOR_DOCTOR + STUDY_ORDERS_VIEW_ALL. Umbrales: `study_order_import_warn_confidence` (0.85) y `study_order_import_error_confidence` (0.5) en system_configurations.",
         "height": 380,
-        "color": 4,
-        "content": "## Study Orders - Extract (generado)\n\n**No editar a mano**: `scripts/n8n/generate-study-order-extract-workflow.mjs`.\n\n**POST /study-orders/extract** (multipart `front` obligatorio, `back` opcional; JPG/PNG/WEBP/PDF de 10 MB): lee la orden con el modelo de visión, busca al paciente por documento y responde `{ prefill, marks, summary }`.\n\n**No guarda nada** (ni intake, ni orden, ni adjuntos). Sin agente ni validador de WhatsApp.\n\nPermisos: STUDY_ORDERS_CREATE_FOR_DOCTOR + STUDY_ORDERS_VIEW_ALL. Umbrales: `study_order_import_warn_confidence` (0.85) y `study_order_import_error_confidence` (0.5) en system_configurations."
+        "width": 620,
+        "color": 4
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        0,
-        -320
+        1712,
+        -448
       ],
-      "id": "so-extract-note",
+      "id": "908d2b94-1058-42f4-9c1f-9f63310b4a9d",
       "name": "Notas"
     }
   ],
@@ -496,7 +499,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
   "tags": []
 }

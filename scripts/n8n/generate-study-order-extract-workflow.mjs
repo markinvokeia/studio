@@ -78,7 +78,7 @@ const respond = (name, body, code, position) => add(name, 'n8n-nodes-base.respon
     respondWith: 'json', responseBody: body, options: { responseCode: code },
 }, position);
 
-const RESPOND_ERR = '={{ { code: $json.__code || 400, message: $json.__message || "Error", data: null } }}';
+const RESPOND_ERR = '={{ { code: $json.__code || 400, message: $json.__message || "Error", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}';
 
 add('Extract: Webhook', 'n8n-nodes-base.webhook', 2.1, {
     httpMethod: 'POST',
@@ -92,13 +92,13 @@ add('Extract: Validate', 'n8n-nodes-base.code', 2, {
     jsCode: `// Frente obligatorio y dorso opcional (campos 'front' y 'back' del multipart). Se valida tipo y
 // tamaño antes de llamar al modelo, y cada archivo queda como data URL para el pedido.
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 
 const MAX_BYTES = ${MAX_BYTES};
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const bin = $input.first().binary || {};
 const keyOf = (side) => Object.keys(bin).find((k) => k === side || k.startsWith(side));
-if (!keyOf('front')) return [{ json: { __error: true, __code: 400, __message: 'Subí la foto del frente de la orden.' } }];
+if (!keyOf('front')) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_FRONT_REQUIRED', __message: 'Subí la foto del frente de la orden.' } }];
 
 const files = [];
 for (const side of ['front', 'back']) {
@@ -108,11 +108,11 @@ for (const side of ['front', 'back']) {
   const mime = String(b.mimeType || '').toLowerCase().split(';')[0].trim();
   const name = String(b.fileName || side);
   if (!ALLOWED.includes(mime)) {
-    return [{ json: { __error: true, __code: 400, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];
+    return [{ json: { __error: true, __code: 400, __error_code: 'FILE_FORMAT_NOT_SUPPORTED_NAMED', __params: { name }, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];
   }
   const buf = await this.helpers.getBinaryDataBuffer(0, key);
-  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' está vacío.' } }];
-  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];
+  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_EMPTY_NAMED', __params: { name }, __message: 'El archivo ' + name + ' está vacío.' } }];
+  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_TOO_LARGE_NAMED', __params: { name, max_mb: 10 }, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];
   files.push({ id: side, file_name: name, mime, data_url: 'data:' + mime + ';base64,' + buf.toString('base64') });
 }
 return [{ json: { user_id: String(userId), files } }];`,

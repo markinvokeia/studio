@@ -1,5 +1,8 @@
 {
+  "id": "XwcaLZFtLzts62RX",
   "name": "Study Orders - Detail",
+  "active": true,
+  "versionId": "3f7d08c2-18d5-40c6-bdfd-dea48ca1ea19",
   "nodes": [
     {
       "parameters": {
@@ -11,15 +14,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        10016,
+        96
       ],
-      "id": "detail-doc",
+      "id": "5a716c03-ed56-4df4-8d23-a1b631b363ab",
       "name": "Contrato"
     },
     {
       "parameters": {
-        "httpMethod": "GET",
         "path": "study-orders/detail",
         "authentication": "jwtAuth",
         "responseMode": "responseNode",
@@ -30,10 +32,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        10576,
+        288
       ],
-      "id": "detail-wh",
+      "id": "f84b9023-bdbb-42e5-af96-8b341360796a",
       "name": "Webhook",
       "webhookId": "study-orders-detail",
       "credentials": {
@@ -45,15 +47,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst id = ($json.query?.id || '').trim();\nif (!id) return [{ json: { __error: true, __code: 400, __message: 'El parámetro id es requerido' } }];\nreturn [{ json: { user_id: String(userId), id } }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst id = ($json.query?.id || '').trim();\nif (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'El parámetro id es requerido' } }];\nreturn [{ json: { user_id: String(userId), id } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        10800,
+        288
       ],
-      "id": "detail-val",
+      "id": "f9c18e78-8fd3-4290-ac09-bbb76e6a7782",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +86,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        11024,
+        288
       ],
-      "id": "detail-if",
+      "id": "5fcb2d91-0e5c-4486-99cb-27511bda2b19",
       "name": "¿Hubo error?"
     },
     {
@@ -101,31 +103,31 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        11248,
+        400
       ],
-      "id": "detail-sql",
+      "id": "efacf0a0-6b5c-473f-96fa-62744a5f71a5",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length || !rows[0].data) {\n  return [{ json: { __error: true, __code: 404, __message: 'Orden no encontrada' } }];\n}\nreturn [{ json: { __data: rows[0].data } }];"
+        "jsCode": "// Arma el sobre { code, message, data, meta }. Un resultado vacío en una\n// operación de escritura significa que el WHERE de guarda no dejó pasar:\n// es un 409/404, no un 500.\n//\n// El filtro descarta el item vacio que emite el nodo de Postgres cuando la\n// consulta no devuelve filas (lleva alwaysOutputData para que el flujo llegue a\n// responder). Sin el, ese {} se colaria como si fuera una fila real: un detalle\n// de orden vacio en vez de un 404, o un listado con un elemento fantasma.\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r && typeof r === 'object' && Object.keys(r).length > 0);\n\nif (!rows.length || !rows[0].data) {\n  return [{ json: { __error: true, __code: 404, __error_code: 'STUDY_ORDER_NOT_FOUND', __message: 'Orden no encontrada' } }];\n}\nreturn [{ json: { __data: rows[0].data } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        11456,
+        400
       ],
-      "id": "detail-fmt",
+      "id": "79b3016a-e5c9-4901-bf9a-7e17457830e8",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +158,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        11680,
+        400
       ],
-      "id": "detail-if2",
+      "id": "66584728-5417-4f9e-8cd2-12b639c56af3",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +175,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        11904,
+        496
       ],
-      "id": "detail-ok",
+      "id": "25aef57b-5b1f-45b3-9ee1-a1f39414df42",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +192,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        11904,
+        224
       ],
-      "id": "detail-err",
+      "id": "a561b461-9601-4845-90e4-1ef1b9b511ca",
       "name": "Responder Error"
     }
   ],
@@ -287,10 +289,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }

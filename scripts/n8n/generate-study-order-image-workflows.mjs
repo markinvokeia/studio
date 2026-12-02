@@ -29,7 +29,7 @@ const ATTACHMENTS_WORKFLOW_ID = 'TTwyLGp8Gg9qDKdn';
 const MAX_BYTES = 10 * 1024 * 1024;
 
 const RESPOND_OK = '={{ { code: 200, message: $json.__message || "OK", data: $json.__data } }}';
-const RESPOND_ERR = '={{ { code: $json.__code || 500, message: $json.__message || "No se pudo completar la operación", data: null } }}';
+const RESPOND_ERR = '={{ { code: $json.__code || 500, message: $json.__message || "No se pudo completar la operación", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}';
 const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
 /** Arma un workflow con `add` (nodos) y `link` (conexiones), como el de la importación. */
@@ -84,12 +84,12 @@ const attachmentsNode = (value) => ({
 });
 
 const COMMON_VALIDATION = `const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const b = $json.body || {};
 const orderId = (b.order_id || '').toString().trim();
 const side = (b.side || '').toString().trim();
-if (!${UUID_RE}.test(orderId)) return [{ json: { __error: true, __code: 400, __message: 'order_id es requerido' } }];
-if (!['front', 'back'].includes(side)) return [{ json: { __error: true, __code: 400, __message: 'side debe ser front o back' } }];
+if (!${UUID_RE}.test(orderId)) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id' }, __message: 'order_id es requerido' } }];
+if (!['front', 'back'].includes(side)) return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'side' }, __message: 'side debe ser front o back' } }];
 `;
 
 /** Webhook, validación y permiso: lo que comparten subir y quitar. */
@@ -116,13 +116,13 @@ function start(b, { path, webhookId, sticky, validate }) {
 }
 
 /** Resultado contra la base, respuesta y, si corresponde, el error. */
-function finish(b, { action, from, col, okMessage, errorMessage }) {
+function finish(b, { action, from, col, okMessage, errorMessage, errorCode }) {
     b.pg('Resultado', IMAGE_RESULT_SQL,
         `={{ [ $('Validar Datos').first().json.user_id, $('Permiso').first().json.order_id, $('Validar Datos').first().json.side, '${action}', JSON.stringify($('Permiso').first().json.previous || []) ] }}`,
         [x(col), 0]);
     b.link(from, 'Resultado');
     b.code('Formatear Respuesta', `const row = $input.first().json;
-if (row.ok !== true) return [{ json: { __error: true, __code: 502, __message: '${errorMessage}' } }];
+if (row.ok !== true) return [{ json: { __error: true, __code: 502, __error_code: '${errorCode}', __message: '${errorMessage}' } }];
 return [{ json: { __data: { images: row.images || [] }, __message: '${okMessage}' } }];`, [x(col + 1), 0]);
     b.link('Resultado', 'Formatear Respuesta');
     b.ifNode('¿Guardado?', '={{ !$json.__error }}', [x(col + 2), 0]);
@@ -146,14 +146,14 @@ Guarda el frente o el dorso de una orden **en borrador**. Reemplaza al que hubie
         validate: COMMON_VALIDATION + `
 const bin = $input.first().binary || {};
 const key = Object.keys(bin)[0];
-if (!key) return [{ json: { __error: true, __code: 400, __message: 'Falta el archivo' } }];
+if (!key) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'file' }, __message: 'Falta el archivo' } }];
 const f = bin[key];
 const mime = String(f.mimeType || '').toLowerCase().split(';')[0].trim();
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
-if (!EXT[mime]) return [{ json: { __error: true, __code: 400, __message: 'Formato no admitido. Usá JPG, PNG, WEBP o PDF.' } }];
+if (!EXT[mime]) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_FORMAT_NOT_SUPPORTED', __message: 'Formato no admitido. Usá JPG, PNG, WEBP o PDF.' } }];
 const buf = await this.helpers.getBinaryDataBuffer(0, key);
-if (buf.length === 0) return [{ json: { __error: true, __code: 400, __message: 'El archivo está vacío' } }];
-if (buf.length > ${MAX_BYTES}) return [{ json: { __error: true, __code: 400, __message: 'El archivo supera los 10 MB' } }];
+if (buf.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_EMPTY', __message: 'El archivo está vacío' } }];
+if (buf.length > ${MAX_BYTES}) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_TOO_LARGE', __params: { max_mb: 10 }, __message: 'El archivo supera los 10 MB' } }];
 return [{
   json: { user_id: String(userId), order_id: orderId, side, mime, ext: EXT[mime] },
   binary: { data: f },
@@ -174,7 +174,7 @@ return [{
     b.link('Preparar Archivo', 'Guardar Adjunto');
     finish(b, {
         action: 'upload', from: 'Guardar Adjunto', col: 7,
-        okMessage: 'Imagen guardada', errorMessage: 'No se pudo guardar la imagen. Probá de nuevo.',
+        okMessage: 'Imagen guardada', errorMessage: 'No se pudo guardar la imagen. Probá de nuevo.', errorCode: 'STUDY_ORDER_IMAGE_SAVE_FAILED',
     });
     // Ya respondido: se borran las anteriores de ese lado. Si falla, la que vale sigue siendo la última.
     b.code('Anteriores', `return ($('Permiso').first().json.previous || []).map((p) => ({ json: { attachment_id: String(p.id) } }));`, [x(11), 0]);
@@ -212,7 +212,7 @@ Quita el frente o el dorso de una orden **en borrador** (también de Drive).
     b.link('¿Hay imagen?', 'Juntar', 1);
     finish(b, {
         action: 'delete', from: 'Juntar', col: 9,
-        okMessage: 'Imagen quitada', errorMessage: 'No se pudo quitar la imagen. Probá de nuevo.',
+        okMessage: 'Imagen quitada', errorMessage: 'No se pudo quitar la imagen. Probá de nuevo.', errorCode: 'STUDY_ORDER_IMAGE_DELETE_FAILED',
     });
     return { name: 'Study Orders - Image Delete', nodes: b.nodes, connections: b.connections, settings: { executionOrder: 'v1' }, tags: ['study-orders', 'clinic'] };
 }
@@ -242,12 +242,12 @@ No editar a mano: \`scripts/n8n/generate-study-order-image-workflows.mjs\`.`,
     }, [x(0), 0], { webhookId: 'study-orders-img-file', credentials: JWT });
 
     code('Validar Datos', `const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const q = $json.query || {};
 const orderId = (q.order_id || '').toString().trim();
 const fileId = parseInt(q.id, 10);
 if (!${UUID_RE}.test(orderId) || !Number.isFinite(fileId)) {
-  return [{ json: { __error: true, __code: 400, __message: 'order_id e id son requeridos' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'order_id, id' }, __message: 'order_id e id son requeridos' } }];
 }
 return [{ json: { user_id: String(userId), order_id: orderId, file_id: fileId } }];`, [x(1), 0]);
     link('Webhook', 'Validar Datos');

@@ -74,7 +74,7 @@ const respond = (name, body, code, position) => add(name, 'n8n-nodes-base.respon
     respondWith: 'json', responseBody: body, options: { responseCode: code },
 }, position);
 
-const RESPOND_ERR = '={{ { code: $json.__code || 400, message: $json.__message || "Error", data: null } }}';
+const RESPOND_ERR = '={{ { code: $json.__code || 400, message: $json.__message || "Error", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}';
 
 // ════════════════════════════════════════════════════════════════════════════
 // POST /study-orders/import
@@ -92,15 +92,15 @@ add('Import: Validate', 'n8n-nodes-base.code', 2, {
 // cantidad, tipo y tamaño antes de abrir nada: un archivo que el modelo no puede leer (HEIC,
 // Word...) se rechaza acá con un mensaje claro en lugar de terminar en un borrador vacío.
 const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 
 const MAX_FILES = ${MAX_FILES};
 const MAX_BYTES = ${MAX_BYTES};
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const bin = $input.first().binary || {};
 const keys = Object.keys(bin).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-if (keys.length === 0) return [{ json: { __error: true, __code: 400, __message: 'Subí al menos una foto o PDF de la orden.' } }];
-if (keys.length > MAX_FILES) return [{ json: { __error: true, __code: 400, __message: 'Una orden admite hasta ' + MAX_FILES + ' archivos.' } }];
+if (keys.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'STUDY_ORDER_IMPORT_FILES_REQUIRED', __message: 'Subí al menos una foto o PDF de la orden.' } }];
+if (keys.length > MAX_FILES) return [{ json: { __error: true, __code: 400, __error_code: 'FILES_TOO_MANY', __params: { max: MAX_FILES }, __message: 'Una orden admite hasta ' + MAX_FILES + ' archivos.' } }];
 
 const files = [];
 for (let i = 0; i < keys.length; i++) {
@@ -108,11 +108,11 @@ for (let i = 0; i < keys.length; i++) {
   const mime = String(b.mimeType || '').toLowerCase().split(';')[0].trim();
   const name = String(b.fileName || keys[i]);
   if (!ALLOWED.includes(mime)) {
-    return [{ json: { __error: true, __code: 400, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];
+    return [{ json: { __error: true, __code: 400, __error_code: 'FILE_FORMAT_NOT_SUPPORTED_NAMED', __params: { name }, __message: 'Formato no admitido: ' + name + '. Usá JPG, PNG, WEBP o PDF.' } }];
   }
   const buf = await this.helpers.getBinaryDataBuffer(0, keys[i]);
-  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' está vacío.' } }];
-  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];
+  if (buf.length === 0) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_EMPTY_NAMED', __params: { name }, __message: 'El archivo ' + name + ' está vacío.' } }];
+  if (buf.length > MAX_BYTES) return [{ json: { __error: true, __code: 400, __error_code: 'FILE_TOO_LARGE_NAMED', __params: { name, max_mb: 10 }, __message: 'El archivo ' + name + ' supera los 10 MB.' } }];
   files.push({ key: keys[i], file_name: name, mime, size: buf.length });
 }
 return [{ json: { user_id: String(userId), files }, binary: bin }];`,
@@ -270,10 +270,10 @@ add('Status: Webhook', 'n8n-nodes-base.webhook', 2.1, {
 
 add('Status: Validate', 'n8n-nodes-base.code', 2, {
     jsCode: `const userId = $json.jwtPayload?.userId;
-if (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];
+if (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];
 const intakeId = String(($json.query || {}).intake_id || '').trim();
 if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(intakeId)) {
-  return [{ json: { __error: true, __code: 400, __message: 'intake_id es requerido' } }];
+  return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'intake_id' }, __message: 'intake_id es requerido' } }];
 }
 return [{ json: { user_id: String(userId), intake_id: intakeId } }];`,
 }, [x(1), Y]);

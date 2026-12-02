@@ -1,5 +1,8 @@
 {
+  "id": "FsAJkHNzDG7HhRoL",
   "name": "Study Orders - Recompute",
+  "active": true,
+  "versionId": "5a1f249c-dfec-4f3f-8964-0d5d57325fac",
   "nodes": [
     {
       "parameters": {
@@ -11,10 +14,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -180
+        5600,
+        928
       ],
-      "id": "recomp-doc",
+      "id": "56242d6e-38ba-45fb-a44b-123300fbc35d",
       "name": "Contrato"
     },
     {
@@ -30,10 +33,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        6160,
+        1120
       ],
-      "id": "recomp-wh",
+      "id": "11e6aab2-b5b3-4201-83ed-e415f2216565",
       "name": "Webhook",
       "webhookId": "study-orders-recomp",
       "credentials": {
@@ -45,15 +48,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst id = (b.id || '').toString().trim();\nif (!id) return [{ json: { __error: true, __code: 400, __message: 'id es requerido' } }];\n\n// Lista cerrada: el 'change' termina en la bitácora y en la tarjeta del doctor,\n// y no puede ser lo que el cliente quiera.\n//\n// 'session_saved' es LOG-ONLY: se anota en el historial pero no notifica. Una\n// orden de cinco estudios se atiende en varias sesiones y de las cuatro primeras\n// el derivador no tiene nada que saber; se entera cuando la última cierra la\n// orden, y ahí el recálculo devuelve 'completed' por su cuenta.\nconst ALLOWED = ['appointment_cancelled', 'session_saved'];\nconst LOG_ONLY = ['session_saved'];\nconst hint = (b.change || '').toString().trim();\nconst change = ALLOWED.includes(hint) ? hint : '';\n\n// El id de la cita va a la bitácora, para poder decir \"se canceló la cita del 10\n// a las 14\", y al historial de estados.\nconst apptId = (b.appointment_id || '').toString().trim();\n\nreturn [{ json: {\n  user_id: String(userId),\n  appointment_id: apptId,\n  // Lo que se anota y lo que se avisa son dos cosas distintas: el nodo de\n  // bitacora usa change, y el de aviso usa notify_change, que va vacio en los\n  // eventos log-only.\n  notify_change: LOG_ONLY.includes(change) ? '' : change,\n  payload: JSON.stringify({ id, change, appointment_id: /^\\d+$/.test(apptId) ? apptId : '' }),\n} }];"
+        "jsCode": "const userId = $json.jwtPayload?.userId;\nif (!userId) return [{ json: { __error: true, __code: 401, __error_code: 'AUTH_MISSING_USER', __message: 'Token sin userId' } }];\nconst b = $json.body || {};\nconst id = (b.id || '').toString().trim();\nif (!id) return [{ json: { __error: true, __code: 400, __error_code: 'FIELD_REQUIRED', __params: { field: 'id' }, __message: 'id es requerido' } }];\n\n// Lista cerrada: el 'change' termina en la bitácora y en la tarjeta del doctor,\n// y no puede ser lo que el cliente quiera.\n//\n// 'session_saved' es LOG-ONLY: se anota en el historial pero no notifica. Una\n// orden de cinco estudios se atiende en varias sesiones y de las cuatro primeras\n// el derivador no tiene nada que saber; se entera cuando la última cierra la\n// orden, y ahí el recálculo devuelve 'completed' por su cuenta.\nconst ALLOWED = ['appointment_cancelled', 'session_saved'];\nconst LOG_ONLY = ['session_saved'];\nconst hint = (b.change || '').toString().trim();\nconst change = ALLOWED.includes(hint) ? hint : '';\n\n// El id de la cita va a la bitácora, para poder decir \"se canceló la cita del 10\n// a las 14\", y al historial de estados.\nconst apptId = (b.appointment_id || '').toString().trim();\n\nreturn [{ json: {\n  user_id: String(userId),\n  appointment_id: apptId,\n  // Lo que se anota y lo que se avisa son dos cosas distintas: el nodo de\n  // bitacora usa change, y el de aviso usa notify_change, que va vacio en los\n  // eventos log-only.\n  notify_change: LOG_ONLY.includes(change) ? '' : change,\n  payload: JSON.stringify({ id, change, appointment_id: /^\\d+$/.test(apptId) ? apptId : '' }),\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        0
+        6384,
+        1120
       ],
-      "id": "recomp-val",
+      "id": "cd2850d1-b507-4c4f-8fe8-c6bf34ef703f",
       "name": "Validar Datos"
     },
     {
@@ -84,10 +87,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        6608,
+        1120
       ],
-      "id": "recomp-if",
+      "id": "d4979636-5381-45e6-84b8-4311cf3aa2b7",
       "name": "¿Hubo error?"
     },
     {
@@ -101,19 +104,19 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        660,
-        120
+        6832,
+        1232
       ],
-      "id": "recomp-sql",
+      "id": "6d68dc21-3b09-4ba6-8363-eaccc21232d8",
       "name": "Consulta",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
       },
-      "onError": "continueErrorOutput",
-      "alwaysOutputData": true
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -122,10 +125,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        120
+        7040,
+        1232
       ],
-      "id": "recomp-fmt",
+      "id": "3f5fec88-313b-4b1c-b379-01c9ea3675f6",
       "name": "Formatear Respuesta"
     },
     {
@@ -156,10 +159,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        120
+        7264,
+        1232
       ],
-      "id": "recomp-if2",
+      "id": "1a5bbe2f-90d9-450f-bf54-4238697a5b7f",
       "name": "¿Error de negocio?"
     },
     {
@@ -173,16 +176,16 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        220
+        7488,
+        1328
       ],
-      "id": "recomp-ok",
+      "id": "0aa21caa-06ad-4fdf-b953-0cbdc78c7ffb",
       "name": "Responder OK"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", data: null } }}",
+        "responseBody": "={{ { code: $json.__code || 400, message: $json.__message || \"Error\", error_code: $json.__error_code || null, params: $json.__params || null, data: null } }}",
         "options": {
           "responseCode": "={{ $json.__code || 400 }}"
         }
@@ -190,10 +193,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1320,
-        -60
+        7488,
+        1056
       ],
-      "id": "recomp-err",
+      "id": "6b45af04-0e90-4e43-8fac-b77568428862",
       "name": "Responder Error"
     },
     {
@@ -207,10 +210,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        400
+        7712,
+        1520
       ],
-      "id": "recomp-event",
+      "id": "be59a726-1db8-4224-9715-31925de31852",
       "name": "Registrar acción",
       "credentials": {
         "postgres": {
@@ -231,10 +234,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1540,
-        220
+        7712,
+        1328
       ],
-      "id": "recomp-notify-0",
+      "id": "b25d79b6-6d3a-4cda-bea5-6bc1ef503620",
       "name": "Notificar",
       "credentials": {
         "postgres": {
@@ -272,10 +275,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        220
+        7920,
+        1328
       ],
-      "id": "recomp-has-recipient-0",
+      "id": "05f56f5f-3f1c-4df0-ae9b-b16197214d4a",
       "name": "¿Hay a quién avisar?"
     },
     {
@@ -286,7 +289,6 @@
           "mode": "list",
           "cachedResultName": "Events"
         },
-        "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
@@ -295,15 +297,17 @@
             "channels": "={{ [] }}",
             "payload": "={{ $json }}"
           }
-        }
+        },
+        "mode": "each",
+        "options": {}
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        220
+        8144,
+        1328
       ],
-      "id": "recomp-push-0",
+      "id": "ee1f8e85-c820-4ae5-bff8-a6c9dd8db1bb",
       "name": "Empujar por SSE",
       "onError": "continueRegularOutput"
     }
@@ -413,8 +417,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "¿Error de negocio?": {
@@ -437,10 +440,9 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "tags": [
-    "study-orders",
-    "clinic"
-  ]
+  "tags": []
 }
