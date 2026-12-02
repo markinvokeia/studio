@@ -141,6 +141,9 @@ export const CLINICAL_HISTORY_PERMISSIONS = {
   // Clinical documents
   DOCS_VIEW: 'CLINICAL_DOCS_VIEW',
   DOCS_UPLOAD: 'CLINICAL_DOCS_UPLOAD',
+  DOCS_DELETE: 'CLINICAL_DOCS_DELETE',
+  /** Renombrar, etiquetar, anotar y editar o recortar fotos y archivos (database/scripts/179). */
+  DOCS_EDIT: 'CLINICAL_DOCS_EDIT',
 } as const;
 
 export type ClinicalHistoryPermission = (typeof CLINICAL_HISTORY_PERMISSIONS)[keyof typeof CLINICAL_HISTORY_PERMISSIONS];

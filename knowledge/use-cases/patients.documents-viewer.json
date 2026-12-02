@@ -1,0 +1,113 @@
+{
+  "id": "patients.documents-viewer",
+  "title": "Ver las fotos en el tiempo y compararlas",
+  "module": "Pacientes",
+  "summary": "Abrir una foto grande, recorrer las demás con el slider de fechas y las miniaturas, y comparar antes y después.",
+  "screens": [
+    "patients"
+  ],
+  "group": "Historia clínica",
+  "inputs": {
+    "patient": "Nombre, correo o documento del paciente"
+  },
+  "keywords": [
+    "fotos",
+    "galería",
+    "línea de tiempo",
+    "slider",
+    "comparar",
+    "antes y después",
+    "evolución",
+    "visor"
+  ],
+  "steps": [
+    {
+      "id": "go",
+      "action": "navigate",
+      "route": "/patients",
+      "title": "Menú → Pacientes",
+      "details": "Listado de pacientes; al tocar uno se abre su ficha a la derecha."
+    },
+    {
+      "id": "search",
+      "action": "fill",
+      "target": "patients.filter.search",
+      "title": "Buscá al paciente",
+      "details": "Por nombre, correo o documento.",
+      "value": "{{values.patient}}",
+      "optional": true,
+      "ask": true
+    },
+    {
+      "id": "pick",
+      "action": "highlight",
+      "target": "patients.section.first-row",
+      "title": "Abrí su ficha",
+      "details": "Tocá al paciente en la lista. La guía sigue cuando su ficha está abierta.",
+      "until": "patients.section.header",
+      "autoClick": true
+    },
+    {
+      "id": "clinical",
+      "action": "click",
+      "target": "patients.tab.clinical",
+      "title": "Historia clínica",
+      "until": "patients.tab.documents"
+    },
+    {
+      "id": "tab",
+      "action": "click",
+      "target": "patients.tab.documents",
+      "title": "Documentos",
+      "until": "patients.section.documents"
+    },
+    {
+      "id": "filters",
+      "action": "highlight",
+      "target": "patients.section.documents-filters",
+      "title": "Filtrá si hace falta",
+      "details": "Por tipo (imágenes, PDF, otros), por origen o por etiqueta. El visor arranca con el mismo filtro.",
+      "skipIfMissing": true
+    },
+    {
+      "id": "open",
+      "action": "highlight",
+      "target": "patients.section.documents-card",
+      "title": "Abrí una foto",
+      "details": "Tocá la miniatura: se abre a pantalla completa, con su nombre, la fecha y hora de subida, las anotaciones y las etiquetas debajo.",
+      "until": "patients.section.documents-viewer",
+      "autoClick": true
+    },
+    {
+      "id": "slider",
+      "action": "highlight",
+      "target": "patients.section.viewer-slider",
+      "title": "La línea de tiempo (a la derecha)",
+      "details": "Una marca por día con archivos (el número dice cuántos) y al lado las miniaturas de cada día. Arrastrá la barra o tocá una miniatura; también sirven las flechas ← → y deslizar con el dedo."
+    },
+    {
+      "id": "thumbs",
+      "action": "highlight",
+      "target": "patients.section.viewer-zoom",
+      "title": "Zoom y desplazamiento",
+      "details": "Acercá o alejá con los botones, la rueda o pellizcando; con la mano o las flechas movés la imagen y el mapa chico muestra qué parte estás viendo. «Ver toda la imagen» (o 0) vuelve al tamaño original."
+    },
+    {
+      "id": "compare",
+      "action": "click",
+      "target": "patients.btn.viewer-compare",
+      "title": "Comparar",
+      "details": "La foto actual queda como «después» (B) y la primera como «antes» (A); se cambian en los selectores.",
+      "until": "patients.section.compare-modes",
+      "skipIfMissing": true
+    },
+    {
+      "id": "modes",
+      "action": "highlight",
+      "target": "patients.section.compare-modes",
+      "title": "Cortina, lado a lado o superpuesta",
+      "details": "Cortina: arrastrá el divisor. Lado a lado: el zoom se aplica en las dos. Superpuesta: regulá la transparencia de B.",
+      "skipIfMissing": true
+    }
+  ]
+}

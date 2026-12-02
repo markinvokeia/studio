@@ -1,0 +1,1378 @@
+{
+  "name": "Patient Files",
+  "nodes": [
+    {
+      "id": "fb56533e-7228-a351-cfcb-c3eb15ceb9ca",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -40
+      ],
+      "parameters": {
+        "width": 440,
+        "height": 380,
+        "content": "## Patient Files — fotos y archivos del paciente\n\nFlujo NUEVO (no reemplaza \"Documents CRUD\"). Requiere database/scripts/179.\n\nLos archivos están en la carpeta de Drive del paciente (sub-flujo \"Get or Create Drive Folder\"). La base guarda el nombre dado, la subida, las etiquetas, las anotaciones y las versiones editadas (la anterior queda en Drive, oculta).\n\nEl binario se sigue leyendo con GET api/users/document?id=.\n\nErrores: 'FILES:<CODIGO>|<detalle>' ⇒ 400 { success:false, code, detail }.\n\nGenerado por scripts/n8n/generate-patient-files-workflow.mjs — no editar a mano."
+      }
+    },
+    {
+      "name": "Map error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Las funciones lanzan 'FILES:<CODIGO>|<detalle>'. Cualquier otro error\n// (conexión, Drive, constraint inesperada) sale como UNKNOWN con el mensaje crudo.\nconst texts = [];\nconst seen = new Set();\nconst walk = (value) => {\n  if (typeof value === 'string') { if (value.trim()) texts.push(value); return; }\n  if (!value || typeof value !== 'object' || seen.has(value)) return;\n  seen.add(value);\n  for (const key of ['message', 'description', 'cause', 'error']) walk(value[key]);\n  for (const child of Object.values(value)) walk(child);\n};\nfor (const key of ['message', 'error', 'description', 'cause', 'details']) walk($json[key]);\nconst serialize = (value) => { try { return JSON.stringify(value) ?? ''; } catch { return ''; } };\nconst text = texts.find((t) => t.includes('FILES:')) ?? texts[0] ?? serialize($json.error);\nconst match = text.match(/FILES:([A-Z_]+)(?:\\|(.*))?/);\nreturn [{ json: {\n  success: false,\n  code: match ? match[1] : 'UNKNOWN',\n  detail: match && match[2] ? match[2].trim() : null,\n  message: text || 'Error',\n} }];"
+      },
+      "id": "3913dacf-be17-417b-c0d0-c85e38f654b9",
+      "position": [
+        1700,
+        -300
+      ]
+    },
+    {
+      "name": "Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "08cc640b-a46d-4985-f8cf-65912dca30d2",
+      "position": [
+        1940,
+        -300
+      ]
+    },
+    {
+      "name": "GET patient-files",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "041ad4a4-db7e-7b93-025f-77584a812658",
+      "parameters": {
+        "path": "patient-files",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "id": "d3c63251-6cb0-d89a-28a1-6dd206af7b09",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "List · validar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const id = String($json.query?.patient_id ?? '').trim();\nif (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('FILES:PATIENT_REQUIRED|' + id);\nreturn [{ json: { patient_id: id } }];"
+      },
+      "onError": "continueErrorOutput",
+      "id": "1624fb32-62ce-3a48-8b7a-e91f6e5f57cf",
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "name": "List · carpeta",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MjPOTtiO5K8vPOEO",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MjPOTtiO5K8vPOEO",
+          "cachedResultName": "Get or Create Drive Folder"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.patient_id }}"
+          },
+          "matchingColumns": [
+            "user_id"
+          ],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput",
+      "id": "47a07bac-1e78-0eb3-7ced-5cc538be30a6",
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "name": "List · archivos de Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.drive_folder_id }}",
+            "mode": "id"
+          }
+        },
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "k3vQaAkau21se8nC",
+          "name": "Google Drive account 2"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "id": "7c4159f8-6f24-473e-ee56-d10e83ac7481",
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "name": "List · juntar Drive",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const drive = $input.all()\n  .map((item) => item.json)\n  .filter((f) => f && f.id && f.mimeType !== 'application/vnd.google-apps.folder' && !f.trashed)\n  .map((f) => ({\n    id: f.id,\n    name: f.name ?? '',\n    mimeType: f.mimeType ?? '',\n    thumbnailLink: f.thumbnailLink ?? '',\n    hasThumbnail: !!f.hasThumbnail,\n    createdTime: f.createdTime ?? null,\n    size: f.size != null ? Number(f.size) : null,\n    imageMediaMetadata: f.imageMediaMetadata ? { width: f.imageMediaMetadata.width ?? null, height: f.imageMediaMetadata.height ?? null } : null,\n  }));\nreturn [{ json: { patient_id: $('List · validar').first().json.patient_id, drive } }];"
+      },
+      "id": "87bd0b4d-fb2e-ef05-92c1-b14e8f838ca9",
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "name": "List · datos",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.patient_files_list(NULLIF($1, '')::uuid) AS meta;",
+        "options": {
+          "queryReplacement": "={{ [$json.patient_id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "35305a39-c3bf-3cd4-4c84-4882a503169a",
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "name": "List · OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, drive: $('List · juntar Drive').first().json.drive, files: $json.meta?.files ?? [], hidden: $json.meta?.hidden ?? [] } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "0d341fa3-f9dc-b9ca-e4b7-acd0015f6858",
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "name": "POST patient-files/upload",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "a66e40bb-fde3-fa43-9b7d-df9cbf20f3eb",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patient-files/upload",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*",
+          "binaryPropertyName": "data",
+          "rawBody": false
+        }
+      },
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "id": "36fd5335-8b38-4065-3620-f342932945bb",
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "name": "Upload · validar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const item = $('POST patient-files/upload').first();\nconst body = item.json.body ?? {};\nconst binary = item.binary?.data0 ?? item.binary?.data;\nif (!binary) throw new Error('FILES:FILE_REQUIRED|');\nconst patientId = String(body.patient_id ?? '').trim();\nif (!/^[0-9a-f-]{36}$/i.test(patientId)) throw new Error('FILES:PATIENT_REQUIRED|' + patientId);\nconst displayName = String(body.display_name ?? '').trim();\nif (!displayName) throw new Error('FILES:NAME_REQUIRED|');\nif (displayName.length > 120) throw new Error('FILES:NAME_TOO_LONG|' + displayName.length);\nlet tags = [];\ntry { tags = body.tags ? JSON.parse(String(body.tags)) : []; } catch { tags = []; }\nreturn [{\n  json: {\n    patient_id: patientId,\n    display_name: displayName,\n    tags: JSON.stringify(Array.isArray(tags) ? tags.map(String) : []),\n    file_name: binary.fileName ?? 'archivo',\n    mime_type: binary.mimeType ?? '',\n    size: String(body.size ?? '').replace(/[^0-9]/g, ''),\n  },\n  binary: { file: binary },\n}];"
+      },
+      "onError": "continueErrorOutput",
+      "id": "8bc3af50-9493-90f7-fca4-a7e46612d7d5",
+      "position": [
+        240,
+        240
+      ]
+    },
+    {
+      "name": "Upload · carpeta",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MjPOTtiO5K8vPOEO",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MjPOTtiO5K8vPOEO",
+          "cachedResultName": "Get or Create Drive Folder"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.patient_id }}"
+          },
+          "matchingColumns": [
+            "user_id"
+          ],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput",
+      "id": "0a9ca915-f13b-b746-cb52-02827f759507",
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "name": "Upload · archivo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const check = $('Upload · validar').first();\nreturn [{ json: { ...check.json, folder_id: $json.drive_folder_id }, binary: check.binary }];"
+      },
+      "id": "e58a5548-06cf-7257-9862-3fd53a51ae00",
+      "position": [
+        720,
+        240
+      ]
+    },
+    {
+      "name": "Upload · subir a Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "parameters": {
+        "inputDataFieldName": "file",
+        "name": "={{ $json.file_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $json.folder_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "k3vQaAkau21se8nC",
+          "name": "Google Drive account 2"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "c6c5b00c-8529-ef79-c96a-1b065b2b57c2",
+      "position": [
+        960,
+        240
+      ]
+    },
+    {
+      "name": "Upload · guardar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.patient_file_register(NULLIF($1, '')::uuid, $2, $3, $4, $5, NULLIF($6, '')::bigint, NULLIF($7, '')::jsonb, NULLIF($8, '')::uuid) AS file;",
+        "options": {
+          "queryReplacement": "={{ (() => { const v = $('Upload · validar').first().json; return [v.patient_id, $json.id, v.display_name, v.file_name, v.mime_type, v.size, v.tags, $('POST patient-files/upload').first().json.jwtPayload?.userId ?? '']; })() }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "1d44f305-d727-525c-fb34-ff38ef451ac6",
+      "position": [
+        1200,
+        240
+      ]
+    },
+    {
+      "name": "Upload · OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, file: $json.file, drive: { id: $('Upload · subir a Drive').first().json.id, name: $('Upload · subir a Drive').first().json.name, mimeType: $('Upload · validar').first().json.mime_type } } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "0e9b5905-5030-38c1-4642-d16a4ff43465",
+      "position": [
+        1440,
+        240
+      ]
+    },
+    {
+      "name": "POST patient-files/replace",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "2ae4c7de-3458-be21-c028-c473b04ebf21",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patient-files/replace",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*",
+          "binaryPropertyName": "data",
+          "rawBody": false
+        }
+      },
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "id": "8906bf25-0b66-b374-0d65-dc92478450c9",
+      "position": [
+        0,
+        480
+      ]
+    },
+    {
+      "name": "Replace · validar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const item = $('POST patient-files/replace').first();\nconst body = item.json.body ?? {};\nconst binary = item.binary?.data0 ?? item.binary?.data;\nif (!binary) throw new Error('FILES:FILE_REQUIRED|');\nconst patientId = String(body.patient_id ?? '').trim();\nif (!/^[0-9a-f-]{36}$/i.test(patientId)) throw new Error('FILES:PATIENT_REQUIRED|' + patientId);\nconst id = String(body.id ?? '').trim();\nif (!/^[0-9]+$/.test(id)) throw new Error('FILES:FILE_NOT_FOUND|' + id);\nif (!/^image\\//.test(binary.mimeType ?? '')) throw new Error('FILES:INVALID_FILE_TYPE|' + binary.mimeType);\nlet annotations = null;\ntry { annotations = body.annotations ? JSON.parse(String(body.annotations)) : null; } catch { annotations = null; }\nreturn [{\n  json: {\n    id,\n    patient_id: patientId,\n    annotations: annotations ? JSON.stringify(annotations) : '',\n    file_name: binary.fileName ?? 'editada.jpg',\n    mime_type: binary.mimeType ?? '',\n    size: String(body.size ?? '').replace(/[^0-9]/g, ''),\n  },\n  binary: { file: binary },\n}];"
+      },
+      "onError": "continueErrorOutput",
+      "id": "c55d974f-2c2c-aedb-c1ab-d5a8a1ed9a9a",
+      "position": [
+        240,
+        480
+      ]
+    },
+    {
+      "name": "Replace · carpeta",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MjPOTtiO5K8vPOEO",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MjPOTtiO5K8vPOEO",
+          "cachedResultName": "Get or Create Drive Folder"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.patient_id }}"
+          },
+          "matchingColumns": [
+            "user_id"
+          ],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput",
+      "id": "9755f327-e084-fab9-96d6-635ad18232cf",
+      "position": [
+        480,
+        480
+      ]
+    },
+    {
+      "name": "Replace · archivo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const check = $('Replace · validar').first();\nreturn [{ json: { ...check.json, folder_id: $json.drive_folder_id }, binary: check.binary }];"
+      },
+      "id": "605ad6e3-9197-4f39-e79e-0a7ef95b3cea",
+      "position": [
+        720,
+        480
+      ]
+    },
+    {
+      "name": "Replace · subir a Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "parameters": {
+        "inputDataFieldName": "file",
+        "name": "={{ $json.file_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $json.folder_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "k3vQaAkau21se8nC",
+          "name": "Google Drive account 2"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "3f8a9f35-53dd-c21b-3abf-6937ebd1a8d0",
+      "position": [
+        960,
+        480
+      ]
+    },
+    {
+      "name": "Replace · guardar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.patient_file_replace(NULLIF($1, '')::bigint, NULLIF($2, '')::uuid, $3, $4, NULLIF($5, '')::bigint, NULLIF($6, '')::jsonb, NULLIF($7, '')::uuid) AS file;",
+        "options": {
+          "queryReplacement": "={{ (() => { const v = $('Replace · validar').first().json; return [v.id, v.patient_id, $json.id, v.mime_type, v.size, v.annotations, $('POST patient-files/replace').first().json.jwtPayload?.userId ?? '']; })() }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "f908f5af-d058-a3b1-9b36-3ce9569ae953",
+      "position": [
+        1200,
+        480
+      ]
+    },
+    {
+      "name": "Replace · OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, file: $json.file, drive: { id: $('Replace · subir a Drive').first().json.id, name: $('Replace · subir a Drive').first().json.name, mimeType: $('Replace · validar').first().json.mime_type } } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "05ec1e53-93a1-433c-bb80-2ccbfc668acf",
+      "position": [
+        1440,
+        480
+      ]
+    },
+    {
+      "name": "POST patient-files/update",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "c7f83b8d-c6f1-a024-6180-7308a29da264",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patient-files/update",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "id": "86a068c3-fa80-df14-699b-c60f9a9f86dd",
+      "position": [
+        0,
+        720
+      ]
+    },
+    {
+      "name": "POST patient-files/update · SQL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.patient_file_update($1::jsonb, NULLIF($2, '')::uuid) AS file;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.body ?? {}), $('POST patient-files/update').first().json.jwtPayload?.userId ?? ''] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "8064a3a0-1c7e-8d48-c0e2-e6e6516ba003",
+      "position": [
+        240,
+        720
+      ]
+    },
+    {
+      "name": "POST patient-files/update · OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, file: $json.file } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "cf2f109d-7dc8-1da6-16c9-b415ff668010",
+      "position": [
+        480,
+        720
+      ]
+    },
+    {
+      "name": "POST patient-files/annotations/save",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "80b4ba1d-8134-adfa-51ed-25e2ff207fda",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patient-files/annotations/save",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "id": "8b8d588b-4593-f2e9-e431-ba6b76bac58e",
+      "position": [
+        0,
+        960
+      ]
+    },
+    {
+      "name": "POST patient-files/annotations/save · SQL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.patient_file_annotation_save($1::jsonb, NULLIF($2, '')::uuid) AS file;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.body ?? {}), $('POST patient-files/annotations/save').first().json.jwtPayload?.userId ?? ''] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "6f703041-ddb7-47bb-dc2d-4268f2228685",
+      "position": [
+        240,
+        960
+      ]
+    },
+    {
+      "name": "POST patient-files/annotations/save · OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, file: $json.file } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "5a32c9fc-00a1-813c-1614-7cf48ae2c7af",
+      "position": [
+        480,
+        960
+      ]
+    },
+    {
+      "name": "POST patient-files/annotations/delete",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "09c849f2-6504-fdf1-3900-e38bde3ca588",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patient-files/annotations/delete",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "id": "5e00c039-b97a-cf1a-76e6-2a46aae0d06f",
+      "position": [
+        0,
+        1200
+      ]
+    },
+    {
+      "name": "POST patient-files/annotations/delete · SQL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.patient_file_annotation_delete(NULLIF($1, '')::bigint, NULLIF($2, '')::uuid) AS file;",
+        "options": {
+          "queryReplacement": "={{ [String($json.body.id ?? \"\"), $('POST patient-files/annotations/delete').first().json.jwtPayload?.userId ?? ''] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "50540435-2300-baa6-eb91-c5a4f123e7b9",
+      "position": [
+        240,
+        1200
+      ]
+    },
+    {
+      "name": "POST patient-files/annotations/delete · OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, file: $json.file } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "9405b7c8-17c7-ed52-9001-8747ba647033",
+      "position": [
+        480,
+        1200
+      ]
+    },
+    {
+      "name": "GET patient-files/tags",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "93acb4e8-ad95-069d-dbfc-2fc1d7d1aecc",
+      "parameters": {
+        "path": "patient-files/tags",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "id": "893747b3-15f7-5eae-eef7-8e5f13cb4b67",
+      "position": [
+        0,
+        1440
+      ]
+    },
+    {
+      "name": "GET patient-files/tags · SQL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.patient_file_tags_catalog() AS tags;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "a05d9fc2-e7dc-9b4d-6d22-9b4c9f378441",
+      "position": [
+        240,
+        1440
+      ]
+    },
+    {
+      "name": "GET patient-files/tags · OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, tags: $json.tags ?? [] } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "760cd7cf-f1ef-fddf-5760-dcad7914cf42",
+      "position": [
+        480,
+        1440
+      ]
+    },
+    {
+      "name": "POST patient-files/delete",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "9ed2246b-4207-a77f-e05f-bc139881dc44",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patient-files/delete",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "id": "d3f51a82-29e7-8e69-6921-2d9c5ada75fd",
+      "position": [
+        0,
+        1680
+      ]
+    },
+    {
+      "name": "Delete · SQL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM public.patient_file_delete(NULLIF($1, '')::uuid, $2, $3, NULLIF($4, '')::uuid);",
+        "options": {
+          "queryReplacement": "={{ [String($json.body.patient_id ?? \"\"), String($json.body.source ?? \"\"), String($json.body.file_ref ?? \"\"), $('POST patient-files/delete').first().json.jwtPayload?.userId ?? ''] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "b6118896-2bb8-7342-839e-8d11ccf3a273",
+      "position": [
+        240,
+        1680
+      ]
+    },
+    {
+      "name": "Delete · borrar de Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "parameters": {
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.drive_file_id }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "k3vQaAkau21se8nC",
+          "name": "Google Drive account 2"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "c5781ce8-56eb-6162-2c69-b9fa1bf90114",
+      "position": [
+        480,
+        1680
+      ]
+    },
+    {
+      "name": "Delete · OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, id: $('Delete · SQL').first().json.id } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "591fac98-b770-d7e8-4665-a12943c00bbc",
+      "position": [
+        720,
+        1680
+      ]
+    }
+  ],
+  "connections": {
+    "Map error": {
+      "main": [
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET patient-files": {
+      "main": [
+        [
+          {
+            "node": "List · validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List · validar": {
+      "main": [
+        [
+          {
+            "node": "List · carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List · carpeta": {
+      "main": [
+        [
+          {
+            "node": "List · archivos de Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List · archivos de Drive": {
+      "main": [
+        [
+          {
+            "node": "List · juntar Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List · juntar Drive": {
+      "main": [
+        [
+          {
+            "node": "List · datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List · datos": {
+      "main": [
+        [
+          {
+            "node": "List · OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST patient-files/upload": {
+      "main": [
+        [
+          {
+            "node": "Upload · validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload · validar": {
+      "main": [
+        [
+          {
+            "node": "Upload · carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload · carpeta": {
+      "main": [
+        [
+          {
+            "node": "Upload · archivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload · archivo": {
+      "main": [
+        [
+          {
+            "node": "Upload · subir a Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload · subir a Drive": {
+      "main": [
+        [
+          {
+            "node": "Upload · guardar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload · guardar": {
+      "main": [
+        [
+          {
+            "node": "Upload · OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST patient-files/replace": {
+      "main": [
+        [
+          {
+            "node": "Replace · validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace · validar": {
+      "main": [
+        [
+          {
+            "node": "Replace · carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace · carpeta": {
+      "main": [
+        [
+          {
+            "node": "Replace · archivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace · archivo": {
+      "main": [
+        [
+          {
+            "node": "Replace · subir a Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace · subir a Drive": {
+      "main": [
+        [
+          {
+            "node": "Replace · guardar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace · guardar": {
+      "main": [
+        [
+          {
+            "node": "Replace · OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST patient-files/update": {
+      "main": [
+        [
+          {
+            "node": "POST patient-files/update · SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST patient-files/update · SQL": {
+      "main": [
+        [
+          {
+            "node": "POST patient-files/update · OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST patient-files/annotations/save": {
+      "main": [
+        [
+          {
+            "node": "POST patient-files/annotations/save · SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST patient-files/annotations/save · SQL": {
+      "main": [
+        [
+          {
+            "node": "POST patient-files/annotations/save · OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST patient-files/annotations/delete": {
+      "main": [
+        [
+          {
+            "node": "POST patient-files/annotations/delete · SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST patient-files/annotations/delete · SQL": {
+      "main": [
+        [
+          {
+            "node": "POST patient-files/annotations/delete · OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET patient-files/tags": {
+      "main": [
+        [
+          {
+            "node": "GET patient-files/tags · SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET patient-files/tags · SQL": {
+      "main": [
+        [
+          {
+            "node": "GET patient-files/tags · OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST patient-files/delete": {
+      "main": [
+        [
+          {
+            "node": "Delete · SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete · SQL": {
+      "main": [
+        [
+          {
+            "node": "Delete · borrar de Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete · borrar de Drive": {
+      "main": [
+        [
+          {
+            "node": "Delete · OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null
+}

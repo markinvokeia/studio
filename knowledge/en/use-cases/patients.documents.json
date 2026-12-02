@@ -1,11 +1,12 @@
 {
   "id": "patients.documents",
-  "title": "Upload a document to the patient",
-  "summary": "Clinical → Documents: upload PDFs or images (consents, studies, X-rays).",
+  "title": "Upload photos and documents to the patient",
+  "summary": "Clinical → Documents: upload one or more files (photos, studies, consents) with a name for each one.",
   "module": "Patients",
   "group": "Clinical history",
   "inputs": {
-    "patient": "Patient's name, email or ID"
+    "patient": "Patient's name, email or ID",
+    "name": "Name for the file (or the base name for several)"
   },
   "keywords": [
     "document",
@@ -14,7 +15,11 @@
     "consent",
     "x-ray",
     "study",
-    "pdf"
+    "pdf",
+    "photo",
+    "photos",
+    "multiple files",
+    "file name"
   ],
   "steps": [
     {
@@ -51,13 +56,28 @@
     },
     {
       "id": "file",
-      "title": "Choose the file",
-      "details": "Tap or drag the file: PDF, image or Word, up to 10 MB."
+      "title": "Choose the files",
+      "details": "Tap or drag one or more: images, PDF or Word, up to 20 MB each."
+    },
+    {
+      "id": "name",
+      "title": "Give it a name",
+      "details": "It starts with the file name; change it to one that says what it is (“Smile front”, “Panoramic X-ray”). The upload date and time are saved automatically."
+    },
+    {
+      "id": "name-all",
+      "title": "One name for all",
+      "details": "With several files you can enter a base name and they are numbered automatically: “Check-up 1”, “Check-up 2”…"
+    },
+    {
+      "id": "tags",
+      "title": "Tags (optional)",
+      "details": "For example “front”, “before” or “x-ray”. Later they help filter the gallery and the timeline."
     },
     {
       "id": "upload",
       "title": "Upload",
-      "details": "Enabled once you've chosen the file."
+      "details": "Each file shows its progress; if one fails, the others are uploaded anyway and you can retry just that one."
     }
   ]
 }

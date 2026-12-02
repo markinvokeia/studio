@@ -1,0 +1,75 @@
+{
+  "id": "patients.documents-viewer",
+  "title": "View photos over time and compare them",
+  "summary": "Open a photo in large view, go through the others with the date slider and thumbnails, and compare before and after.",
+  "module": "Patients",
+  "group": "Clinical history",
+  "inputs": {
+    "patient": "Patient's name, email or ID"
+  },
+  "keywords": [
+    "photos",
+    "gallery",
+    "timeline",
+    "slider",
+    "compare",
+    "before and after",
+    "progress",
+    "viewer"
+  ],
+  "steps": [
+    {
+      "id": "go",
+      "title": "Menu → Patients",
+      "details": "Patient list; tapping one opens their record on the right."
+    },
+    {
+      "id": "search",
+      "title": "Find the patient",
+      "details": "By name, email or ID."
+    },
+    {
+      "id": "pick",
+      "title": "Open their record",
+      "details": "Tap the patient in the list. The guide continues once their record is open."
+    },
+    {
+      "id": "clinical",
+      "title": "Clinical history"
+    },
+    {
+      "id": "tab",
+      "title": "Documents"
+    },
+    {
+      "id": "filters",
+      "title": "Filter if needed",
+      "details": "By type (images, PDF, others), source or tag. The viewer starts with the same filter."
+    },
+    {
+      "id": "open",
+      "title": "Open a photo",
+      "details": "Tap the thumbnail: it opens full screen, with its name, upload date and time, annotations and tags below."
+    },
+    {
+      "id": "slider",
+      "title": "The timeline (on the right)",
+      "details": "One mark per day with files (the number shows how many) and next to it the thumbnails of each day. Drag the bar or tap a thumbnail; the ← → arrows and swiping also work."
+    },
+    {
+      "id": "thumbs",
+      "title": "Zoom and pan",
+      "details": "Zoom in or out with the buttons, the wheel or pinching; move the image with the hand or the arrows, and the small map shows which part you are viewing. “Show the whole image” (or 0) goes back to the original size."
+    },
+    {
+      "id": "compare",
+      "title": "Compare",
+      "details": "The current photo becomes “after” (B) and the first one “before” (A); change them with the selectors."
+    },
+    {
+      "id": "modes",
+      "title": "Slider, side by side or overlay",
+      "details": "Slider: drag the divider. Side by side: zoom applies to both. Overlay: adjust the opacity of B."
+    }
+  ]
+}

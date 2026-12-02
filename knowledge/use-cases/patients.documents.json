@@ -1,14 +1,15 @@
 {
   "id": "patients.documents",
-  "title": "Subir un documento al paciente",
+  "title": "Subir fotos y documentos al paciente",
   "module": "Pacientes",
-  "summary": "Clínica → Documentos: subir PDF o imágenes (consentimientos, estudios, radiografías).",
+  "summary": "Clínica → Documentos: subir uno o varios archivos (fotos, estudios, consentimientos) con un nombre para cada uno.",
   "screens": [
     "patients"
   ],
   "group": "Historia clínica",
   "inputs": {
-    "patient": "Nombre, correo o documento del paciente"
+    "patient": "Nombre, correo o documento del paciente",
+    "name": "Nombre para el archivo (o el nombre base de varios)"
   },
   "keywords": [
     "documento",
@@ -17,7 +18,11 @@
     "consentimiento",
     "radiografía",
     "estudio",
-    "pdf"
+    "pdf",
+    "foto",
+    "fotos",
+    "varios archivos",
+    "nombre del archivo"
   ],
   "steps": [
     {
@@ -79,15 +84,43 @@
       "id": "file",
       "action": "highlight",
       "target": "patients.field.documents-file",
-      "title": "Elegí el archivo",
-      "details": "Tocá o arrastrá el archivo: PDF, imagen o Word, hasta 10 MB."
+      "title": "Elegí los archivos",
+      "details": "Tocá o arrastrá uno o varios: imágenes, PDF o Word, hasta 20 MB cada uno.",
+      "until": "patients.field.documents-name",
+      "blocking": true
+    },
+    {
+      "id": "name",
+      "action": "fill",
+      "target": "patients.field.documents-name",
+      "title": "Ponele un nombre",
+      "details": "Viene con el nombre del archivo; cambialo por uno que diga qué es («Frente sonrisa», «Rx panorámica»). La fecha y hora de subida se guardan solas.",
+      "value": "{{values.name}}",
+      "optional": true,
+      "ask": true
+    },
+    {
+      "id": "name-all",
+      "action": "highlight",
+      "target": "patients.field.documents-name-all",
+      "title": "Un nombre para todos",
+      "details": "Con varios archivos podés poner un nombre base y se numeran solos: «Control 1», «Control 2»…",
+      "skipIfMissing": true
+    },
+    {
+      "id": "tags",
+      "action": "highlight",
+      "target": "patients.field.documents-tags",
+      "title": "Etiquetas (opcional)",
+      "details": "Por ejemplo «frontal», «antes» o «rx». Después sirven para filtrar la galería y la línea de tiempo.",
+      "skipIfMissing": true
     },
     {
       "id": "upload",
       "action": "confirm",
       "target": "patients.btn.documents-upload",
       "title": "Subir",
-      "details": "Se habilita cuando elegiste el archivo."
+      "details": "Cada archivo muestra su progreso; si uno falla, los demás se suben igual y podés reintentar solo ese."
     }
   ]
 }

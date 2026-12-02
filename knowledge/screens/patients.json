@@ -35,6 +35,8 @@
     "patients.prescription",
     "patients.medical-instruction",
     "patients.documents",
+    "patients.documents-viewer",
+    "patients.documents-annotate",
     "patients.finance",
     "patients.quick-bill",
     "patients.quote",
@@ -506,17 +508,20 @@
       "label": "Guardar indicación"
     },
     "patients.section.documents": {
-      "label": "Documentos"
+      "label": "Imágenes y archivos",
+      "description": "Fotos y documentos del paciente agrupados por día, con su nombre y la fecha y hora de subida. Incluye los adjuntos de las sesiones clínicas."
     },
     "patients.btn.documents-add": {
-      "label": "Agregar documento"
+      "label": "Agregar documento",
+      "description": "Sube uno o varios archivos, cada uno con su nombre. También se pueden soltar sobre la galería."
     },
     "patients.field.documents-file": {
-      "label": "Archivo",
-      "description": "PDF, imagen o Word, hasta 10 MB."
+      "label": "Archivos",
+      "description": "Uno o varios: imágenes, PDF o Word, hasta 20 MB cada uno."
     },
     "patients.btn.documents-upload": {
-      "label": "Subir"
+      "label": "Subir",
+      "description": "Sube cada archivo por separado; si uno falla se puede reintentar solo ese."
     },
     "patients.section.treatment-plans": {
       "label": "Planes de tratamiento"
@@ -1258,6 +1263,154 @@
     "patients.btn.timeline-row-perio": {
       "label": "Periodontograma en la línea de tiempo",
       "description": "Tocalo para desplegarlo: vista previa, tipo de examen, diagnóstico, índices y botones."
+    },
+    "patients.field.documents-name": {
+      "label": "Nombre",
+      "description": "Obligatorio, hasta 120 caracteres. Viene con el nombre del archivo sin la extensión."
+    },
+    "patients.field.documents-name-all": {
+      "label": "Nombre para todos",
+      "description": "Nombre base que se aplica a todos los archivos con numeración (Frente 1, Frente 2…)."
+    },
+    "patients.btn.documents-name-all": {
+      "label": "Aplicar con numeración"
+    },
+    "patients.field.documents-tags": {
+      "label": "Etiquetas",
+      "description": "Libres, sugiere las que ya usa la clínica. Sirven para filtrar."
+    },
+    "patients.section.documents-filters": {
+      "label": "Filtros de la galería",
+      "description": "Buscar por nombre o etiqueta, tipo de documento, origen (perfil o sesión) y etiqueta."
+    },
+    "patients.field.documents-search": {
+      "label": "Buscar"
+    },
+    "patients.field.documents-filter-type": {
+      "label": "Tipo de documento"
+    },
+    "patients.field.documents-filter-origin": {
+      "label": "Origen"
+    },
+    "patients.field.documents-filter-tag": {
+      "label": "Etiqueta"
+    },
+    "patients.btn.documents-sort": {
+      "label": "Orden",
+      "description": "Más recientes o más antiguos primero."
+    },
+    "patients.section.documents-card": {
+      "label": "Archivo",
+      "description": "Miniatura, nombre, fecha y hora de subida, origen, etiquetas y cantidad de anotaciones. Tocala para abrir el visor."
+    },
+    "patients.field.documents-rename": {
+      "label": "Nombre del archivo"
+    },
+    "patients.section.documents-viewer": {
+      "label": "Visor",
+      "description": "La foto grande con zoom (rueda, pellizco, doble clic); flechas ← → o deslizar para pasar a otra."
+    },
+    "patients.section.viewer-slider": {
+      "label": "Línea de tiempo",
+      "description": "A la derecha: una barra con una marca por día y las miniaturas agrupadas por día; al tocar una cambia la imagen grande."
+    },
+    "patients.section.viewer-filters": {
+      "label": "Filtros del visor",
+      "description": "Tipo de documento y etiqueta: el slider recorre solo lo que queda."
+    },
+    "patients.btn.viewer-rename": {
+      "label": "Cambiar el nombre"
+    },
+    "patients.btn.viewer-tags": {
+      "label": "Etiquetas"
+    },
+    "patients.field.viewer-tags": {
+      "label": "Etiquetas"
+    },
+    "patients.btn.viewer-compare": {
+      "label": "Comparar",
+      "description": "Antes (A) y después (B) en cortina, lado a lado o superpuestas."
+    },
+    "patients.section.compare-modes": {
+      "label": "Modo de comparación"
+    },
+    "patients.field.compare-a": {
+      "label": "Antes (A)"
+    },
+    "patients.field.compare-b": {
+      "label": "Después (B)"
+    },
+    "patients.btn.viewer-annotate": {
+      "label": "Anotar",
+      "description": "Herramientas para marcar sobre la foto: punto, recta, círculo y área."
+    },
+    "patients.section.viewer-tools": {
+      "label": "Herramientas de anotación"
+    },
+    "patients.btn.viewer-tool-point": {
+      "label": "Punto"
+    },
+    "patients.btn.viewer-tool-line": {
+      "label": "Recta"
+    },
+    "patients.btn.viewer-tool-circle": {
+      "label": "Círculo"
+    },
+    "patients.btn.viewer-tool-area": {
+      "label": "Área"
+    },
+    "patients.field.viewer-annotation-label": {
+      "label": "¿Qué estás anotando?",
+      "description": "Texto obligatorio de la anotación."
+    },
+    "patients.btn.viewer-annotation-save": {
+      "label": "Guardar anotación"
+    },
+    "patients.section.viewer-annotations": {
+      "label": "Anotaciones",
+      "description": "Lista numerada con autor y fecha; se pueden editar, eliminar u ocultar."
+    },
+    "patients.btn.viewer-edit": {
+      "label": "Editar o recortar",
+      "description": "Recortar, girar y voltear. La imagen editada reemplaza a la anterior (la original queda guardada) y las anotaciones se ajustan."
+    },
+    "patients.btn.editor-rotate": {
+      "label": "Girar"
+    },
+    "patients.section.editor-aspect": {
+      "label": "Proporción del recorte"
+    },
+    "patients.section.editor-crop": {
+      "label": "Recorte"
+    },
+    "patients.btn.editor-save": {
+      "label": "Guardar imagen"
+    },
+    "patients.btn.viewer-download": {
+      "label": "Descargar"
+    },
+    "patients.btn.timeline-row-files": {
+      "label": "Archivos del día",
+      "description": "Entrada de la historia clínica con las fotos y archivos subidos ese día; tocá una miniatura para abrirla."
+    },
+    "patients.section.viewer-zoom": {
+      "label": "Zoom y desplazamiento",
+      "description": "Alejar, porcentaje, acercar, ver toda la imagen y mano para mover; con zoom aparecen las flechas de desplazamiento y un mapa de la imagen."
+    },
+    "patients.section.viewer-caption": {
+      "label": "Pie de la imagen",
+      "description": "Nombre, fecha y hora de subida, origen, cantidad de anotaciones y etiquetas."
+    },
+    "patients.section.viewer-info": {
+      "label": "Datos del archivo",
+      "description": "Subida, quién la subió, origen, archivo original, edición, anotaciones y etiquetas."
+    },
+    "patients.section.viewer-stage": {
+      "label": "Imagen"
+    },
+    "patients.btn.viewer-fullscreen": {
+      "label": "Pantalla completa",
+      "description": "Oculta el navegador para ver la imagen más grande (tecla F)."
     }
   }
 }

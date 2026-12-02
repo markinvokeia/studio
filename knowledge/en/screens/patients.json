@@ -460,17 +460,20 @@
       "label": "Save instruction"
     },
     "patients.section.documents": {
-      "label": "Documents"
+      "label": "Images and files",
+      "description": "The patient's photos and documents grouped by day, with their name and upload date and time. Includes clinical session attachments."
     },
     "patients.btn.documents-add": {
-      "label": "Add document"
+      "label": "Add document",
+      "description": "Uploads one or more files, each with its own name. They can also be dropped on the gallery."
     },
     "patients.field.documents-file": {
-      "label": "File",
-      "description": "PDF, image or Word, up to 10 MB."
+      "label": "Files",
+      "description": "One or more: images, PDF or Word, up to 20 MB each."
     },
     "patients.btn.documents-upload": {
-      "label": "Upload"
+      "label": "Upload",
+      "description": "Uploads each file separately; if one fails, just that one can be retried."
     },
     "patients.section.treatment-plans": {
       "label": "Treatment plans"
@@ -1212,6 +1215,154 @@
     "patients.btn.timeline-row-perio": {
       "label": "Periodontal chart on the timeline",
       "description": "Tap it to expand it: preview, exam type, diagnosis, indices and buttons."
+    },
+    "patients.field.documents-name": {
+      "label": "Name",
+      "description": "Required, up to 120 characters. It starts with the file name without the extension."
+    },
+    "patients.field.documents-name-all": {
+      "label": "Name for all",
+      "description": "Base name applied to all files with numbering (Front 1, Front 2…)."
+    },
+    "patients.btn.documents-name-all": {
+      "label": "Apply with numbering"
+    },
+    "patients.field.documents-tags": {
+      "label": "Tags",
+      "description": "Free tags; suggests the ones the clinic already uses. They help filtering."
+    },
+    "patients.section.documents-filters": {
+      "label": "Gallery filters",
+      "description": "Search by name or tag, document type, source (profile or session) and tag."
+    },
+    "patients.field.documents-search": {
+      "label": "Search"
+    },
+    "patients.field.documents-filter-type": {
+      "label": "Document type"
+    },
+    "patients.field.documents-filter-origin": {
+      "label": "Source"
+    },
+    "patients.field.documents-filter-tag": {
+      "label": "Tag"
+    },
+    "patients.btn.documents-sort": {
+      "label": "Order",
+      "description": "Newest or oldest first."
+    },
+    "patients.section.documents-card": {
+      "label": "File",
+      "description": "Thumbnail, name, upload date and time, source, tags and number of annotations. Tap it to open the viewer."
+    },
+    "patients.field.documents-rename": {
+      "label": "File name"
+    },
+    "patients.section.documents-viewer": {
+      "label": "Viewer",
+      "description": "The large photo with zoom (wheel, pinch, double-click); ← → arrows or swipe to move to another one."
+    },
+    "patients.section.viewer-slider": {
+      "label": "Timeline",
+      "description": "On the right: a bar with one mark per day and the thumbnails grouped by day; tapping one changes the large image."
+    },
+    "patients.section.viewer-filters": {
+      "label": "Viewer filters",
+      "description": "Document type and tag: the slider only goes through what remains."
+    },
+    "patients.btn.viewer-rename": {
+      "label": "Rename"
+    },
+    "patients.btn.viewer-tags": {
+      "label": "Tags"
+    },
+    "patients.field.viewer-tags": {
+      "label": "Tags"
+    },
+    "patients.btn.viewer-compare": {
+      "label": "Compare",
+      "description": "Before (A) and after (B) as a slider, side by side or overlaid."
+    },
+    "patients.section.compare-modes": {
+      "label": "Comparison mode"
+    },
+    "patients.field.compare-a": {
+      "label": "Before (A)"
+    },
+    "patients.field.compare-b": {
+      "label": "After (B)"
+    },
+    "patients.btn.viewer-annotate": {
+      "label": "Annotate",
+      "description": "Tools to mark on the photo: point, line, circle and area."
+    },
+    "patients.section.viewer-tools": {
+      "label": "Annotation tools"
+    },
+    "patients.btn.viewer-tool-point": {
+      "label": "Point"
+    },
+    "patients.btn.viewer-tool-line": {
+      "label": "Line"
+    },
+    "patients.btn.viewer-tool-circle": {
+      "label": "Circle"
+    },
+    "patients.btn.viewer-tool-area": {
+      "label": "Area"
+    },
+    "patients.field.viewer-annotation-label": {
+      "label": "What are you annotating?",
+      "description": "Required text of the annotation."
+    },
+    "patients.btn.viewer-annotation-save": {
+      "label": "Save annotation"
+    },
+    "patients.section.viewer-annotations": {
+      "label": "Annotations",
+      "description": "Numbered list with author and date; they can be edited, deleted or hidden."
+    },
+    "patients.btn.viewer-edit": {
+      "label": "Edit or crop",
+      "description": "Crop, rotate and flip. The edited image replaces the previous one (the original is kept) and annotations are adjusted."
+    },
+    "patients.btn.editor-rotate": {
+      "label": "Rotate"
+    },
+    "patients.section.editor-aspect": {
+      "label": "Crop ratio"
+    },
+    "patients.section.editor-crop": {
+      "label": "Crop"
+    },
+    "patients.btn.editor-save": {
+      "label": "Save image"
+    },
+    "patients.btn.viewer-download": {
+      "label": "Download"
+    },
+    "patients.btn.timeline-row-files": {
+      "label": "Day's files",
+      "description": "Clinical history entry with the photos and files uploaded that day; tap a thumbnail to open it."
+    },
+    "patients.section.viewer-zoom": {
+      "label": "Zoom and pan",
+      "description": "Zoom out, percentage, zoom in, show the whole image and hand to move; when zoomed, pan arrows and an image map appear."
+    },
+    "patients.section.viewer-caption": {
+      "label": "Image caption",
+      "description": "Name, upload date and time, source, number of annotations and tags."
+    },
+    "patients.section.viewer-info": {
+      "label": "File details",
+      "description": "Upload, uploader, source, original file, edit, annotations and tags."
+    },
+    "patients.section.viewer-stage": {
+      "label": "Image"
+    },
+    "patients.btn.viewer-fullscreen": {
+      "label": "Full screen",
+      "description": "Hides the browser to view the image larger (F key)."
     }
   }
 }

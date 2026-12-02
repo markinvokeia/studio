@@ -628,6 +628,15 @@
    "constant": "CLINIC_PREFS_PERMISSIONS.VIEW"
   },
   {
+   "code": "CLINICAL_DOCS_DELETE",
+   "constant": "CLINICAL_HISTORY_PERMISSIONS.DOCS_DELETE"
+  },
+  {
+   "code": "CLINICAL_DOCS_EDIT",
+   "constant": "CLINICAL_HISTORY_PERMISSIONS.DOCS_EDIT",
+   "description": "Renombrar, etiquetar, anotar y editar o recortar fotos y archivos (database/scripts/179)."
+  },
+  {
    "code": "CLINICAL_DOCS_UPLOAD",
    "constant": "CLINICAL_HISTORY_PERMISSIONS.DOCS_UPLOAD"
   },
@@ -9670,15 +9679,42 @@
      "source": "src/app/[locale]/patients/page.tsx"
     },
     {
+     "description": "Sube uno o varios archivos, cada uno con su nombre. También se pueden soltar sobre la galería.",
      "id": "patients.btn.documents-add",
      "kind": "btn",
      "label": "Agregar documento",
      "source": "knowledge/screens/patients.json"
     },
     {
+     "id": "patients.btn.documents-name-all",
+     "kind": "btn",
+     "label": "Aplicar con numeración",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Más recientes o más antiguos primero.",
+     "id": "patients.btn.documents-sort",
+     "kind": "btn",
+     "label": "Orden",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Sube cada archivo por separado; si uno falla se puede reintentar solo ese.",
      "id": "patients.btn.documents-upload",
      "kind": "btn",
      "label": "Subir",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.editor-rotate",
+     "kind": "btn",
+     "label": "Girar",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.editor-save",
+     "kind": "btn",
+     "label": "Guardar imagen",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -10038,6 +10074,13 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "description": "Entrada de la historia clínica con las fotos y archivos subidos ese día; tocá una miniatura para abrirla.",
+     "id": "patients.btn.timeline-row-files",
+     "kind": "btn",
+     "label": "Archivos del día",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
      "description": "Tocalo para desplegarlo: vista previa, tipo de examen, diagnóstico, índices y botones.",
      "id": "patients.btn.timeline-row-perio",
      "kind": "btn",
@@ -10049,6 +10092,82 @@
      "id": "patients.btn.toggle-active",
      "kind": "btn",
      "label": "Activar / Desactivar",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Herramientas para marcar sobre la foto: punto, recta, círculo y área.",
+     "id": "patients.btn.viewer-annotate",
+     "kind": "btn",
+     "label": "Anotar",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-annotation-save",
+     "kind": "btn",
+     "label": "Guardar anotación",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Antes (A) y después (B) en cortina, lado a lado o superpuestas.",
+     "id": "patients.btn.viewer-compare",
+     "kind": "btn",
+     "label": "Comparar",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-download",
+     "kind": "btn",
+     "label": "Descargar",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Recortar, girar y voltear. La imagen editada reemplaza a la anterior (la original queda guardada) y las anotaciones se ajustan.",
+     "id": "patients.btn.viewer-edit",
+     "kind": "btn",
+     "label": "Editar o recortar",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Oculta el navegador para ver la imagen más grande (tecla F).",
+     "id": "patients.btn.viewer-fullscreen",
+     "kind": "btn",
+     "label": "Pantalla completa",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-rename",
+     "kind": "btn",
+     "label": "Cambiar el nombre",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tags",
+     "kind": "btn",
+     "label": "Etiquetas",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tool-area",
+     "kind": "btn",
+     "label": "Área",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tool-circle",
+     "kind": "btn",
+     "label": "Círculo",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tool-line",
+     "kind": "btn",
+     "label": "Recta",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tool-point",
+     "kind": "btn",
+     "label": "Punto",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -10108,6 +10227,18 @@
      "source": "src/app/[locale]/patients/page.tsx"
     },
     {
+     "id": "patients.field.compare-a",
+     "kind": "field",
+     "label": "Antes (A)",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.compare-b",
+     "kind": "field",
+     "label": "Después (B)",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
      "id": "patients.field.created_at",
      "kind": "field",
      "label": "Fecha",
@@ -10144,10 +10275,61 @@
      "source": "src/app/[locale]/patients/page.tsx"
     },
     {
-     "description": "PDF, imagen o Word, hasta 10 MB.",
+     "description": "Uno o varios: imágenes, PDF o Word, hasta 20 MB cada uno.",
      "id": "patients.field.documents-file",
      "kind": "field",
-     "label": "Archivo",
+     "label": "Archivos",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-filter-origin",
+     "kind": "field",
+     "label": "Origen",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-filter-tag",
+     "kind": "field",
+     "label": "Etiqueta",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-filter-type",
+     "kind": "field",
+     "label": "Tipo de documento",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Obligatorio, hasta 120 caracteres. Viene con el nombre del archivo sin la extensión.",
+     "id": "patients.field.documents-name",
+     "kind": "field",
+     "label": "Nombre",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Nombre base que se aplica a todos los archivos con numeración (Frente 1, Frente 2…).",
+     "id": "patients.field.documents-name-all",
+     "kind": "field",
+     "label": "Nombre para todos",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-rename",
+     "kind": "field",
+     "label": "Nombre del archivo",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-search",
+     "kind": "field",
+     "label": "Buscar",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Libres, sugiere las que ya usa la clínica. Sirven para filtrar.",
+     "id": "patients.field.documents-tags",
+     "kind": "field",
+     "label": "Etiquetas",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -10545,6 +10727,19 @@
      "source": "src/components/tables/invoices-table.tsx"
     },
     {
+     "description": "Texto obligatorio de la anotación.",
+     "id": "patients.field.viewer-annotation-label",
+     "kind": "field",
+     "label": "¿Qué estás anotando?",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.viewer-tags",
+     "kind": "field",
+     "label": "Etiquetas",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
      "id": "patients.field.whatsapp-message",
      "kind": "field",
      "label": "Mensaje",
@@ -10653,6 +10848,12 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "id": "patients.section.compare-modes",
+     "kind": "section",
+     "label": "Modo de comparación",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
      "description": "Edad, documento, teléfono y correo.",
      "id": "patients.section.contact",
      "kind": "section",
@@ -10666,9 +10867,43 @@
      "source": "src/app/[locale]/patients/page.tsx"
     },
     {
+     "description": "Fotos y documentos del paciente agrupados por día, con su nombre y la fecha y hora de subida. Incluye los adjuntos de las sesiones clínicas.",
      "id": "patients.section.documents",
      "kind": "section",
-     "label": "Documentos",
+     "label": "Imágenes y archivos",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Miniatura, nombre, fecha y hora de subida, origen, etiquetas y cantidad de anotaciones. Tocala para abrir el visor.",
+     "id": "patients.section.documents-card",
+     "kind": "section",
+     "label": "Archivo",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Buscar por nombre o etiqueta, tipo de documento, origen (perfil o sesión) y etiqueta.",
+     "id": "patients.section.documents-filters",
+     "kind": "section",
+     "label": "Filtros de la galería",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "La foto grande con zoom (rueda, pellizco, doble clic); flechas ← → o deslizar para pasar a otra.",
+     "id": "patients.section.documents-viewer",
+     "kind": "section",
+     "label": "Visor",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.section.editor-aspect",
+     "kind": "section",
+     "label": "Proporción del recorte",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.section.editor-crop",
+     "kind": "section",
+     "label": "Recorte",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -10803,6 +11038,60 @@
      "id": "patients.section.treatment-plans",
      "kind": "section",
      "label": "Planes de tratamiento",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Lista numerada con autor y fecha; se pueden editar, eliminar u ocultar.",
+     "id": "patients.section.viewer-annotations",
+     "kind": "section",
+     "label": "Anotaciones",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Nombre, fecha y hora de subida, origen, cantidad de anotaciones y etiquetas.",
+     "id": "patients.section.viewer-caption",
+     "kind": "section",
+     "label": "Pie de la imagen",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Tipo de documento y etiqueta: el slider recorre solo lo que queda.",
+     "id": "patients.section.viewer-filters",
+     "kind": "section",
+     "label": "Filtros del visor",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Subida, quién la subió, origen, archivo original, edición, anotaciones y etiquetas.",
+     "id": "patients.section.viewer-info",
+     "kind": "section",
+     "label": "Datos del archivo",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "A la derecha: una barra con una marca por día y las miniaturas agrupadas por día; al tocar una cambia la imagen grande.",
+     "id": "patients.section.viewer-slider",
+     "kind": "section",
+     "label": "Línea de tiempo",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.section.viewer-stage",
+     "kind": "section",
+     "label": "Imagen",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.section.viewer-tools",
+     "kind": "section",
+     "label": "Herramientas de anotación",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Alejar, porcentaje, acercar, ver toda la imagen y mano para mover; con zoom aparecen las flechas de desplazamiento y un mapa de la imagen.",
+     "id": "patients.section.viewer-zoom",
+     "kind": "section",
+     "label": "Zoom y desplazamiento",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -11556,6 +11845,8 @@
     "patients.prescription",
     "patients.medical-instruction",
     "patients.documents",
+    "patients.documents-viewer",
+    "patients.documents-annotate",
     "patients.finance",
     "patients.quick-bill",
     "patients.quote",
@@ -35610,6 +35901,7 @@
    "group": "Historia clínica",
    "id": "patients.documents",
    "inputs": {
+    "name": "Nombre para el archivo (o el nombre base de varios)",
     "patient": "Nombre, correo o documento del paciente"
    },
    "keywords": [
@@ -35619,7 +35911,11 @@
     "consentimiento",
     "radiografía",
     "estudio",
-    "pdf"
+    "pdf",
+    "foto",
+    "fotos",
+    "varios archivos",
+    "nombre del archivo"
    ],
    "module": "Pacientes",
    "screens": [
@@ -35675,6 +35971,7 @@
     },
     {
      "action": "click",
+     "details": "Sube uno o varios archivos, cada uno con su nombre. También se pueden soltar sobre la galería.",
      "id": "add",
      "skipIfMissing": true,
      "target": "patients.btn.documents-add",
@@ -35683,21 +35980,279 @@
     },
     {
      "action": "highlight",
-     "details": "Tocá o arrastrá el archivo: PDF, imagen o Word, hasta 10 MB.",
+     "blocking": true,
+     "details": "Tocá o arrastrá uno o varios: imágenes, PDF o Word, hasta 20 MB cada uno.",
      "id": "file",
      "target": "patients.field.documents-file",
-     "title": "Elegí el archivo"
+     "title": "Elegí los archivos",
+     "until": "patients.field.documents-name"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "Viene con el nombre del archivo; cambialo por uno que diga qué es («Frente sonrisa», «Rx panorámica»). La fecha y hora de subida se guardan solas.",
+     "id": "name",
+     "optional": true,
+     "target": "patients.field.documents-name",
+     "title": "Ponele un nombre",
+     "value": "{{values.name}}"
+    },
+    {
+     "action": "highlight",
+     "details": "Con varios archivos podés poner un nombre base y se numeran solos: «Control 1», «Control 2»…",
+     "id": "name-all",
+     "skipIfMissing": true,
+     "target": "patients.field.documents-name-all",
+     "title": "Un nombre para todos"
+    },
+    {
+     "action": "highlight",
+     "details": "Por ejemplo «frontal», «antes» o «rx». Después sirven para filtrar la galería y la línea de tiempo.",
+     "id": "tags",
+     "skipIfMissing": true,
+     "target": "patients.field.documents-tags",
+     "title": "Etiquetas (opcional)"
     },
     {
      "action": "confirm",
-     "details": "Se habilita cuando elegiste el archivo.",
+     "details": "Cada archivo muestra su progreso; si uno falla, los demás se suben igual y podés reintentar solo ese.",
      "id": "upload",
      "target": "patients.btn.documents-upload",
      "title": "Subir"
     }
    ],
-   "summary": "Clínica → Documentos: subir PDF o imágenes (consentimientos, estudios, radiografías).",
-   "title": "Subir un documento al paciente"
+   "summary": "Clínica → Documentos: subir uno o varios archivos (fotos, estudios, consentimientos) con un nombre para cada uno.",
+   "title": "Subir fotos y documentos al paciente"
+  },
+  {
+   "group": "Historia clínica",
+   "id": "patients.documents-annotate",
+   "inputs": {
+    "label": "Qué se anota (p. ej. «lesión blanca a controlar»)",
+    "patient": "Nombre, correo o documento del paciente"
+   },
+   "keywords": [
+    "anotar",
+    "anotación",
+    "marcar",
+    "señalar",
+    "círculo",
+    "área",
+    "foto",
+    "dibujar"
+   ],
+   "module": "Pacientes",
+   "screens": [
+    "patients"
+   ],
+   "steps": [
+    {
+     "action": "navigate",
+     "details": "Listado de pacientes; al tocar uno se abre su ficha a la derecha.",
+     "id": "go",
+     "route": "/patients",
+     "title": "Menú → Pacientes"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "Por nombre, correo o documento.",
+     "id": "search",
+     "optional": true,
+     "target": "patients.filter.search",
+     "title": "Buscá al paciente",
+     "value": "{{values.patient}}"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tocá al paciente en la lista. La guía sigue cuando su ficha está abierta.",
+     "id": "pick",
+     "target": "patients.section.first-row",
+     "title": "Abrí su ficha",
+     "until": "patients.section.header"
+    },
+    {
+     "action": "click",
+     "id": "clinical",
+     "target": "patients.tab.clinical",
+     "title": "Historia clínica",
+     "until": "patients.tab.documents"
+    },
+    {
+     "action": "click",
+     "id": "tab",
+     "target": "patients.tab.documents",
+     "title": "Documentos",
+     "until": "patients.section.documents"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tocá la miniatura de la foto que querés anotar.",
+     "id": "open",
+     "target": "patients.section.documents-card",
+     "title": "Abrí la foto",
+     "until": "patients.section.documents-viewer"
+    },
+    {
+     "action": "click",
+     "details": "Muestra las herramientas y la lista de anotaciones de la foto.",
+     "id": "annotate",
+     "skipIfMissing": true,
+     "target": "patients.btn.viewer-annotate",
+     "title": "Anotar",
+     "until": "patients.section.viewer-tools"
+    },
+    {
+     "action": "highlight",
+     "details": "Punto: un toque. Recta: arrastrá de un extremo al otro. Círculo: desde el centro hacia afuera. Área: tocá cada vértice y cerrá en el primero.",
+     "id": "tool",
+     "target": "patients.section.viewer-tools",
+     "title": "Elegí la herramienta y el color"
+    },
+    {
+     "action": "highlight",
+     "blocking": true,
+     "details": "Al soltar se abre una ventanita al lado de la marca para escribir qué es.",
+     "id": "draw",
+     "target": "patients.section.documents-viewer",
+     "title": "Dibujá sobre la foto",
+     "until": "patients.field.viewer-annotation-label"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "Es obligatorio; queda en la lista con tu nombre y la fecha.",
+     "id": "label",
+     "optional": true,
+     "target": "patients.field.viewer-annotation-label",
+     "title": "¿Qué estás anotando?",
+     "value": "{{values.label}}"
+    },
+    {
+     "action": "confirm",
+     "details": "La marca queda numerada sobre la foto. Seleccionala para moverla o ajustar sus vértices.",
+     "id": "save",
+     "target": "patients.btn.viewer-annotation-save",
+     "title": "Guardar la anotación"
+    }
+   ],
+   "summary": "Marcar un punto, una recta, un círculo o un área sobre la foto y escribir qué se anota.",
+   "title": "Anotar sobre una foto"
+  },
+  {
+   "group": "Historia clínica",
+   "id": "patients.documents-viewer",
+   "inputs": {
+    "patient": "Nombre, correo o documento del paciente"
+   },
+   "keywords": [
+    "fotos",
+    "galería",
+    "línea de tiempo",
+    "slider",
+    "comparar",
+    "antes y después",
+    "evolución",
+    "visor"
+   ],
+   "module": "Pacientes",
+   "screens": [
+    "patients"
+   ],
+   "steps": [
+    {
+     "action": "navigate",
+     "details": "Listado de pacientes; al tocar uno se abre su ficha a la derecha.",
+     "id": "go",
+     "route": "/patients",
+     "title": "Menú → Pacientes"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "Por nombre, correo o documento.",
+     "id": "search",
+     "optional": true,
+     "target": "patients.filter.search",
+     "title": "Buscá al paciente",
+     "value": "{{values.patient}}"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tocá al paciente en la lista. La guía sigue cuando su ficha está abierta.",
+     "id": "pick",
+     "target": "patients.section.first-row",
+     "title": "Abrí su ficha",
+     "until": "patients.section.header"
+    },
+    {
+     "action": "click",
+     "id": "clinical",
+     "target": "patients.tab.clinical",
+     "title": "Historia clínica",
+     "until": "patients.tab.documents"
+    },
+    {
+     "action": "click",
+     "id": "tab",
+     "target": "patients.tab.documents",
+     "title": "Documentos",
+     "until": "patients.section.documents"
+    },
+    {
+     "action": "highlight",
+     "details": "Por tipo (imágenes, PDF, otros), por origen o por etiqueta. El visor arranca con el mismo filtro.",
+     "id": "filters",
+     "skipIfMissing": true,
+     "target": "patients.section.documents-filters",
+     "title": "Filtrá si hace falta"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tocá la miniatura: se abre a pantalla completa, con su nombre, la fecha y hora de subida, las anotaciones y las etiquetas debajo.",
+     "id": "open",
+     "target": "patients.section.documents-card",
+     "title": "Abrí una foto",
+     "until": "patients.section.documents-viewer"
+    },
+    {
+     "action": "highlight",
+     "details": "Una marca por día con archivos (el número dice cuántos) y al lado las miniaturas de cada día. Arrastrá la barra o tocá una miniatura; también sirven las flechas ← → y deslizar con el dedo.",
+     "id": "slider",
+     "target": "patients.section.viewer-slider",
+     "title": "La línea de tiempo (a la derecha)"
+    },
+    {
+     "action": "highlight",
+     "details": "Acercá o alejá con los botones, la rueda o pellizcando; con la mano o las flechas movés la imagen y el mapa chico muestra qué parte estás viendo. «Ver toda la imagen» (o 0) vuelve al tamaño original.",
+     "id": "thumbs",
+     "target": "patients.section.viewer-zoom",
+     "title": "Zoom y desplazamiento"
+    },
+    {
+     "action": "click",
+     "details": "La foto actual queda como «después» (B) y la primera como «antes» (A); se cambian en los selectores.",
+     "id": "compare",
+     "skipIfMissing": true,
+     "target": "patients.btn.viewer-compare",
+     "title": "Comparar",
+     "until": "patients.section.compare-modes"
+    },
+    {
+     "action": "highlight",
+     "details": "Cortina: arrastrá el divisor. Lado a lado: el zoom se aplica en las dos. Superpuesta: regulá la transparencia de B.",
+     "id": "modes",
+     "skipIfMissing": true,
+     "target": "patients.section.compare-modes",
+     "title": "Cortina, lado a lado o superpuesta"
+    }
+   ],
+   "summary": "Abrir una foto grande, recorrer las demás con el slider de fechas y las miniaturas, y comparar antes y después.",
+   "title": "Ver las fotos en el tiempo y compararlas"
   },
   {
    "group": "Información",

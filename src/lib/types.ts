@@ -5518,3 +5518,95 @@ export interface ExportDialogVoiceBridge {
   setRange: (from: Date, to: Date) => void;
   submit: () => void;
 }
+
+// ─── Fotos y archivos del paciente (database/scripts/179) ───────────────────
+
+/** De dónde viene el archivo: subido al perfil del paciente o adjunto de una sesión clínica */
+export type PatientFileSource = 'profile' | 'session';
+
+/** Tipo de documento, para filtrar la galería, el visor y el slider */
+export type PatientFileKind = 'image' | 'pdf' | 'other';
+
+export type PatientFileAnnotationKind = 'point' | 'line' | 'circle' | 'area';
+
+/**
+ * Geometría de una anotación, relativa a la imagen (0..1).
+ * point/circle: x, y (y r, relativo al ancho de la imagen). line (2 puntos) y area (3 o más): points.
+ */
+export interface PatientFileAnnotationGeometry {
+  x?: number;
+  y?: number;
+  r?: number;
+  points?: Array<[number, number]>;
+}
+
+export interface PatientFileAnnotation {
+  id: string;
+  kind: PatientFileAnnotationKind;
+  geometry: PatientFileAnnotationGeometry;
+  label: string;
+  color: string;
+  createdAt?: string;
+  createdByName?: string | null;
+}
+
+/** Lo que guarda la base de un archivo (patient_file_json) */
+export interface PatientFileMeta {
+  id: string;
+  patientId: string;
+  source: PatientFileSource;
+  fileRef: string;
+  displayName: string | null;
+  originalName: string | null;
+  mimeType: string | null;
+  sizeBytes: number | null;
+  uploadedAt: string | null;
+  uploadedByName: string | null;
+  editedAt: string | null;
+  editedByName: string | null;
+  previousRefs: string[];
+  tags: string[];
+  annotations: PatientFileAnnotation[];
+}
+
+/** Un archivo de Drive de la carpeta del paciente (GET patient-files) */
+export interface PatientDriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  thumbnailLink: string;
+  hasThumbnail: boolean;
+  createdTime: string | null;
+  size: number | null;
+  imageMediaMetadata?: { width: number | null; height: number | null } | null;
+}
+
+/** Un archivo tal como lo muestran la galería, el visor y la historia clínica */
+export interface PatientFile {
+  /** Clave estable en el front: `${source}:${fileRef}` */
+  key: string;
+  source: PatientFileSource;
+  /** Id de Drive (perfil) o id del adjunto (sesión) */
+  fileRef: string;
+  /** Nombre dado; si no tiene, el del fichero sin extensión */
+  name: string;
+  originalName: string;
+  mimeType: string;
+  kind: PatientFileKind;
+  thumbnailUrl: string;
+  /** Fecha y hora de subida en hora local (yyyy-MM-ddTHH:mm:ss); vacía si no se sabe */
+  uploadedAt: string;
+  /** Día de subida (yyyy-MM-dd), para agrupar en la línea de tiempo */
+  day: string;
+  uploadedByName: string | null;
+  editedAt: string | null;
+  editedByName: string | null;
+  sizeBytes: number | null;
+  tags: string[];
+  annotations: PatientFileAnnotation[];
+  /** Id de la fila en la base (null mientras no tenga datos propios) */
+  metaId: string | null;
+  /** Sesión clínica del adjunto */
+  sessionId?: string;
+  sessionDate?: string;
+}

@@ -5585,7 +5585,8 @@
       "filterAll": "All",
       "filterDoctor": "Doctor",
       "filterAllDoctors": "All doctors",
-      "eventCount": "{shown} of {total, plural, one {# event} other {# events}}"
+      "eventCount": "{shown} of {total, plural, one {# event} other {# events}}",
+      "sessionTypeFiles": "Files"
     },
     "anamnesis": {
       "personalTitle": "Personal Information",
@@ -15146,6 +15147,225 @@
     },
     "screenAi": {
       "stepMissing": "I can't find “{target}” on the screen."
+    }
+  },
+  "PatientFiles": {
+    "count": "{count, plural, one {# file} other {# files}}",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "loadError": "The files couldn't be loaded.",
+    "noResults": "No files match the filters.",
+    "noDate": "No date",
+    "dropHere": "Drop the files to upload them",
+    "open": "Open {name}",
+    "view": "View",
+    "actions": "Actions",
+    "edited": "Edited",
+    "annotationsCount": "{count, plural, one {# annotation} other {# annotations}}",
+    "types": {
+      "all": "All",
+      "image": "Images",
+      "pdf": "PDF",
+      "other": "Other documents"
+    },
+    "origin": {
+      "profile": "Profile",
+      "session": "Clinical sessions",
+      "sessionOf": "Session of {date}"
+    },
+    "filters": {
+      "search": "Search by name or tag",
+      "type": "Document type",
+      "origin": "Source",
+      "allOrigins": "All sources",
+      "tag": "Tag",
+      "allTags": "All tags",
+      "clear": "Clear filters"
+    },
+    "sort": {
+      "newestFirst": "Newest first",
+      "oldestFirst": "Oldest first"
+    },
+    "tags": {
+      "label": "Tags",
+      "placeholder": "Add a tag (Enter)",
+      "remove": "Remove the tag {tag}"
+    },
+    "toast": {
+      "renamed": "Name saved",
+      "tagsSaved": "Tags saved",
+      "detailsSaved": "Changes saved",
+      "deleted": "File deleted",
+      "annotationDeleted": "Annotation deleted"
+    },
+    "detailsDialog": {
+      "title": "Name and tags",
+      "name": "Name",
+      "tags": "Tags",
+      "original": "Original file: {name}"
+    },
+    "deleteDialog": {
+      "title": "Delete file",
+      "description": "Are you sure you want to delete “{name}”? It will no longer appear in the gallery or the clinical history.",
+      "confirm": "Delete"
+    },
+    "errors": {
+      "generic": "It couldn't be saved. Please try again.",
+      "download": "The file couldn't be downloaded.",
+      "NAME_REQUIRED": "The name is required.",
+      "NAME_TOO_LONG": "The name can have up to 120 characters.",
+      "FILE_NOT_FOUND": "The file no longer exists.",
+      "FILE_DELETED": "The file was deleted.",
+      "INVALID_FILE_TYPE": "This file type can't be edited.",
+      "ANNOTATION_LABEL_REQUIRED": "Write what you're annotating.",
+      "ANNOTATION_NOT_FOUND": "The annotation no longer exists.",
+      "TOO_MANY_TAGS": "A file can have up to 20 tags.",
+      "SESSION_ATTACHMENT": "Session attachments are deleted from their session."
+    },
+    "upload": {
+      "title": "Upload photos and files",
+      "description": "Give each file a name so you can recognize it later. The upload date and time are saved automatically.",
+      "dropTitle": "Click or drag one or more files",
+      "dropHint": "Images, PDF or Word documents (up to 20 MB each)",
+      "addMore": "Add more files",
+      "rejected": "Not added (file type not allowed or over 20 MB): {names}",
+      "baseName": "Name for all",
+      "baseNamePlaceholder": "E.g. Orthodontic check-up",
+      "applyBaseName": "Apply with numbering",
+      "listLabel": "Files to upload",
+      "nameLabel": "Name of {file}",
+      "namePlaceholder": "File name",
+      "nameRequired": "Enter a name.",
+      "remove": "Remove {file}",
+      "submit": "{count, plural, =0 {Upload} one {Upload # file} other {Upload # files}}",
+      "retry": "{count, plural, one {Retry # file} other {Retry # files}}",
+      "cancel": "Cancel",
+      "close": "Close",
+      "progress": "{done} of {total} uploaded",
+      "success": "{count, plural, one {File uploaded} other {# files uploaded}}",
+      "partial": "{ok} uploaded; {failed} failed. You can retry the ones that failed.",
+      "timeout": "It took too long: check the gallery before retrying."
+    },
+    "viewer": {
+      "title": "Images and files",
+      "previous": "Previous",
+      "next": "Next",
+      "timeline": "Timeline",
+      "filesCount": "{count, plural, one {# file} other {# files}}",
+      "thumbnails": "Thumbnails",
+      "noDate": "No upload date",
+      "by": "uploaded by {name}",
+      "edited": "edited on {date}",
+      "ofDay": "{n} of {count} that day",
+      "rename": "Rename",
+      "saveName": "Save the name",
+      "save": "Save",
+      "cancel": "Cancel",
+      "compare": "Compare",
+      "compareNeedsTwo": "At least two images are needed",
+      "closeCompare": "Back to the viewer",
+      "annotate": "Annotate",
+      "tags": "Tags",
+      "edit": "Edit or crop",
+      "download": "Download",
+      "delete": "Delete",
+      "annotations": "Annotations",
+      "showAnnotations": "Show annotations",
+      "hideAnnotations": "Hide annotations",
+      "noAnnotations": "No annotations yet. Pick a tool and mark on the photo.",
+      "tools": "Annotation tools",
+      "toolSelect": "Select",
+      "toolsKind": {
+        "point": "Point",
+        "line": "Line",
+        "circle": "Circle",
+        "area": "Area"
+      },
+      "toolHint": {
+        "select": "Tap an annotation to select it and drag it to move it.",
+        "point": "Tap on the photo to mark a point.",
+        "line": "Drag from one end to the other.",
+        "circle": "Drag from the center outwards.",
+        "area": "Tap each vertex; close by tapping the first one, double-clicking or pressing Enter."
+      },
+      "color": "Color",
+      "done": "Done",
+      "whatAnnotate": "What are you annotating?",
+      "editAnnotation": "Edit the annotation",
+      "annotationPlaceholder": "E.g. white lesion to monitor",
+      "deleteAnnotation": "Delete the annotation",
+      "deleteAnnotationTitle": "Delete annotation",
+      "deleteAnnotationDescription": "Are you sure you want to delete annotation {n} (“{label}”)?",
+      "emptyFiltered": "No files match these filters.",
+      "loadError": "The file couldn't be loaded.",
+      "noPreview": "This file type has no preview.",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "minimap": "Image map: tap to move around",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fit": "Show the whole image",
+      "panMode": "Hand: drag to move the image",
+      "pan": "Move the image",
+      "panUp": "Move up",
+      "panDown": "Move down",
+      "panLeft": "Move left",
+      "panRight": "Move right",
+      "noTags": "No tags",
+      "editTags": "Edit",
+      "addTags": "Add tags",
+      "annotationsOnlyImages": "Annotations are only for images.",
+      "info": {
+        "uploaded": "Uploaded",
+        "by": "By",
+        "origin": "Source",
+        "file": "File",
+        "edited": "Edited"
+      }
+    },
+    "compare": {
+      "before": "Before (A)",
+      "after": "After (B)",
+      "swap": "Swap A and B",
+      "mode": "Comparison mode",
+      "modes": {
+        "slider": "Slider",
+        "side": "Side by side",
+        "overlay": "Overlay"
+      },
+      "opacity": "B opacity",
+      "divider": "Slider position"
+    },
+    "editor": {
+      "title": "Edit “{name}”",
+      "transform": "Rotate and flip",
+      "rotateLeft": "Rotate left",
+      "rotateRight": "Rotate right",
+      "flipH": "Flip horizontally",
+      "flipV": "Flip vertically",
+      "aspect": "Crop ratio",
+      "aspects": {
+        "free": "Free",
+        "original": "Original"
+      },
+      "reset": "Undo changes",
+      "loadError": "The image couldn't be loaded.",
+      "annotationsKept": "{count, plural, one {The annotation is adjusted to the crop.} other {The # annotations are adjusted to the crop.}}",
+      "annotationsOutside": "{count, plural, one {Annotation {list} falls outside the crop and will be deleted.} other {Annotations {list} fall outside the crop and will be deleted.}}",
+      "cancel": "Cancel",
+      "save": "Save image",
+      "saved": "Image saved",
+      "confirmTitle": "Replace the image?",
+      "confirmDescription": "“{name}” is replaced by the edited version in the gallery, the viewer and the clinical history. The original is kept.",
+      "confirmRemoved": "{count, plural, one {Annotation {list} is deleted.} other {Annotations {list} are deleted.}}",
+      "confirmAction": "Replace"
+    },
+    "timeline": {
+      "badge": "Files",
+      "images": "{count, plural, one {# photo} other {# photos}}",
+      "pdfs": "{count, plural, one {# PDF} other {# PDFs}}",
+      "others": "{count, plural, one {# document} other {# documents}}",
+      "uploadedBy": "Uploaded by {names}"
     }
   }
 }

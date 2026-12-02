@@ -621,6 +621,18 @@ export const API_ROUTES = {
         /** Ajustes del asistente que fija la clínica (mascota visible). */
         SETTINGS:            '/help/settings',
     },
+    // Fotos y archivos del paciente — flujo n8n "Patient Files" (database/scripts/179).
+    // El binario se sigue leyendo con CLINIC_HISTORY.USERS_DOCUMENT.
+    PATIENT_FILES: {
+        LIST:              '/patient-files',
+        UPLOAD:            '/patient-files/upload',
+        REPLACE:           '/patient-files/replace',
+        UPDATE:            '/patient-files/update',
+        ANNOTATION_SAVE:   '/patient-files/annotations/save',
+        ANNOTATION_DELETE: '/patient-files/annotations/delete',
+        DELETE:            '/patient-files/delete',
+        TAGS:              '/patient-files/tags',
+    },
     // Periodontograma — flujo n8n "Perio Record" (database/scripts/163)
     PERIO_RECORD: {
         EXAMS:        '/perio/exams',

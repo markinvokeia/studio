@@ -66,9 +66,14 @@ import { useToast } from '@/hooks/use-toast';
 import { usePrintDocument } from '@/hooks/usePrintDocument';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useReadOnly } from '@/components/patient-portal/read-only-context';
+import { FilesTimelineRow } from '@/components/patients/files/files-timeline-row';
+import { FileViewer } from '@/components/patients/files/file-viewer';
+import { groupByDay } from '@/components/patients/files/file-utils';
+import { PatientFilesGallery } from '@/components/patients/files/patient-files-gallery';
+import { usePatientFiles } from '@/hooks/use-patient-files';
 import { AESTHETIC_RECORD_PERMISSIONS, BUSINESS_CONFIG_PERMISSIONS, CLINICAL_HISTORY_PERMISSIONS, PERIO_RECORD_PERMISSIONS } from '@/constants/permissions';
-import { AllergyItem, ClinicDocument, FamilyHistoryItem, MedicationCatalogItem, MedicationItem, PatientHabits as PatientHabitsType, PersonalHistoryItem, SessionAttachmentDocument, useClinicHistory } from '@/hooks/useClinicHistory';
-import { AestheticBodyFigure, AestheticSession, Appointment, AppointmentStatus, Calendar, CancellationReason, PatientSession, PerioExam, SessionPrefillData } from '@/lib/types';
+import { AllergyItem, FamilyHistoryItem, MedicationCatalogItem, MedicationItem, PatientHabits as PatientHabitsType, PersonalHistoryItem, useClinicHistory } from '@/hooks/useClinicHistory';
+import { AestheticBodyFigure, AestheticSession, Appointment, AppointmentStatus, Calendar, CancellationReason, PatientFile, PatientSession, PerioExam, SessionPrefillData } from '@/lib/types';
 import { cn, formatDisplayDateWithWeekday } from '@/lib/utils';
 import { isSessionLockedError, useAestheticErrorMessage } from '@/components/users/aesthetic-record/aesthetic-errors';
 import { deleteAestheticSession } from '@/services/aesthetic-record';
@@ -93,12 +98,10 @@ import {
     Eye,
     File,
     FileText,
-    FolderArchive,
     GitCompareArrows,
     GlassWater,
     Heart,
     Loader2,
-    MoreHorizontal,
     Pill,
     Plus,
     Printer,
@@ -109,7 +112,6 @@ import {
     Activity,
     Stethoscope,
     Trash2,
-    Upload,
     User,
     Wind,
     X,
@@ -119,7 +121,6 @@ import {
 import { MAX_FILE_SIZE, ALLOWED_FILE_TYPES } from '@/constants/files';
 import { ClinicSessionDialog, type ClinicSessionFormData } from '@/components/clinic-session-dialog';
 import { useLocale, useTranslations } from 'next-intl';
-import Image from 'next/image';
 import * as React from 'react';
 
 /**
@@ -452,43 +453,10 @@ export function AnamnesisViewer({ userId, onClinicalDataChange, readOnly = false
     );
 }
 
-export function DocumentsViewer({ userId, createTrigger = 0, documentsOnly = false, readOnly = false }: { userId: string; createTrigger?: number; documentsOnly?: boolean; readOnly?: boolean }) {
-    const {
-        documents, isLoadingDocuments, uploadDocument, deleteDocument, getDocumentContent,
-        sessionAttachments, isLoadingSessionAttachments, getSessionAttachment,
-        refreshAll, fetchDocuments, fetchSessionAttachments,
-    } = useClinicHistory();
-
-    React.useEffect(() => {
-        if (!userId) return;
-        // documentsOnly skips the full clinic-history reload (anamnesis, allergies…)
-        // for hosts that only show the documents gallery.
-        if (documentsOnly) {
-            fetchDocuments(userId);
-            fetchSessionAttachments(userId);
-        } else {
-            refreshAll(userId);
-        }
-    }, [userId, refreshAll, fetchDocuments, fetchSessionAttachments, documentsOnly]);
-
-    const galleryItems = React.useMemo<GalleryItem[]>(() => [
-        ...documents.map((doc): GalleryItem => ({ origin: 'document', ...doc })),
-        ...sessionAttachments.map((att): GalleryItem => ({ origin: 'session', ...att })),
-    ], [documents, sessionAttachments]);
-
-    return (
-        <EnhancedDocumentsGallery
-            documents={galleryItems}
-            isLoading={isLoadingDocuments || isLoadingSessionAttachments}
-            userId={userId}
-            uploadDocument={uploadDocument}
-            deleteDocument={deleteDocument}
-            getDocumentContent={getDocumentContent}
-            getSessionAttachment={getSessionAttachment}
-            createTrigger={createTrigger}
-            readOnly={readOnly}
-        />
-    );
+export function DocumentsViewer({ userId, createTrigger = 0, readOnly = false }: { userId: string; createTrigger?: number; documentsOnly?: boolean; readOnly?: boolean }) {
+    // La galería carga sola sus archivos (perfil + adjuntos de sesiones) y los comparte con la
+    // línea de tiempo; ya no recarga toda la historia clínica.
+    return <PatientFilesGallery patientId={userId} createTrigger={createTrigger} readOnly={readOnly} />;
 }
 
 interface AnamnesisSectionProps {
@@ -1928,7 +1896,7 @@ function TimelineSplit({ preview, children }: { preview: React.ReactNode; childr
 }
 
 // Treatment Timeline Component with CRUD
-export type TimelineFilter = 'all' | 'clinica' | 'odontograma' | 'estetica' | 'periodontograma' | 'appointment';
+export type TimelineFilter = 'all' | 'clinica' | 'odontograma' | 'estetica' | 'periodontograma' | 'archivos' | 'appointment';
 
 interface TreatmentTimelineProps {
     sessions: PatientSession[];
@@ -2021,6 +1989,11 @@ export function TreatmentTimeline({ sessions, appointments = [], isLoading, isLo
     const { exams: perioExams, reload: reloadPerioExams } = usePerioExams(userId, canViewPerio);
     const perioSummary = usePerioExamSummary();
     const tPerio = useTranslations('PerioRecord');
+    // Fotos y archivos subidos al perfil: una entrada por día con sus miniaturas
+    const { files: patientFiles, legacy: filesLegacy } = usePatientFiles(userId, !!userId);
+    const fileDays = React.useMemo(() => groupByDay(patientFiles.filter((f) => f.source === 'profile' && f.day)), [patientFiles]);
+    const [fileViewerKey, setFileViewerKey] = React.useState<string | null>(null);
+    const canEditFiles = !readOnly && !isPortalReadOnly && !filesLegacy && hasPermission(CLINICAL_HISTORY_PERMISSIONS.DOCS_EDIT);
     const [isPrintingHistory, setIsPrintingHistory] = React.useState(false);
 
     const handlePrintHistory = React.useCallback(async () => {
@@ -2429,15 +2402,17 @@ export function TreatmentTimeline({ sessions, appointments = [], isLoading, isLo
         | { kind: 'session'; date: Date; data: PatientSession }
         | { kind: 'aesthetic'; date: Date; data: AestheticSession }
         | { kind: 'perio'; date: Date; data: PerioExam }
+        | { kind: 'files'; date: Date; data: { day: string; files: PatientFile[] } }
         | { kind: 'appointment'; date: Date; data: Appointment };
 
     const timelineDoctorName = (item: TimelineItem): string | undefined =>
-        item.kind === 'session' ? item.data.nombre_doctor || item.data.doctor_name : item.data.doctorName;
+        item.kind === 'session' ? item.data.nombre_doctor || item.data.doctor_name : item.kind === 'files' ? undefined : item.data.doctorName;
 
     const timelineType = (item: TimelineItem): Exclude<TimelineFilter, 'all'> => {
         if (item.kind === 'appointment') return 'appointment';
         if (item.kind === 'aesthetic') return 'estetica';
         if (item.kind === 'perio') return 'periodontograma';
+        if (item.kind === 'files') return 'archivos';
         return item.data.tipo_sesion === 'odontograma' ? 'odontograma' : 'clinica';
     };
 
@@ -2463,10 +2438,14 @@ export function TreatmentTimeline({ sessions, appointments = [], isLoading, isLo
             date: e.date ? parseISO(e.date) : new Date(0),
             data: e,
         }));
-        return [...sessionItems, ...aestheticItems, ...perioItems, ...appointmentItems].sort(
+        const fileItems: TimelineItem[] = fileDays.map(({ day, files }) => {
+            const last = parseISO(files[files.length - 1].uploadedAt);
+            return { kind: 'files' as const, date: isNaN(last.getTime()) ? parseISO(day) : last, data: { day, files } };
+        });
+        return [...sessionItems, ...aestheticItems, ...perioItems, ...fileItems, ...appointmentItems].sort(
             (a, b) => b.date.getTime() - a.date.getTime()
         );
-    }, [sessions, aestheticSessions, perioExams, appointments]);
+    }, [sessions, aestheticSessions, perioExams, fileDays, appointments]);
 
     const doctorOptions = React.useMemo(() => {
         const map = new Map<string, string>();
@@ -2488,7 +2467,7 @@ export function TreatmentTimeline({ sessions, appointments = [], isLoading, isLo
     }, [allItems, effectiveTypeFilter, doctorFilter]); // eslint-disable-line react-hooks/exhaustive-deps -- the helpers only read `item`
 
     const getItemKey = (item: { kind: string; data: any }, index: number) =>
-        item.kind === 'appointment' ? `appt-${item.data.id}-${index}` : item.kind === 'aesthetic' ? `aesthetic-${item.data.id}` : item.kind === 'perio' ? `perio-${item.data.id}` : `session-${item.data.sesion_id}`;
+        item.kind === 'appointment' ? `appt-${item.data.id}-${index}` : item.kind === 'aesthetic' ? `aesthetic-${item.data.id}` : item.kind === 'perio' ? `perio-${item.data.id}` : item.kind === 'files' ? `files-${item.data.day}` : `session-${item.data.sesion_id}`;
 
     // Sesión más reciente de la lista. No es `filteredItems[0]`: la lista está ordenada
     // por fecha y puede arrancar con una cita.
@@ -2522,6 +2501,15 @@ export function TreatmentTimeline({ sessions, appointments = [], isLoading, isLo
 
     return (
         <div>
+            <FileViewer
+                open={!!fileViewerKey}
+                onOpenChange={(open) => { if (!open) setFileViewerKey(null); }}
+                files={patientFiles}
+                patientId={userId}
+                initialKey={fileViewerKey}
+                canEdit={canEditFiles}
+                canDelete={!readOnly && !isPortalReadOnly}
+            />
             <div data-help-id={composeHelpId(helpScope, 'section', 'timeline')} className="bg-card text-card-foreground rounded-xl shadow-sm border overflow-hidden flex flex-col">
                 {!hideToolbar && (
                 <>
@@ -2581,6 +2569,7 @@ export function TreatmentTimeline({ sessions, appointments = [], isLoading, isLo
                                         { value: 'odontograma', label: t('sessionTypeOdontogram') },
                                         ...(canViewAesthetic ? [{ value: 'estetica', label: t('sessionTypeAesthetic') }] : []),
                                         ...(canViewPerio ? [{ value: 'periodontograma', label: t('sessionTypePeriodontogram') }] : []),
+                                        ...(fileDays.length ? [{ value: 'archivos', label: t('sessionTypeFiles') }] : []),
                                         { value: 'appointment', label: t('sessionTypeAppointment') },
                                     ] as { value: TimelineFilter; label: string }[]).map(opt => (
                                         <DropdownMenuItem
@@ -2676,7 +2665,7 @@ export function TreatmentTimeline({ sessions, appointments = [], isLoading, isLo
                                 className="gap-1 text-xs cursor-pointer hover:bg-muted-foreground/20 transition-colors"
                                 onClick={() => setTypeFilter('all')}
                             >
-                                {typeFilter === 'clinica' ? t('sessionTypeClinical') : typeFilter === 'odontograma' ? t('sessionTypeOdontogram') : typeFilter === 'estetica' ? t('sessionTypeAesthetic') : typeFilter === 'periodontograma' ? t('sessionTypePeriodontogram') : t('sessionTypeAppointment')}
+                                {typeFilter === 'clinica' ? t('sessionTypeClinical') : typeFilter === 'odontograma' ? t('sessionTypeOdontogram') : typeFilter === 'estetica' ? t('sessionTypeAesthetic') : typeFilter === 'periodontograma' ? t('sessionTypePeriodontogram') : typeFilter === 'archivos' ? t('sessionTypeFiles') : t('sessionTypeAppointment')}
                                 <X className="h-3 w-3 ml-0.5" />
                             </Badge>
                         )}
@@ -2931,6 +2920,21 @@ export function TreatmentTimeline({ sessions, appointments = [], isLoading, isLo
                                                         </div>
                                                     </TimelineSplit>
                                                 </TimelineRow>
+                                            );
+                                        }
+                                        if (item.kind === 'files') {
+                                            return (
+                                                <FilesTimelineRow
+                                                    key={key}
+                                                    day={item.data.day}
+                                                    files={item.data.files}
+                                                    patientId={userId}
+                                                    expanded={expandedKey === key}
+                                                    onToggle={() => toggleExpanded(key)}
+                                                    onOpenFile={setFileViewerKey}
+                                                    helpId={composeHelpId(helpScope, 'btn', 'timeline-row-files')}
+                                                    dateLabel={formatDate(item.data.day)}
+                                                />
                                             );
                                         }
                                         if (item.kind === 'perio') {
@@ -3531,428 +3535,5 @@ export function TreatmentTimeline({ sessions, appointments = [], isLoading, isLo
                 </DialogContent>
             </Dialog>
         </div>
-    );
-}
-
-
-
-// Document Viewer Modal Component
-interface DocumentViewerModalProps {
-    isOpen: boolean;
-    onOpenChange: (open: boolean) => void;
-    document: { id: string; name: string; mimeType?: string } | null;
-    documentContent: string | null;
-    isLoadingDocument?: boolean;
-    onLoadDocument: (doc: { id: string; name: string; mimeType?: string }) => void;
-}
-
-function DocumentViewerModal({ isOpen, onOpenChange, document, documentContent, isLoadingDocument, onLoadDocument }: DocumentViewerModalProps) {
-    const [zoom, setZoom] = React.useState(1);
-    const [position, setPosition] = React.useState({ x: 0, y: 0 });
-    const [isDragging, setIsDragging] = React.useState(false);
-    const [dragStart, setDragStart] = React.useState({ x: 0, y: 0 });
-    const imageRef = React.useRef<HTMLImageElement>(null);
-
-    const handleMouseDown = (e: React.MouseEvent<HTMLImageElement>) => {
-        if (!imageRef.current) return;
-        e.preventDefault();
-        setIsDragging(true);
-        setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
-    };
-
-    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (!isDragging || !imageRef.current) return;
-        e.preventDefault();
-        setPosition({
-            x: e.clientX - dragStart.x,
-            y: e.clientY - dragStart.y,
-        });
-    };
-
-    const handleMouseUp = () => {
-        setIsDragging(false);
-    };
-
-    const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-        setZoom((prev) => Math.max(0.1, Math.min(prev * zoomFactor, 5)));
-    };
-
-    React.useEffect(() => {
-        if (isOpen && document) {
-            onLoadDocument(document);
-            setZoom(1);
-            setPosition({ x: 0, y: 0 });
-        }
-    }, [isOpen, document]);
-
-    return (
-        <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent maxWidth="4xl" className="h-[90vh] flex flex-col p-0">
-                <DialogHeader>
-                    <DialogTitle>{document?.name}</DialogTitle>
-                </DialogHeader>
-                <DialogBody className="p-0 overflow-hidden flex-1 flex flex-col relative"
-                    onMouseMove={handleMouseMove}
-                    onMouseUp={handleMouseUp}
-                    onMouseLeave={handleMouseUp}
-                    onWheel={handleWheel}
-                >
-                    {isLoadingDocument ? (
-                        <div className="flex-1 flex flex-col items-center justify-center h-full gap-3">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            <p className="text-sm text-muted-foreground">Cargando documento...</p>
-                        </div>
-                    ) : documentContent ? (
-                        document?.mimeType?.startsWith('image/') || document?.name?.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                            <div className="flex-1 w-full h-full overflow-hidden flex items-center justify-center relative bg-muted/20">
-                                <Image
-                                    ref={imageRef}
-                                    src={documentContent}
-                                    alt={document?.name || 'Document'}
-                                    fill
-                                    className="object-contain cursor-grab transform-gpu"
-                                    style={{ transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`, transition: isDragging ? 'none' : 'transform 0.1s ease-out' }}
-                                    onMouseDown={handleMouseDown}
-                                    unoptimized
-                                />
-                                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-background/80 p-2 rounded-lg backdrop-blur-sm">
-                                    <Button variant="outline" size="icon" onClick={() => setZoom(prev => Math.max(prev - 0.2, 0.2))}><ZoomOut className="h-4 w-4" /></Button>
-                                    <span className='text-sm font-medium w-16 text-center bg-transparent'>{(zoom * 100).toFixed(0)}%</span>
-                                    <Button variant="outline" size="icon" onClick={() => setZoom(prev => Math.min(prev + 0.2, 5))}><ZoomIn className="h-4 w-4" /></Button>
-                                    <Button variant="outline" size="icon" onClick={() => { setZoom(1); setPosition({ x: 0, y: 0 }); }}><RotateCcw className="h-4 w-4" /></Button>
-                                </div>
-                            </div>
-                        ) : (
-                            <iframe src={documentContent} className="h-full w-full border-0 flex-1" title={document?.name} />
-                        )
-                    ) : (
-                        <div className="flex-1 flex items-center justify-center h-full">
-                            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                        </div>
-                    )}
-                </DialogBody>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-// Enhanced Documents Gallery with thumbnails and viewer
-type GalleryItem = ({ origin: 'document' } & ClinicDocument) | ({ origin: 'session' } & SessionAttachmentDocument);
-
-interface EnhancedDocumentsGalleryProps {
-    documents: GalleryItem[];
-    isLoading: boolean;
-    userId: string;
-    uploadDocument: (userId: string, file: File) => Promise<void>;
-    deleteDocument: (userId: string, docId: string) => Promise<void>;
-    getDocumentContent: (userId: string, docId: string) => Promise<Blob>;
-    getSessionAttachment: (sessionId: string, attachmentId: string) => Promise<Blob>;
-    createTrigger?: number;
-    readOnly?: boolean;
-}
-
-function EnhancedDocumentsGallery({ documents, isLoading, userId, uploadDocument, deleteDocument, getDocumentContent, getSessionAttachment, createTrigger = 0, readOnly = false }: EnhancedDocumentsGalleryProps) {
-    const t = useTranslations('ClinicHistoryPage');
-    const helpScope = useHelpScope();
-    const { toast } = useToast();
-    const [isUploadDialogOpen, setIsUploadDialogOpen] = React.useState(false);
-    const [uploadFile, setUploadFile] = React.useState<File | null>(null);
-    const [isUploading, setIsUploading] = React.useState(false);
-
-    React.useEffect(() => {
-        if (createTrigger > 0) {
-            setIsUploadDialogOpen(true);
-        }
-    }, [createTrigger]); // eslint-disable-line react-hooks/exhaustive-deps
-    const [isDragOver, setIsDragOver] = React.useState(false);
-    const [selectedDocument, setSelectedDocument] = React.useState<{ id: string; name: string; mimeType?: string } | null>(null);
-    const [documentContent, setDocumentContent] = React.useState<string | null>(null);
-    const [isViewerOpen, setIsViewerOpen] = React.useState(false);
-    const [isLoadingDocument, setIsLoadingDocument] = React.useState(false);
-    const [deletingDocument, setDeletingDocument] = React.useState<{ id: string; name: string } | null>(null);
-
-    const handleUpload = async () => {
-        if (!uploadFile || !userId) return;
-        setIsUploading(true);
-        try {
-            await uploadDocument(userId, uploadFile);
-            toast({ title: t('documents.uploadSuccess') });
-            setIsUploadDialogOpen(false);
-            setUploadFile(null);
-        } catch (error) {
-            toast({ title: t('documents.uploadError'), variant: 'destructive' });
-        } finally {
-            setIsUploading(false);
-        }
-    };
-
-    const handleDelete = (doc: { id: string; nombre?: string; name?: string }) => {
-        setDeletingDocument({ id: doc.id, name: doc.nombre || doc.name || 'Document' });
-    };
-
-    const confirmDeleteDocument = async () => {
-        if (!deletingDocument || !userId) return;
-        try {
-            await deleteDocument(userId, deletingDocument.id);
-            toast({ title: t('documents.deleteSuccess') });
-        } catch (error) {
-            toast({ title: t('documents.deleteError'), variant: 'destructive' });
-        } finally {
-            setDeletingDocument(null);
-        }
-    };
-
-    const handleViewDocument = async (doc: GalleryItem) => {
-        setSelectedDocument({
-            id: doc.id,
-            name: doc.nombre || 'Document',
-            mimeType: doc.mimeType || ''
-        });
-        setIsViewerOpen(true);
-        setDocumentContent(null);
-        setIsLoadingDocument(true);
-        try {
-            const blob = doc.origin === 'session'
-                ? await getSessionAttachment(doc.sesion_id, doc.id)
-                : await getDocumentContent(userId, doc.id);
-            const url = URL.createObjectURL(blob);
-            setDocumentContent(url);
-        } catch (error) {
-            toast({ variant: 'destructive', title: 'Error', description: "Could not load document." });
-            setIsViewerOpen(false);
-        } finally {
-            setIsLoadingDocument(false);
-        }
-    };
-
-    const formatDate = (dateString: string | null | undefined) => {
-        if (!dateString) return '';
-        try {
-            const [y, m, d] = dateString.split('T')[0].split('-');
-            return format(new Date(Number(y), Number(m) - 1, Number(d)), 'PP');
-        } catch {
-            return '';
-        }
-    };
-
-    const isImageFile = (filename: string) => {
-        return filename?.match(/\.(jpg|jpeg|png|gif|webp)$/i);
-    };
-
-    if (isLoading) {
-        return (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
-            </div>
-        );
-    }
-
-    return (
-        <>
-            <div data-help-id={composeHelpId(helpScope, 'section', 'documents')} className="bg-card text-card-foreground rounded-xl shadow-sm p-3 sm:p-6 border-0 w-full min-w-0">
-                <div className="flex items-center justify-between mb-4 gap-2">
-                    <h3 className="text-xl font-bold text-card-foreground">{t('tabs.documents')}</h3>
-                    {!readOnly && (
-                        <Button data-help-id={composeHelpId(helpScope, 'btn', 'documents-add')} onClick={() => setIsUploadDialogOpen(true)} variant="outline" size="sm">
-                            <Upload className="h-4 w-4 sm:mr-2" />
-                            <span className="hidden sm:inline">{t('documents.add')}</span>
-                        </Button>
-                    )}
-                </div>
-
-                {isLoading ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {[...Array(4)].map((_, i) => <Skeleton className="h-48 w-full" key={i} />)}
-                    </div>
-                ) : documents.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {documents.map((doc, idx) => {
-                            const docName = doc.nombre || 'Document';
-                            const isSession = doc.origin === 'session';
-                            return (
-                                <Card key={`${doc.origin}-${doc.id}-${idx}`} className="overflow-hidden">
-                                    <CardContent className="p-0 flex flex-col justify-between h-full">
-                                        <div className="relative aspect-video w-full bg-muted cursor-pointer group" onClick={() => handleViewDocument(doc)}>
-                                            {doc.thumbnail_url ? (
-                                                <Image
-                                                    src={doc.thumbnail_url}
-                                                    alt={docName}
-                                                    fill
-                                                    className="object-cover"
-                                                    unoptimized
-                                                    onError={(e) => {
-                                                        (e.target as HTMLImageElement).style.display = 'none';
-                                                    }}
-                                                />
-                                            ) : (
-                                                <div className="flex items-center justify-center h-full">
-                                                    <FileText className="h-10 w-10 text-muted-foreground" />
-                                                </div>
-                                            )}
-                                            <Badge
-                                                variant={isSession ? 'secondary' : 'outline'}
-                                                className="absolute left-2 top-2 pointer-events-none bg-background/90"
-                                            >
-                                                {isSession
-                                                    ? t('documents.sessionBadge', { date: formatDate(doc.fecha_sesion) })
-                                                    : t('documents.documentBadge')}
-                                            </Badge>
-                                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                <Eye className="h-6 w-6 text-white" />
-                                            </div>
-                                        </div>
-                                        <div className="p-3">
-                                            <p className="font-semibold text-sm truncate leading-tight" title={docName}>{docName}</p>
-                                            <p className="text-xs text-muted-foreground mt-1">{doc.mimeType || ''}</p>
-                                        </div>
-                                        <div className="flex justify-end p-1 pt-0">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                    {isSession || readOnly ? (
-                                                        <DropdownMenuItem onClick={() => handleViewDocument(doc)}>
-                                                            <Eye className="mr-2 h-4 w-4" />
-                                                            {t('documents.view')}
-                                                        </DropdownMenuItem>
-                                                    ) : (
-                                                        <DropdownMenuItem onClick={() => handleDelete(doc)} className="text-destructive">
-                                                            <Trash2 className="mr-2 h-4 w-4" />
-                                                            {t('documents.delete') || 'Delete'}
-                                                        </DropdownMenuItem>
-                                                    )}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            );
-                        })}
-                    </div>
-                ) : (
-                    <div className="flex flex-col items-center justify-center h-48 text-muted-foreground border-2 border-dashed rounded-xl gap-3">
-                        <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
-                            <FolderArchive className="w-7 h-7 text-muted-foreground" />
-                        </div>
-                        <p className="text-sm">{t('documents.noDocuments')}</p>
-                        {!readOnly && (
-                            <Button size="sm" variant="outline" onClick={() => setIsUploadDialogOpen(true)}>
-                                <Plus className="w-3 h-3 mr-1" />
-                                {t('documents.add')}
-                            </Button>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {/* Upload Dialog */}
-            <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-                <DialogContent maxWidth="md">
-                    <DialogHeader>
-                        <DialogTitle>{t('documents.upload') || t('tabs.documents')}</DialogTitle>
-                    </DialogHeader>
-                    <DialogBody className="space-y-6 px-6 py-6">
-                        <div
-                            data-help-id={composeHelpId(helpScope, 'field', 'documents-file')}
-                            className={cn(
-                                "flex flex-col items-center justify-center h-48 border-2 border-dashed rounded-lg cursor-pointer transition-all hover:border-primary/50 hover:bg-accent/30",
-                                isDragOver ? "border-primary bg-primary/10" : "border-muted-foreground/25"
-                            )}
-                            onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
-                            onDragLeave={() => setIsDragOver(false)}
-                            onDrop={(e) => {
-                                e.preventDefault();
-                                setIsDragOver(false);
-                                if (e.dataTransfer.files?.[0]) {
-                                    setUploadFile(e.dataTransfer.files[0]);
-                                }
-                            }}
-                            onClick={() => {
-                                const input = document.getElementById('document-file-input');
-                                if (input) input.click();
-                            }}
-                        >
-                            {uploadFile ? (
-                                <div className="flex flex-col items-center text-center p-4">
-                                    <FileText className="w-12 h-12 mb-4 text-primary" />
-                                    <p className="text-sm font-semibold truncate max-w-[250px]">{uploadFile.name}</p>
-                                    <p className="text-xs text-muted-foreground mt-1">{(uploadFile.size / 1024).toFixed(1)} KB</p>
-                                    <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setUploadFile(null); }} className="mt-4 text-destructive hover:text-destructive hover:bg-destructive/10">
-                                        <X className="w-4 h-4 mr-2" /> {t('common.cancel') || 'Remove'}
-                                    </Button>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center text-muted-foreground p-4">
-                                    <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                                        <Upload className="w-8 h-8" />
-                                    </div>
-                                    <div className="text-center">
-                                        <p className="text-base font-medium text-foreground">{t('documentDragDropBold') || 'Click to upload'}</p>
-                                        <p className="text-sm mt-1">{t('documentDragDropNormal') || 'or drag and drop'}</p>
-                                        <p className="text-xs mt-2 opacity-70">{t('documentDragDropSubtext') || 'PDF, PNG, JPG or GIF (MAX. 10MB)'}</p>
-                                    </div>
-                                </div>
-                            )}
-                            <input
-                                id="document-file-input"
-                                type="file"
-                                className="hidden"
-                                onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-                                accept="image/*,.pdf,.doc,.docx"
-                            />
-                        </div>
-                    </DialogBody>
-                    <DialogFooter className="px-6 py-4 border-t gap-2">
-                        <Button variant="outline" onClick={() => setIsUploadDialogOpen(false)}>
-                            {t('common.cancel')}
-                        </Button>
-                        <Button data-help-id={composeHelpId(helpScope, 'btn', 'documents-upload')} onClick={handleUpload} disabled={!uploadFile || isUploading} className="px-8">
-                            {isUploading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                            {t('common.save')}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {/* Document Viewer Modal */}
-            <DocumentViewerModal
-                isOpen={isViewerOpen}
-                onOpenChange={setIsViewerOpen}
-                document={selectedDocument}
-                documentContent={documentContent}
-                isLoadingDocument={isLoadingDocument}
-                onLoadDocument={() => { }}
-            />
-
-            {/* Delete Confirmation Dialog */}
-            <Dialog open={!!deletingDocument} onOpenChange={(open) => !open && setDeletingDocument(null)}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{t('documents.delete')}</DialogTitle>
-                    </DialogHeader>
-                    <DialogBody className="py-4 px-1">
-                        <p className="text-muted-foreground text-base">
-                            {t('documents.confirmDelete')}
-                        </p>
-                    </DialogBody>
-                    <DialogFooter className="gap-2">
-                        <Button variant="outline" onClick={() => setDeletingDocument(null)}>
-                            {t('common.cancel')}
-                        </Button>
-                        <Button variant="destructive" onClick={confirmDeleteDocument}>
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            {t('documents.delete')}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </>
     );
 }

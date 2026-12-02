@@ -1,0 +1,76 @@
+{
+  "id": "patients.documents-annotate",
+  "title": "Annotate a photo",
+  "summary": "Mark a point, a line, a circle or an area on the photo and write what you are annotating.",
+  "module": "Patients",
+  "group": "Clinical history",
+  "inputs": {
+    "patient": "Patient's name, email or ID",
+    "label": "What you are annotating (e.g. “white lesion to monitor”)"
+  },
+  "keywords": [
+    "annotate",
+    "annotation",
+    "mark",
+    "point out",
+    "circle",
+    "area",
+    "photo",
+    "draw"
+  ],
+  "steps": [
+    {
+      "id": "go",
+      "title": "Menu → Patients",
+      "details": "Patient list; tapping one opens their record on the right."
+    },
+    {
+      "id": "search",
+      "title": "Find the patient",
+      "details": "By name, email or ID."
+    },
+    {
+      "id": "pick",
+      "title": "Open their record",
+      "details": "Tap the patient in the list. The guide continues once their record is open."
+    },
+    {
+      "id": "clinical",
+      "title": "Clinical history"
+    },
+    {
+      "id": "tab",
+      "title": "Documents"
+    },
+    {
+      "id": "open",
+      "title": "Open the photo",
+      "details": "Tap the thumbnail of the photo you want to annotate."
+    },
+    {
+      "id": "annotate",
+      "title": "Annotate",
+      "details": "Shows the tools and the photo's list of annotations."
+    },
+    {
+      "id": "tool",
+      "title": "Pick the tool and the color",
+      "details": "Point: one tap. Line: drag from one end to the other. Circle: from the center outwards. Area: tap each vertex and close on the first one."
+    },
+    {
+      "id": "draw",
+      "title": "Draw on the photo",
+      "details": "When you release, a small box opens next to the mark to write what it is."
+    },
+    {
+      "id": "label",
+      "title": "What are you annotating?",
+      "details": "Required; it is listed with your name and the date."
+    },
+    {
+      "id": "save",
+      "title": "Save the annotation",
+      "details": "The mark is numbered on the photo. Select it to move it or adjust its vertices."
+    }
+  ]
+}

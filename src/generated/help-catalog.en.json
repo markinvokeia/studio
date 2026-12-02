@@ -629,6 +629,15 @@
    "constant": "CLINIC_PREFS_PERMISSIONS.VIEW"
   },
   {
+   "code": "CLINICAL_DOCS_DELETE",
+   "constant": "CLINICAL_HISTORY_PERMISSIONS.DOCS_DELETE"
+  },
+  {
+   "code": "CLINICAL_DOCS_EDIT",
+   "constant": "CLINICAL_HISTORY_PERMISSIONS.DOCS_EDIT",
+   "description": "Renombrar, etiquetar, anotar y editar o recortar fotos y archivos (database/scripts/179)."
+  },
+  {
    "code": "CLINICAL_DOCS_UPLOAD",
    "constant": "CLINICAL_HISTORY_PERMISSIONS.DOCS_UPLOAD"
   },
@@ -9581,15 +9590,42 @@
      "source": "src/app/[locale]/patients/page.tsx"
     },
     {
+     "description": "Uploads one or more files, each with its own name. They can also be dropped on the gallery.",
      "id": "patients.btn.documents-add",
      "kind": "btn",
      "label": "Add document",
      "source": "knowledge/screens/patients.json"
     },
     {
+     "id": "patients.btn.documents-name-all",
+     "kind": "btn",
+     "label": "Apply with numbering",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Newest or oldest first.",
+     "id": "patients.btn.documents-sort",
+     "kind": "btn",
+     "label": "Order",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Uploads each file separately; if one fails, just that one can be retried.",
      "id": "patients.btn.documents-upload",
      "kind": "btn",
      "label": "Upload",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.editor-rotate",
+     "kind": "btn",
+     "label": "Rotate",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.editor-save",
+     "kind": "btn",
+     "label": "Save image",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -9949,6 +9985,13 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "description": "Clinical history entry with the photos and files uploaded that day; tap a thumbnail to open it.",
+     "id": "patients.btn.timeline-row-files",
+     "kind": "btn",
+     "label": "Day's files",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
      "description": "Tap it to expand it: preview, exam type, diagnosis, indices and buttons.",
      "id": "patients.btn.timeline-row-perio",
      "kind": "btn",
@@ -9960,6 +10003,82 @@
      "id": "patients.btn.toggle-active",
      "kind": "btn",
      "label": "Activate / Deactivate",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Tools to mark on the photo: point, line, circle and area.",
+     "id": "patients.btn.viewer-annotate",
+     "kind": "btn",
+     "label": "Annotate",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-annotation-save",
+     "kind": "btn",
+     "label": "Save annotation",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Before (A) and after (B) as a slider, side by side or overlaid.",
+     "id": "patients.btn.viewer-compare",
+     "kind": "btn",
+     "label": "Compare",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-download",
+     "kind": "btn",
+     "label": "Download",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Crop, rotate and flip. The edited image replaces the previous one (the original is kept) and annotations are adjusted.",
+     "id": "patients.btn.viewer-edit",
+     "kind": "btn",
+     "label": "Edit or crop",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Hides the browser to view the image larger (F key).",
+     "id": "patients.btn.viewer-fullscreen",
+     "kind": "btn",
+     "label": "Full screen",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-rename",
+     "kind": "btn",
+     "label": "Rename",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tags",
+     "kind": "btn",
+     "label": "Tags",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tool-area",
+     "kind": "btn",
+     "label": "Area",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tool-circle",
+     "kind": "btn",
+     "label": "Circle",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tool-line",
+     "kind": "btn",
+     "label": "Line",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.btn.viewer-tool-point",
+     "kind": "btn",
+     "label": "Point",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -10019,6 +10138,18 @@
      "source": "src/app/[locale]/patients/page.tsx"
     },
     {
+     "id": "patients.field.compare-a",
+     "kind": "field",
+     "label": "Before (A)",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.compare-b",
+     "kind": "field",
+     "label": "After (B)",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
      "id": "patients.field.created_at",
      "kind": "field",
      "label": "Date",
@@ -10055,10 +10186,61 @@
      "source": "src/app/[locale]/patients/page.tsx"
     },
     {
-     "description": "PDF, image or Word, up to 10 MB.",
+     "description": "One or more: images, PDF or Word, up to 20 MB each.",
      "id": "patients.field.documents-file",
      "kind": "field",
-     "label": "File",
+     "label": "Files",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-filter-origin",
+     "kind": "field",
+     "label": "Source",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-filter-tag",
+     "kind": "field",
+     "label": "Tag",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-filter-type",
+     "kind": "field",
+     "label": "Document type",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Required, up to 120 characters. It starts with the file name without the extension.",
+     "id": "patients.field.documents-name",
+     "kind": "field",
+     "label": "Name",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Base name applied to all files with numbering (Front 1, Front 2…).",
+     "id": "patients.field.documents-name-all",
+     "kind": "field",
+     "label": "Name for all",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-rename",
+     "kind": "field",
+     "label": "File name",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.documents-search",
+     "kind": "field",
+     "label": "Search",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Free tags; suggests the ones the clinic already uses. They help filtering.",
+     "id": "patients.field.documents-tags",
+     "kind": "field",
+     "label": "Tags",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -10456,6 +10638,19 @@
      "source": "src/components/tables/invoices-table.tsx"
     },
     {
+     "description": "Required text of the annotation.",
+     "id": "patients.field.viewer-annotation-label",
+     "kind": "field",
+     "label": "What are you annotating?",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.field.viewer-tags",
+     "kind": "field",
+     "label": "Tags",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
      "id": "patients.field.whatsapp-message",
      "kind": "field",
      "label": "Message",
@@ -10564,6 +10759,12 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "id": "patients.section.compare-modes",
+     "kind": "section",
+     "label": "Comparison mode",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
      "description": "Age, ID, phone and email.",
      "id": "patients.section.contact",
      "kind": "section",
@@ -10577,9 +10778,43 @@
      "source": "src/app/[locale]/patients/page.tsx"
     },
     {
+     "description": "The patient's photos and documents grouped by day, with their name and upload date and time. Includes clinical session attachments.",
      "id": "patients.section.documents",
      "kind": "section",
-     "label": "Documents",
+     "label": "Images and files",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Thumbnail, name, upload date and time, source, tags and number of annotations. Tap it to open the viewer.",
+     "id": "patients.section.documents-card",
+     "kind": "section",
+     "label": "File",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Search by name or tag, document type, source (profile or session) and tag.",
+     "id": "patients.section.documents-filters",
+     "kind": "section",
+     "label": "Gallery filters",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "The large photo with zoom (wheel, pinch, double-click); ← → arrows or swipe to move to another one.",
+     "id": "patients.section.documents-viewer",
+     "kind": "section",
+     "label": "Viewer",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.section.editor-aspect",
+     "kind": "section",
+     "label": "Crop ratio",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.section.editor-crop",
+     "kind": "section",
+     "label": "Crop",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -10714,6 +10949,60 @@
      "id": "patients.section.treatment-plans",
      "kind": "section",
      "label": "Treatment plans",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Numbered list with author and date; they can be edited, deleted or hidden.",
+     "id": "patients.section.viewer-annotations",
+     "kind": "section",
+     "label": "Annotations",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Name, upload date and time, source, number of annotations and tags.",
+     "id": "patients.section.viewer-caption",
+     "kind": "section",
+     "label": "Image caption",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Document type and tag: the slider only goes through what remains.",
+     "id": "patients.section.viewer-filters",
+     "kind": "section",
+     "label": "Viewer filters",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Upload, uploader, source, original file, edit, annotations and tags.",
+     "id": "patients.section.viewer-info",
+     "kind": "section",
+     "label": "File details",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "On the right: a bar with one mark per day and the thumbnails grouped by day; tapping one changes the large image.",
+     "id": "patients.section.viewer-slider",
+     "kind": "section",
+     "label": "Timeline",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.section.viewer-stage",
+     "kind": "section",
+     "label": "Image",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "id": "patients.section.viewer-tools",
+     "kind": "section",
+     "label": "Annotation tools",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Zoom out, percentage, zoom in, show the whole image and hand to move; when zoomed, pan arrows and an image map appear.",
+     "id": "patients.section.viewer-zoom",
+     "kind": "section",
+     "label": "Zoom and pan",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -11467,6 +11756,8 @@
     "patients.prescription",
     "patients.medical-instruction",
     "patients.documents",
+    "patients.documents-viewer",
+    "patients.documents-annotate",
     "patients.finance",
     "patients.quick-bill",
     "patients.quote",
@@ -35525,6 +35816,7 @@
    "group": "Clinical history",
    "id": "patients.documents",
    "inputs": {
+    "name": "Name for the file (or the base name for several)",
     "patient": "Patient's name, email or ID"
    },
    "keywords": [
@@ -35534,7 +35826,11 @@
     "consent",
     "x-ray",
     "study",
-    "pdf"
+    "pdf",
+    "photo",
+    "photos",
+    "multiple files",
+    "file name"
    ],
    "module": "Patients",
    "screens": [
@@ -35590,6 +35886,7 @@
     },
     {
      "action": "click",
+     "details": "Uploads one or more files, each with its own name. They can also be dropped on the gallery.",
      "id": "add",
      "skipIfMissing": true,
      "target": "patients.btn.documents-add",
@@ -35598,21 +35895,279 @@
     },
     {
      "action": "highlight",
-     "details": "Tap or drag the file: PDF, image or Word, up to 10 MB.",
+     "blocking": true,
+     "details": "Tap or drag one or more: images, PDF or Word, up to 20 MB each.",
      "id": "file",
      "target": "patients.field.documents-file",
-     "title": "Choose the file"
+     "title": "Choose the files",
+     "until": "patients.field.documents-name"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "It starts with the file name; change it to one that says what it is (“Smile front”, “Panoramic X-ray”). The upload date and time are saved automatically.",
+     "id": "name",
+     "optional": true,
+     "target": "patients.field.documents-name",
+     "title": "Give it a name",
+     "value": "{{values.name}}"
+    },
+    {
+     "action": "highlight",
+     "details": "With several files you can enter a base name and they are numbered automatically: “Check-up 1”, “Check-up 2”…",
+     "id": "name-all",
+     "skipIfMissing": true,
+     "target": "patients.field.documents-name-all",
+     "title": "One name for all"
+    },
+    {
+     "action": "highlight",
+     "details": "For example “front”, “before” or “x-ray”. Later they help filter the gallery and the timeline.",
+     "id": "tags",
+     "skipIfMissing": true,
+     "target": "patients.field.documents-tags",
+     "title": "Tags (optional)"
     },
     {
      "action": "confirm",
-     "details": "Enabled once you've chosen the file.",
+     "details": "Each file shows its progress; if one fails, the others are uploaded anyway and you can retry just that one.",
      "id": "upload",
      "target": "patients.btn.documents-upload",
      "title": "Upload"
     }
    ],
-   "summary": "Clinical → Documents: upload PDFs or images (consents, studies, X-rays).",
-   "title": "Upload a document to the patient"
+   "summary": "Clinical → Documents: upload one or more files (photos, studies, consents) with a name for each one.",
+   "title": "Upload photos and documents to the patient"
+  },
+  {
+   "group": "Clinical history",
+   "id": "patients.documents-annotate",
+   "inputs": {
+    "label": "What you are annotating (e.g. “white lesion to monitor”)",
+    "patient": "Patient's name, email or ID"
+   },
+   "keywords": [
+    "annotate",
+    "annotation",
+    "mark",
+    "point out",
+    "circle",
+    "area",
+    "photo",
+    "draw"
+   ],
+   "module": "Patients",
+   "screens": [
+    "patients"
+   ],
+   "steps": [
+    {
+     "action": "navigate",
+     "details": "Patient list; tapping one opens their record on the right.",
+     "id": "go",
+     "route": "/patients",
+     "title": "Menu → Patients"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "By name, email or ID.",
+     "id": "search",
+     "optional": true,
+     "target": "patients.filter.search",
+     "title": "Find the patient",
+     "value": "{{values.patient}}"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tap the patient in the list. The guide continues once their record is open.",
+     "id": "pick",
+     "target": "patients.section.first-row",
+     "title": "Open their record",
+     "until": "patients.section.header"
+    },
+    {
+     "action": "click",
+     "id": "clinical",
+     "target": "patients.tab.clinical",
+     "title": "Clinical history",
+     "until": "patients.tab.documents"
+    },
+    {
+     "action": "click",
+     "id": "tab",
+     "target": "patients.tab.documents",
+     "title": "Documents",
+     "until": "patients.section.documents"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tap the thumbnail of the photo you want to annotate.",
+     "id": "open",
+     "target": "patients.section.documents-card",
+     "title": "Open the photo",
+     "until": "patients.section.documents-viewer"
+    },
+    {
+     "action": "click",
+     "details": "Shows the tools and the photo's list of annotations.",
+     "id": "annotate",
+     "skipIfMissing": true,
+     "target": "patients.btn.viewer-annotate",
+     "title": "Annotate",
+     "until": "patients.section.viewer-tools"
+    },
+    {
+     "action": "highlight",
+     "details": "Point: one tap. Line: drag from one end to the other. Circle: from the center outwards. Area: tap each vertex and close on the first one.",
+     "id": "tool",
+     "target": "patients.section.viewer-tools",
+     "title": "Pick the tool and the color"
+    },
+    {
+     "action": "highlight",
+     "blocking": true,
+     "details": "When you release, a small box opens next to the mark to write what it is.",
+     "id": "draw",
+     "target": "patients.section.documents-viewer",
+     "title": "Draw on the photo",
+     "until": "patients.field.viewer-annotation-label"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "Required; it is listed with your name and the date.",
+     "id": "label",
+     "optional": true,
+     "target": "patients.field.viewer-annotation-label",
+     "title": "What are you annotating?",
+     "value": "{{values.label}}"
+    },
+    {
+     "action": "confirm",
+     "details": "The mark is numbered on the photo. Select it to move it or adjust its vertices.",
+     "id": "save",
+     "target": "patients.btn.viewer-annotation-save",
+     "title": "Save the annotation"
+    }
+   ],
+   "summary": "Mark a point, a line, a circle or an area on the photo and write what you are annotating.",
+   "title": "Annotate a photo"
+  },
+  {
+   "group": "Clinical history",
+   "id": "patients.documents-viewer",
+   "inputs": {
+    "patient": "Patient's name, email or ID"
+   },
+   "keywords": [
+    "photos",
+    "gallery",
+    "timeline",
+    "slider",
+    "compare",
+    "before and after",
+    "progress",
+    "viewer"
+   ],
+   "module": "Patients",
+   "screens": [
+    "patients"
+   ],
+   "steps": [
+    {
+     "action": "navigate",
+     "details": "Patient list; tapping one opens their record on the right.",
+     "id": "go",
+     "route": "/patients",
+     "title": "Menu → Patients"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "By name, email or ID.",
+     "id": "search",
+     "optional": true,
+     "target": "patients.filter.search",
+     "title": "Find the patient",
+     "value": "{{values.patient}}"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tap the patient in the list. The guide continues once their record is open.",
+     "id": "pick",
+     "target": "patients.section.first-row",
+     "title": "Open their record",
+     "until": "patients.section.header"
+    },
+    {
+     "action": "click",
+     "id": "clinical",
+     "target": "patients.tab.clinical",
+     "title": "Clinical history",
+     "until": "patients.tab.documents"
+    },
+    {
+     "action": "click",
+     "id": "tab",
+     "target": "patients.tab.documents",
+     "title": "Documents",
+     "until": "patients.section.documents"
+    },
+    {
+     "action": "highlight",
+     "details": "By type (images, PDF, others), source or tag. The viewer starts with the same filter.",
+     "id": "filters",
+     "skipIfMissing": true,
+     "target": "patients.section.documents-filters",
+     "title": "Filter if needed"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tap the thumbnail: it opens full screen, with its name, upload date and time, annotations and tags below.",
+     "id": "open",
+     "target": "patients.section.documents-card",
+     "title": "Open a photo",
+     "until": "patients.section.documents-viewer"
+    },
+    {
+     "action": "highlight",
+     "details": "One mark per day with files (the number shows how many) and next to it the thumbnails of each day. Drag the bar or tap a thumbnail; the ← → arrows and swiping also work.",
+     "id": "slider",
+     "target": "patients.section.viewer-slider",
+     "title": "The timeline (on the right)"
+    },
+    {
+     "action": "highlight",
+     "details": "Zoom in or out with the buttons, the wheel or pinching; move the image with the hand or the arrows, and the small map shows which part you are viewing. “Show the whole image” (or 0) goes back to the original size.",
+     "id": "thumbs",
+     "target": "patients.section.viewer-zoom",
+     "title": "Zoom and pan"
+    },
+    {
+     "action": "click",
+     "details": "The current photo becomes “after” (B) and the first one “before” (A); change them with the selectors.",
+     "id": "compare",
+     "skipIfMissing": true,
+     "target": "patients.btn.viewer-compare",
+     "title": "Compare",
+     "until": "patients.section.compare-modes"
+    },
+    {
+     "action": "highlight",
+     "details": "Slider: drag the divider. Side by side: zoom applies to both. Overlay: adjust the opacity of B.",
+     "id": "modes",
+     "skipIfMissing": true,
+     "target": "patients.section.compare-modes",
+     "title": "Slider, side by side or overlay"
+    }
+   ],
+   "summary": "Open a photo in large view, go through the others with the date slider and thumbnails, and compare before and after.",
+   "title": "View photos over time and compare them"
   },
   {
    "group": "Information",

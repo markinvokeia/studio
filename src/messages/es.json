@@ -5584,7 +5584,8 @@
       "filterAll": "Todos",
       "filterDoctor": "Doctor",
       "filterAllDoctors": "Todos los doctores",
-      "eventCount": "{shown} de {total, plural, one {# evento} other {# eventos}}"
+      "eventCount": "{shown} de {total, plural, one {# evento} other {# eventos}}",
+      "sessionTypeFiles": "Archivos"
     },
     "anamnesis": {
       "personalTitle": "Información Personal",
@@ -15146,6 +15147,225 @@
     },
     "screenAi": {
       "stepMissing": "No encuentro «{target}» en la pantalla."
+    }
+  },
+  "PatientFiles": {
+    "count": "{count, plural, one {# archivo} other {# archivos}}",
+    "refresh": "Actualizar",
+    "retry": "Reintentar",
+    "loadError": "No se pudieron cargar los archivos.",
+    "noResults": "Ningún archivo coincide con los filtros.",
+    "noDate": "Sin fecha",
+    "dropHere": "Soltá los archivos para subirlos",
+    "open": "Abrir {name}",
+    "view": "Ver",
+    "actions": "Acciones",
+    "edited": "Editada",
+    "annotationsCount": "{count, plural, one {# anotación} other {# anotaciones}}",
+    "types": {
+      "all": "Todos",
+      "image": "Imágenes",
+      "pdf": "PDF",
+      "other": "Otros documentos"
+    },
+    "origin": {
+      "profile": "Perfil",
+      "session": "Sesiones clínicas",
+      "sessionOf": "Sesión del {date}"
+    },
+    "filters": {
+      "search": "Buscar por nombre o etiqueta",
+      "type": "Tipo de documento",
+      "origin": "Origen",
+      "allOrigins": "Todos los orígenes",
+      "tag": "Etiqueta",
+      "allTags": "Todas las etiquetas",
+      "clear": "Limpiar filtros"
+    },
+    "sort": {
+      "newestFirst": "Más recientes primero",
+      "oldestFirst": "Más antiguos primero"
+    },
+    "tags": {
+      "label": "Etiquetas",
+      "placeholder": "Agregar etiqueta (Enter)",
+      "remove": "Quitar la etiqueta {tag}"
+    },
+    "toast": {
+      "renamed": "Nombre guardado",
+      "tagsSaved": "Etiquetas guardadas",
+      "detailsSaved": "Cambios guardados",
+      "deleted": "Archivo eliminado",
+      "annotationDeleted": "Anotación eliminada"
+    },
+    "detailsDialog": {
+      "title": "Nombre y etiquetas",
+      "name": "Nombre",
+      "tags": "Etiquetas",
+      "original": "Archivo original: {name}"
+    },
+    "deleteDialog": {
+      "title": "Eliminar archivo",
+      "description": "¿Seguro que querés eliminar «{name}»? Deja de verse en la galería y en la historia clínica.",
+      "confirm": "Eliminar"
+    },
+    "errors": {
+      "generic": "No se pudo guardar. Intentá de nuevo.",
+      "download": "No se pudo descargar el archivo.",
+      "NAME_REQUIRED": "El nombre es obligatorio.",
+      "NAME_TOO_LONG": "El nombre puede tener hasta 120 caracteres.",
+      "FILE_NOT_FOUND": "El archivo ya no existe.",
+      "FILE_DELETED": "El archivo fue eliminado.",
+      "INVALID_FILE_TYPE": "Ese tipo de archivo no se puede editar.",
+      "ANNOTATION_LABEL_REQUIRED": "Escribí qué estás anotando.",
+      "ANNOTATION_NOT_FOUND": "La anotación ya no existe.",
+      "TOO_MANY_TAGS": "Un archivo puede tener hasta 20 etiquetas.",
+      "SESSION_ATTACHMENT": "Los adjuntos de una sesión se eliminan desde la sesión."
+    },
+    "upload": {
+      "title": "Subir fotos y archivos",
+      "description": "Ponele un nombre a cada archivo para reconocerlo después. La fecha y la hora de subida se guardan solas.",
+      "dropTitle": "Hacé clic o arrastrá uno o varios archivos",
+      "dropHint": "Imágenes, PDF o documentos de Word (hasta 20 MB cada uno)",
+      "addMore": "Agregar más archivos",
+      "rejected": "No se agregaron (tipo no permitido o más de 20 MB): {names}",
+      "baseName": "Nombre para todos",
+      "baseNamePlaceholder": "Ej.: Control ortodoncia",
+      "applyBaseName": "Aplicar con numeración",
+      "listLabel": "Archivos para subir",
+      "nameLabel": "Nombre de {file}",
+      "namePlaceholder": "Nombre del archivo",
+      "nameRequired": "Poné un nombre.",
+      "remove": "Quitar {file}",
+      "submit": "{count, plural, =0 {Subir} one {Subir # archivo} other {Subir # archivos}}",
+      "retry": "{count, plural, one {Reintentar # archivo} other {Reintentar # archivos}}",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "progress": "{done} de {total} subidos",
+      "success": "{count, plural, one {Archivo subido} other {# archivos subidos}}",
+      "partial": "Se subieron {ok}; fallaron {failed}. Podés reintentar los que fallaron.",
+      "timeout": "Tardó demasiado: revisá la galería antes de reintentar."
+    },
+    "viewer": {
+      "title": "Imágenes y archivos",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "timeline": "Línea de tiempo",
+      "filesCount": "{count, plural, one {# archivo} other {# archivos}}",
+      "thumbnails": "Miniaturas",
+      "noDate": "Sin fecha de subida",
+      "by": "subido por {name}",
+      "edited": "editada el {date}",
+      "ofDay": "{n} de {count} del día",
+      "rename": "Cambiar el nombre",
+      "saveName": "Guardar el nombre",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "compare": "Comparar",
+      "compareNeedsTwo": "Hacen falta al menos dos imágenes",
+      "closeCompare": "Volver al visor",
+      "annotate": "Anotar",
+      "tags": "Etiquetas",
+      "edit": "Editar o recortar",
+      "download": "Descargar",
+      "delete": "Eliminar",
+      "annotations": "Anotaciones",
+      "showAnnotations": "Mostrar las anotaciones",
+      "hideAnnotations": "Ocultar las anotaciones",
+      "noAnnotations": "Todavía no hay anotaciones. Elegí una herramienta y marcá sobre la foto.",
+      "tools": "Herramientas de anotación",
+      "toolSelect": "Seleccionar",
+      "toolsKind": {
+        "point": "Punto",
+        "line": "Recta",
+        "circle": "Círculo",
+        "area": "Área"
+      },
+      "toolHint": {
+        "select": "Tocá una anotación para seleccionarla y arrastrala para moverla.",
+        "point": "Tocá sobre la foto para marcar un punto.",
+        "line": "Arrastrá de un extremo al otro.",
+        "circle": "Arrastrá desde el centro hacia afuera.",
+        "area": "Tocá cada vértice; cerrá tocando el primero, con doble clic o Enter."
+      },
+      "color": "Color",
+      "done": "Listo",
+      "whatAnnotate": "¿Qué estás anotando?",
+      "editAnnotation": "Editar la anotación",
+      "annotationPlaceholder": "Ej.: lesión blanca a controlar",
+      "deleteAnnotation": "Eliminar la anotación",
+      "deleteAnnotationTitle": "Eliminar anotación",
+      "deleteAnnotationDescription": "¿Seguro que querés eliminar la anotación {n} («{label}»)?",
+      "emptyFiltered": "No hay archivos con estos filtros.",
+      "loadError": "No se pudo cargar el archivo.",
+      "noPreview": "Este tipo de archivo no tiene vista previa.",
+      "fullscreen": "Pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa",
+      "minimap": "Mapa de la imagen: tocá para moverte",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "fit": "Ver toda la imagen",
+      "panMode": "Mano: arrastrar para mover la imagen",
+      "pan": "Mover la imagen",
+      "panUp": "Mover arriba",
+      "panDown": "Mover abajo",
+      "panLeft": "Mover a la izquierda",
+      "panRight": "Mover a la derecha",
+      "noTags": "Sin etiquetas",
+      "editTags": "Editar",
+      "addTags": "Agregar etiquetas",
+      "annotationsOnlyImages": "Las anotaciones son solo para imágenes.",
+      "info": {
+        "uploaded": "Subida",
+        "by": "Por",
+        "origin": "Origen",
+        "file": "Archivo",
+        "edited": "Editada"
+      }
+    },
+    "compare": {
+      "before": "Antes (A)",
+      "after": "Después (B)",
+      "swap": "Intercambiar A y B",
+      "mode": "Modo de comparación",
+      "modes": {
+        "slider": "Cortina",
+        "side": "Lado a lado",
+        "overlay": "Superpuesta"
+      },
+      "opacity": "Transparencia de B",
+      "divider": "Posición de la cortina"
+    },
+    "editor": {
+      "title": "Editar «{name}»",
+      "transform": "Girar y voltear",
+      "rotateLeft": "Girar a la izquierda",
+      "rotateRight": "Girar a la derecha",
+      "flipH": "Voltear horizontal",
+      "flipV": "Voltear vertical",
+      "aspect": "Proporción del recorte",
+      "aspects": {
+        "free": "Libre",
+        "original": "Original"
+      },
+      "reset": "Deshacer cambios",
+      "loadError": "No se pudo cargar la imagen.",
+      "annotationsKept": "{count, plural, one {La anotación se ajusta al recorte.} other {Las # anotaciones se ajustan al recorte.}}",
+      "annotationsOutside": "{count, plural, one {La anotación {list} queda fuera del recorte y se va a eliminar.} other {Las anotaciones {list} quedan fuera del recorte y se van a eliminar.}}",
+      "cancel": "Cancelar",
+      "save": "Guardar imagen",
+      "saved": "Imagen guardada",
+      "confirmTitle": "¿Reemplazar la imagen?",
+      "confirmDescription": "«{name}» se reemplaza por la versión editada en la galería, el visor y la historia clínica. La original queda guardada.",
+      "confirmRemoved": "{count, plural, one {Se elimina la anotación {list}.} other {Se eliminan las anotaciones {list}.}}",
+      "confirmAction": "Reemplazar"
+    },
+    "timeline": {
+      "badge": "Archivos",
+      "images": "{count, plural, one {# foto} other {# fotos}}",
+      "pdfs": "{count, plural, one {# PDF} other {# PDF}}",
+      "others": "{count, plural, one {# documento} other {# documentos}}",
+      "uploadedBy": "Subidos por {names}"
     }
   }
 }

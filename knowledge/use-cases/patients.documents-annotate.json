@@ -1,0 +1,117 @@
+{
+  "id": "patients.documents-annotate",
+  "title": "Anotar sobre una foto",
+  "module": "Pacientes",
+  "summary": "Marcar un punto, una recta, un círculo o un área sobre la foto y escribir qué se anota.",
+  "screens": [
+    "patients"
+  ],
+  "group": "Historia clínica",
+  "inputs": {
+    "patient": "Nombre, correo o documento del paciente",
+    "label": "Qué se anota (p. ej. «lesión blanca a controlar»)"
+  },
+  "keywords": [
+    "anotar",
+    "anotación",
+    "marcar",
+    "señalar",
+    "círculo",
+    "área",
+    "foto",
+    "dibujar"
+  ],
+  "steps": [
+    {
+      "id": "go",
+      "action": "navigate",
+      "route": "/patients",
+      "title": "Menú → Pacientes",
+      "details": "Listado de pacientes; al tocar uno se abre su ficha a la derecha."
+    },
+    {
+      "id": "search",
+      "action": "fill",
+      "target": "patients.filter.search",
+      "title": "Buscá al paciente",
+      "details": "Por nombre, correo o documento.",
+      "value": "{{values.patient}}",
+      "optional": true,
+      "ask": true
+    },
+    {
+      "id": "pick",
+      "action": "highlight",
+      "target": "patients.section.first-row",
+      "title": "Abrí su ficha",
+      "details": "Tocá al paciente en la lista. La guía sigue cuando su ficha está abierta.",
+      "until": "patients.section.header",
+      "autoClick": true
+    },
+    {
+      "id": "clinical",
+      "action": "click",
+      "target": "patients.tab.clinical",
+      "title": "Historia clínica",
+      "until": "patients.tab.documents"
+    },
+    {
+      "id": "tab",
+      "action": "click",
+      "target": "patients.tab.documents",
+      "title": "Documentos",
+      "until": "patients.section.documents"
+    },
+    {
+      "id": "open",
+      "action": "highlight",
+      "target": "patients.section.documents-card",
+      "title": "Abrí la foto",
+      "details": "Tocá la miniatura de la foto que querés anotar.",
+      "until": "patients.section.documents-viewer",
+      "autoClick": true
+    },
+    {
+      "id": "annotate",
+      "action": "click",
+      "target": "patients.btn.viewer-annotate",
+      "title": "Anotar",
+      "details": "Muestra las herramientas y la lista de anotaciones de la foto.",
+      "until": "patients.section.viewer-tools",
+      "skipIfMissing": true
+    },
+    {
+      "id": "tool",
+      "action": "highlight",
+      "target": "patients.section.viewer-tools",
+      "title": "Elegí la herramienta y el color",
+      "details": "Punto: un toque. Recta: arrastrá de un extremo al otro. Círculo: desde el centro hacia afuera. Área: tocá cada vértice y cerrá en el primero."
+    },
+    {
+      "id": "draw",
+      "action": "highlight",
+      "target": "patients.section.documents-viewer",
+      "title": "Dibujá sobre la foto",
+      "details": "Al soltar se abre una ventanita al lado de la marca para escribir qué es.",
+      "until": "patients.field.viewer-annotation-label",
+      "blocking": true
+    },
+    {
+      "id": "label",
+      "action": "fill",
+      "target": "patients.field.viewer-annotation-label",
+      "title": "¿Qué estás anotando?",
+      "details": "Es obligatorio; queda en la lista con tu nombre y la fecha.",
+      "value": "{{values.label}}",
+      "optional": true,
+      "ask": true
+    },
+    {
+      "id": "save",
+      "action": "confirm",
+      "target": "patients.btn.viewer-annotation-save",
+      "title": "Guardar la anotación",
+      "details": "La marca queda numerada sobre la foto. Seleccionala para moverla o ajustar sus vértices."
+    }
+  ]
+}
