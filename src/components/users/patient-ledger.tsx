@@ -1307,10 +1307,9 @@ function PaymentInlineEditor({ userId, patientName, patientEmail, currency, pend
   React.useEffect(() => {
     void getPaymentMethods().then((methods) => {
       setPaymentMethods(methods);
-      // The payment list endpoint that feeds `editPayment` only reliably carries the
-      // method's denormalized code/name, not always its id (unlike a fresh payment, whose
-      // id comes straight from `INVOICE_PAYMENT`'s own response) — once the methods are
-      // loaded, resolve the id by code/name so the select still preselects correctly.
+      // `/user_payments` returns `payment_method_id`, so the select preselects from the
+      // first render. Fallback for a deployment still on the older flow, which only sent
+      // the method's code/name: resolve the id from them once the methods are loaded.
       if (isEdit && editPayment && !methods.some((m) => m.id === form.getValues('payment_method_id'))) {
         const matched = methods.find((m) =>
           (editPayment.payment_method_code && m.code === editPayment.payment_method_code)
@@ -1687,7 +1686,16 @@ function PaymentInlineEditor({ userId, patientName, patientEmail, currency, pend
           />
         </FieldIcon>
         <FieldIcon icon={CreditCard} className="[grid-area:method]">
-          <Select value={form.watch('payment_method_id')} onValueChange={(v) => form.setValue('payment_method_id', v, { shouldValidate: true })}>
+          {/* Inside a <form>, Radix mirrors the value into a hidden native <select> whose
+              options register one render after the items. A value set in the same render
+              as the options arrive finds no option there and comes back as '' — ignore it,
+              the method can't be cleared by hand anyway. */}
+          <Select
+            value={form.watch('payment_method_id')}
+            onValueChange={(v) => {
+              if (v) form.setValue('payment_method_id', v, { shouldValidate: true });
+            }}
+          >
             <SelectTrigger
               aria-invalid={!!form.formState.errors.payment_method_id}
               className={cn(
