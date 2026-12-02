@@ -1,0 +1,295 @@
+{
+  "name": "Laborarte - Brackets Up · services_external",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# GET services_external\nServicios agendables en línea; precio en null si la clínica no muestra precios. Solo con la API key de Laborarte; cada petición queda en `external_api_log`.",
+        "height": 560,
+        "width": 1560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        912
+      ],
+      "id": "01fface3-c2e9-4a29-be4a-74371fec3e4a",
+      "name": "Sticky Note services_external"
+    },
+    {
+      "parameters": {
+        "path": "services_external",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        1632,
+        1104
+      ],
+      "id": "33c554b5-c64f-427c-887f-9d23d41f1317",
+      "name": "services_external",
+      "webhookId": "d446cca2-89c6-4099-934c-45484c33b93b"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida la API key de integraciones externas. Sin parámetros: el servicio no recibe filtros.\n// Salidas (las lee el Switch siguiente): 0 = OK, 1 = 401.\n\n// key -> cliente. Para revocar, borrar la línea; para rotar, agregar la nueva y luego borrar la vieja.\nconst API_KEYS = {\n  'lbrt_f0de02a09e1e0a06dd19bf79bd1569e5db8ebdad34b4f179': 'laborarte',\n};\n\nconst req = $input.first().json;\nconst headers = req.headers || {};\nconst first = (v) => (Array.isArray(v) ? v[0] : v);\n\n// Datos de la petición para el registro (external_api_log). La key no se registra.\nconst ctx = {\n  endpoint: 'services_external',\n  started_at: Date.now(),\n  execution_id: String($execution.id),\n  ip: String(first(headers['x-forwarded-for']) || '').split(',')[0].trim() || null,\n  user_agent: String(first(headers['user-agent']) || '').slice(0, 300) || null,\n  query: req.query || {},\n};\n\n// Comparación en tiempo constante para no filtrar la key por tiempos de respuesta.\nfunction safeEqual(a, b) {\n  if (a.length !== b.length) return false;\n  let diff = 0;\n  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);\n  return diff === 0;\n}\n\nconst provided = String(first(headers['x-api-key']) || '').trim();\nconst matchedKey = provided ? Object.keys(API_KEYS).find((k) => safeEqual(provided, k)) : undefined;\nif (!matchedKey) {\n  return [{ json: { validation: { output: 1, status: 401 }, body: { error: 'unauthorized', message: 'Falta el header x-api-key o no es válido.' }, ctx } }];\n}\nctx.client = API_KEYS[matchedKey];\nreturn [{ json: { validation: { output: 0, status: 200, client: ctx.client }, ctx } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        1104
+      ],
+      "id": "6a9b352d-20dd-4959-9514-09326f9d7474",
+      "name": "Validate API key (services)"
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.validation.output }}"
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2080,
+        1104
+      ],
+      "id": "42dfd1ed-16be-4b33-bca9-6909c2e8e697",
+      "name": "Route auth (services)"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Servicios agendables en línea (contrato hito 2, GET services_external). Sin parámetros.\n-- Mismo criterio que el portal del paciente («Buscar Servicios Agendables»).\n-- price y currency en null si la clínica eligió no mostrar precios (clinic.patient_portal_show_pricing).\n-- Una sola fila con el array armado: sin servicios devuelve [].\nWITH cfg AS (\n    SELECT COALESCE((\n        SELECT c.patient_portal_show_pricing\n          FROM public.clinic c\n         WHERE c.is_active IS NOT FALSE\n         ORDER BY c.id\n         LIMIT 1), FALSE) AS show_pricing\n)\nSELECT COALESCE(\n           jsonb_agg(jsonb_build_object(\n               'service_id', s.id,\n               'name', s.name,\n               'description', s.description,\n               'duration_minutes', COALESCE(s.duration_minutes, 0),\n               'price', CASE WHEN cfg.show_pricing THEN s.price END,\n               'currency', CASE WHEN cfg.show_pricing THEN s.currency END\n           ) ORDER BY s.name),\n           '[]'::jsonb) AS services\n  FROM public.service_catalog s\n CROSS JOIN cfg\n WHERE s.bookable_online IS TRUE\n   AND s.is_active IS NOT FALSE\n   AND s.is_sales IS NOT FALSE;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2304,
+        1008
+      ],
+      "id": "5e8247af-0e9e-43e0-be5d-e9cdba84e15f",
+      "name": "Select services",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.services) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2528,
+        928
+      ],
+      "id": "fb827615-c716-43e7-99e3-f5c22b4558f9",
+      "name": "Respond 200 (services)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\"error\": \"internal_error\", \"message\": \"No se pudieron consultar los servicios. Reintenten con espera; si sigue fallando, avísennos.\"}) }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2528,
+        1088
+      ],
+      "id": "5a02acac-cae8-4c5c-851b-479fd0362050",
+      "name": "Error 500 (services)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": 401,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "WWW-Authenticate",
+                "value": "ApiKey header=\"x-api-key\""
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2304,
+        1248
+      ],
+      "id": "3a01f3fe-26d1-4a0e-ab2d-35912e42961f",
+      "name": "Error 401 (services)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma la fila de external_api_log después de responder (no suma demora a la respuesta).\n// Entrada, código, error y respuesta; la respuesta se corta a LOG_MAX_CHARS caracteres.\nconst LOG_MAX_CHARS = 4000;\n\nconst v = $('Validate API key (services)').first().json;\nconst ctx = v.ctx || {};\nconst items = $input.all().map((i) => i.json);\n\nlet status = 200;\nlet body = null;\nlet errorCode = null;\nlet errorMessage = null;\nlet responseItems = null;\n\nif (v.validation.output !== 0) {\n  status = v.validation.status;\n  body = v.body;\n  errorCode = v.body?.error ?? null;\n  errorMessage = v.body?.message ?? null;\n} else if (!Array.isArray(items[0]?.services)) {\n  // Falló Select services: al cliente le llegó el 500 genérico; acá se guarda el detalle.\n  status = 500;\n  body = {\"error\": \"internal_error\", \"message\": \"No se pudieron consultar los servicios. Reintenten con espera; si sigue fallando, avísennos.\"};\n  errorCode = 'db_error';\n  errorMessage = String(items[0]?.error?.message || items[0]?.error || 'Select services falló').slice(0, 2000);\n} else {\n  body = items[0].services;\n  responseItems = body.length;\n}\n\nconst text = JSON.stringify(body ?? null);\nconst truncated = text.length > LOG_MAX_CHARS;\n\nreturn [{\n  json: {\n    log: {\n      execution_id: ctx.execution_id ?? null,\n      endpoint: ctx.endpoint || 'services_external',\n      client: ctx.client ?? null,\n      ip: ctx.ip ?? null,\n      user_agent: ctx.user_agent ?? null,\n      request_params: ctx.query ?? null,\n      status_code: status,\n      is_error: status >= 400,\n      error_code: errorCode,\n      error_message: errorMessage,\n      response_body: truncated ? text.slice(0, LOG_MAX_CHARS) : text,\n      response_chars: text.length,\n      response_truncated: truncated,\n      response_items: responseItems,\n      duration_ms: ctx.started_at ? Date.now() - ctx.started_at : null,\n    },\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2752,
+        1104
+      ],
+      "id": "bc0ec8a7-3481-49cf-abf0-35bb0b844d25",
+      "name": "Build access log (services)"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.external_api_log\n  (execution_id, endpoint, client, ip, user_agent, request_params, status_code, is_error,\n   error_code, error_message, response_body, response_chars, response_truncated, response_items, duration_ms)\nSELECT execution_id, endpoint, client, ip, user_agent, request_params, status_code, coalesce(is_error, false),\n       error_code, error_message, response_body, response_chars, coalesce(response_truncated, false), response_items, duration_ms\n  FROM jsonb_populate_record(NULL::public.external_api_log, $1::jsonb);",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.log)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2976,
+        1104
+      ],
+      "id": "ce7e4fea-e2ff-438b-8c9e-cdd0cc0710fa",
+      "name": "Save access log (services)",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "services_external": {
+      "main": [
+        [
+          {
+            "node": "Validate API key (services)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate API key (services)": {
+      "main": [
+        [
+          {
+            "node": "Route auth (services)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route auth (services)": {
+      "main": [
+        [
+          {
+            "node": "Select services",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error 401 (services)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select services": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 (services)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error 500 (services)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 (services)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (services)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error 500 (services)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (services)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error 401 (services)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (services)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build access log (services)": {
+      "main": [
+        [
+          {
+            "node": "Save access log (services)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"
+  }
+}

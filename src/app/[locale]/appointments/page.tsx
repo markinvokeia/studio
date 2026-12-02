@@ -799,7 +799,9 @@ async function getSedes(): Promise<Sede[]> {
 
 async function getServices(): Promise<Service[]> {
     try {
-        const result = await getSalesServices({ limit: 100 });
+        // Todo el catálogo: la voz y las listas de la agenda solo conocen los servicios cargados acá
+        // (con 100, un catálogo más grande dejaba afuera, por ejemplo, «Limpieza y profilaxis»).
+        const result = await getSalesServices({ limit: 500 });
         return result.items.map((s: any) => ({ ...s, id: String(s.id) }));
     } catch (error) {
         console.error("Failed to fetch services:", error);

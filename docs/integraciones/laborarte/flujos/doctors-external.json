@@ -1,0 +1,332 @@
+{
+  "name": "Laborarte - Brackets Up · doctors_external",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# GET doctors_external\nProfesionales activos y sus servicios agendables en línea. Filtros: `search`, `service_id`. Solo con la API key de Laborarte; cada petición queda en `external_api_log`.",
+        "height": 620,
+        "width": 1560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        2448
+      ],
+      "id": "70f833b3-b938-447e-ab66-753270520d37",
+      "name": "Sticky Note doctors_external"
+    },
+    {
+      "parameters": {
+        "path": "doctors_external",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        96,
+        2640
+      ],
+      "id": "bee23267-7b56-4ff2-96fd-245c4413e0ea",
+      "name": "doctors_external",
+      "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida la API key de integraciones externas y los filtros.\n// Salidas (las lee el Switch siguiente): 0 = OK, 1 = 401, 2 = 400.\n\n// key -> cliente. Para revocar, borrar la línea; para rotar, agregar la nueva y luego borrar la vieja.\nconst API_KEYS = {\n  'lbrt_f0de02a09e1e0a06dd19bf79bd1569e5db8ebdad34b4f179': 'laborarte',\n};\nconst MAX_SEARCH = 100;\n\nconst req = $input.first().json;\nconst headers = req.headers || {};\nconst query = req.query || {};\nconst first = (v) => (Array.isArray(v) ? v[0] : v);\n\n// Datos de la petición para el registro (external_api_log). La key no se registra.\nconst ctx = {\n  endpoint: 'doctors_external',\n  started_at: Date.now(),\n  execution_id: String($execution.id),\n  ip: String(first(headers['x-forwarded-for']) || '').split(',')[0].trim() || null,\n  user_agent: String(first(headers['user-agent']) || '').slice(0, 300) || null,\n  query,\n};\n\nconst fail = (output, status, error, message) => [\n  { json: { validation: { output, status }, body: { error, message }, ctx } },\n];\n\n// Comparación en tiempo constante para no filtrar la key por tiempos de respuesta.\nfunction safeEqual(a, b) {\n  if (a.length !== b.length) return false;\n  let diff = 0;\n  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);\n  return diff === 0;\n}\n\nconst provided = String(first(headers['x-api-key']) || '').trim();\nconst matchedKey = provided ? Object.keys(API_KEYS).find((k) => safeEqual(provided, k)) : undefined;\nif (!matchedKey) {\n  return fail(1, 401, 'unauthorized', 'Falta el header x-api-key o no es válido.');\n}\nctx.client = API_KEYS[matchedKey];\n\nconst out = { search: null, service_id: null };\n\nconst search = String(first(query.search) ?? '').trim();\nif (search.length > MAX_SEARCH) {\n  return fail(2, 400, 'invalid_search', `search no puede superar ${MAX_SEARCH} caracteres.`);\n}\n// % y _ se buscan como texto, no como comodines.\nif (search) out.search = search.replace(/[\\\\%_]/g, '\\\\$&');\n\nconst serviceId = String(first(query.service_id) ?? '').trim();\nif (serviceId) {\n  if (!/^\\d{1,18}$/.test(serviceId)) return fail(2, 400, 'invalid_service_id', 'service_id debe ser un número.');\n  out.service_id = serviceId;\n}\n\nreturn [{ json: { validation: { output: 0, status: 200, client: ctx.client }, query: out, ctx } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        2640
+      ],
+      "id": "bb80621a-a5d9-4e20-bc0c-468df2f35e79",
+      "name": "Validate API key (doctors)"
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ $json.validation.output }}"
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        544,
+        2640
+      ],
+      "id": "cfdbeb3d-0de0-4675-a620-ace51d3b71ca",
+      "name": "Route auth (doctors)"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Profesionales activos (rol médico) con los servicios agendables en línea que tienen habilitados\n-- (contrato hito 2, GET doctors_external). Sin email ni teléfono.\n-- $1 = search (texto o NULL), $2 = service_id (número o NULL).\n-- services vacío = sin servicios asignados (el contrato lo trata como apto para cualquiera).\n-- Quien solo tiene servicios que no se agendan en línea no se lista: no se le puede reservar por la API.\nWITH d AS (\n    SELECT u.id,\n           u.name,\n           COALESCE(\n               jsonb_agg(jsonb_build_object('service_id', sc.id, 'name', sc.name) ORDER BY sc.name)\n                   FILTER (WHERE sc.id IS NOT NULL),\n               '[]'::jsonb) AS services,\n           COUNT(us.service_id) AS assigned\n      FROM public.users u\n      LEFT JOIN public.user_services us\n             ON us.user_id = u.id AND us.enabled IS NOT FALSE\n      LEFT JOIN public.service_catalog sc\n             ON sc.id = us.service_id\n            AND sc.bookable_online IS TRUE\n            AND sc.is_active IS NOT FALSE\n            AND sc.is_sales IS NOT FALSE\n     WHERE u.is_active IS NOT FALSE\n       AND EXISTS (\n           SELECT 1 FROM public.user_roles ur\n            WHERE ur.user_id = u.id AND ur.role_id = '2' AND ur.is_active = true)\n       AND ($1::text IS NULL OR unaccent(u.name) ILIKE unaccent('%' || $1::text || '%'))\n     GROUP BY u.id, u.name\n)\nSELECT COALESCE(\n           jsonb_agg(jsonb_build_object('doctor_id', d.id, 'name', d.name, 'services', d.services) ORDER BY d.name),\n           '[]'::jsonb) AS doctors\n  FROM d\n WHERE (d.assigned = 0 OR jsonb_array_length(d.services) > 0)\n   AND ($2::bigint IS NULL\n        OR d.assigned = 0\n        OR d.services @> jsonb_build_array(jsonb_build_object('service_id', $2::bigint)));",
+        "options": {
+          "queryReplacement": "={{ [$json.query.search, $json.query.service_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        768,
+        2544
+      ],
+      "id": "f5cdcfd8-ab8b-4def-9f6a-2eb26b823b66",
+      "name": "Get Doctors",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.doctors) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        992,
+        2464
+      ],
+      "id": "cf319ace-f0b4-4ca0-b8df-115f4d8c0da3",
+      "name": "Respond 200 (doctors)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\"error\": \"internal_error\", \"message\": \"No se pudieron consultar los profesionales. Reintenten con espera; si sigue fallando, avísennos.\"}) }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        992,
+        2624
+      ],
+      "id": "8a5d5e19-fd51-4aad-8fd9-bc500ba41a3b",
+      "name": "Error 500 (doctors)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": 401,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "WWW-Authenticate",
+                "value": "ApiKey header=\"x-api-key\""
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        768,
+        2784
+      ],
+      "id": "aa75fd76-716e-439a-a533-f9bf82e5a86d",
+      "name": "Error 401 (doctors)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        768,
+        2944
+      ],
+      "id": "8b4976a0-4f0d-4f07-860f-48fcb18bc41e",
+      "name": "Error 400 (doctors)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma la fila de external_api_log después de responder (no suma demora a la respuesta).\n// Entrada, código, error y respuesta; la respuesta se corta a LOG_MAX_CHARS caracteres.\nconst LOG_MAX_CHARS = 4000;\n\nconst v = $('Validate API key (doctors)').first().json;\nconst ctx = v.ctx || {};\nconst items = $input.all().map((i) => i.json);\n\nlet status = 200;\nlet body = null;\nlet errorCode = null;\nlet errorMessage = null;\nlet responseItems = null;\n\nif (v.validation.output !== 0) {\n  status = v.validation.status;\n  body = v.body;\n  errorCode = v.body?.error ?? null;\n  errorMessage = v.body?.message ?? null;\n} else if (!Array.isArray(items[0]?.doctors)) {\n  // Falló Get Doctors: al cliente le llegó el 500 genérico; acá se guarda el detalle.\n  status = 500;\n  body = {\"error\": \"internal_error\", \"message\": \"No se pudieron consultar los profesionales. Reintenten con espera; si sigue fallando, avísennos.\"};\n  errorCode = 'db_error';\n  errorMessage = String(items[0]?.error?.message || items[0]?.error || 'Get Doctors falló').slice(0, 2000);\n} else {\n  body = items[0].doctors;\n  responseItems = body.length;\n}\n\nconst text = JSON.stringify(body ?? null);\nconst truncated = text.length > LOG_MAX_CHARS;\n\nreturn [{\n  json: {\n    log: {\n      execution_id: ctx.execution_id ?? null,\n      endpoint: ctx.endpoint || 'doctors_external',\n      client: ctx.client ?? null,\n      ip: ctx.ip ?? null,\n      user_agent: ctx.user_agent ?? null,\n      request_params: ctx.query ?? null,\n      status_code: status,\n      is_error: status >= 400,\n      error_code: errorCode,\n      error_message: errorMessage,\n      response_body: truncated ? text.slice(0, LOG_MAX_CHARS) : text,\n      response_chars: text.length,\n      response_truncated: truncated,\n      response_items: responseItems,\n      duration_ms: ctx.started_at ? Date.now() - ctx.started_at : null,\n    },\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        2640
+      ],
+      "id": "3c81fb48-009c-4b67-9272-105aaebf03ec",
+      "name": "Build access log (doctors)"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.external_api_log\n  (execution_id, endpoint, client, ip, user_agent, request_params, status_code, is_error,\n   error_code, error_message, response_body, response_chars, response_truncated, response_items, duration_ms)\nSELECT execution_id, endpoint, client, ip, user_agent, request_params, status_code, coalesce(is_error, false),\n       error_code, error_message, response_body, response_chars, coalesce(response_truncated, false), response_items, duration_ms\n  FROM jsonb_populate_record(NULL::public.external_api_log, $1::jsonb);",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.log)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1440,
+        2640
+      ],
+      "id": "e0e917c8-b8e5-4d56-b16e-e9a9a2c82e21",
+      "name": "Save access log (doctors)",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "doctors_external": {
+      "main": [
+        [
+          {
+            "node": "Validate API key (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate API key (doctors)": {
+      "main": [
+        [
+          {
+            "node": "Route auth (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route auth (doctors)": {
+      "main": [
+        [
+          {
+            "node": "Get Doctors",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error 401 (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error 400 (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Doctors": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error 500 (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 (doctors)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error 500 (doctors)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error 401 (doctors)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error 400 (doctors)": {
+      "main": [
+        [
+          {
+            "node": "Build access log (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build access log (doctors)": {
+      "main": [
+        [
+          {
+            "node": "Save access log (doctors)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"
+  }
+}
