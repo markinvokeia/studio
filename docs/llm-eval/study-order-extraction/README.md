@@ -1,7 +1,7 @@
 # Extracción de órdenes de estudio — kit para probar otros LLMs
 
 Generado el 2026-10-07 a partir del nodo **Build Vision Request** del flujo
-`docs/n8n-flows/WhatsApp - Study Order Intake.json` (prompt `so-intake-v1`,
+`n8n-workflows/whatsapp-study-order-intake.json` (prompt `so-intake-v1`,
 schema `so-extraction-v1`), con el catálogo y las opciones activas de la base DEV.
 
 | Archivo | Qué es |

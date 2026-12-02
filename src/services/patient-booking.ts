@@ -15,7 +15,7 @@ export const PATIENT_SLOT_MINUTES = 30;
  * de 60 min se puede ofrecer a las 09:00 y a las 09:30.
  *
  * Tiene que coincidir con el paso del generador de sugerencias del backend
- * (`Select Available Doctors` en `docs/n8n-flows/Agent_Availability2.json`):
+ * (`Select Available Doctors` en `n8n-workflows/agent-availability2.json`):
  * los horarios se cruzan por hora exacta, así que un paso o un origen distinto
  * deja todos los horarios marcados como ocupados.
  */
@@ -213,7 +213,7 @@ interface SuggestedTime {
 /**
  * Llama al generador de sugerencias del backend. Omitir `mode` es lo que lo
  * hace devolver `suggestedTimes` en vez de un simple sí/no
- * (ver `docs/n8n-flows/Agent_Availability2.json`).
+ * (ver `n8n-workflows/agent-availability2.json`).
  */
 async function fetchSuggestedTimes(
   dayStart: Date,

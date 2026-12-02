@@ -9,7 +9,7 @@
  * repetida; generarlos garantiza que el webhook, la autenticación, el manejo de
  * errores y el sobre de respuesta sean idénticos en todos.
  *
- * Anatomía de cada flujo (la del repo, ver n8n-workflows/dashboard/):
+ * Anatomía de cada flujo (la del repo, ver p. ej. n8n-workflows/dashboard-gerencial.json):
  *   webhook (jwtAuth) → code "Validar Datos" → postgres → code "Formatear" → respond
  *
  * Sobre de respuesta, único para todo lo nuevo:

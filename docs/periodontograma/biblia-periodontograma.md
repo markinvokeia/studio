@@ -899,7 +899,7 @@ Textos: `PerioRecord` en `src/messages/{es,es-ES,en}.json`. Colores: variables `
 
 ### 5.3 n8n
 
-Flujo **Perio Record**: `docs/n8n-flows/flow-perio-record.json`. **No se edita a mano**: se genera con `node scripts/n8n/generate-perio-record-workflow.mjs`.
+Flujo **Perio Record**: `n8n-workflows/flow-perio-record.json`. **No se edita a mano**: se genera con `node scripts/n8n/generate-perio-record-workflow.mjs`.
 
 | Endpoint | Función |
 | --- | --- |
@@ -1005,7 +1005,7 @@ Con esa configuración, cada día el motor busca los pacientes cuyo mantenimient
 ### 5.7 Puesta en marcha (checklist)
 
 1. Correr las migraciones **162 a 166**, en orden.
-2. Importar en n8n **`docs/n8n-flows/flow-perio-record.json`** (reemplaza la versión anterior si existía).
+2. Importar en n8n **`n8n-workflows/flow-perio-record.json`** (reemplaza la versión anterior si existía).
 3. Confirmar que los roles que tienen que usarlo tengan `PERIO_RECORD_VIEW` y `PERIO_RECORD_REGISTER_SESSION`.
 4. (Opcional) Importar y activar el flujo **"Voz - Interpretar"** (`n8n-workflows/help-voice-interpret.json`) para el respaldo con IA del dictado.
 5. (Opcional) Crear la plantilla de email `PERIO_REPORT_EMAIL` para el reporte.

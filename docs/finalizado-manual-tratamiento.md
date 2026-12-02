@@ -1,7 +1,7 @@
 # Forzar "Finalizado" manualmente en un tratamiento
 
 **Estado:** Implementado — `handleMarkFinalized` en `patient-ledger.tsx` ya llama al endpoint
-**Fuente:** análisis de `docs/n8n-flows/All Sales Quote endpoints.json` (columna `payment_state`)
+**Fuente:** análisis de `n8n-workflows/all-sales-quote-endpoints.json` (columna `payment_state`)
 **Alcance:** `invoices.payment_state`, `src/components/users/patient-ledger.tsx`
 
 ## El problema
@@ -79,7 +79,7 @@ reconciliar: solo se cambia una etiqueta.
 
 ## Flujo de n8n
 
-`docs/n8n-flows/flow-invoice-payment-state-set.json` — listo para copiar-pegar en el canvas
+`n8n-workflows/flow-invoice-payment-state-set.json` — listo para copiar-pegar en el canvas
 de "All Sales Quote endpoints".
 
 ## Ya implementado en el frontend

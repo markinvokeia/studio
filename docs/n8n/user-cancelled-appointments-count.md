@@ -12,7 +12,7 @@ Endpoint that returns how many appointments a patient has in status `cancelled`.
 - **Frontend usage:** `API_ROUTES.USER_CANCELLED_APPOINTMENTS_COUNT` (`src/constants/routes.ts`); consumed in the appointments page to show the count next to the patient debt in the in-calendar appointment form.
 
 ### Import steps
-1. n8n → Workflows → Import from File → `user_cancelled_appointments_count.json`.
+1. n8n → Workflows → Import from File → `n8n-workflows/user-cancelled-appointments-count.json`.
 2. Open the **Count cancelled appointments** node and bind your Postgres credential
    (the export has a placeholder credential id).
 3. Activate the workflow.

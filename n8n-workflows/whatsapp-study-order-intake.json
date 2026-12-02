@@ -20,10 +20,10 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        240,
-        300
+        2720,
+        -1072
       ],
-      "id": "so-intake-1",
+      "id": "addff4fa-bb4a-4088-8146-d0324e02a6ae",
       "name": "When Executed by Another Workflow"
     },
     {
@@ -37,18 +37,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        500,
-        300
+        2992,
+        -1072
       ],
-      "id": "so-intake-2",
+      "id": "106bac40-87dd-441c-8441-46d37731740b",
       "name": "Load Intake Context",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -78,10 +78,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        760,
-        300
+        3248,
+        -1072
       ],
-      "id": "so-intake-3",
+      "id": "a8952e3a-68c3-476a-9765-6dbb7f4a1a29",
       "name": "Needs Extraction?"
     },
     {
@@ -91,10 +91,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1020,
-        180
+        3504,
+        -1184
       ],
-      "id": "so-intake-4",
+      "id": "6ad43dcb-5760-4ab4-a8e5-bbd11d1771cd",
       "name": "Split Files"
     },
     {
@@ -110,10 +110,10 @@
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        1280,
-        180
+        3760,
+        -1184
       ],
-      "id": "so-intake-5",
+      "id": "46716e22-8195-4666-8f97-114147568106",
       "name": "Drive Download",
       "credentials": {
         "googleDriveOAuth2Api": {
@@ -129,10 +129,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        180
+        4032,
+        -1184
       ],
-      "id": "so-intake-6",
+      "id": "72e49147-783a-4e8b-9de0-1181b36fae51",
       "name": "Build Vision Request"
     },
     {
@@ -157,20 +157,20 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1800,
-        180
+        4288,
+        -1184
       ],
-      "id": "so-intake-7",
+      "id": "487aaa5c-f974-44d2-b705-00aa62e76370",
       "name": "Vision Request",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
       "credentials": {
         "openAiApi": {
           "id": "5Crz2RwSV99AIItb",
           "name": "OpenAi account 2"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 3000
+      }
     },
     {
       "parameters": {
@@ -179,10 +179,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2060,
-        180
+        4544,
+        -1184
       ],
-      "id": "so-intake-8",
+      "id": "0560cbf9-2e1f-40d3-a699-75f145a48f53",
       "name": "Parse Extraction"
     },
     {
@@ -192,10 +192,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1020,
-        440
+        3504,
+        -960
       ],
-      "id": "so-intake-9",
+      "id": "6727ae7c-a849-4d36-9c64-6758b07177bc",
       "name": "Reuse Saved Extraction"
     },
     {
@@ -205,10 +205,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2320,
-        300
+        4800,
+        -1072
       ],
-      "id": "so-intake-10",
+      "id": "143ae756-2bd7-4a28-963a-f0ff4060469c",
       "name": "Prepare Lookups"
     },
     {
@@ -222,18 +222,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2580,
-        300
+        5072,
+        -1072
       ],
-      "id": "so-intake-11",
+      "id": "deb1bc3d-6866-4d72-98e3-9110e38f2404",
       "name": "Lookup Patient Data",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -242,10 +242,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2840,
-        300
+        5328,
+        -1072
       ],
-      "id": "so-intake-12",
+      "id": "b05d5838-07f4-4461-ba03-b7bca89f6c7f",
       "name": "Validate"
     },
     {
@@ -259,18 +259,18 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        3100,
-        300
+        5584,
+        -1072
       ],
-      "id": "so-intake-13",
+      "id": "c9aea8ff-dcec-4227-b10e-6263fce9fc07",
       "name": "Save Result",
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
           "name": "Postgres account"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -279,10 +279,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3360,
-        300
+        5840,
+        -1072
       ],
-      "id": "so-intake-14",
+      "id": "c89729ea-6af4-4b91-b75e-2584da47c5fe",
       "name": "Format Result"
     },
     {
@@ -295,13 +295,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        20
+        2720,
+        -1488
       ],
-      "id": "so-intake-note",
+      "id": "0e5d5ea6-e91b-4103-8b87-da7359eb8e96",
       "name": "Notas"
     }
   ],
+  "pinData": {},
   "connections": {
     "When Executed by Another Workflow": {
       "main": [
@@ -454,8 +455,17 @@
       ]
     }
   },
+  "active": true,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
+  "versionId": "c368c4bf-ba59-43e2-8017-d83c103f1df7",
+  "meta": {
+    "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"
+  },
+  "nodeGroups": [],
+  "id": "4xw9aaT2yX021WW1",
   "tags": []
 }

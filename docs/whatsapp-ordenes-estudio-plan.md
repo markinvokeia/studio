@@ -1,11 +1,11 @@
 # Órdenes de estudio por WhatsApp — diseño y plan de implementación
 
 > Estado: **Fases 0 a 5 escritas en el repo (nada ejecutado en n8n ni probado en navegador); falta medir la extracción con órdenes reales (compuerta) y la Fase 6 (QA y despliegue)** · Rama: `orden-servicio` · Fecha: 2026-09-30
-> **Actualización 2026-10-05 — Separación de workflows:** el agente de órdenes ya no vive dentro de `Whats App`. Quedó en el workflow **`WhatsApp - Order Agent`** (`docs/n8n-flows/WhatsApp - Order Agent.json`), que el router del workflow normal invoca con **Execute Workflow**; los 6 webhooks `agent-tools/order-*` quedaron embebidos ahí. Ver §15.
+> **Actualización 2026-10-05 — Separación de workflows:** el agente de órdenes ya no vive dentro de `Whats App`. Quedó en el workflow **`WhatsApp - Order Agent`** (`n8n-workflows/whatsapp-order-agent.json`), que el router del workflow normal invoca con **Execute Workflow**; los 6 webhooks `agent-tools/order-*` quedaron embebidos ahí. Ver §15.
 > **Actualización 2026-10-06 — Agente único (diseño, sin implementar):** se reemplaza el router de dos agentes por **un solo agente** (`Whatsapp Agent1`) que suma la capacidad de órdenes cuando el flag está encendido. `WhatsApp - Order Agent` deja de tener LLM: queda la ingesta de archivos y los webhooks `order-*`. Ver **§17**, que reemplaza a §4.1 y a la parte de router de §15.
 > **Actualización 2026-10-08 — No insistir y confianza por dato:** ante un pedido que el usuario no puede cumplir, el agente deriva en lugar de repetirlo, y cada dato extraído lleva su confianza. Ver **§20**.
 > Documento de partida: artefacto "Órdenes de Estudio por WhatsApp" (Parte A funcional, Parte B diseño técnico).
-> Este documento recoge las decisiones tomadas tras revisar el código real de `docs/n8n-flows/Whats App.json` y `scripts/n8n/`.
+> Este documento recoge las decisiones tomadas tras revisar el código real de `n8n-workflows/whats-app.json` y `scripts/n8n/`.
 
 ## 1. Objetivo
 
@@ -173,7 +173,7 @@ Reglas fijas en código, no criterio del LLM:
 
 | Cambio | Archivo |
 | --- | --- |
-| Los 8 webhooks `agent-tools/*` exigen Header Auth y las 8 herramientas HTTP del agente envían el header | `docs/n8n-flows/Whats App.json` |
+| Los 8 webhooks `agent-tools/*` exigen Header Auth y las 8 herramientas HTTP del agente envían el header | `n8n-workflows/whats-app.json` |
 | Resolución de identidad por teléfono sin ambigüedad: ya no hace `LIMIT 1` a ciegas. Prefiere usuarios activos y, si queda más de uno, no elige ninguno (`phone_ambiguous`) | `Resolve Patient Identity`, `Build Agent Context` |
 | Prompt: con `phone_ambiguous=true` el agente no registra ni toca cuentas y deriva a recepción | `Whatsapp Agent1` (system message) |
 | `public-book` rechaza la reserva si se superpone con otra cita no cancelada del mismo calendario (responde 409) | `scripts/n8n/study-orders-sql.mjs`, `n8n-workflows/study-orders-public-book.json` |
@@ -260,7 +260,7 @@ Consecuencias:
 
 Fuente: [WhatsApp Inbound Message Webhook Examples (YCloud)](https://docs.ycloud.com/reference/whatsapp-inbound-message-webhook-examples).
 
-### Qué se hizo en `docs/n8n-flows/Whats App.json`
+### Qué se hizo en `n8n-workflows/whats-app.json`
 
 | Paso | Nodo | Cambio |
 | --- | --- | --- |
@@ -383,13 +383,13 @@ SELECT o.option_kind, o.code, o.label, o.section_code, o.group_code, o.input_typ
 
 | Pieza | Dónde |
 | --- | --- |
-| Entrada, dedupe/debounce, identidad, pausa, horario, lock, router (`Route To Orders?` → `Run Orders Agent`) y respuesta a formatos no soportados | `docs/n8n-flows/Whats App.json` |
-| Ingesta de adjuntos, extracción, `Order Agent`, sus 6 herramientas, continuación tras guardar los originales y respuesta fija de derivación | `docs/n8n-flows/WhatsApp - Order Agent.json` |
+| Entrada, dedupe/debounce, identidad, pausa, horario, lock, router (`Route To Orders?` → `Run Orders Agent`) y respuesta a formatos no soportados | `n8n-workflows/whats-app.json` |
+| Ingesta de adjuntos, extracción, `Order Agent`, sus 6 herramientas, continuación tras guardar los originales y respuesta fija de derivación | `n8n-workflows/whatsapp-order-agent.json` |
 | Webhooks `agent-tools/order-*` (93 nodos, generado) — **ahora embebidos** en `WhatsApp - Order Agent.json`; `n8n-workflows/whatsapp-order-agent-tools.json` queda solo como referencia y **no se importa** | `scripts/n8n/generate-order-agent-tools-workflow.mjs` |
 | Horarios libres (puro, con 11 pruebas) | `scripts/n8n/study-order-intake/slots-lib.mjs` |
 | Clave `whatsapp_orders_calendar_ids` | migración 123 |
 
-El snapshot de trabajo `docs/n8n-flows/WhatsApp Agent.json` (unificado + tools mergeados en un solo workflow) también queda obsoleto como fuente: las versiones vigentes son los dos archivos de la tabla.
+El snapshot de trabajo `WhatsApp Agent.json` (ya eliminado) (unificado + tools mergeados en un solo workflow) también queda obsoleto como fuente: las versiones vigentes son los dos archivos de la tabla.
 
 ### Flujo de un mensaje
 
@@ -779,7 +779,7 @@ Cómo se usa:
 
 ### 20.4 Puesta en marcha
 
-1. Reimportar `WhatsApp - Study Order Intake` y `WhatsApp - Order Agent` (los JSON de `docs/n8n-flows/`, ya con los ids reales) y `n8n-workflows/study-orders-whatsapp-intakes.json` (regenerado; reemplazar sus placeholders como siempre).
+1. Reimportar `WhatsApp - Study Order Intake` y `WhatsApp - Order Agent` (los JSON de `n8n-workflows/`, ya con los ids reales) y `n8n-workflows/study-orders-whatsapp-intakes.json` (regenerado; reemplazar sus placeholders como siempre).
 2. Opcional: `INSERT INTO system_configurations (key, value) VALUES ('whatsapp_orders_max_reasks', '2')` para dejar la clave visible.
 3. Probar en modo test: foto que no se lee + "ya está" (debe derivar en ese mensaje); "ahora te la mando" (debe esperar la foto); tres mensajes de texto sin avance (debe derivar con el texto fijo); una orden con un dato dudoso (debe aparecer en `validation.confidence.low` y en las notas).
 
@@ -849,7 +849,7 @@ Los textos de cada punto (`label`, `detail`) los escribe el agente en español; 
 
 1. Migración **126** (columna `study_orders.review_items` y el evento `review_updated`). Va antes que todo: `SUBMIT_SQL`, la bandeja y el detalle la leen.
 2. Reimportar, regenerados: `study-orders-submit.json`, `study-orders-detail.json`, `study-orders-list.json`, `study-orders-whatsapp-intakes.json` y el nuevo **`study-orders-review-item-update.json`**.
-3. Reimportar `WhatsApp - Study Order Intake` y `WhatsApp - Order Agent` (de `docs/n8n-flows/`).
+3. Reimportar `WhatsApp - Study Order Intake` y `WhatsApp - Order Agent` (de `n8n-workflows/`).
 4. Desplegar el frontend.
 
 ### 21.6 Verificado y pendiente
@@ -949,7 +949,7 @@ El paciente se resuelve **solo por documento**: una coincidencia → se vincula;
 **Puesta en marcha:**
 
 1. Aplicar la migración **127** (`127_20261008_study-order-import.sql`). **Antes** de reimportar los flujos: el detalle y el subflujo leen `channel`.
-2. Reimportar `WhatsApp - Study Order Intake` (`docs/n8n-flows/`, ya con el modo `import`) y `study-orders-detail.json` (regenerado).
+2. Reimportar `WhatsApp - Study Order Intake` (`n8n-workflows/`, ya con el modo `import`) y `study-orders-detail.json` (regenerado).
 3. Importar el nuevo `n8n-workflows/study-orders-import.json` y activarlo (usa los ids de `Attachements CRUD` y del subflujo de la instancia).
 4. Desplegar el frontend.
 
@@ -993,7 +993,7 @@ Quien revisa una orden (derivada o importada) tenía la lista de lo dudoso pero 
 
 ### 25.5 Puesta en marcha
 
-1. Reimportar `WhatsApp - Study Order Intake` y `WhatsApp - Order Agent` (`docs/n8n-flows/`, nodos sincronizados: `Build Vision Request`, `Parse Extraction`, `Validate`, `Handoff: Save Review Items`, `Book: Save Review Items`) e `n8n-workflows/study-orders-import.json` (regenerado).
+1. Reimportar `WhatsApp - Study Order Intake` y `WhatsApp - Order Agent` (`n8n-workflows/`, nodos sincronizados: `Build Vision Request`, `Parse Extraction`, `Validate`, `Handoff: Save Review Items`, `Book: Save Review Items`) e `n8n-workflows/study-orders-import.json` (regenerado).
 2. Desplegar el frontend. El orden no importa: el frontend sin `source` no muestra el botón, y el viejo ignora el campo.
 3. Correr la medición con muestras reales (`--overlay`) y mirar tokens/latencia: el esquema v4 agrega una ubicación por dato.
 
@@ -1032,7 +1032,7 @@ Con remitente registrado no cambia nada (se compara con su cédula o nombre, com
 
 ### 26.3 Puesta en marcha
 
-Reimportar `WhatsApp - Study Order Intake` y `WhatsApp - Order Agent` (de `docs/n8n-flows/`). Sin migraciones ni cambios de frontend. Los intakes que ya estén en `awaiting_confirmation` no se revalidan solos: siguen como antes.
+Reimportar `WhatsApp - Study Order Intake` y `WhatsApp - Order Agent` (de `n8n-workflows/`). Sin migraciones ni cambios de frontend. Los intakes que ya estén en `awaiting_confirmation` no se revalidan solos: siguen como antes.
 
 **Verificado:** 92 pruebas (8 nuevas del remitente), la traducción de respuestas de `Answer: Build Answers` con frases reales ("sí", "es de mi hijo", "es para un paciente mío", "es para mi estudio de mañana"), Code nodes compilan y sin conexiones colgadas. **No probado en n8n** ni en una conversación real.
 

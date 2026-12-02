@@ -176,7 +176,7 @@ moneda en minúsculas (`uyu`, `usd`) y ahora simplemente traen las que haya.
 
 ## 6. Lo que se deja como está
 
-`docs/n8n-flows/BROU USD-UYU Exchange Rate (Gemini AI).json` — el scraper de
+`n8n-workflows/brou-usd-uyu-exchange-rate-gemini-ai.json` — el scraper de
 cotizaciones del BROU. Es específico de Uruguay por definición y solo alimenta
 el par UYU/USD.
 

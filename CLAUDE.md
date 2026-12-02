@@ -12,6 +12,7 @@ pnpm typecheck     # TypeScript type check without emit
 pnpm knowledge:build  # Regenerate the assistant's product map (src/generated/help-catalog.json)
 pnpm knowledge:check  # Fail if the map is stale or a guide points to a missing route/help id
 pnpm n8n:help         # Regenerate n8n-workflows/help-*.json (never edit them by hand)
+pnpm n8n:dev <cmd>    # Edit DEV n8n workflows: list/status/pull/diff/copy/push (see "Workflows de n8n")
 pnpm i18n:check       # Same keys in every src/messages/*.json + same ICU placeholders on changed keys
 pnpm i18n:audit       # Same, but checks placeholders on every key
 ```
@@ -46,6 +47,13 @@ src/
 ├── ai/flows/              # Google Genkit AI flows
 └── messages/{en,es}.json  # i18n translation files
 ```
+
+Outside `src/`, each kind of file has one home. Keep it that way when adding files:
+
+- `n8n-workflows/`: **only n8n workflow JSON, flat (no subfolders)**, named `<workflow-name-in-kebab>.json`. Older files keep their existing kebab names (`flow-*.json`, etc.).
+- `docs/`: **only documentation** (`.md`, plus the `.docx`/`.xlsx` documents). No workflows, SQL or scripts. Per-endpoint notes for n8n go in `docs/n8n/`.
+- `scripts/`: **only scripts**, grouped by purpose: `n8n/` (workflow generators + `n8n-dev.mjs`), `db/` (DEV seeds and ad-hoc SQL), `docs/` (`.docx` generators), `knowledge/`, `i18n/`, `videos/`.
+- `database/`: Liquibase migrations (`database/scripts/` are applied migrations: don't edit them).
 
 ### API layer
 
@@ -127,6 +135,30 @@ React Hook Form + Zod only. Define the schema first, then derive the TypeScript 
 > **IMPORTANT:** See [`docs/runtime-config.md`](docs/runtime-config.md) before working with env vars.
 
 Variables are injected at **runtime** (not build time) via `window.__INVOKEIA_RUNTIME_CONFIG__` — a `<script>` tag written by the Server Component `src/app/[locale]/layout.tsx`. Always access them through the getters in `src/lib/runtime-config.ts`, never via `process.env` directly.
+
+## Workflows de n8n (n8n de DEV)
+
+Todo cambio en un workflow de n8n (crear, leer para modificar, editar, subir) pasa por `pnpm n8n:dev` (`scripts/n8n/n8n-dev.mjs`, API pública de n8n). No editar workflows a partir de `sync_workflows_invokeia` (es solo la copia diaria/historial) ni de copias viejas.
+
+| Comando `pnpm n8n:dev …` | Qué hace |
+| --- | --- |
+| `list [filtro]` | Workflows remotos, marcando el estado de los descargados |
+| `status [id\|nombre]` | Local vs. remoto: al día / remoto más nuevo / editado en local / CONFLICTO |
+| `pull <id\|nombre> [--force]` | Baja la última versión; no pisa cambios locales sin `--force` (y aun así guarda backup) |
+| `diff <id\|nombre> [--remote]` | Mis cambios vs. lo bajado (nodos, parámetros, SQL/código línea a línea, conexiones) |
+| `copy <id\|nombre> [--to <repo>]` | Deja la copia en `n8n-workflows/` del repo/worktree desde el que se ejecuta |
+| `push <id\|nombre> --confirm` / `create <archivo> --confirm` | Escribe en n8n; sin `--confirm` solo simula |
+
+Los datos viven en `.n8n/` del **checkout principal** (fuera de git, compartido por todos los worktrees, porque el n8n de DEV es uno solo): `.env` con `N8N_API_URL`/`N8N_API_KEY`, `workflows/` (copia de trabajo), `base/` (lo que vino de n8n), `backups/` y `state.json`.
+
+1. **Antes de editar:** `status <id|nombre>`. Si no está descargado o el remoto es más nuevo → `pull`. Si está *editado en local* → avisar de que hay cambios pendientes. Si hay *CONFLICTO* → parar, mostrar `diff --remote` y preguntar; nunca `pull --force` sin que el usuario lo pida.
+2. **Editar** solo `.n8n/workflows/*.json`. Conservar ids de nodos, credenciales y `webhookId`; los nodos nuevos llevan un UUID nuevo como `id`.
+3. **Dejar la copia en la rama actual:** después de cada edición, `copy <id|nombre>` desde el repo/worktree en uso. Reemplaza en su sitio el archivo del mismo workflow en `n8n-workflows/` (mismo `id`, o mismo nombre si el archivo no tiene `id`) o crea `<nombre-en-kebab>.json`, para que quede registrado en la rama qué workflows se tocaron. Se commitea con el resto de los cambios de la rama; antes, revisar que el JSON no lleve secretos en claro (tokens o keys en nodos Code/HTTP).
+4. **Mostrar el `diff` y avisar. Nunca subir** sin que el usuario lo pida explícitamente en su mensaje ("súbelo", "subilo", "push") para ese workflow; una orden vale para ese push. Un hook global (`~/.claude/hooks/n8n-push-guard.mjs`) bloquea `push`/`create --confirm` sin esa orden.
+5. Si `push` aborta porque el remoto cambió, no forzar: `diff --remote`, rehacer los cambios sobre la versión nueva (`pull`) y volver a preguntar.
+6. **Después de un push**, volver a ejecutar `copy` para que la copia de la rama tenga el `versionId` publicado.
+
+Excepción: los workflows generados no se editan a mano ni se pisan con `copy`. Se cambia el generador y se regeneran: `help-*.json` (`pnpm n8n:help`), `flow-perio-record.json` y `flow-aesthetic-record.json` (`node scripts/n8n/generate-{perio,aesthetic}-record-workflow.mjs`).
 
 ## Postgres MCP (base de datos de DEV)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Genera el workflow n8n del periodontograma (docs/n8n-flows/flow-perio-record.json).
+ * Genera el workflow n8n del periodontograma (n8n-workflows/flow-perio-record.json).
  * No editar el JSON a mano: se pisa en la próxima generación.
  *
  *   node scripts/n8n/generate-perio-record-workflow.mjs
@@ -24,9 +24,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const OUT_FILE = join(ROOT, 'docs/n8n-flows/flow-perio-record.json');
+const OUT_FILE = join(ROOT, 'n8n-workflows/flow-perio-record.json');
 
-// Credenciales compartidas por los workflows de Invoke (mismas que docs/n8n-flows).
+// Credenciales compartidas por los workflows de Invoke (mismas que n8n-workflows).
 const PG_CREDENTIALS = { postgres: { id: '6b7Sjdnppbfve8ka', name: 'Postgres account' } };
 const JWT_CREDENTIALS = { jwtAuth: { id: 'C6sB1r7ab5H5EmJj', name: 'JWT Auth account' } };
 

@@ -200,7 +200,7 @@ de otras sedes. Su agenda se arma filtrando por su propio `doctor_id`.
 > `docs/patient-portal.md §1` marca un control obligatorio: verificar en cada consulta que el
 > paciente que pide un dato es dueño de ese dato, o es personal de la clínica
 > (`assert_self_or_staff`). **Ese control no está implementado en ningún flujo** — 0 hits en
-> `docs/n8n-flows/` y `n8n-workflows/`. La propia doc lo dice: *"sin esto el portal es una fuga
+> `n8n-workflows/`. La propia doc lo dice: *"sin esto el portal es una fuga
 > de datos y no se puede publicar"*.
 >
 > Sin él, un paciente autenticado podría pedir los datos de otro cambiando un identificador.
@@ -446,7 +446,7 @@ Todo lo afirmado arriba está verificado contra el código, no supuesto.
 
 ### Sincronización con Google Calendar
 
-Todo en `docs/n8n-flows/All Appointment Workflows.json`. No hay `googleapis` ni OAuth en el
+Todo en `n8n-workflows/all-appointment-workflows.json`. No hay `googleapis` ni OAuth en el
 frontend: la sync vive entera en n8n.
 
 - **Salida** — `Create / Update / Delete GCal Event`, calendario tomado de
@@ -464,7 +464,7 @@ frontend: la sync vive entera en n8n.
 
 | Gap | Estado | Evidencia |
 | --- | --- | --- |
-| Portal de pacientes sin `assert_self_or_staff` | `BLOQUEANTE` | 0 hits en `docs/n8n-flows/` y `n8n-workflows/`. `docs/patient-portal.md §1` lo marca obligatorio. Además el botón Reservar en `/my-profile` no consulta `online_booking_enabled`, y falta rate-limit por IP en `/api/auth/patient/register`. |
+| Portal de pacientes sin `assert_self_or_staff` | `BLOQUEANTE` | 0 hits en `n8n-workflows/`. `docs/patient-portal.md §1` lo marca obligatorio. Además el botón Reservar en `/my-profile` no consulta `online_booking_enabled`, y falta rate-limit por IP en `/api/auth/patient/register`. |
 | Sin drag & drop de citas | `DESARROLLO` | Ninguna librería DnD en `package.json`; los `onDrop` del repo son dropzones de archivos. Existe reprogramación por diálogo y modo inline (`use-appointment-reschedule.ts`, `/appointments/reschedule`). |
 | Quién agendó no visible en la cita | `CUSTOM` | `Appointment` sin `created_by`. Reconstruible desde `audit_log` por `table_name='appointments'` + `record_id`. `system/audit/page.tsx` muestra `changed_by` crudo y solo pagina. |
 | Reporte de demoras | `CUSTOM` | `arrived_late` y `attended_late` existen en `constants/appointment-status.ts` y se persisten, pero ningún reporte los mide. |

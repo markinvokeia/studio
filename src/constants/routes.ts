@@ -203,7 +203,7 @@ export const API_ROUTES = {
         SALES_BY_SERVICE: '/dashboard_sales_by_service',
         INVOICE_STATUS: '/dashboard_invoice_status',
         NEW_VS_RECURRING_PATIENTS: '/dashboard_new_vs_recurring_patients',
-        // Panel de Control Gerencial — n8n-workflows/dashboard/dashboard-gerencial.json
+        // Panel de Control Gerencial — n8n-workflows/dashboard-gerencial.json
         EXECUTIVE_SUMMARY:    '/dashboard/executive-summary',
         PRODUCCION_SUCURSAL:  '/dashboard/produccion-sucursal',
         PACIENTES_POR_DIA:    '/dashboard/pacientes-por-dia',
