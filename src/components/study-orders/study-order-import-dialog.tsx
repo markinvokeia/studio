@@ -200,8 +200,8 @@ function SideSlot({
     );
 
     const cameraButton = hasCamera ? (
-        <Button type="button" variant="outline" size="sm" className="h-9 px-3" disabled={busy} onClick={openCamera} aria-label={t('takePhotoSide', { side: label })}>
-            <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={busy} onClick={openCamera} aria-label={t('takePhotoSide', { side: label })}>
+            <Camera className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             {t('takePhoto')}
         </Button>
     ) : null;
@@ -222,7 +222,7 @@ function SideSlot({
 
     if (preparing) {
         return (
-            <div className="flex min-h-[9.5rem] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary/40 px-3 py-6 text-center">
+            <div className="flex h-full min-h-[9.5rem] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary/40 px-3 py-6 text-center">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
                 {title}
                 <p className="text-xs text-muted-foreground">{t('preparing')}</p>
@@ -236,37 +236,18 @@ function SideSlot({
             <div
                 {...handlers}
                 className={cn(
-                    'space-y-2 rounded-lg border p-2 transition-colors',
+                    'flex h-full flex-col overflow-hidden rounded-lg border transition-colors',
                     active && 'border-primary bg-primary/5 ring-2 ring-primary/30',
                 )}
             >
-                <div className="flex items-center gap-3">
-                    <button
-                        ref={focusRef}
-                        type="button"
-                        onClick={onView}
-                        aria-label={t('view', { side: label, name: value.file.name })}
-                        className="shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                        {isImage ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- vista previa local (object URL)
-                            <img src={value.url} alt="" className="h-16 w-16 rounded object-cover" />
-                        ) : (
-                            <span className="flex h-16 w-16 items-center justify-center rounded bg-muted">
-                                <FileText className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
-                            </span>
-                        )}
-                    </button>
-                    <div className="min-w-0 flex-1">
-                        {title}
-                        <p className="truncate text-sm">{value.file.name}</p>
-                        <p className="text-xs text-muted-foreground">{formatSize(value.file.size)}</p>
-                    </div>
+                {/* Encabezado: qué cara es y quitarla. */}
+                <div className="flex items-center justify-between gap-2 border-b bg-muted/40 py-1 pl-3 pr-1">
+                    {title}
                     <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="h-9 w-9 shrink-0"
+                        className="h-8 w-8 shrink-0"
                         disabled={disabled}
                         onClick={onRemove}
                         aria-label={t('remove', { name: label })}
@@ -274,12 +255,35 @@ function SideSlot({
                         <X className="h-4 w-4" aria-hidden="true" />
                     </Button>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                    {cameraButton}
-                    <Button type="button" variant="outline" size="sm" className="h-9 px-3" disabled={disabled} onClick={openFile} aria-label={t('replaceSide', { side: label })}>
-                        <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                        {t('replace')}
-                    </Button>
+                {/* Vista previa grande: tocarla la abre completa. */}
+                <button
+                    ref={focusRef}
+                    type="button"
+                    onClick={onView}
+                    aria-label={t('view', { side: label, name: value.file.name })}
+                    className="group relative block h-32 w-full bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                    {isImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- vista previa local (object URL)
+                        <img src={value.url} alt="" className="h-full w-full object-cover transition-opacity group-hover:opacity-90" />
+                    ) : (
+                        <span className="flex h-full w-full items-center justify-center">
+                            <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                        </span>
+                    )}
+                </button>
+                <div className="flex flex-1 flex-col gap-2 p-2">
+                    <div className="flex min-w-0 items-baseline justify-between gap-2 px-1">
+                        <p className="truncate text-xs" title={value.file.name}>{value.file.name}</p>
+                        <p className="shrink-0 text-xs text-muted-foreground">{formatSize(value.file.size)}</p>
+                    </div>
+                    <div className={cn('mt-auto grid gap-1.5', cameraButton ? 'grid-cols-2' : 'grid-cols-1')}>
+                        {cameraButton}
+                        <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={disabled} onClick={openFile} aria-label={t('replaceSide', { side: label })}>
+                            <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                            {t('replace')}
+                        </Button>
+                    </div>
                 </div>
                 {inputs}
             </div>
@@ -287,7 +291,7 @@ function SideSlot({
     }
 
     return (
-        <div className="space-y-2">
+        <div className="flex h-full flex-col gap-2">
             <button
                 ref={focusRef}
                 type="button"
@@ -296,7 +300,7 @@ function SideSlot({
                 disabled={disabled}
                 aria-describedby={describedBy}
                 className={cn(
-                    'flex min-h-[9.5rem] w-full flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed px-3 py-6 text-center transition-colors',
+                    'flex min-h-[9.5rem] w-full flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed px-3 py-6 text-center transition-colors',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     'disabled:pointer-events-none disabled:opacity-60',
                     active
@@ -554,7 +558,7 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
                 <DialogBody className="px-6 py-4" {...dialogDrag.handlers}>
                 {phase === 'select' && (
                     <div className="space-y-3">
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="relative grid gap-4 sm:grid-cols-2">
                             {SIDES.map((side) => (
                                 <SideSlot
                                     key={side}
@@ -571,14 +575,23 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
                                     focusRef={(el) => { slotRefs.current[side] = el; }}
                                 />
                             ))}
+                            {/* Entre las dos caras: intercambiarlas (en el teléfono quedan una arriba de la otra). */}
+                            {files.front && files.back && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="absolute left-1/2 top-1/2 z-10 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background shadow-sm"
+                                    onClick={swap}
+                                    disabled={isPreparing}
+                                    aria-label={t('swap')}
+                                    title={t('swap')}
+                                >
+                                    <ArrowLeftRight className="h-4 w-4 rotate-90 sm:rotate-0" aria-hidden="true" />
+                                </Button>
+                            )}
                         </div>
-                        {files.front && files.back && (
-                            <Button type="button" variant="ghost" size="sm" className="h-9" onClick={swap} disabled={isPreparing}>
-                                <ArrowLeftRight className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                                {t('swap')}
-                            </Button>
-                        )}
-                        <p id={hintId} className="text-xs text-muted-foreground">
+                        <p id={hintId} className="text-xs leading-relaxed text-muted-foreground">
                             {t('hint')}
                             <span className={cn('ml-1', POINTER_ONLY)}>{t('hintDesktop')}</span>
                         </p>
