@@ -1,0 +1,18 @@
+{
+  "route": "/config/templates",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Invoice, Quote, Payment, Credit Note, Prepayment, Financial Summary. What do you want to do? 1 Invoice 2 Quote 3 Payment 4 Credit Note "
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

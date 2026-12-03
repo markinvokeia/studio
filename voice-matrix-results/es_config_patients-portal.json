@@ -1,0 +1,18 @@
+{
+  "route": "/config/patients-portal",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Probar, Descargar, Imprimir flier, Iniciar dictado. ¿Qué querés hacer? 1 Probar 2 Descargar 3 Imprimir flier 4 Iniciar dictado Te escuc"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

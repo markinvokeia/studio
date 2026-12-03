@@ -1,0 +1,150 @@
+{
+  "route": "/config/services",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Go to next page, Go to last page, Refresh, View, ID. What do you want to do? In the table too: “search…”, “sort by…”, “next pag"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Name descending",
+      "ok": true,
+      "note": "Listening «sort by Name descending» Table Sorted by Name, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Category column",
+      "ok": true,
+      "note": "Listening «hide the Category column» Table Hid the Category column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Category column",
+      "ok": true,
+      "note": "Listening «show the Category column» Table Showing the Category column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Prueba",
+      "ok": true,
+      "note": "escribió «Prueba»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Edit Service “Edit Service” is open. Tell me what to fill in (Name, Category, Price, Currency…) or what to press: Save Changes or Cancel or Start dictation. 1 Save Changes 2 Cancel 3 Start dictat"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: Edit Service. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create Service “Create Service” is open. Tell me what to fill in (Name, Category, Price, Currency…) or what to press: Save or Cancel or Start dictation. 1 Save 2 Cancel 3 Start dictation I'm listening: ju"
+    },
+    {
+      "step": "campo «Name» (text, 1/3)",
+      "said": "set name to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Name» (text, 2/3)",
+      "said": "change name to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Name» (text, 3/3)",
+      "said": "the name is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Price» (number, 1/3)",
+      "said": "set price to 1500",
+      "ok": true,
+      "note": "quedó «1500.00»"
+    },
+    {
+      "step": "campo «Price» (number, 2/3)",
+      "said": "change price to 2300",
+      "ok": true,
+      "note": "quedó «2300.00»"
+    },
+    {
+      "step": "campo «Price» (number, 3/3)",
+      "said": "the price is 99",
+      "ok": true,
+      "note": "quedó «99.00»"
+    },
+    {
+      "step": "campo «Duration» (number, 1/3)",
+      "said": "set duration to 1500",
+      "ok": true,
+      "note": "quedó «1500»"
+    },
+    {
+      "step": "campo «Duration» (number, 2/3)",
+      "said": "change duration to 2300",
+      "ok": true,
+      "note": "quedó «2300»"
+    },
+    {
+      "step": "campo «Duration» (number, 3/3)",
+      "said": "the duration is 99",
+      "ok": true,
+      "note": "quedó «99»"
+    },
+    {
+      "step": "interruptor «Workflow Service» on",
+      "said": "turn on Workflow Service",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Workflow Service» off",
+      "said": "turn off Workflow Service",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "lista «Category»",
+      "said": "choose Odontología general in category",
+      "ok": true,
+      "note": "quedó «Select Category»"
+    },
+    {
+      "step": "lista «Currency»",
+      "said": "choose USD · US$ in currency",
+      "ok": true,
+      "note": "quedó «UYU · $U»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

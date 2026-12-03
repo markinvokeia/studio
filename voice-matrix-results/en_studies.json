@@ -1,0 +1,18 @@
+{
+  "route": "/studies",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Listening «what can I do here» Screen I don’t see any buttons on this screen. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

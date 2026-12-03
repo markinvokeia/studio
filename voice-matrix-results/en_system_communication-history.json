@@ -1,0 +1,60 @@
+{
+  "route": "/system/communication-history",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Refresh, View, Sent At, Channel, Recipient, Title. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “50 pe"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Sent At descending",
+      "ok": true,
+      "note": "Listening «sort by Sent At descending» Table Sorted by Sent At, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Channel column",
+      "ok": true,
+      "note": "Listening «hide the Channel column» Table Hid the Channel column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Channel column",
+      "ok": true,
+      "note": "Listening «show the Channel column» Table Showing the Channel column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have EMAIL",
+      "ok": true,
+      "note": "escribió «EMAIL»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened 2026-11-23T12:00:26.941Z · EMAIL · Recordatorio de Cita 24h. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

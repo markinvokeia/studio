@@ -1,0 +1,60 @@
+{
+  "route": "/system/alert-categories",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Refresh, View, Icon, Name, Code. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “50 per page”, “"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Icon descending",
+      "ok": true,
+      "note": "Listening «sort by Icon descending» Table Sorted by Icon, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Name column",
+      "ok": true,
+      "note": "Listening «hide the Name column» Table Hid the Name column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Name column",
+      "ok": true,
+      "note": "Listening «show the Name column» Table Showing the Name column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Pacientes",
+      "ok": true,
+      "note": "escribió «Pacientes»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened flask-conical · Laboratorio · LAB_ORDERS. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

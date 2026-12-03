@@ -1,0 +1,18 @@
+{
+  "route": "/system/whatsapp-agent",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Lunes, Martes, Miércoles, Jueves, Viernes, Sábado. ¿Qué querés hacer? 1 Lunes 2 Martes 3 Miércoles 4 Jueves 5 Viernes 6 Sábado 7 Doming"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

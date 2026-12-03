@@ -1,0 +1,48 @@
+{
+  "route": "/config/availability-exceptions",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Refresh, View, Doctor, Date, Available. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “50 per p"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create Availability Exception “Create Availability Exception” is open. Tell me what to fill in (Doctor, Start Time, End Time…) or what to press: Create or Cancel or Go to previous month or Go to next mont"
+    },
+    {
+      "step": "interruptor «Is Available?» on",
+      "said": "turn on Is Available?",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Is Available?» off",
+      "said": "turn off Is Available?",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "lista «Doctor»",
+      "said": "choose Dra. Valentina Sosa in doctor",
+      "ok": true,
+      "note": "quedó «Dra. Valentina Sosa»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: Create Availability Exception. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

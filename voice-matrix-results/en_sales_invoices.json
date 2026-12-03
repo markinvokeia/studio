@@ -1,0 +1,150 @@
+{
+  "route": "/sales/invoices",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Toggle columns, Create, Export, Go to next page, Go to last page, Refresh. What do you want to do? In the table too: “search…”, “sort b"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Doc. No descending",
+      "ok": true,
+      "note": "Listening «sort by Doc. No descending» Table Sorted by Doc. No, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Provider column",
+      "ok": true,
+      "note": "Listening «hide the Provider column» Table Hid the Provider column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Provider column",
+      "ok": true,
+      "note": "Listening «show the Provider column» Table Showing the Provider column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Claudio",
+      "ok": true,
+      "note": "escribió «Claudio»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened INV-2026-11-003433 · Claudio Suarez · 1000.00. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create Invoice “Create Invoice” is open. Tell me what to fill in (Patient, Type, Currency, doctor…) or what to press: Cancel or Save or Open calendar or Add Item or Start dictation. 1 Cancel 2 Save 3 Open"
+    },
+    {
+      "step": "campo «Invoice Date» (date, 1/3)",
+      "said": "set invoice date to December 15",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Invoice Date» (date, 2/3)",
+      "said": "change invoice date to January 3",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Invoice Date» (date, 3/3)",
+      "said": "the invoice date is March 20",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Due Date» (date, 1/3)",
+      "said": "set due date to December 15",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Due Date» (date, 2/3)",
+      "said": "change due date to January 3",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Due Date» (date, 3/3)",
+      "said": "the due date is March 20",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Notes» (text, 1/3)",
+      "said": "set notes to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Notes» (text, 2/3)",
+      "said": "change notes to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Notes» (text, 3/3)",
+      "said": "the notes is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "interruptor «Historical» on",
+      "said": "turn on Historical",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Historical» off",
+      "said": "turn off Historical",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "lista «Patient»",
+      "said": "choose Jorge Méndez in patient",
+      "ok": true,
+      "note": "quedó «Jorge Méndez»"
+    },
+    {
+      "step": "lista «Type»",
+      "said": "choose Credit Note in type",
+      "ok": true,
+      "note": "quedó «Invoice»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

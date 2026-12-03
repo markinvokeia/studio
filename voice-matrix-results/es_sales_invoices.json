@@ -1,0 +1,150 @@
+{
+  "route": "/sales/invoices",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Alternar columnas, Crear, Exportar, Ir a la siguiente página, Ir a la última página, Refrescar. ¿Qué querés hacer? En la tabla también:"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Doc. No descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Doc. No descendente» Tabla Ordené por Doc. No, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Proveedor",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Proveedor» Tabla Oculté la columna Proveedor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Proveedor",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Proveedor» Tabla Muestro la columna Proveedor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan Claudio",
+      "ok": true,
+      "note": "escribió «Claudio»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí INV-2026-11-003433 · Claudio Suarez · 1000.00. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "nuevo",
+      "ok": true,
+      "note": "Te escucho «nuevo» Crear Factura Se abrió «Crear Factura». Decime qué completar (Paciente, Tipo, Moneda, doctor…) o qué apretar: Cancelar o Guardar o Open calendar o Agregar Artículo o Iniciar dictado. 1 Cancelar 2 Guard"
+    },
+    {
+      "step": "campo «Fecha de Factura» (date, 1/3)",
+      "said": "poné fecha de factura el 15 de diciembre",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Fecha de Factura» (date, 2/3)",
+      "said": "cambiá fecha de factura a el 3 de enero",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Fecha de Factura» (date, 3/3)",
+      "said": "el fecha de factura es el 20 de marzo",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Vencimiento» (date, 1/3)",
+      "said": "poné vencimiento el 15 de diciembre",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Vencimiento» (date, 2/3)",
+      "said": "cambiá vencimiento a el 3 de enero",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Vencimiento» (date, 3/3)",
+      "said": "el vencimiento es el 20 de marzo",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Notas» (text, 1/3)",
+      "said": "poné notas Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Notas» (text, 2/3)",
+      "said": "cambiá notas a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Notas» (text, 3/3)",
+      "said": "el notas es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "interruptor «Histórico» on",
+      "said": "activá Histórico",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Histórico» off",
+      "said": "desactivá Histórico",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "lista «Paciente»",
+      "said": "elegí Jorge Méndez en paciente",
+      "ok": true,
+      "note": "quedó «Jorge Méndez»"
+    },
+    {
+      "step": "lista «Tipo»",
+      "said": "elegí Nota de Crédito en tipo",
+      "ok": true,
+      "note": "quedó «Factura»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «sí» ¿Descartar cambios? Listo, apreté «Descartar cambios». Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "andá a pacientes",
+      "ok": true,
+      "note": "http://localhost:3000/es/patients"
+    }
+  ]
+}

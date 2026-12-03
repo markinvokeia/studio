@@ -1,0 +1,114 @@
+{
+  "route": "/config/doctor-availability",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Crear, Refrescar, Ver, Doctor, Recurrencia, Hora de Inicio. ¿Qué querés hacer? En la tabla también: «buscá…», «ordená por…», «siguiente"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Doctor descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Doctor descendente» Tabla Ordené por Doctor, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Recurrencia",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Recurrencia» Tabla Oculté la columna Recurrencia. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Recurrencia",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Recurrencia» Tabla Muestro la columna Recurrencia. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan Raidel",
+      "ok": true,
+      "note": "escribió «Raidel»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí Raidel Martínez · weekly · 08:00:00. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "nuevo",
+      "ok": true,
+      "note": "Te escucho «nuevo» Crear Disponibilidad Se abrió «Crear Disponibilidad». Decime qué completar (Doctor, Recurrencia, Hora de Inicio, Hora de Fin…) o qué apretar: Crear o Cancelar o Lun o Mar o Mié o Jue. 1 Crear 2 Cancela"
+    },
+    {
+      "step": "campo «Fecha de Inicio» (date, 1/3)",
+      "said": "poné fecha de inicio el 15 de diciembre",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Fecha de Inicio» (date, 2/3)",
+      "said": "cambiá fecha de inicio a el 3 de enero",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Fecha de Inicio» (date, 3/3)",
+      "said": "el fecha de inicio es el 20 de marzo",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Fecha de Fin» (date, 1/3)",
+      "said": "poné fecha de fin el 15 de diciembre",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Fecha de Fin» (date, 2/3)",
+      "said": "cambiá fecha de fin a el 3 de enero",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Fecha de Fin» (date, 3/3)",
+      "said": "el fecha de fin es el 20 de marzo",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "lista «Doctor»",
+      "said": "elegí Dra. Valentina Sosa en doctor",
+      "ok": true,
+      "note": "quedó «»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «sí» ¿Descartar cambios? Listo, apreté «Descartar cambios». Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "andá a pacientes",
+      "ok": true,
+      "note": "http://localhost:3000/es/patients"
+    }
+  ]
+}

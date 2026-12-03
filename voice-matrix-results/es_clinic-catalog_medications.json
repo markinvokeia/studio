@@ -1,0 +1,108 @@
+{
+  "route": "/clinic-catalog/medications",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Crear, Refrescar, Ver, Nombre Genérico, Nombre Comercial. ¿Qué querés hacer? En la tabla también: «buscá…», «ordená por…», «siguiente p"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Nombre Genérico descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Nombre Genérico descendente» Tabla Ordené por Nombre Genérico, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Nombre Comercial",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Nombre Comercial» Tabla Oculté la columna Nombre Comercial. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Nombre Comercial",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Nombre Comercial» Tabla Muestro la columna Nombre Comercial. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan Amoxicilina",
+      "ok": true,
+      "note": "escribió «Amoxicilina»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí Ácido acetilsalicílico 100 mg · Aspirina. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "nuevo",
+      "ok": true,
+      "note": "Te escucho «nuevo» Crear Nuevo Medicamento Se abrió «Crear Nuevo Medicamento». Decime qué completar (Nombre Genérico, Nombre Comercial…) o qué apretar: Cancelar o Crear Medicamento. 1 Cancelar 2 Crear Medicamento Te escu"
+    },
+    {
+      "step": "campo «Nombre Genérico» (text, 1/3)",
+      "said": "poné nombre genérico Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Nombre Genérico» (text, 2/3)",
+      "said": "cambiá nombre genérico a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Nombre Genérico» (text, 3/3)",
+      "said": "el nombre genérico es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "campo «Nombre Comercial» (text, 1/3)",
+      "said": "poné nombre comercial Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Nombre Comercial» (text, 2/3)",
+      "said": "cambiá nombre comercial a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Nombre Comercial» (text, 3/3)",
+      "said": "el nombre comercial es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «sí» ¿Descartar cambios? Listo, apreté «Descartar cambios». Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "andá a pacientes",
+      "ok": true,
+      "note": "http://localhost:3000/es/patients"
+    }
+  ]
+}

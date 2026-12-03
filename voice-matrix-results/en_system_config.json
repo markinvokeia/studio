@@ -1,0 +1,60 @@
+{
+  "route": "/system/config",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Go to next page, Go to last page, Refresh, View, Key. What do you want to do? In the table too: “search…”, “sort by…”, “next pa"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Key descending",
+      "ok": true,
+      "note": "Listening «sort by Key descending» Table Sorted by Key, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Value column",
+      "ok": true,
+      "note": "Listening «hide the Value column» Table Hid the Value column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Value column",
+      "ok": true,
+      "note": "Listening «show the Value column» Table Showing the Value column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have true",
+      "ok": true,
+      "note": "escribió «true»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened whatsapp_test_phone_whitelist · +554184409653,+59894022691,+5989575173 · string. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "route": "/system/alert-rules",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Refresh, View, Name, Category, Priority. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “50 per "
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Name descending",
+      "ok": true,
+      "note": "Listening «sort by Name descending» Table Sorted by Name, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Category column",
+      "ok": true,
+      "note": "Listening «hide the Category column» Table Hid the Category column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Category column",
+      "ok": true,
+      "note": "Listening «show the Category column» Table Showing the Category column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Orden",
+      "ok": true,
+      "note": "escribió «Orden»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened Recordatorio de Cita 24h · 8 · HIGH. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create Alert Rule “Create Alert Rule” is open. Tell me what to fill in (Name, Code, Category, Priority…) or what to press: Create Rule or Cancel or Start dictation or Add Condition or Add Field. 1 Create "
+    },
+    {
+      "step": "campo «Name» (text, 1/3)",
+      "said": "set name to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Name» (text, 2/3)",
+      "said": "change name to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Name» (text, 3/3)",
+      "said": "the name is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Code» (text, 1/3)",
+      "said": "set code to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Code» (text, 2/3)",
+      "said": "change code to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Code» (text, 3/3)",
+      "said": "the code is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Description» (text, 1/3)",
+      "said": "set description to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Description» (text, 2/3)",
+      "said": "change description to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Description» (text, 3/3)",
+      "said": "the description is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "interruptor «Send Email Automatically» on",
+      "said": "turn on Send Email Automatically",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Send Email Automatically» off",
+      "said": "turn off Send Email Automatically",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "interruptor «Send SMS Automatically» on",
+      "said": "turn on Send SMS Automatically",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Send SMS Automatically» off",
+      "said": "turn off Send SMS Automatically",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "lista «Category»",
+      "said": "choose Pacientes in category",
+      "ok": true,
+      "note": "quedó «Select a category»"
+    },
+    {
+      "step": "lista «Priority»",
+      "said": "choose Low in priority",
+      "ok": true,
+      "note": "quedó «Medium»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

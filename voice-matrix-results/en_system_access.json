@@ -1,0 +1,18 @@
+{
+  "route": "/system/access",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Refresh, View, User ID, Timestamp, Action, Success. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “50 p"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "route": "/purchases/quotes",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Crear, Exportar, Refrescar, Tabla, Lista, Ver. ¿Qué querés hacer? 1 Crear 2 Exportar 3 Refrescar 4 Tabla 5 Lista 6 Ver 7 No. Documento "
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "nuevo",
+      "ok": true,
+      "note": "Te escucho «nuevo» Crear Presupuesto Se abrió «Crear Presupuesto». Decime qué completar (Usuario, Fecha, Moneda, sede…) o qué apretar: Cancelar o Guardar o Open calendar o Agregar Artículo o Iniciar dictado o Maximize. 1"
+    },
+    {
+      "step": "campo «Fecha» (date, 1/3)",
+      "said": "poné fecha el 15 de diciembre",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Fecha» (date, 2/3)",
+      "said": "cambiá fecha a el 3 de enero",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Fecha» (date, 3/3)",
+      "said": "el fecha es el 20 de marzo",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Notas» (text, 1/3)",
+      "said": "poné notas Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Notas» (text, 2/3)",
+      "said": "cambiá notas a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Notas» (text, 3/3)",
+      "said": "el notas es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "lista «Usuario»",
+      "said": "elegí Laboratorio Y en usuario",
+      "ok": true,
+      "note": "quedó «Laboratorio Y»"
+    },
+    {
+      "step": "lista «Moneda»",
+      "said": "elegí USD · US$ en moneda",
+      "ok": true,
+      "note": "quedó «UYU · $U»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: Crear Presupuesto. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "andá a pacientes",
+      "ok": true,
+      "note": "http://localhost:3000/es/patients"
+    }
+  ]
+}

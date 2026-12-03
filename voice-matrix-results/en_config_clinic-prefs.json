@@ -1,0 +1,18 @@
+{
+  "route": "/config/clinic-prefs",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Per service, On the total, Basic, Extended, Move Date down, Move Time up. What do you want to do? 1 Per service 2 On the total 3 Basic "
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

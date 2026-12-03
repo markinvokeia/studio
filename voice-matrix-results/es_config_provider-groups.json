@@ -1,0 +1,132 @@
+{
+  "route": "/config/provider-groups",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Crear, Refrescar, Ver, Nombre, Descripción, Activo. ¿Qué querés hacer? En la tabla también: «buscá…», «ordená por…», «siguiente página»"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Nombre descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Nombre descendente» Tabla Ordené por Nombre, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Descripción",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Descripción» Tabla Oculté la columna Descripción. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Descripción",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Descripción» Tabla Muestro la columna Descripción. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan Protesis",
+      "ok": true,
+      "note": "escribió «Protesis»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí Prótesis removible · Prótesis parciales y completas, acrílicas y de cromo-cobalto.. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "nuevo",
+      "ok": true,
+      "note": "Te escucho «nuevo» Crear Grupo de Proveedores Se abrió «Crear Grupo de Proveedores». Decime qué completar (Nombre, Descripción…) o qué apretar: Cancelar o Crear Grupo o Iniciar dictado. 1 Cancelar 2 Crear Grupo 3 Iniciar"
+    },
+    {
+      "step": "campo «Nombre» (text, 1/3)",
+      "said": "poné nombre Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Nombre» (text, 2/3)",
+      "said": "cambiá nombre a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Nombre» (text, 3/3)",
+      "said": "el nombre es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "campo «Descripción» (text, 1/3)",
+      "said": "poné descripción Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Descripción» (text, 2/3)",
+      "said": "cambiá descripción a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Descripción» (text, 3/3)",
+      "said": "el descripción es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "interruptor «Activo» off",
+      "said": "desactivá Activo",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "interruptor «Activo» on",
+      "said": "activá Activo",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Categoría de laboratorio» on",
+      "said": "activá Categoría de laboratorio",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Categoría de laboratorio» off",
+      "said": "desactivá Categoría de laboratorio",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «sí» ¿Descartar cambios? Listo, apreté «Descartar cambios». Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "andá a pacientes",
+      "ok": true,
+      "note": "http://localhost:3000/es/patients"
+    }
+  ]
+}

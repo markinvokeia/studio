@@ -1,0 +1,18 @@
+{
+  "route": "/config/patients-portal",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Try it, Download, Print flyer, Start dictation. What do you want to do? 1 Try it 2 Download 3 Print flyer 4 Start dictation I'm listeni"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

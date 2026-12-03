@@ -1,0 +1,84 @@
+{
+  "route": "/lab-orders",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Set up, List, Board, New order, Overdue only · 4, Urgent. What do you want to do? In the table too: “search…”, “sort by…”, “next page”,"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Patient descending",
+      "ok": true,
+      "note": "Listening «sort by Patient descending» Table Sorted by Patient, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Lab column",
+      "ok": true,
+      "note": "Listening «hide the Lab column» Table Hid the Lab column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Lab column",
+      "ok": true,
+      "note": "Listening «show the Lab column» Table Showing the Lab column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Carolina",
+      "ok": true,
+      "note": "escribió «Carolina»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened 3 · Valentina Rodríguez Barreto · ProtéticaLab Montevideo. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» New lab order “New lab order” is open. Tell me what to fill in (Patient, doctor…) or what to press: Cancel or Continue or 1 · Patient or 2 · Job or 3 · Laboratory or 4 · Review. 1 Cancel 2 Continue 3 1 · "
+    },
+    {
+      "step": "lista «Patient»",
+      "said": "choose Jorge Méndez in patient",
+      "ok": true,
+      "note": "quedó «Jorge Méndez»"
+    },
+    {
+      "step": "lista «doctor»",
+      "said": "choose Dra. Valentina Sosa in doctor",
+      "ok": true,
+      "note": "quedó «Raidel Martínez»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

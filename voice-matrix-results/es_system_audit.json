@@ -1,0 +1,60 @@
+{
+  "route": "/system/audit",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Todo el tiempo, Ir a la siguiente página, Ir a la última página, Refrescar, Ver, Cambiado En. ¿Qué querés hacer? En la tabla también: «"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Cambiado En descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Cambiado En descendente» Tabla Ordené por Cambiado En, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Tabla",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Tabla» Tabla Oculté la columna Tabla. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Tabla",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Tabla» Tabla Muestro la columna Tabla. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan appointments",
+      "ok": true,
+      "note": "escribió «appointments»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí 2026-11-23T14:55:45.535Z · appointments · {\"id\": 7575}. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

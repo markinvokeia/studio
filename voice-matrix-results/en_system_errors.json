@@ -1,0 +1,18 @@
+{
+  "route": "/system/errors",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Refresh, View, Created At, Severity, Message, Channel. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “5"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

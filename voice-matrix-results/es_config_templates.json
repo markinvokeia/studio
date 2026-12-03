@@ -1,0 +1,18 @@
+{
+  "route": "/config/templates",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Factura, Presupuesto, Pago, Nota de Crédito, Prepago, Resumen Financiero. ¿Qué querés hacer? 1 Factura 2 Presupuesto 3 Pago 4 Nota de C"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

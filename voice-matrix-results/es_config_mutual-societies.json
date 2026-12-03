@@ -1,0 +1,120 @@
+{
+  "route": "/config/mutual-societies",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Crear, Refrescar, Ver, Nombre, Código, Activo. ¿Qué querés hacer? En la tabla también: «buscá…», «ordená por…», «siguiente página», «50"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Nombre descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Nombre descendente» Tabla Ordené por Nombre, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Código",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Código» Tabla Oculté la columna Código. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Código",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Código» Tabla Muestro la columna Código. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan Corporación",
+      "ok": true,
+      "note": "escribió «Corporación»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí Universal Sociedad de Producción Sanitaria · UNIVERSAL. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "nuevo",
+      "ok": true,
+      "note": "Te escucho «nuevo» Crear Sociedad Mutual Se abrió «Crear Sociedad Mutual». Decime qué completar (Nombre, Código…) o qué apretar: Cancelar o Crear Sociedad o Iniciar dictado. 1 Cancelar 2 Crear Sociedad 3 Iniciar dictado "
+    },
+    {
+      "step": "campo «Nombre» (text, 1/3)",
+      "said": "poné nombre Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Nombre» (text, 2/3)",
+      "said": "cambiá nombre a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Nombre» (text, 3/3)",
+      "said": "el nombre es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "campo «Código» (text, 1/3)",
+      "said": "poné código Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Código» (text, 2/3)",
+      "said": "cambiá código a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Código» (text, 3/3)",
+      "said": "el código es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "interruptor «Activo» off",
+      "said": "desactivá Activo",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "interruptor «Activo» on",
+      "said": "activá Activo",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «sí» ¿Descartar cambios? Listo, apreté «Descartar cambios». Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "andá a pacientes",
+      "ok": true,
+      "note": "http://localhost:3000/es/patients"
+    }
+  ]
+}

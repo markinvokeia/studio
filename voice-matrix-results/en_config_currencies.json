@@ -1,0 +1,42 @@
+{
+  "route": "/config/currencies",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Apply Filters, Date. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “50 per page”, “hide the … column”, "
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Date descending",
+      "ok": true,
+      "note": "Listening «sort by Date descending» Table Sorted by Date, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the USD Buy column",
+      "ok": true,
+      "note": "Listening «hide the USD Buy column» Table The USD Buy column can't be hidden. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened 2026-11-23T07:50:38.524. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

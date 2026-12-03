@@ -1,0 +1,18 @@
+{
+  "route": "/system/access",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Refrescar, Ver, ID de Usuario, Marca de Tiempo, Acción, Éxito. ¿Qué querés hacer? En la tabla también: «buscá…», «ordená por…», «siguie"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

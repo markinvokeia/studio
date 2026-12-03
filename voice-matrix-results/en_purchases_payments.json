@@ -1,0 +1,138 @@
+{
+  "route": "/purchases/payments",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Toggle columns, Create Prepaid, Export, Go to next page, Go to last page, Refresh. What do you want to do? In the table too: “search…”,"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Document No. descending",
+      "ok": true,
+      "note": "Listening «sort by Document No. descending» Table Sorted by Document No., descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the User column",
+      "ok": true,
+      "note": "Listening «hide the User column» Table Hid the User column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the User column",
+      "ok": true,
+      "note": "Listening «show the User column» Table Showing the User column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Cerámica",
+      "ok": true,
+      "note": "escribió «Cerámica»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened PAY-2026-10-003250 · Cerámica Dental Prado · INV-2026-10-003394. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» New Supplier Pre-payment “New Supplier Pre-payment” is open. Tell me what to fill in (Supplier, Amount, Currency, Payment Method…) or what to press: Cancel or Save or Open calendar or Start dictation. 1 C"
+    },
+    {
+      "step": "campo «Amount» (number, 1/3)",
+      "said": "set amount to 1500",
+      "ok": true,
+      "note": "quedó «1500.00»"
+    },
+    {
+      "step": "campo «Amount» (number, 2/3)",
+      "said": "change amount to 2300",
+      "ok": true,
+      "note": "quedó «2300.00»"
+    },
+    {
+      "step": "campo «Amount» (number, 3/3)",
+      "said": "the amount is 99",
+      "ok": true,
+      "note": "quedó «99.00»"
+    },
+    {
+      "step": "campo «Payment Date» (date, 1/3)",
+      "said": "set payment date to December 15",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Payment Date» (date, 2/3)",
+      "said": "change payment date to January 3",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Payment Date» (date, 3/3)",
+      "said": "the payment date is March 20",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Notes» (text, 1/3)",
+      "said": "set notes to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Notes» (text, 2/3)",
+      "said": "change notes to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Notes» (text, 3/3)",
+      "said": "the notes is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "lista «Supplier»",
+      "said": "choose Laboratorio Y in supplier",
+      "ok": true,
+      "note": "quedó «»"
+    },
+    {
+      "step": "lista «Currency»",
+      "said": "choose USD · US$ in currency",
+      "ok": true,
+      "note": "quedó «UYU · $U»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

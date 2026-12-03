@@ -1,0 +1,60 @@
+{
+  "route": "/system/execution-history",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Refrescar, Ver, Fecha de Ejecución, Estado, Reglas Procesadas, Alertas Creadas. ¿Qué querés hacer? En la tabla también: «buscá…», «orde"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Fecha de Ejecución descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Fecha de Ejecución descendente» Tabla Ordené por Fecha de Ejecución, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Estado",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Estado» Tabla Oculté la columna Estado. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Estado",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Estado» Tabla Muestro la columna Estado. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan COMPLETED",
+      "ok": true,
+      "note": "escribió «COMPLETED»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí 2026-11-23T00:00:00.000Z · COMPLETED · 5. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

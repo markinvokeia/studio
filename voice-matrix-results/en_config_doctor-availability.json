@@ -1,0 +1,120 @@
+{
+  "route": "/config/doctor-availability",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Refresh, View, Doctor, Recurrence, Start Time. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “5"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Doctor descending",
+      "ok": true,
+      "note": "Listening «sort by Doctor descending» Table Sorted by Doctor, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Recurrence column",
+      "ok": true,
+      "note": "Listening «hide the Recurrence column» Table Hid the Recurrence column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Recurrence column",
+      "ok": true,
+      "note": "Listening «show the Recurrence column» Table Showing the Recurrence column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Raidel",
+      "ok": true,
+      "note": "escribió «Raidel»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened Raidel Martínez · weekly · 08:00:00. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create Availability “Create Availability” is open. Tell me what to fill in (Doctor, Recurrence, Start Time, End Time…) or what to press: Create or Cancel or Mon or Tue or Wed or Thu. 1 Create 2 Cancel 3 M"
+    },
+    {
+      "step": "campo «Start Date» (date, 1/3)",
+      "said": "set start date to December 15",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Start Date» (date, 2/3)",
+      "said": "change start date to January 3",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Start Date» (date, 3/3)",
+      "said": "the start date is March 20",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «End Date» (date, 1/3)",
+      "said": "set end date to December 15",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «End Date» (date, 2/3)",
+      "said": "change end date to January 3",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «End Date» (date, 3/3)",
+      "said": "the end date is March 20",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "lista «Doctor»",
+      "said": "choose Dra. Valentina Sosa in doctor",
+      "ok": true,
+      "note": "quedó «Dra. Valentina Sosa»"
+    },
+    {
+      "step": "lista «Recurrence»",
+      "said": "choose Biweekly in recurrence",
+      "ok": true,
+      "note": "quedó «Weekly»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

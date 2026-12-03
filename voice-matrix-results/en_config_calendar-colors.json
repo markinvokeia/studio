@@ -1,0 +1,18 @@
+{
+  "route": "/config/calendar-colors",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: General, Carrasco, Cirugia, Consultorio 33, Consultorio Caudillos, Consultorio Centro. What do you want to do? 1 General 2 Carrasco 3 C"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

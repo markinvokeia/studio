@@ -1,0 +1,132 @@
+{
+  "route": "/permissions",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Crear, Ir a la siguiente página, Ir a la última página, Refrescar, Ver, ID. ¿Qué querés hacer? En la tabla también: «buscá…», «ordená p"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Nombre descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Nombre descendente» Tabla Ordené por Nombre, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Descripción",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Descripción» Tabla Oculté la columna Descripción. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Descripción",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Descripción» Tabla Muestro la columna Descripción. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan Abrir",
+      "ok": true,
+      "note": "escribió «Abrir»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí 117 · Ver órdenes recientes · Ver tabla de órdenes recientes en el dashboard. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "nuevo",
+      "ok": true,
+      "note": "Te escucho «nuevo» Crear un nuevo permiso Se abrió «Crear un nuevo permiso». Decime qué completar (Nombre, Descripción, Acción, Recurso…) o qué apretar: Crear o Cancelar. 1 Crear 2 Cancelar Te escucho: hablá normalmente "
+    },
+    {
+      "step": "campo «Nombre» (text, 1/3)",
+      "said": "poné nombre Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Nombre» (text, 2/3)",
+      "said": "cambiá nombre a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Nombre» (text, 3/3)",
+      "said": "el nombre es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "campo «Descripción» (text, 1/3)",
+      "said": "poné descripción Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Descripción» (text, 2/3)",
+      "said": "cambiá descripción a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Descripción» (text, 3/3)",
+      "said": "el descripción es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "campo «Recurso» (text, 1/3)",
+      "said": "poné recurso Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Recurso» (text, 2/3)",
+      "said": "cambiá recurso a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Recurso» (text, 3/3)",
+      "said": "el recurso es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "lista «Acción»",
+      "said": "elegí Crear en acción",
+      "ok": true,
+      "note": "quedó «Seleccionar Acción»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: Crear un nuevo permiso. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "andá a pacientes",
+      "ok": true,
+      "note": "http://localhost:3000/es/patients"
+    }
+  ]
+}

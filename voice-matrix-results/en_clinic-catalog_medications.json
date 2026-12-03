@@ -1,0 +1,108 @@
+{
+  "route": "/clinic-catalog/medications",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Refresh, View, Generic Name, Commercial Name. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “50"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Generic Name descending",
+      "ok": true,
+      "note": "Listening «sort by Generic Name descending» Table Sorted by Generic Name, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Commercial Name column",
+      "ok": true,
+      "note": "Listening «hide the Commercial Name column» Table Hid the Commercial Name column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Commercial Name column",
+      "ok": true,
+      "note": "Listening «show the Commercial Name column» Table Showing the Commercial Name column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Amoxicilina",
+      "ok": true,
+      "note": "escribió «Amoxicilina»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened Ácido acetilsalicílico 100 mg · Aspirina. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create New Medication “Create New Medication” is open. Tell me what to fill in (Generic Name, Commercial Name…) or what to press: Cancel or Create Medication. 1 Cancel 2 Create Medication I'm listening: j"
+    },
+    {
+      "step": "campo «Generic Name» (text, 1/3)",
+      "said": "set generic name to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Generic Name» (text, 2/3)",
+      "said": "change generic name to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Generic Name» (text, 3/3)",
+      "said": "the generic name is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Commercial Name» (text, 1/3)",
+      "said": "set commercial name to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Commercial Name» (text, 2/3)",
+      "said": "change commercial name to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Commercial Name» (text, 3/3)",
+      "said": "the commercial name is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

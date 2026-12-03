@@ -1,0 +1,18 @@
+{
+  "route": "/config/lab-stages",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Agregar etapa, Mover la etapa Solicitud creada, Mover la etapa Enviado al laboratorio, Desactivar, Mover la etapa Recibido en clínica, "
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

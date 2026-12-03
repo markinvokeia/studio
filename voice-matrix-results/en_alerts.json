@@ -1,0 +1,18 @@
+{
+  "route": "/alerts",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Reload, Filters, Dates · 38, Send Email, Mark as Completed, Send WhatsApp. What do you want to do? 1 Reload 2 Filters 3 Dates · 38 4 Se"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

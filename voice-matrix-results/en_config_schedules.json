@@ -1,0 +1,30 @@
+{
+  "route": "/config/schedules",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Sede Carrasco, Sede Malvín, Convencion 1560, Clínica Salud Dental Total, Sede de la Esquina, Create. What do you want to do? In the tab"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create schedule— Sede Carrasco “Create schedule— Sede Carrasco” is open. Tell me what to fill in (Start Time, End Time…) or what to press: Cancel or Save or Mon or Tue or Wed or Thu. 1 Cancel 2 Save 3 Mon"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: Create schedule— Sede Carrasco. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

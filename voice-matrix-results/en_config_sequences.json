@@ -1,0 +1,150 @@
+{
+  "route": "/config/sequences",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Advanced Filters, Create New, Refresh, Name, Document Type, Pattern. What do you want to do? In the table too: “search…”, “sort by…”, “"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Name descending",
+      "ok": true,
+      "note": "Listening «sort by Name descending» Table Sorted by Name, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Document Type column",
+      "ok": true,
+      "note": "Listening «hide the Document Type column» Table Hid the Document Type column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Document Type column",
+      "ok": true,
+      "note": "Listening «show the Document Type column» Table Showing the Document Type column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Gastos",
+      "ok": true,
+      "note": "escribió «Gastos»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened Quote Sequence · quote · QUO-{YYYY}-{MM}-{COUNTER:6}. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create Sequence “Create Sequence” is open. Tell me what to fill in (Sequence Name, Document Type, Pattern, Current Counter…) or what to press: Create or Cancel or {YYYY} · Full year (e.g., 2024) or {YY} ·"
+    },
+    {
+      "step": "campo «Sequence Name» (text, 1/3)",
+      "said": "set sequence name to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Sequence Name» (text, 2/3)",
+      "said": "change sequence name to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Sequence Name» (text, 3/3)",
+      "said": "the sequence name is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Pattern» (text, 1/3)",
+      "said": "set pattern to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Pattern» (text, 2/3)",
+      "said": "change pattern to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Pattern» (text, 3/3)",
+      "said": "the pattern is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Current Counter» (number, 1/3)",
+      "said": "set current counter to 1500",
+      "ok": true,
+      "note": "quedó «1500»"
+    },
+    {
+      "step": "campo «Current Counter» (number, 2/3)",
+      "said": "change current counter to 2300",
+      "ok": true,
+      "note": "quedó «2300»"
+    },
+    {
+      "step": "campo «Current Counter» (number, 3/3)",
+      "said": "the current counter is 99",
+      "ok": true,
+      "note": "quedó «99»"
+    },
+    {
+      "step": "interruptor «Active» off",
+      "said": "turn off Active",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "interruptor «Active» on",
+      "said": "turn on Active",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "lista «Document Type»",
+      "said": "choose Quote in document type",
+      "ok": true,
+      "note": "quedó «Invoice»"
+    },
+    {
+      "step": "lista «Reset Period»",
+      "said": "choose Yearly in reset period",
+      "ok": true,
+      "note": "quedó «Never»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

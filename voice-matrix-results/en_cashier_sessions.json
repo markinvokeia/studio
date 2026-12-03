@@ -1,0 +1,60 @@
+{
+  "route": "/cashier/sessions",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Go to next page, Go to last page, Refresh, View, User, Cash Point. What do you want to do? In the table too: “search…”, “sort by…”, “ne"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by User descending",
+      "ok": true,
+      "note": "Listening «sort by User descending» Table Sorted by User, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Cash Point column",
+      "ok": true,
+      "note": "Listening «hide the Cash Point column» Table Hid the Cash Point column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Cash Point column",
+      "ok": true,
+      "note": "Listening «show the Cash Point column» Table Showing the Cash Point column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Raidel",
+      "ok": true,
+      "note": "escribió «Raidel»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Cash Session Details “Cash Session Details” is open. What should I do? Denomination Details or Movements. 1 Denomination Details 2 Movements I'm listening: just talk · Esc cancels · tap Voice to "
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: Cash Session Details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "route": "/config/currencies",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Aplicar Filtros, Fecha. ¿Qué querés hacer? En la tabla también: «buscá…», «ordená por…», «siguiente página», «50 por página», «ocultá l"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Fecha descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Fecha descendente» Tabla Ordené por Fecha, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Compra USD",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Compra USD» Tabla La columna Compra USD no se puede ocultar. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí 2026-11-23T07:50:38.524. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

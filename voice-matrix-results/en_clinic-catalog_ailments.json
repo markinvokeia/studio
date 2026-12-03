@@ -1,0 +1,114 @@
+{
+  "route": "/clinic-catalog/ailments",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Refresh, View, Name, Category, Alert Level. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “50 p"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Name descending",
+      "ok": true,
+      "note": "Listening «sort by Name descending» Table Sorted by Name, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Category column",
+      "ok": true,
+      "note": "Listening «hide the Category column» Table Hid the Category column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Category column",
+      "ok": true,
+      "note": "Listening «show the Category column» Table Showing the Category column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Bruxismo",
+      "ok": true,
+      "note": "escribió «Bruxismo»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened VIH · Infeccioso · 3. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create New Ailment “Create New Ailment” is open. Tell me what to fill in (Name, Category, Alert Level…) or what to press: Cancel or Create Ailment. 1 Cancel 2 Create Ailment I'm listening: just talk · Esc"
+    },
+    {
+      "step": "campo «Name» (text, 1/3)",
+      "said": "set name to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Name» (text, 2/3)",
+      "said": "change name to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Name» (text, 3/3)",
+      "said": "the name is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Category» (text, 1/3)",
+      "said": "set category to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Category» (text, 2/3)",
+      "said": "change category to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Category» (text, 3/3)",
+      "said": "the category is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "lista «Alert Level»",
+      "said": "choose 1 (Normal) in alert level",
+      "ok": true,
+      "note": "quedó «Select a level»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "route": "/config/lab-stages",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Add stage, Move stage Solicitud creada, Move stage Enviado al laboratorio, Deactivate, Move stage Recibido en clínica, Move stage Compl"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "route": "/system/execution-history",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Refresh, View, Run Date, Status, Rules Processed, Alerts Created. What do you want to do? In the table too: “search…”, “sort by…”, “nex"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Run Date descending",
+      "ok": true,
+      "note": "Listening «sort by Run Date descending» Table Sorted by Run Date, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Status column",
+      "ok": true,
+      "note": "Listening «hide the Status column» Table Hid the Status column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Status column",
+      "ok": true,
+      "note": "Listening «show the Status column» Table Showing the Status column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have COMPLETED",
+      "ok": true,
+      "note": "escribió «COMPLETED»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened 2026-11-23T00:00:00.000Z · COMPLETED · 5. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta",
+      "said": "new",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "route": "/sales/payments",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Alternar columnas, Crear Prepago, Exportar, Ir a la siguiente página, Ir a la última página, Refrescar. ¿Qué querés hacer? En la tabla "
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por No. Documento descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por No. Documento descendente» Tabla Ordené por No. Documento, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Usuario",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Usuario» Tabla Oculté la columna Usuario. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Usuario",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Usuario» Tabla Muestro la columna Usuario. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan Paula",
+      "ok": true,
+      "note": "escribió «Paula»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí PAY-2026-11-003295 · Paula Acosta · INV-2026-11-003431. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "nuevo",
+      "ok": true,
+      "note": "Te escucho «nuevo» Pago Prepagado Se abrió «Pago Prepagado». Decime qué completar (cliente, Monto, Moneda, Método de Pago…) o qué apretar: Cancelar o Guardar o Open calendar o Iniciar dictado. 1 Cancelar 2 Guardar 3 Open"
+    },
+    {
+      "step": "campo «Monto» (number, 1/3)",
+      "said": "poné monto 1500",
+      "ok": true,
+      "note": "quedó «1500.00»"
+    },
+    {
+      "step": "campo «Monto» (number, 2/3)",
+      "said": "cambiá monto a 2300",
+      "ok": true,
+      "note": "quedó «2300.00»"
+    },
+    {
+      "step": "campo «Monto» (number, 3/3)",
+      "said": "el monto es 99",
+      "ok": true,
+      "note": "quedó «99.00»"
+    },
+    {
+      "step": "campo «Fecha de Pago» (date, 1/3)",
+      "said": "poné fecha de pago el 15 de diciembre",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Fecha de Pago» (date, 2/3)",
+      "said": "cambiá fecha de pago a el 3 de enero",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Fecha de Pago» (date, 3/3)",
+      "said": "el fecha de pago es el 20 de marzo",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Notas» (text, 1/3)",
+      "said": "poné notas Prueba Voz",
+      "ok": true,
+      "note": "quedó «Prueba Voz»"
+    },
+    {
+      "step": "campo «Notas» (text, 2/3)",
+      "said": "cambiá notas a Prueba Voz Dos",
+      "ok": true,
+      "note": "quedó «Prueba Voz Dos»"
+    },
+    {
+      "step": "campo «Notas» (text, 3/3)",
+      "said": "el notas es Prueba Voz Tres",
+      "ok": true,
+      "note": "quedó «Prueba Voz Tres»"
+    },
+    {
+      "step": "interruptor «Histórico» on",
+      "said": "activá Histórico",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Histórico» off",
+      "said": "desactivá Histórico",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "lista «cliente»",
+      "said": "elegí Jorge Méndez en cliente",
+      "ok": true,
+      "note": "quedó «»"
+    },
+    {
+      "step": "lista «Moneda»",
+      "said": "elegí UYU · $U en moneda",
+      "ok": true,
+      "note": "quedó «USD · US$»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: Pago Prepagado. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "andá a pacientes",
+      "ok": true,
+      "note": "http://localhost:3000/es/patients"
+    }
+  ]
+}

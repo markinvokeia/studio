@@ -1,0 +1,132 @@
+{
+  "route": "/cashier/miscellaneous-transactions",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Go to next page, Go to last page, Refresh, View, Doc No.. What do you want to do? In the table too: “search…”, “sort by…”, “nex"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Doc No. descending",
+      "ok": true,
+      "note": "Listening «sort by Doc No. descending» Table Sorted by Doc No., descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Date column",
+      "ok": true,
+      "note": "Listening «hide the Date column» Table Hid the Date column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Date column",
+      "ok": true,
+      "note": "Listening «show the Date column» Table Showing the Date column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Laboratorio",
+      "ok": true,
+      "note": "escribió «Laboratorio»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened MSC-2026-11-000309 · 2026-11-10T00:00:00.000Z · Insumos de cafetería. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create Transaction “Create Transaction” is open. Tell me what to fill in (Category, Beneficiary, Date, Payment Method…) or what to press: Create or Cancel or Open calendar or Start dictation. 1 Create 2 C"
+    },
+    {
+      "step": "campo «Beneficiary» (text, 1/3)",
+      "said": "set beneficiary to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Beneficiary» (text, 2/3)",
+      "said": "change beneficiary to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Beneficiary» (text, 3/3)",
+      "said": "the beneficiary is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Date» (date, 1/3)",
+      "said": "set date to December 15",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Date» (date, 2/3)",
+      "said": "change date to January 3",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Date» (date, 3/3)",
+      "said": "the date is March 20",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Amount» (number, 1/3)",
+      "said": "set amount to 1500",
+      "ok": true,
+      "note": "quedó «1500.00»"
+    },
+    {
+      "step": "campo «Amount» (number, 2/3)",
+      "said": "change amount to 2300",
+      "ok": true,
+      "note": "quedó «2300.00»"
+    },
+    {
+      "step": "campo «Amount» (number, 3/3)",
+      "said": "the amount is 99",
+      "ok": true,
+      "note": "quedó «99.00»"
+    },
+    {
+      "step": "lista «Category»",
+      "said": "choose Odontología general in category",
+      "ok": true,
+      "note": "quedó «Odontología general»"
+    },
+    {
+      "step": "lista «Payment Method»",
+      "said": "choose Compra ágil in payment method",
+      "ok": true,
+      "note": "quedó «Select method»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "route": "/sales/quotes",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Export, Go to next page, Go to last page, Refresh, Tabla. What do you want to do? 1 Create 2 Export 3 Go to next page 4 Go to l"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create Quote “Create Quote” is open. Tell me what to fill in (User, Date, Currency, location…) or what to press: Cancel or Save or Open calendar or Add Item or Start dictation or Maximize. 1 Cancel 2 Save"
+    },
+    {
+      "step": "campo «Date» (date, 1/3)",
+      "said": "set date to December 15",
+      "ok": true,
+      "note": "quedó «15/12/2026»"
+    },
+    {
+      "step": "campo «Date» (date, 2/3)",
+      "said": "change date to January 3",
+      "ok": true,
+      "note": "quedó «03/01/2027»"
+    },
+    {
+      "step": "campo «Date» (date, 3/3)",
+      "said": "the date is March 20",
+      "ok": true,
+      "note": "quedó «20/03/2027»"
+    },
+    {
+      "step": "campo «Notes» (text, 1/3)",
+      "said": "set notes to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Notes» (text, 2/3)",
+      "said": "change notes to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Notes» (text, 3/3)",
+      "said": "the notes is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "interruptor «Confirmed by patient» on",
+      "said": "turn on Confirmed by patient",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Confirmed by patient» off",
+      "said": "turn off Confirmed by patient",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "lista «User»",
+      "said": "choose Jorge Méndez in user",
+      "ok": true,
+      "note": "quedó «Jorge Méndez»"
+    },
+    {
+      "step": "lista «Currency»",
+      "said": "choose USD · US$ in currency",
+      "ok": true,
+      "note": "quedó «UYU · $U»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: Create Quote. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "route": "/lab-orders",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Configurar, Lista, Tablero, Nueva orden, Solo atrasadas · 4, Urgentes. ¿Qué querés hacer? En la tabla también: «buscá…», «ordená por…»,"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "ordená por Paciente descendente",
+      "ok": true,
+      "note": "Te escucho «ordená por Paciente descendente» Tabla Ordené por Paciente, de mayor a menor. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "ocultá la columna Laboratorio",
+      "ok": true,
+      "note": "Te escucho «ocultá la columna Laboratorio» Tabla Oculté la columna Laboratorio. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "mostrá la columna Laboratorio",
+      "ok": true,
+      "note": "Te escucho «mostrá la columna Laboratorio» Tabla Muestro la columna Laboratorio. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filtrá los que tengan Carolina",
+      "ok": true,
+      "note": "escribió «Carolina»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "borrá la búsqueda",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "seleccioná el 1",
+      "ok": true,
+      "note": "Te escucho «seleccioná el 1» Tabla Abrí 3 · Valentina Rodríguez Barreto · ProtéticaLab Montevideo. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «cerrá» Comando de voz Listo, cerré: el detalle. Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "nuevo",
+      "ok": true,
+      "note": "Te escucho «nuevo» Nueva orden de laboratorio Se abrió «Nueva orden de laboratorio». Decime qué completar (Paciente, doctor…) o qué apretar: Cancelar o Continuar o 1 · Paciente o 2 · Trabajo o 3 · Laboratorio o 4 · Revis"
+    },
+    {
+      "step": "lista «Paciente»",
+      "said": "elegí Jorge Méndez en paciente",
+      "ok": true,
+      "note": "quedó «Jorge Méndez»"
+    },
+    {
+      "step": "lista «doctor»",
+      "said": "elegí Dra. Valentina Sosa en doctor",
+      "ok": true,
+      "note": "quedó «Dra. Valentina Sosa»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "cerrá",
+      "ok": true,
+      "note": "Te escucho «sí» ¿Descartar cambios? Listo, apreté «Descartar cambios». Te escucho: hablá normalmente · Esc cancela · tocá Voz para apagar"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "andá a pacientes",
+      "ok": true,
+      "note": "http://localhost:3000/es/patients"
+    }
+  ]
+}

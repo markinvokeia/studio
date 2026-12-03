@@ -1,0 +1,126 @@
+{
+  "route": "/clinic-catalog/dental-conditions",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Go to next page, Go to last page, Refresh, View, Name. What do you want to do? In the table too: “search…”, “sort by…”, “next p"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Name descending",
+      "ok": true,
+      "note": "Listening «sort by Name descending» Table Sorted by Name, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Visual Code column",
+      "ok": true,
+      "note": "Listening «hide the Visual Code column» Table Hid the Visual Code column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Visual Code column",
+      "ok": true,
+      "note": "Listening «show the Visual Code column» Table Showing the Visual Code column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Abfracción",
+      "ok": true,
+      "note": "escribió «Abfracción»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened test · tet · #ffffff. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create New Dental Condition “Create New Dental Condition” is open. Tell me what to fill in (Name, Visual Code, Color…) or what to press: Cancel or Create Condition. 1 Cancel 2 Create Condition I'm listeni"
+    },
+    {
+      "step": "campo «Name» (text, 1/3)",
+      "said": "set name to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Name» (text, 2/3)",
+      "said": "change name to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Name» (text, 3/3)",
+      "said": "the name is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Visual Code» (text, 1/3)",
+      "said": "set visual code to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Visual Code» (text, 2/3)",
+      "said": "change visual code to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Visual Code» (text, 3/3)",
+      "said": "the visual code is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Color» (color, 1/3)",
+      "said": "set color to red",
+      "ok": true,
+      "note": "quedó «#ef4444»"
+    },
+    {
+      "step": "campo «Color» (color, 2/3)",
+      "said": "change color to blue",
+      "ok": true,
+      "note": "quedó «#3b82f6»"
+    },
+    {
+      "step": "campo «Color» (color, 3/3)",
+      "said": "the color is green",
+      "ok": true,
+      "note": "quedó «#22c55e»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

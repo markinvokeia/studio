@@ -1,0 +1,114 @@
+{
+  "route": "/config/provider-groups",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Create, Refresh, View, Name, Description, Active. What do you want to do? In the table too: “search…”, “sort by…”, “next page”, “50 per"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Name descending",
+      "ok": true,
+      "note": "Listening «sort by Name descending» Table Sorted by Name, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Description column",
+      "ok": true,
+      "note": "Listening «hide the Description column» Table Hid the Description column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Description column",
+      "ok": true,
+      "note": "Listening «show the Description column» Table Showing the Description column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Protesis",
+      "ok": true,
+      "note": "escribió «Protesis»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened Prótesis removible · Prótesis parciales y completas, acrílicas y de cromo-cobalto.. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create Provider Group “Create Provider Group” is open. Tell me what to fill in (Name…) or what to press: Cancel or Create Group or Start dictation. 1 Cancel 2 Create Group 3 Start dictation I'm listening:"
+    },
+    {
+      "step": "campo «Name» (text, 1/3)",
+      "said": "set name to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Name» (text, 2/3)",
+      "said": "change name to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Name» (text, 3/3)",
+      "said": "the name is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "interruptor «Active» off",
+      "said": "turn off Active",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "interruptor «Active» on",
+      "said": "turn on Active",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Laboratory category» on",
+      "said": "turn on Laboratory category",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "interruptor «Laboratory category» off",
+      "said": "turn off Laboratory category",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cambio de contexto (ventana abierta → otra pantalla)",
+      "said": "go to patients",
+      "ok": true,
+      "note": "http://localhost:3000/en/patients"
+    }
+  ]
+}

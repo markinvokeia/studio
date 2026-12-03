@@ -1,0 +1,18 @@
+{
+  "route": "/system/notification-settings",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Habilitado, GUARDAR CAMBIOS. ¿Qué querés hacer? 1 Habilitado 2 GUARDAR CAMBIOS Te escucho: hablá normalmente · Esc cancela · tocá Voz p"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

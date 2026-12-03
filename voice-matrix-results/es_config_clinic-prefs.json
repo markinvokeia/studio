@@ -1,0 +1,18 @@
+{
+  "route": "/config/clinic-prefs",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Por servicio, Sobre el total, Básico, Extendido, Bajar Fecha, Subir Hora. ¿Qué querés hacer? 1 Por servicio 2 Sobre el total 3 Básico 4"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}

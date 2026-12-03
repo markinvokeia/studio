@@ -1,0 +1,144 @@
+{
+  "route": "/patients",
+  "locale": "en",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "what can I do here",
+      "ok": true,
+      "note": "Waiting for your answer what can I do here «what can I do here» Screen Here you can: Toggle columns, Create, Go to next page, Go to last page, Refresh, View. What do you want to do? In the table too: “search…”, “sort by…"
+    },
+    {
+      "step": "tabla · ordenar",
+      "said": "sort by Name descending",
+      "ok": true,
+      "note": "Listening «sort by Name descending» Table Sorted by Name, descending. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · ocultar columna",
+      "said": "hide the Email column",
+      "ok": true,
+      "note": "Listening «hide the Email column» Table Hid the Email column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · mostrar columna",
+      "said": "show the Email column",
+      "ok": true,
+      "note": "Listening «show the Email column» Table Showing the Email column. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "tabla · filtrar con la palabra clave",
+      "said": "filter the ones that have Jorge",
+      "ok": true,
+      "note": "escribió «Jorge»"
+    },
+    {
+      "step": "tabla · borrar la búsqueda",
+      "said": "clear the search",
+      "ok": true,
+      "note": "vacía"
+    },
+    {
+      "step": "tabla · elegir el primero",
+      "said": "select row 1",
+      "ok": true,
+      "note": "Listening «select row 1» Table Opened Yamila · yamila@invokeia.com. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "cerrar el detalle",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «close it» Voice command Done, I closed: the details. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    },
+    {
+      "step": "alta · se abre y avisa",
+      "said": "new",
+      "ok": true,
+      "note": "Listening «new» Create New Patient “Create New Patient” is open. Tell me what to fill in (Name, Email, phone country, Phone…) or what to press: Create Patient or Cancel or Open calendar or Start dictation. 1 Create Patie"
+    },
+    {
+      "step": "campo «Name» (text, 1/3)",
+      "said": "set name to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Name» (text, 2/3)",
+      "said": "change name to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Name» (text, 3/3)",
+      "said": "the name is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Email» (text, 1/3)",
+      "said": "set email to Voice Test",
+      "ok": true,
+      "note": "quedó «Voice Test»"
+    },
+    {
+      "step": "campo «Email» (text, 2/3)",
+      "said": "change email to Voice Test Two",
+      "ok": true,
+      "note": "quedó «Voice Test Two»"
+    },
+    {
+      "step": "campo «Email» (text, 3/3)",
+      "said": "the email is Voice Test Three",
+      "ok": true,
+      "note": "quedó «Voice Test Three»"
+    },
+    {
+      "step": "campo «Phone» (phone, 1/3)",
+      "said": "set phone to 099 123 456",
+      "ok": true,
+      "note": "quedó «+598 99 123 456»"
+    },
+    {
+      "step": "campo «Phone» (phone, 2/3)",
+      "said": "change phone to 098 765 432",
+      "ok": true,
+      "note": "quedó «+598 98 765 432»"
+    },
+    {
+      "step": "campo «Phone» (phone, 3/3)",
+      "said": "the phone is 091 222 333",
+      "ok": true,
+      "note": "quedó «+598 91 222 333»"
+    },
+    {
+      "step": "interruptor «Is Active» off",
+      "said": "turn off Is Active",
+      "ok": true,
+      "note": "quedó off"
+    },
+    {
+      "step": "interruptor «Is Active» on",
+      "said": "turn on Is Active",
+      "ok": true,
+      "note": "quedó on"
+    },
+    {
+      "step": "lista «phone country»",
+      "said": "choose Afghanistan in phone country",
+      "ok": true,
+      "note": "quedó «»"
+    },
+    {
+      "step": "lista «Document Type»",
+      "said": "choose Foreign National ID in document type",
+      "ok": true,
+      "note": "quedó «Uruguayan National ID»"
+    },
+    {
+      "step": "cerrar la ventana",
+      "said": "close it",
+      "ok": true,
+      "note": "Listening «yes» Discard changes? Done, I pressed “Discard changes”. I'm listening: just talk · Esc cancels · tap Voice to turn off"
+    }
+  ]
+}

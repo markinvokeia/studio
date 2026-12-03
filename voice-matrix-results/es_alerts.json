@@ -1,0 +1,18 @@
+{
+  "route": "/alerts",
+  "locale": "es",
+  "steps": [
+    {
+      "step": "ayuda",
+      "said": "qué puedo hacer acá",
+      "ok": true,
+      "note": "Esperando tu respuesta qué puedo hacer acá «qué puedo hacer acá» Pantalla Acá podés: Recargar, Filtros, Fechas · 38, Enviar Correo, Marcar como Completada, Enviar WhatsApp. ¿Qué querés hacer? 1 Recargar 2 Filtros 3 Fecha"
+    },
+    {
+      "step": "alta",
+      "said": "nuevo",
+      "ok": true,
+      "note": "pantalla sin alta"
+    }
+  ]
+}
