@@ -11708,19 +11708,21 @@
         "back": "Back"
       },
       "optional": "(optional)",
-      "dropzone": "Drag the file here or click to choose it",
-      "hint": "JPG, PNG, WEBP or PDF up to 10 MB each.",
-      "pick": "Choose {side}",
+      "dropzone": "Drag the file here, paste it or click to choose it",
+      "hint": "JPG, PNG, WEBP, HEIC or PDF up to 10 MB each. Photos are adjusted automatically for reading.",
       "remove": "Remove {name}",
       "submit": "Read order",
       "cancel": "Cancel",
       "cancelReading": "Cancel reading",
       "close": "Close",
       "errors": {
-        "format": "{name}: unsupported format. Use JPG, PNG, WEBP or PDF.",
+        "format": "{name}: unsupported format. Use JPG, PNG, WEBP, HEIC or PDF.",
         "size": "{name} is larger than 10 MB.",
         "frontRequired": "The front photo is missing.",
-        "read": "The order could not be read."
+        "read": "The order could not be read.",
+        "heic": "{name}: this browser cannot convert HEIC photos. Use \"Take photo\" or choose it as JPG.",
+        "empty": "{name} is empty.",
+        "tooMany": "{count, plural, one {Only the front and back are used: # file was left out.} other {Only the front and back are used: # files were left out.}}"
       },
       "reading": {
         "title": "Reading the order…",
@@ -11729,7 +11731,26 @@
       "failed": {
         "description": "The order could not be read. Try another photo or enter it manually with \"New order\".",
         "retry": "Try again"
-      }
+      },
+      "dropzoneTouch": "Tap to choose a file or a photo from the gallery",
+      "dropActive": "Drop to load: {side}",
+      "hintDesktop": "You can drag both sides together (the first one is the front) or paste an image with Ctrl+V.",
+      "required": "(required)",
+      "takePhoto": "Take photo",
+      "chooseFile": "Choose file",
+      "replace": "Change",
+      "replaceSide": "Change {side}",
+      "view": "View {side}: {name}",
+      "swap": "Swap front and back",
+      "preparing": "Preparing the photo…",
+      "announce": {
+        "added": "Loaded: {sides}.",
+        "removed": "{side}: removed.",
+        "swapped": "Front and back swapped."
+      },
+      "takePhotoSide": "Take photo of the {side}",
+      "takePhotoWebcam": "Take photo with the camera",
+      "chooseFileSide": "Choose file for the {side}"
     },
     "newOrder": "New order",
     "importOrder": "Import order",
@@ -12367,7 +12388,9 @@
       "invalidType": "Unsupported format. Use JPG, PNG, WEBP or PDF.",
       "invalidSize": "The file is empty or larger than 10 MB.",
       "saveFailed": "The order was saved, but this image could not be saved: {side}. Save again to retry.",
-      "formHint": "Choose the patient and location, and attach the front. Studies can be added later."
+      "formHint": "Choose the patient and location, and attach the front. Studies can be added later.",
+      "invalidHeic": "This browser cannot convert HEIC photos. Use \"Take photo\" or choose it as JPG.",
+      "preparing": "Preparing the photo…"
     },
     "photoRead": {
       "saveBlocked": "{count, plural, one {There is 1 unreadable field not reviewed.} other {There are # unreadable fields not reviewed.}} Fix or mark them as reviewed before saving.",
@@ -12388,6 +12411,44 @@
       "showPhotos": "Show photos",
       "hidePhotos": "Hide photos",
       "doctorOnOrder": "The order says “{name}”: pick them from the list or register them as a doctor."
+    },
+    "webcam": {
+      "title": "Take photo: {side}",
+      "hint": "Place the order on a flat surface, with good light and no shadows, filling the whole frame.",
+      "starting": "Turning on the camera…",
+      "live": "Live camera image",
+      "preview": "Photo taken: {side}",
+      "chooseCamera": "Choose camera",
+      "cameraN": "Camera {n}",
+      "capture": "Capture",
+      "retake": "Retake",
+      "use": "Use photo",
+      "rotateLeft": "Rotate left",
+      "rotateRight": "Rotate right",
+      "close": "Close",
+      "retry": "Try again",
+      "errors": {
+        "denied": {
+          "title": "No permission to use the camera",
+          "hint": "Allow the camera from the icon in the browser address bar and try again."
+        },
+        "notFound": {
+          "title": "No camera found",
+          "hint": "Connect a webcam or a document camera and try again."
+        },
+        "inUse": {
+          "title": "The camera is in use",
+          "hint": "Close other programs using it (video calls, for example) and try again."
+        },
+        "insecure": {
+          "title": "The camera is not available at this address",
+          "hint": "The browser only allows the camera on secure sites (https). Choose the file or drag it."
+        },
+        "generic": {
+          "title": "The camera could not be turned on",
+          "hint": "Try again or choose the file."
+        }
+      }
     }
   },
   "StudyOrderBooking": {

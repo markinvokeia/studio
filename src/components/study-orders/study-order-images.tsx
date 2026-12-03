@@ -1,14 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { Camera, FileText, ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
+import { Camera, FileText, ImagePlus, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { FileViewerDialog, getFileViewerKind } from '@/components/ui/image-viewer';
 
 import { Thumbnail, useOrderFiles, type OrderFile } from './order-file-gallery';
+import { OrderWebcamDialog } from './order-webcam-dialog';
 
+import { useCameraSupport } from '@/hooks/use-camera-support';
+
+import { orderImageAccept, prepareOrderImage } from '@/lib/order-image-prepare';
 import { cn } from '@/lib/utils';
 import type { StudyOrderImage, StudyOrderImageSide } from '@/lib/types';
 import { isAbortError } from '@/services/api';
@@ -24,6 +28,7 @@ export const STUDY_ORDER_IMAGE_SIDES: readonly StudyOrderImageSide[] = ['front',
 /** Lo que se eligió para un lado y todavía no se guardó. Sin entrada = queda como está. */
 export type PendingOrderImages = Partial<Record<StudyOrderImageSide, File | 'remove'>>;
 
+/** Valor inicial de `accept` (igual en servidor y cliente); al abrir el selector se ajusta (HEIC). */
 const ACCEPT = STUDY_ORDER_IMAGE_LIMITS.mimeTypes.join(',');
 
 /** Miniaturas de las imágenes guardadas y visor compartido. */
@@ -188,6 +193,8 @@ function ImageField({ side, required, missingError, saved, savedUrl, savedFailed
     const t = useTranslations('StudyOrdersPage.images');
     const inputRef = React.useRef<HTMLInputElement>(null);
     const cameraRef = React.useRef<HTMLInputElement>(null);
+    const [webcamOpen, setWebcamOpen] = React.useState(false);
+    const { touch, webcam } = useCameraSupport();
     const [error, setError] = React.useState<string | null>(null);
     const [isDragging, setIsDragging] = React.useState(false);
 
@@ -203,18 +210,34 @@ function ImageField({ side, required, missingError, saved, savedUrl, savedFailed
         return () => URL.revokeObjectURL(url);
     }, [picked]);
 
-    const pick = (file?: File | null) => {
+    // Las fotos del celular se convierten (HEIC), se achican y se enderezan antes de guardarlas.
+    const [preparing, setPreparing] = React.useState(false);
+    const generationRef = React.useRef(0);
+    const pick = async (file?: File | null) => {
         if (!file) return;
-        if (!(STUDY_ORDER_IMAGE_LIMITS.mimeTypes as readonly string[]).includes(file.type)) {
-            setError(t('invalidType'));
-            return;
-        }
-        if (file.size === 0 || file.size > STUDY_ORDER_IMAGE_LIMITS.maxBytes) {
-            setError(t('invalidSize'));
+        const generation = ++generationRef.current;
+        setPreparing(true);
+        const result = await prepareOrderImage(file, STUDY_ORDER_IMAGE_LIMITS);
+        if (generationRef.current !== generation) return;
+        setPreparing(false);
+        if (!result.ok) {
+            setError(result.error === 'heic' ? t('invalidHeic') : result.error === 'format' ? t('invalidType') : t('invalidSize'));
             return;
         }
         setError(null);
-        onChange(file);
+        onChange(result.file);
+    };
+    const busy = disabled || preparing;
+    const openFile = () => {
+        const input = inputRef.current;
+        if (!input) return;
+        input.accept = orderImageAccept(STUDY_ORDER_IMAGE_LIMITS);
+        input.click();
+    };
+    // Teléfono: la cámara nativa. Computadora: la webcam o la cámara de documentos.
+    const openCamera = () => {
+        if (touch) cameraRef.current?.click();
+        else if (webcam) setWebcamOpen(true);
     };
 
     const label = t(side);
@@ -237,15 +260,20 @@ function ImageField({ side, required, missingError, saved, savedUrl, savedFailed
                     missingError && 'border-destructive',
                     isDragging && 'border-primary bg-primary/5',
                 )}
-                onDragOver={(e) => { e.preventDefault(); if (!disabled) setIsDragging(true); }}
+                onDragOver={(e) => { e.preventDefault(); if (!busy) setIsDragging(true); }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={(e) => {
                     e.preventDefault();
                     setIsDragging(false);
-                    if (!disabled) pick(e.dataTransfer.files?.[0]);
+                    if (!busy) void pick(e.dataTransfer.files?.[0]);
                 }}
             >
-                {shown ? (
+                {preparing ? (
+                    <div className="flex h-full w-full items-center justify-center" role="status">
+                        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+                        <span className="sr-only">{t('preparing')}</span>
+                    </div>
+                ) : shown ? (
                     picked ? (
                         <Preview file={shown} url={pickedUrl} failed={false} />
                     ) : (
@@ -256,8 +284,8 @@ function ImageField({ side, required, missingError, saved, savedUrl, savedFailed
                 ) : (
                     <button
                         type="button"
-                        disabled={disabled}
-                        onClick={() => inputRef.current?.click()}
+                        disabled={busy}
+                        onClick={openFile}
                         aria-label={t('attachSide', { side: label })}
                         className="flex h-full w-full flex-col items-center justify-center gap-2 px-3 text-center text-sm text-muted-foreground hover:bg-muted"
                     >
@@ -267,28 +295,33 @@ function ImageField({ side, required, missingError, saved, savedUrl, savedFailed
                 )}
             </div>
             <div className="flex flex-wrap gap-1.5">
-                {/* Cámara: solo en pantallas táctiles, donde abre la del teléfono. */}
-                <Button type="button" variant="outline" size="sm" className="hidden h-8 px-2.5 [@media(pointer:coarse)]:inline-flex" disabled={disabled} onClick={() => cameraRef.current?.click()}>
-                    <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                    {t('takePhoto')}
-                </Button>
+                {/* Cámara: la del teléfono o, en la computadora, la webcam si hay una conectada. */}
+                {(touch || webcam) && (
+                    <Button type="button" variant="outline" size="sm" className="h-8 px-2.5" disabled={busy} onClick={openCamera}>
+                        <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                        {t('takePhoto')}
+                    </Button>
+                )}
                 {shown && (
-                    <Button type="button" variant="outline" size="sm" className="h-8 px-2.5" disabled={disabled} onClick={() => inputRef.current?.click()}>
+                    <Button type="button" variant="outline" size="sm" className="h-8 px-2.5" disabled={busy} onClick={openFile}>
                         <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
                         {t('replace')}
                     </Button>
                 )}
                 {/* Lo elegido se descarta (vuelve lo guardado); lo guardado se quita, salvo el frente obligatorio. */}
                 {(picked || (shown && !required)) && (
-                    <Button type="button" variant="ghost" size="sm" className="h-8 px-2.5" disabled={disabled} onClick={() => { setError(null); onChange(picked ? undefined : 'remove'); }}>
+                    <Button type="button" variant="ghost" size="sm" className="h-8 px-2.5" disabled={busy} onClick={() => { setError(null); onChange(picked ? undefined : 'remove'); }}>
                         <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
                         {t('remove')}
                     </Button>
                 )}
             </div>
             {(error || missingError) && <p className="text-sm font-medium text-destructive" role="alert">{error || missingError}</p>}
-            <input ref={inputRef} type="file" accept={ACCEPT} className="hidden" data-side={side} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
-            <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+            <input ref={inputRef} type="file" accept={ACCEPT} className="hidden" data-side={side} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+            <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+            {webcam && !touch && (
+                <OrderWebcamDialog open={webcamOpen} onOpenChange={setWebcamOpen} label={label} onCapture={(file) => void pick(file)} />
+            )}
         </div>
     );
 }

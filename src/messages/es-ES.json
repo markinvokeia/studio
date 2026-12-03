@@ -11708,19 +11708,21 @@
         "back": "Reverso"
       },
       "optional": "(opcional)",
-      "dropzone": "Arrastra el archivo o haz clic para elegirlo",
-      "hint": "JPG, PNG, WEBP o PDF de hasta 10 MB cada uno.",
-      "pick": "Elegir {side}",
+      "dropzone": "Arrastra el archivo, pégalo o haz clic para elegirlo",
+      "hint": "JPG, PNG, WEBP, HEIC o PDF de hasta 10 MB cada uno. Las fotos se ajustan solas para la lectura.",
       "remove": "Quitar {name}",
       "submit": "Leer orden",
       "cancel": "Cancelar",
       "cancelReading": "Cancelar lectura",
       "close": "Cerrar",
       "errors": {
-        "format": "{name}: formato no admitido. Usa JPG, PNG, WEBP o PDF.",
+        "format": "{name}: formato no admitido. Usa JPG, PNG, WEBP, HEIC o PDF.",
         "size": "{name} supera los 10 MB.",
         "frontRequired": "Falta la foto del anverso.",
-        "read": "No se ha podido leer la orden."
+        "read": "No se ha podido leer la orden.",
+        "heic": "{name}: este navegador no puede convertir fotos HEIC. Haz la foto con \"Hacer foto\" o elígela en JPG.",
+        "empty": "{name} está vacío.",
+        "tooMany": "{count, plural, one {Solo se usan el anverso y el reverso: se ha descartado # archivo.} other {Solo se usan el anverso y el reverso: se han descartado # archivos.}}"
       },
       "reading": {
         "title": "Leyendo la orden…",
@@ -11729,7 +11731,26 @@
       "failed": {
         "description": "No se ha podido leer la orden. Prueba con otra foto o introdúcela a mano con \"Nueva orden\".",
         "retry": "Inténtalo de nuevo"
-      }
+      },
+      "dropzoneTouch": "Toca para elegir un archivo o una foto de la galería",
+      "dropActive": "Suelta para cargar: {side}",
+      "hintDesktop": "Puedes arrastrar las dos caras juntas (la primera es el anverso) o pegar una imagen con Ctrl+V.",
+      "required": "(obligatorio)",
+      "takePhoto": "Hacer foto",
+      "chooseFile": "Elegir archivo",
+      "replace": "Cambiar",
+      "replaceSide": "Cambiar {side}",
+      "view": "Ver {side}: {name}",
+      "swap": "Intercambiar anverso y reverso",
+      "preparing": "Preparando la foto…",
+      "announce": {
+        "added": "Cargado: {sides}.",
+        "removed": "{side}: quitado.",
+        "swapped": "Se han intercambiado el anverso y el reverso."
+      },
+      "takePhotoSide": "Hacer foto del {side}",
+      "takePhotoWebcam": "Hacer foto con la cámara",
+      "chooseFileSide": "Elegir archivo para el {side}"
     },
     "newOrder": "Nueva orden",
     "importOrder": "Importar orden",
@@ -12367,7 +12388,9 @@
       "invalidType": "Formato no admitido. Usa JPG, PNG, WEBP o PDF.",
       "invalidSize": "El archivo está vacío o supera los 10 MB.",
       "saveFailed": "La orden se ha guardado, pero no se ha podido guardar esta imagen: {side}. Guarda de nuevo para reintentarlo.",
-      "formHint": "Elige el paciente y la sede, y adjunta el anverso. Los estudios se pueden añadir después."
+      "formHint": "Elige el paciente y la sede, y adjunta el anverso. Los estudios se pueden añadir después.",
+      "invalidHeic": "Este navegador no puede convertir fotos HEIC. Haz la foto con \"Hacer foto\" o elígela en JPG.",
+      "preparing": "Preparando la foto…"
     },
     "photoRead": {
       "saveBlocked": "{count, plural, one {Hay 1 dato ilegible sin revisar.} other {Hay # datos ilegibles sin revisar.}} Corrígelos o márcalos como revisados antes de guardar.",
@@ -12388,6 +12411,44 @@
       "showPhotos": "Ver fotos",
       "hidePhotos": "Ocultar fotos",
       "doctorOnOrder": "En la orden figura «{name}»: elígelo de la lista o regístralo como doctor."
+    },
+    "webcam": {
+      "title": "Hacer foto: {side}",
+      "hint": "Apoya la orden sobre una superficie plana, con buena luz y sin sombras, y que ocupe todo el encuadre.",
+      "starting": "Encendiendo la cámara…",
+      "live": "Imagen en directo de la cámara",
+      "preview": "Foto hecha: {side}",
+      "chooseCamera": "Elegir cámara",
+      "cameraN": "Cámara {n}",
+      "capture": "Capturar",
+      "retake": "Repetir",
+      "use": "Usar foto",
+      "rotateLeft": "Girar a la izquierda",
+      "rotateRight": "Girar a la derecha",
+      "close": "Cerrar",
+      "retry": "Inténtalo de nuevo",
+      "errors": {
+        "denied": {
+          "title": "No hay permiso para usar la cámara",
+          "hint": "Permite la cámara desde el icono de la barra de direcciones del navegador e inténtalo de nuevo."
+        },
+        "notFound": {
+          "title": "No se ha encontrado ninguna cámara",
+          "hint": "Conecta una webcam o una cámara de documentos e inténtalo de nuevo."
+        },
+        "inUse": {
+          "title": "La cámara está en uso",
+          "hint": "Cierra otros programas que la estén usando (videollamadas, por ejemplo) e inténtalo de nuevo."
+        },
+        "insecure": {
+          "title": "La cámara no está disponible en esta dirección",
+          "hint": "El navegador solo permite la cámara en sitios seguros (https). Elige el archivo o arrástralo."
+        },
+        "generic": {
+          "title": "No se ha podido encender la cámara",
+          "hint": "Inténtalo de nuevo o elige el archivo."
+        }
+      }
     }
   },
   "StudyOrderBooking": {
