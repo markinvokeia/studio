@@ -1,0 +1,6 @@
+#!/bin/sh
+# Al cambiar a una rama de otro entorno de backend (.n8n-env), lo dice. Nunca falla.
+ROOT="$(git rev-parse --show-toplevel)" || exit 0
+cd "$ROOT" || exit 0
+[ -f scripts/env/check-branch-env.mjs ] && node scripts/env/check-branch-env.mjs checkout "$1" "$2" "$3"
+exit 0

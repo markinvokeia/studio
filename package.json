@@ -38,7 +38,8 @@
     "db:snapshot": "./db-manager.sh snapshot",
     "db:migrate": "./db-manager.sh deploy",
     "db:rollback": "./db-manager.sh rollback",
-    "db:sync": "./db-manager.sh sync"
+    "db:sync": "./db-manager.sh sync",
+    "db:mcp": "node scripts/db/postgres-mcp.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
