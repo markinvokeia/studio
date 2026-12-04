@@ -38,6 +38,7 @@
     "db:migrate": "./db-manager.sh deploy",
     "db:rollback": "./db-manager.sh rollback",
     "db:sync": "./db-manager.sh sync",
+    "db:mcp": "node scripts/db/postgres-mcp.mjs",
     "test:voice": "playwright test -c playwright.voice.config.ts",
     "test:voice:catalog": "node scripts/voice-tests-catalog.mjs",
     "test:voice:examples": "node scripts/voice-examples.mjs",

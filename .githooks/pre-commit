@@ -37,3 +37,6 @@ if printf '%s\n' "$STAGED" | grep -q '^scripts/n8n/generate-help-workflows.mjs$'
   node scripts/n8n/generate-help-workflows.mjs > /dev/null || exit 1
   git add n8n-workflows/help-*.json
 fi
+
+# Entorno de backend de la rama (.n8n-env): main y test son siempre dev-core. Ver scripts/env/backend-env.mjs.
+node scripts/env/check-branch-env.mjs index || exit 1

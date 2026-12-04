@@ -1,0 +1,6 @@
+#!/bin/sh
+# Un merge fast-forward no pasa por ningún hook previo: si dejó otro entorno en main/test, avisa.
+ROOT="$(git rev-parse --show-toplevel)" || exit 0
+cd "$ROOT" || exit 0
+node scripts/env/check-branch-env.mjs merged
+exit 0
