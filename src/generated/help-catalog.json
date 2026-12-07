@@ -1,5 +1,5 @@
 {
- "version": "75b958e703636453",
+ "version": "53d8795ff10bed2e",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -20162,9 +20162,23 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "description": "Activado, el agente nunca informa precios del catálogo y ofrece agendar una consulta. Desactivado (por defecto), los informa como siempre.",
+     "id": "system.whatsapp-agent.field.hide-prices",
+     "kind": "field",
+     "label": "Ocultar precios de los servicios",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
      "id": "system.whatsapp-agent.field.hours-enabled",
      "kind": "field",
      "label": "Aplicar horario",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Opcional. El agente la usa como base y la adapta a la conversación; vacía, usa un texto por defecto. Solo aparece con los precios ocultos.",
+     "id": "system.whatsapp-agent.field.price-reply",
+     "kind": "field",
+     "label": "Respuesta cuando preguntan un precio",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
@@ -20179,6 +20193,13 @@
      "kind": "section",
      "label": "Horario",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Sub-opciones de «Agente habilitado»; solo aparecen con el agente encendido.",
+     "id": "system.whatsapp-agent.section.prices",
+     "kind": "section",
+     "label": "Opciones del agente",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     }
    ],
    "id": "system.whatsapp-agent",
@@ -20187,12 +20208,13 @@
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
-   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp y define su horario de atención.",
+   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp, define su horario de atención y si informa los precios de los servicios.",
    "route": "/system/whatsapp-agent",
    "status": "draft",
    "summary": "Agente de WhatsApp.",
    "tips": [
-    "El número lo conecta el equipo de Invoke; acá se prende y se configura."
+    "El número lo conecta el equipo de Invoke; acá se prende y se configura.",
+    "Debajo de «Agente habilitado», con el agente encendido, está «Ocultar precios de los servicios»: el agente no dice cuánto cuesta nada del catálogo, responde con el mensaje que cargues y ofrece agendar una consulta. El saldo y las facturas del paciente los sigue informando."
    ],
    "title": "Agente WhatsApp",
    "useCases": [
@@ -50569,7 +50591,8 @@
    "keywords": [
     "agente de whatsapp",
     "bot",
-    "respuestas automáticas"
+    "respuestas automáticas",
+    "ocultar precios"
    ],
    "module": "Sistema",
    "screens": [
@@ -50578,7 +50601,7 @@
    "steps": [
     {
      "action": "navigate",
-     "details": "El agente que responde por WhatsApp a los pacientes: si está prendido y en qué horario.",
+     "details": "El agente que responde por WhatsApp a los pacientes: si está prendido, en qué horario y si informa precios.",
      "id": "go",
      "route": "/system/whatsapp-agent",
      "title": "Menú → Sistema → Agente WhatsApp"
@@ -50613,6 +50636,14 @@
      "title": "Aplicar horario"
     },
     {
+     "action": "highlight",
+     "details": "Activado, el agente no informa precios del catálogo: responde con tu mensaje y ofrece agendar una consulta.",
+     "id": "hide-prices",
+     "skipIfMissing": true,
+     "target": "system.whatsapp-agent.field.hide-prices",
+     "title": "Ocultar precios de los servicios"
+    },
+    {
      "action": "confirm",
      "details": "Los cambios no se aplican hasta guardar.",
      "id": "save",
@@ -50620,7 +50651,7 @@
      "title": "Guardar"
     }
    ],
-   "summary": "El agente que responde por WhatsApp a los pacientes: si está prendido y en qué horario.",
+   "summary": "El agente que responde por WhatsApp a los pacientes: si está prendido, en qué horario y si informa precios.",
    "title": "Configurar Agente WhatsApp"
   },
   {

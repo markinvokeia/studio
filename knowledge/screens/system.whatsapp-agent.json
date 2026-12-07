@@ -2,9 +2,10 @@
   "id": "system.whatsapp-agent",
   "status": "draft",
   "summary": "Agente de WhatsApp.",
-  "purpose": "Activa el agente que atiende a los pacientes por WhatsApp y define su horario de atención.",
+  "purpose": "Activa el agente que atiende a los pacientes por WhatsApp, define su horario de atención y si informa los precios de los servicios.",
   "tips": [
-    "El número lo conecta el equipo de Invoke; acá se prende y se configura."
+    "El número lo conecta el equipo de Invoke; acá se prende y se configura.",
+    "Debajo de «Agente habilitado», con el agente encendido, está «Ocultar precios de los servicios»: el agente no dice cuánto cuesta nada del catálogo, responde con el mensaje que cargues y ofrece agendar una consulta. El saldo y las facturas del paciente los sigue informando."
   ],
   "useCases": [
     "onboarding.whatsapp",
@@ -13,6 +14,18 @@
   "elements": {
     "system.whatsapp-agent.section.agent": {
       "label": "Agente"
+    },
+    "system.whatsapp-agent.section.prices": {
+      "label": "Opciones del agente",
+      "description": "Sub-opciones de «Agente habilitado»; solo aparecen con el agente encendido."
+    },
+    "system.whatsapp-agent.field.hide-prices": {
+      "label": "Ocultar precios de los servicios",
+      "description": "Activado, el agente nunca informa precios del catálogo y ofrece agendar una consulta. Desactivado (por defecto), los informa como siempre."
+    },
+    "system.whatsapp-agent.field.price-reply": {
+      "label": "Respuesta cuando preguntan un precio",
+      "description": "Opcional. El agente la usa como base y la adapta a la conversación; vacía, usa un texto por defecto. Solo aparece con los precios ocultos."
     },
     "system.whatsapp-agent.section.hours": {
       "label": "Horario",

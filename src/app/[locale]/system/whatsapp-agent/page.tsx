@@ -22,6 +22,10 @@ import * as z from 'zod';
 
 const AGENT_ENABLED_KEY = 'whatsapp_agent_enabled';
 const BUSINESS_HOURS_KEY = 'whatsapp_agent_business_hours';
+// Lo leen list_services y Find Service (vacían el precio) y Build Agent Context (regla del prompt) en el flujo "Whats App".
+const HIDE_PRICES_KEY = 'whatsapp_agent_hide_prices';
+/** Mismo tope que aplica el flujo al texto antes de pasárselo al agente. */
+const PRICE_REPLY_MAX_LENGTH = 500;
 
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 type DayKey = (typeof DAY_KEYS)[number];
@@ -41,6 +45,20 @@ interface BusinessHours {
     rules: Rule[];
     off_hours_reply?: string;
 }
+
+interface PriceSettings {
+    /** true = el agente no informa precios del catálogo (sí el saldo y las facturas del paciente). */
+    enabled: boolean;
+    /** Respuesta base cuando preguntan un precio; vacía = la que trae el flujo. */
+    reply: string;
+}
+
+const DEFAULT_PRICE_SETTINGS: PriceSettings = { enabled: false, reply: '' };
+
+const priceSettingsSchema = z.object({
+    enabled: z.boolean(),
+    reply: z.string().max(PRICE_REPLY_MAX_LENGTH),
+});
 
 const DEFAULT_BUSINESS_HOURS: BusinessHours = {
     enabled: true,
@@ -124,15 +142,31 @@ async function getConfigs(signal?: AbortSignal): Promise<SystemConfiguration[]> 
     return list as SystemConfiguration[];
 }
 
-type AgentConfigIds = { agentEnabled?: string; businessHours?: string };
+type AgentConfigIds = { agentEnabled?: string; businessHours?: string; hidePrices?: string };
 
 function extractIds(configs: SystemConfiguration[]): AgentConfigIds {
     const agentCfg = configs.find((c) => c.key === AGENT_ENABLED_KEY);
     const hoursCfg = configs.find((c) => c.key === BUSINESS_HOURS_KEY);
+    const pricesCfg = configs.find((c) => c.key === HIDE_PRICES_KEY);
     return {
         agentEnabled: agentCfg ? String(agentCfg.id) : undefined,
         businessHours: hoursCfg ? String(hoursCfg.id) : undefined,
+        hidePrices: pricesCfg ? String(pricesCfg.id) : undefined,
     };
+}
+
+// Igual que el flujo: sin la clave o con un valor ilegible, los precios se muestran.
+function parsePriceSettings(raw: string | undefined): PriceSettings {
+    if (!raw) return DEFAULT_PRICE_SETTINGS;
+    try {
+        const parsed = JSON.parse(raw);
+        return {
+            enabled: parsed?.enabled === true,
+            reply: typeof parsed?.reply === 'string' ? parsed.reply : '',
+        };
+    } catch {
+        return DEFAULT_PRICE_SETTINGS;
+    }
 }
 
 function parseAgentConfig(configs: SystemConfiguration[]) {
@@ -157,10 +191,11 @@ function parseAgentConfig(configs: SystemConfiguration[]) {
         ids: extractIds(configs),
         agentEnabled: agentCfg ? agentCfg.value !== 'false' : true,
         businessHours,
+        prices: parsePriceSettings(configs.find((c) => c.key === HIDE_PRICES_KEY)?.value),
     };
 }
 
-/** A save that failed after the first of its two upserts was already applied. */
+/** A save that failed after some of its upserts were already applied. */
 class PartialSaveError extends Error {}
 
 async function upsertConfig(payload: {
@@ -187,6 +222,7 @@ export default function WhatsAppAgentConfigPage() {
 
     const [agentEnabled, setAgentEnabled] = React.useState(true);
     const [businessHours, setBusinessHours] = React.useState<BusinessHours>(DEFAULT_BUSINESS_HOURS);
+    const [prices, setPrices] = React.useState<PriceSettings>(DEFAULT_PRICE_SETTINGS);
     const idsRef = React.useRef<AgentConfigIds>({});
 
     const {
@@ -197,13 +233,14 @@ export default function WhatsAppAgentConfigPage() {
         reload: loadData,
     } = useDataLoader(
         async (signal) => parseAgentConfig(await getConfigs(signal)),
-        { ids: {} as AgentConfigIds, agentEnabled: true, businessHours: DEFAULT_BUSINESS_HOURS }
+        { ids: {} as AgentConfigIds, agentEnabled: true, businessHours: DEFAULT_BUSINESS_HOURS, prices: DEFAULT_PRICE_SETTINGS }
     );
 
     React.useEffect(() => {
         idsRef.current = loaded.ids;
         setAgentEnabled(loaded.agentEnabled);
         setBusinessHours(loaded.businessHours);
+        setPrices(loaded.prices);
     }, [loaded]);
 
     /** Best-effort: after a failed/partial save, learn the ids of any record just created so a retry updates it. */
@@ -262,11 +299,12 @@ export default function WhatsAppAgentConfigPage() {
         setBusinessHours((prev) => ({ ...prev, rules: prev.rules.filter((_, i) => i !== ruleIndex) }));
     };
 
-    // Both upserts run under one lock; if the second fails, the message says what was already saved.
+    // All upserts run under one lock; if a later one fails, the message says part was already saved.
     const save = useAsyncAction(
-        async (values: { agentEnabled: boolean; hours: BusinessHours }) => {
+        async (values: { agentEnabled: boolean; hours: BusinessHours; prices: PriceSettings }) => {
             const parsed = businessHoursSchema.safeParse(values.hours);
-            if (!parsed.success) {
+            const parsedPrices = priceSettingsSchema.safeParse({ ...values.prices, reply: values.prices.reply.trim() });
+            if (!parsed.success || !parsedPrices.success) {
                 toast({ variant: 'destructive', title: t('toast.errorTitle'), description: t('toast.validationError') });
                 return false;
             }
@@ -285,6 +323,14 @@ export default function WhatsAppAgentConfigPage() {
                     value: JSON.stringify(parsed.data),
                     data_type: 'json',
                     description: 'Ventana horaria en la que el agente de WhatsApp responde consultas.',
+                    is_public: false,
+                });
+                await upsertConfig({
+                    id: idsRef.current.hidePrices,
+                    key: HIDE_PRICES_KEY,
+                    value: JSON.stringify(parsedPrices.data),
+                    data_type: 'json',
+                    description: 'Oculta los precios de los servicios en el agente de WhatsApp (enabled) y respuesta base cuando los preguntan (reply).',
                     is_public: false,
                 });
             } catch (error) {
@@ -360,7 +406,7 @@ export default function WhatsAppAgentConfigPage() {
                     <CardTitle>{t('agent.title')}</CardTitle>
                     <CardDescription>{t('agent.description')}</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
                     <div className="flex items-center justify-between rounded-lg border p-4" data-help-id="system.whatsapp-agent.field.agent-enabled">
                         <div className="space-y-0.5">
                             <Label htmlFor="agent-enabled">{t('agent.enable')}</Label>
@@ -368,6 +414,40 @@ export default function WhatsAppAgentConfigPage() {
                         </div>
                         <Switch id="agent-enabled" checked={agentEnabled} onCheckedChange={setAgentEnabled} disabled={!canUpdate} />
                     </div>
+
+                    {/* Sub-opciones: solo tienen efecto con el agente encendido. Apagarlo no borra lo elegido. */}
+                    {agentEnabled && (
+                        <div className="ml-4 space-y-4 border-l-2 pl-4" data-help-id="system.whatsapp-agent.section.prices">
+                            <div className="flex items-center justify-between rounded-lg border p-4" data-help-id="system.whatsapp-agent.field.hide-prices">
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="hide-prices">{t('prices.enable')}</Label>
+                                    <p className="text-sm text-muted-foreground">{t('prices.enableDescription')}</p>
+                                </div>
+                                <Switch
+                                    id="hide-prices"
+                                    checked={prices.enabled}
+                                    onCheckedChange={(checked) => setPrices((prev) => ({ ...prev, enabled: checked }))}
+                                    disabled={!canUpdate}
+                                />
+                            </div>
+
+                            {prices.enabled && (
+                                <div className="space-y-2" data-help-id="system.whatsapp-agent.field.price-reply">
+                                    <Label htmlFor="price-reply">{t('prices.reply')}</Label>
+                                    <Textarea
+                                        id="price-reply"
+                                        value={prices.reply}
+                                        onChange={(e) => setPrices((prev) => ({ ...prev, reply: e.target.value }))}
+                                        placeholder={t('prices.replyPlaceholder')}
+                                        maxLength={PRICE_REPLY_MAX_LENGTH}
+                                        rows={3}
+                                        disabled={!canUpdate}
+                                    />
+                                    <p className="text-sm text-muted-foreground">{t('prices.replyHelp')}</p>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
@@ -545,7 +625,7 @@ export default function WhatsAppAgentConfigPage() {
 
             <div className="flex justify-end">
                 {canUpdate && (
-                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours })} loading={save.isPending}>
+                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours, prices })} loading={save.isPending}>
                         {t('saveChanges')}
                     </Button>
                 )}

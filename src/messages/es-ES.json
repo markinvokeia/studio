@@ -6908,6 +6908,13 @@
       "enable": "Agente habilitado",
       "enableDescription": "Si está deshabilitado, el agente no procesa ningún mensaje entrante."
     },
+    "prices": {
+      "enable": "Ocultar precios de los servicios",
+      "enableDescription": "Si está activado, el agente nunca informa precios del catálogo: responde con el mensaje de abajo y ofrece reservar una consulta. El saldo y las facturas del propio paciente se siguen informando.",
+      "reply": "Respuesta cuando preguntan un precio",
+      "replyPlaceholder": "Los precios se informan en la consulta, según lo que necesite cada paciente.",
+      "replyHelp": "Opcional. El agente usa este texto como base y lo adapta a la conversación sin cambiar su sentido. Si lo dejas vacío, usa el del ejemplo."
+    },
     "hours": {
       "title": "Horario de atención",
       "description": "El agente sólo responde consultas dentro de los rangos definidos. Fuera de ellos no hace nada.",
@@ -6945,7 +6952,7 @@
       "saveSuccess": "La configuración del agente de WhatsApp se guardó correctamente.",
       "saveError": "No se pudo guardar la configuración. Inténtalo de nuevo.",
       "validationError": "Revisa los rangos horarios: la hora de inicio debe ser anterior a la de fin.",
-      "partialSaveError": "Se ha guardado la activación del agente, pero no el horario de atención. Revisa los cambios y vuelve a guardar."
+      "partialSaveError": "Se ha guardado una parte de la configuración del agente, pero no toda. Revisa los cambios y vuelve a guardar."
     }
   },
   "SequencesPage": {

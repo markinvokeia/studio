@@ -1,18 +1,19 @@
 {
   "id": "system.whatsapp-agent.overview",
   "title": "Set up the WhatsApp Agent",
-  "summary": "The agent that replies to patients over WhatsApp: whether it's on and during which hours.",
+  "summary": "The agent that replies to patients over WhatsApp: whether it's on, during which hours and whether it shares prices.",
   "module": "System",
   "keywords": [
     "whatsapp agent",
     "bot",
-    "automatic replies"
+    "automatic replies",
+    "hide prices"
   ],
   "steps": [
     {
       "id": "go",
       "title": "Menu → System → WhatsApp Agent",
-      "details": "The agent that replies to patients over WhatsApp: whether it's on and during which hours."
+      "details": "The agent that replies to patients over WhatsApp: whether it's on, during which hours and whether it shares prices."
     },
     {
       "id": "agent",
@@ -30,6 +31,11 @@
     {
       "id": "hours-on",
       "title": "Apply hours"
+    },
+    {
+      "id": "hide-prices",
+      "title": "Hide service prices",
+      "details": "When on, the agent doesn't share catalog prices: it replies with your message and offers to book a consultation."
     },
     {
       "id": "save",

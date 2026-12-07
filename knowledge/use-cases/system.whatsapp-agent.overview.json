@@ -2,14 +2,15 @@
   "id": "system.whatsapp-agent.overview",
   "title": "Configurar Agente WhatsApp",
   "module": "Sistema",
-  "summary": "El agente que responde por WhatsApp a los pacientes: si está prendido y en qué horario.",
+  "summary": "El agente que responde por WhatsApp a los pacientes: si está prendido, en qué horario y si informa precios.",
   "screens": [
     "system.whatsapp-agent"
   ],
   "keywords": [
     "agente de whatsapp",
     "bot",
-    "respuestas automáticas"
+    "respuestas automáticas",
+    "ocultar precios"
   ],
   "steps": [
     {
@@ -17,7 +18,7 @@
       "action": "navigate",
       "route": "/system/whatsapp-agent",
       "title": "Menú → Sistema → Agente WhatsApp",
-      "details": "El agente que responde por WhatsApp a los pacientes: si está prendido y en qué horario."
+      "details": "El agente que responde por WhatsApp a los pacientes: si está prendido, en qué horario y si informa precios."
     },
     {
       "id": "agent",
@@ -46,6 +47,14 @@
       "action": "highlight",
       "target": "system.whatsapp-agent.field.hours-enabled",
       "title": "Aplicar horario",
+      "skipIfMissing": true
+    },
+    {
+      "id": "hide-prices",
+      "action": "highlight",
+      "target": "system.whatsapp-agent.field.hide-prices",
+      "title": "Ocultar precios de los servicios",
+      "details": "Activado, el agente no informa precios del catálogo: responde con tu mensaje y ofrece agendar una consulta.",
       "skipIfMissing": true
     },
     {

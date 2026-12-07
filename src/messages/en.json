@@ -6908,6 +6908,13 @@
       "enable": "Agent enabled",
       "enableDescription": "When disabled, the agent does not process any incoming message."
     },
+    "prices": {
+      "enable": "Hide service prices",
+      "enableDescription": "When on, the agent never shares catalog prices: it answers with the message below and offers to book a consultation. The patient's own balance and invoices are still shared.",
+      "reply": "Reply when asked about a price",
+      "replyPlaceholder": "Prices are given at the consultation, depending on what each patient needs.",
+      "replyHelp": "Optional. The agent uses this text as a base and adapts it to the conversation without changing its meaning. If left empty, it uses the one in the example."
+    },
     "hours": {
       "title": "Service hours",
       "description": "The agent only answers queries within the defined ranges. Outside them it does nothing.",
@@ -6945,7 +6952,7 @@
       "saveSuccess": "The WhatsApp agent configuration was saved successfully.",
       "saveError": "Could not save the configuration. Please try again.",
       "validationError": "Check the time ranges: the start time must be earlier than the end time.",
-      "partialSaveError": "The agent on/off setting was saved, but the business hours were not. Review your changes and save again."
+      "partialSaveError": "Part of the agent configuration was saved, but not all of it. Review your changes and save again."
     }
   },
   "SequencesPage": {

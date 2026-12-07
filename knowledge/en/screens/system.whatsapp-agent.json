@@ -1,13 +1,26 @@
 {
   "id": "system.whatsapp-agent",
   "summary": "WhatsApp agent.",
-  "purpose": "Turns on the agent that serves patients over WhatsApp and sets its office hours.",
+  "purpose": "Turns on the agent that serves patients over WhatsApp, sets its office hours and whether it shares service prices.",
   "tips": [
-    "The Invoke team connects the number; here you turn it on and set it up."
+    "The Invoke team connects the number; here you turn it on and set it up.",
+    "Below “Agent enabled”, with the agent on, is “Hide service prices”: the agent never says how much anything in the catalog costs, replies with the message you enter and offers to book a consultation. It still shares the patient's own balance and invoices."
   ],
   "elements": {
     "system.whatsapp-agent.section.agent": {
       "label": "Agent"
+    },
+    "system.whatsapp-agent.section.prices": {
+      "label": "Agent options",
+      "description": "Sub-options of “Agent enabled”; only shown when the agent is on."
+    },
+    "system.whatsapp-agent.field.hide-prices": {
+      "label": "Hide service prices",
+      "description": "When on, the agent never shares catalog prices and offers to book a consultation. When off (default), it shares them as usual."
+    },
+    "system.whatsapp-agent.field.price-reply": {
+      "label": "Reply when asked about a price",
+      "description": "Optional. The agent uses it as a base and adapts it to the conversation; if empty, it uses a default text. Only shown when prices are hidden."
     },
     "system.whatsapp-agent.section.hours": {
       "label": "Hours",
