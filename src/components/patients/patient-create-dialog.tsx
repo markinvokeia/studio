@@ -23,6 +23,10 @@ interface PatientCreateDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Prefill for the name field (e.g. the search query the user typed). */
   initialName?: string;
+  /** Datos de contacto con los que arranca el alta (p. ej. los leídos de una orden en papel). */
+  initialContact?: { phone?: string; email?: string };
+  /** Cédula con la que arranca el alta. */
+  initialIdentityDocument?: string;
   /** Called with the newly created patient (id resolved) after a successful save. */
   onCreated: (user: User) => void;
   /** Show the guarded Cancel action used when opened from custom calendar mode. */
@@ -44,7 +48,7 @@ interface PatientCreateDialogProps {
  * quick view, in create mode. Used by flows that need a richer form than an
  * inline mini-create (e.g. the calendar's inline appointment draft).
  */
-export function PatientCreateDialog({ open, onOpenChange, initialName, onCreated, showCancelAction = false, onSelectExisting, withDependents = false }: PatientCreateDialogProps) {
+export function PatientCreateDialog({ open, onOpenChange, initialName, initialContact, initialIdentityDocument, onCreated, showCancelAction = false, onSelectExisting, withDependents = false }: PatientCreateDialogProps) {
   const t = useTranslations('UsersPage.createDialog');
   const tMatch = useTranslations('PatientMatch.completing');
   const tDrafts = useTranslations('UsersPage.dependents.draft');
@@ -143,6 +147,8 @@ export function PatientCreateDialog({ open, onOpenChange, initialName, onCreated
           userId={savedPatient?.id}
           user={savedPatient ?? undefined}
           initialName={initialName}
+          initialContact={initialContact}
+          initialIdentityDocument={initialIdentityDocument}
           showCancelAction={showCancelAction}
           onDirtyChange={setIsPatientFormDirty}
           onCompletingChange={setCompletingName}

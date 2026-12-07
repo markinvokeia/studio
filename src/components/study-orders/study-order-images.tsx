@@ -1,18 +1,19 @@
 'use client';
 
 import * as React from 'react';
-import { Camera, FileText, ImagePlus, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Camera, FileText, FolderOpen, ImagePlus, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { FileViewerDialog, getFileViewerKind } from '@/components/ui/image-viewer';
 
 import { Thumbnail, useOrderFiles, type OrderFile } from './order-file-gallery';
+import { filesOf, useDragCounter } from './order-file-drop';
 import { OrderWebcamDialog } from './order-webcam-dialog';
 
 import { useCameraSupport } from '@/hooks/use-camera-support';
 
-import { orderImageAccept, prepareOrderImage } from '@/lib/order-image-prepare';
+import { orderImageAccept, prepareOrderImage, type OrderImageError } from '@/lib/order-image-prepare';
 import { cn } from '@/lib/utils';
 import type { StudyOrderImage, StudyOrderImageSide } from '@/lib/types';
 import { isAbortError } from '@/services/api';
@@ -142,35 +143,161 @@ export interface StudyOrderImageFieldsProps {
     disabled?: boolean;
 }
 
-/** Formulario: un recuadro por lado para adjuntar, reemplazar o quitar. Se guarda con la orden. */
+const otherSide = (side: StudyOrderImageSide): StudyOrderImageSide => (side === 'front' ? 'back' : 'front');
+
+/** Clase para lo que solo tiene sentido con mouse (arrastrar, pegar). */
+const POINTER_ONLY = '[@media(pointer:coarse)]:hidden';
+
+/**
+ * Formulario: un recuadro por lado para adjuntar, reemplazar o quitar. Se guarda con la orden.
+ * Como en "Importar orden": se pueden elegir, arrastrar o pegar las dos caras juntas (la primera es
+ * el frente), sacar la foto con la cámara del teléfono o la webcam, e intercambiar las caras.
+ */
 export function StudyOrderImageFields({ orderId, images, pending, onChange, frontRequired, frontError, disabled }: StudyOrderImageFieldsProps) {
     const t = useTranslations('StudyOrdersPage.images');
+    const tImport = useTranslations('StudyOrdersPage.importDialog');
     const { files, urls, failed, view, viewer } = useImageViewer(orderId, images);
 
+    const [preparing, setPreparing] = React.useState<Partial<Record<StudyOrderImageSide, boolean>>>({});
+    const [errors, setErrors] = React.useState<Partial<Record<StudyOrderImageSide, string>>>({});
+    const [extraError, setExtraError] = React.useState<string | null>(null);
+    // Cada carga tiene su número: si se vuelve a cargar o se quita la misma cara mientras se prepara
+    // una foto, el resultado viejo no pisa lo nuevo.
+    const generationRef = React.useRef<Record<StudyOrderImageSide, number>>({ front: 0, back: 0 });
+
+    const savedIndex = (side: StudyOrderImageSide) => images.findIndex((image) => image.side === side);
+    /** Qué muestra cada cara: un archivo recién elegido, la imagen guardada o nada. */
+    const stateOf = (side: StudyOrderImageSide): 'file' | 'saved' | 'empty' => {
+        const value = pending[side];
+        if (value instanceof File) return 'file';
+        return value !== 'remove' && savedIndex(side) >= 0 ? 'saved' : 'empty';
+    };
+
+    const errorText = (error: OrderImageError) =>
+        error === 'heic' ? t('invalidHeic') : error === 'format' ? t('invalidType') : t('invalidSize');
+
+    // Las fotos del celular se convierten (HEIC), se achican y se enderezan antes de guardarlas.
+    const loadSide = async (side: StudyOrderImageSide, file: File) => {
+        const generation = ++generationRef.current[side];
+        setPreparing((prev) => ({ ...prev, [side]: true }));
+        const result = await prepareOrderImage(file, STUDY_ORDER_IMAGE_LIMITS);
+        if (generationRef.current[side] !== generation) return;
+        setPreparing((prev) => ({ ...prev, [side]: false }));
+        if (!result.ok) {
+            setErrors((prev) => ({ ...prev, [side]: errorText(result.error) }));
+            return;
+        }
+        setErrors((prev) => ({ ...prev, [side]: undefined }));
+        onChange(side, result.file);
+    };
+
+    /**
+     * Reparte los archivos entre las caras. Uno solo va a la cara indicada (o a la primera vacía);
+     * dos o más, a esa cara y a la otra (sin cara indicada, al frente y al dorso). Lo que sobra se avisa.
+     */
+    const placeFiles = (incoming: File[], target?: StudyOrderImageSide) => {
+        if (incoming.length === 0) return;
+        const assignments: Array<[StudyOrderImageSide, File]> = [];
+        if (incoming.length === 1) {
+            const side = target ?? STUDY_ORDER_IMAGE_SIDES.find((s) => stateOf(s) === 'empty') ?? 'front';
+            assignments.push([side, incoming[0]]);
+        } else {
+            const first = target ?? 'front';
+            assignments.push([first, incoming[0]], [otherSide(first), incoming[1]]);
+        }
+        const extra = incoming.length - assignments.length;
+        setExtraError(extra > 0 ? tImport('errors.tooMany', { count: extra }) : null);
+        assignments.forEach(([side, file]) => void loadSide(side, file));
+    };
+
+    const clear = (side: StudyOrderImageSide) => {
+        generationRef.current[side] += 1;
+        setPreparing((prev) => ({ ...prev, [side]: false }));
+        setErrors((prev) => ({ ...prev, [side]: undefined }));
+        setExtraError(null);
+        // Lo elegido se descarta (vuelve lo guardado); lo guardado se quita.
+        onChange(side, pending[side] instanceof File ? undefined : 'remove');
+    };
+
+    const isPreparing = STUDY_ORDER_IMAGE_SIDES.some((side) => preparing[side]);
+    const states = STUDY_ORDER_IMAGE_SIDES.map(stateOf);
+    // Solo se intercambia lo que todavía no se guardó: las imágenes guardadas tienen su cara en el servidor.
+    const canSwap = !states.includes('saved') && states.includes('file');
+    const swap = () => {
+        const front = pending.front instanceof File ? pending.front : null;
+        const back = pending.back instanceof File ? pending.back : null;
+        // Una cara que queda vacía: si tenía una imagen guardada (quitada), sigue quitada.
+        const emptyValue = (side: StudyOrderImageSide) => (savedIndex(side) >= 0 ? 'remove' as const : undefined);
+        onChange('front', back ?? emptyValue('front'));
+        onChange('back', front ?? emptyValue('back'));
+        setErrors({});
+    };
+
+    const busy = !!disabled || isPreparing;
+    const areaDrag = useDragCounter((dropped) => placeFiles(dropped), busy);
+    // Pegar (Ctrl+V) una imagen copiada: una captura, un escaneo o una foto del portapapeles.
+    const onPaste = (e: React.ClipboardEvent) => {
+        if (busy) return;
+        const pasted = filesOf(e.clipboardData);
+        if (pasted.length === 0) return;
+        e.preventDefault();
+        placeFiles(pasted);
+    };
+
     return (
-        <div className="space-y-2">
+        <div className="space-y-2" {...areaDrag.handlers} onPaste={onPaste}>
             <p className="text-sm font-semibold">{t('title')}</p>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="relative grid gap-4 sm:grid-cols-2">
                 {STUDY_ORDER_IMAGE_SIDES.map((side) => {
-                    const index = images.findIndex((image) => image.side === side);
+                    const index = savedIndex(side);
                     return (
                         <ImageField
                             key={side}
                             side={side}
                             required={side === 'front' && frontRequired}
                             missingError={side === 'front' ? frontError : null}
+                            error={errors[side] ?? null}
                             saved={index >= 0 ? files[index] : undefined}
                             savedUrl={index >= 0 ? urls[files[index].id] : undefined}
                             savedFailed={index >= 0 && failed.has(files[index].id)}
                             onView={(file) => void view(file)}
                             value={pending[side]}
-                            onChange={(value) => onChange(side, value)}
+                            preparing={!!preparing[side]}
+                            highlight={areaDrag.active}
+                            onFiles={(picked) => placeFiles(picked, side)}
+                            onClear={() => clear(side)}
                             disabled={disabled}
                         />
                     );
                 })}
+                {/* Entre las dos caras: intercambiarlas (en el teléfono quedan una arriba de la otra). */}
+                {canSwap && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="absolute left-1/2 top-[7.125rem] z-10 hidden h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background shadow-sm sm:inline-flex"
+                        onClick={swap}
+                        disabled={busy}
+                        aria-label={tImport('swap')}
+                        title={tImport('swap')}
+                    >
+                        <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                )}
             </div>
-            <p className="text-xs text-muted-foreground">{t('help')}</p>
+            {canSwap && (
+                // En el teléfono las caras quedan apiladas: el botón va abajo, con texto.
+                <Button type="button" variant="outline" size="sm" className="h-9 w-full sm:hidden" onClick={swap} disabled={busy}>
+                    <ArrowLeftRight className="mr-1.5 h-4 w-4 rotate-90" aria-hidden="true" />
+                    {tImport('swap')}
+                </Button>
+            )}
+            <p className="text-xs text-muted-foreground">
+                {t('help')}
+                <span className={cn('ml-1', POINTER_ONLY)}>{tImport('hintDesktop')}</span>
+            </p>
+            {extraError && <p className="text-sm font-medium text-destructive" role="alert">{extraError}</p>}
             {viewer}
         </div>
     );
@@ -180,25 +307,34 @@ interface ImageFieldProps {
     side: StudyOrderImageSide;
     required: boolean;
     missingError?: string | null;
+    error: string | null;
     saved?: OrderFile;
     savedUrl?: string;
     savedFailed: boolean;
     onView: (file: OrderFile) => void;
     value: File | 'remove' | undefined;
-    onChange: (value: File | 'remove' | undefined) => void;
+    preparing: boolean;
+    /** Se está arrastrando sobre el bloque de imágenes (no sobre este recuadro): los vacíos se marcan. */
+    highlight: boolean;
+    onFiles: (files: File[]) => void;
+    onClear: () => void;
     disabled?: boolean;
 }
 
-function ImageField({ side, required, missingError, saved, savedUrl, savedFailed, onView, value, onChange, disabled }: ImageFieldProps) {
+function ImageField({
+    side, required, missingError, error, saved, savedUrl, savedFailed, onView, value, preparing, highlight, onFiles, onClear, disabled,
+}: ImageFieldProps) {
     const t = useTranslations('StudyOrdersPage.images');
+    const tImport = useTranslations('StudyOrdersPage.importDialog');
     const inputRef = React.useRef<HTMLInputElement>(null);
     const cameraRef = React.useRef<HTMLInputElement>(null);
     const [webcamOpen, setWebcamOpen] = React.useState(false);
     const { touch, webcam } = useCameraSupport();
-    const [error, setError] = React.useState<string | null>(null);
-    const [isDragging, setIsDragging] = React.useState(false);
+    const busy = !!disabled || preparing;
+    const drag = useDragCounter(onFiles, busy);
 
     const picked = value instanceof File ? value : null;
+    const [viewingPicked, setViewingPicked] = React.useState(false);
     const [pickedUrl, setPickedUrl] = React.useState<string>();
     React.useEffect(() => {
         if (!picked) {
@@ -210,34 +346,22 @@ function ImageField({ side, required, missingError, saved, savedUrl, savedFailed
         return () => URL.revokeObjectURL(url);
     }, [picked]);
 
-    // Las fotos del celular se convierten (HEIC), se achican y se enderezan antes de guardarlas.
-    const [preparing, setPreparing] = React.useState(false);
-    const generationRef = React.useRef(0);
-    const pick = async (file?: File | null) => {
-        if (!file) return;
-        const generation = ++generationRef.current;
-        setPreparing(true);
-        const result = await prepareOrderImage(file, STUDY_ORDER_IMAGE_LIMITS);
-        if (generationRef.current !== generation) return;
-        setPreparing(false);
-        if (!result.ok) {
-            setError(result.error === 'heic' ? t('invalidHeic') : result.error === 'format' ? t('invalidType') : t('invalidSize'));
-            return;
-        }
-        setError(null);
-        onChange(result.file);
-    };
-    const busy = disabled || preparing;
     const openFile = () => {
         const input = inputRef.current;
-        if (!input) return;
+        if (busy || !input) return;
         input.accept = orderImageAccept(STUDY_ORDER_IMAGE_LIMITS);
         input.click();
     };
     // Teléfono: la cámara nativa. Computadora: la webcam o la cámara de documentos.
     const openCamera = () => {
+        if (busy) return;
         if (touch) cameraRef.current?.click();
         else if (webcam) setWebcamOpen(true);
+    };
+    const onInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const chosen = Array.from(e.target.files ?? []);
+        e.target.value = '';
+        if (chosen.length > 0) onFiles(chosen);
     };
 
     const label = t(side);
@@ -254,19 +378,14 @@ function ImageField({ side, required, missingError, saved, savedUrl, savedFailed
                     : <span className="text-muted-foreground"> ({t('optional')})</span>}
             </p>
             <div
+                {...drag.handlers}
                 className={cn(
                     'relative h-44 overflow-hidden rounded-lg border bg-muted/40 transition-colors',
                     !shown && 'border-dashed',
                     missingError && 'border-destructive',
-                    isDragging && 'border-primary bg-primary/5',
+                    !shown && highlight && 'border-primary/60 bg-primary/5',
+                    drag.active && 'border-primary bg-primary/10',
                 )}
-                onDragOver={(e) => { e.preventDefault(); if (!busy) setIsDragging(true); }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => {
-                    e.preventDefault();
-                    setIsDragging(false);
-                    if (!busy) void pick(e.dataTransfer.files?.[0]);
-                }}
             >
                 {preparing ? (
                     <div className="flex h-full w-full items-center justify-center" role="status">
@@ -275,7 +394,10 @@ function ImageField({ side, required, missingError, saved, savedUrl, savedFailed
                     </div>
                 ) : shown ? (
                     picked ? (
-                        <Preview file={shown} url={pickedUrl} failed={false} />
+                        // Lo recién elegido todavía no está en el servidor: se ve en grande desde el navegador.
+                        <button type="button" className="block h-full w-full" onClick={() => setViewingPicked(true)} aria-label={t('view', { side: label })} title={t('view', { side: label })}>
+                            <Preview file={shown} url={pickedUrl} failed={false} />
+                        </button>
                     ) : (
                         <button type="button" className="block h-full w-full" onClick={() => onView(shown)} aria-label={t('view', { side: label })}>
                             <Preview file={shown} url={savedUrl} failed={savedFailed} />
@@ -289,39 +411,58 @@ function ImageField({ side, required, missingError, saved, savedUrl, savedFailed
                         aria-label={t('attachSide', { side: label })}
                         className="flex h-full w-full flex-col items-center justify-center gap-2 px-3 text-center text-sm text-muted-foreground hover:bg-muted"
                     >
-                        <ImagePlus className="h-7 w-7" aria-hidden="true" />
-                        {t('attach')}
+                        <ImagePlus className={cn('h-7 w-7', drag.active && 'text-primary')} aria-hidden="true" />
+                        {drag.active ? tImport('dropActive', { side: label }) : (
+                            <>
+                                <span className={POINTER_ONLY}>{tImport('dropzone')}</span>
+                                <span className="hidden [@media(pointer:coarse)]:inline">{tImport('dropzoneTouch')}</span>
+                            </>
+                        )}
                     </button>
                 )}
             </div>
             <div className="flex flex-wrap gap-1.5">
                 {/* Cámara: la del teléfono o, en la computadora, la webcam si hay una conectada. */}
                 {(touch || webcam) && (
-                    <Button type="button" variant="outline" size="sm" className="h-8 px-2.5" disabled={busy} onClick={openCamera}>
+                    <Button type="button" variant={!shown && touch ? 'default' : 'outline'} size="sm" className="h-8 px-2.5" disabled={busy} onClick={openCamera}>
                         <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
                         {t('takePhoto')}
                     </Button>
                 )}
-                {shown && (
+                {shown ? (
                     <Button type="button" variant="outline" size="sm" className="h-8 px-2.5" disabled={busy} onClick={openFile}>
                         <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
                         {t('replace')}
                     </Button>
-                )}
+                ) : touch ? (
+                    // En el teléfono el recuadro no dice que se puede tocar: un botón explícito a la galería.
+                    <Button type="button" variant="outline" size="sm" className="h-8 px-2.5" disabled={busy} onClick={openFile}>
+                        <FolderOpen className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                        {tImport('chooseFile')}
+                    </Button>
+                ) : null}
                 {/* Lo elegido se descarta (vuelve lo guardado); lo guardado se quita, salvo el frente obligatorio. */}
                 {(picked || (shown && !required)) && (
-                    <Button type="button" variant="ghost" size="sm" className="h-8 px-2.5" disabled={busy} onClick={() => { setError(null); onChange(picked ? undefined : 'remove'); }}>
+                    <Button type="button" variant="ghost" size="sm" className="h-8 px-2.5" disabled={busy} onClick={onClear}>
                         <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
                         {t('remove')}
                     </Button>
                 )}
             </div>
             {(error || missingError) && <p className="text-sm font-medium text-destructive" role="alert">{error || missingError}</p>}
-            <input ref={inputRef} type="file" accept={ACCEPT} className="hidden" data-side={side} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
-            <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+            {/* `multiple`: elegir frente y dorso de una vez (el primero va a esta cara). */}
+            <input ref={inputRef} type="file" accept={ACCEPT} multiple className="hidden" tabIndex={-1} aria-hidden="true" data-side={side} onChange={onInput} />
+            <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" tabIndex={-1} aria-hidden="true" onChange={onInput} />
             {webcam && !touch && (
-                <OrderWebcamDialog open={webcamOpen} onOpenChange={setWebcamOpen} label={label} onCapture={(file) => void pick(file)} />
+                <OrderWebcamDialog open={webcamOpen} onOpenChange={setWebcamOpen} label={label} onCapture={(file) => onFiles([file])} />
             )}
+            <FileViewerDialog
+                open={viewingPicked && !!picked}
+                onClose={() => setViewingPicked(false)}
+                name={picked?.name}
+                mimeType={picked?.type}
+                url={pickedUrl ?? null}
+            />
         </div>
     );
 }

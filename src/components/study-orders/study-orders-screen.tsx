@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { ColumnFiltersState, PaginationState, RowSelectionState } from '@tanstack/react-table';
 import { ArrowUpDown, ClipboardList, FileUp, Globe, Inbox, LayoutList, MessageCircle, Pencil, PlusCircle, RefreshCw, Search, SquareKanban, UserCheck, UserPlus, UserRound, UserX, Users, X } from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -352,9 +352,10 @@ function BoardToolbar({ search, onSearchChange, sort, onSortChange, showDoctorSo
                         <Input
                             value={search}
                             onChange={(e) => onSearchChange(e.target.value)}
-                            placeholder={t('filterPlaceholder')}
+                            placeholder={t('searchPlaceholder')}
+                            title={t('searchHelp')}
                             className="h-9 w-full pl-9 pr-9"
-                            aria-label={t('filterPlaceholder')}
+                            aria-label={t('searchHelp')}
                         />
                         {search && (
                             <Button variant="ghost" onClick={() => onSearchChange('')}
@@ -445,7 +446,7 @@ function StudyOrdersTableWithCards({
             columnFilters={columnFilters}
             onColumnFiltersChange={setColumnFilters}
             filterColumnId="patient_name"
-            filterPlaceholder={t('filterPlaceholder')}
+            filterPlaceholder={t('searchPlaceholder')}
             filterOptions={bucketOptions}
             filterValue={bucket}
             onFilterChange={onBucketChange}
@@ -537,6 +538,9 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const router = useRouter();
     const locale = useLocale();
     const searchParams = useSearchParams();
+    const pathname = usePathname();
+    // Búsqueda con la que se vuelve de la agenda ("Volver a órdenes"): la de la lista y la del tablero.
+    const [initialSearch] = React.useState(() => searchParams.get('q') ?? '');
     const { start: startScheduling } = useStudyOrderScheduling();
     const { printStudyOrder } = usePrintDocument();
 
@@ -603,8 +607,8 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     }, []);
     // En Mis Órdenes no se ofrece ordenar por doctor; un valor recordado de la clínica cae a prioridad.
     const effectiveBoardSort: StudyOrderBoardSort = !isClinic && boardSort.startsWith('doctor_name') ? 'priority' : boardSort;
-    const [boardSearchInput, setBoardSearchInput] = React.useState('');
-    const [boardSearch, setBoardSearch] = React.useState('');
+    const [boardSearchInput, setBoardSearchInput] = React.useState(initialSearch);
+    const [boardSearch, setBoardSearch] = React.useState(initialSearch);
     React.useEffect(() => {
         const timer = setTimeout(() => setBoardSearch(boardSearchInput.trim()), 400);
         return () => clearTimeout(timer);
@@ -637,7 +641,9 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         return value === 'drafts' ? 'draft' : value;
     });
     const [pagination, setPagination] = React.useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
-    const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+    const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
+        () => (initialSearch ? [{ id: 'patient_name', value: initialSearch }] : []),
+    );
 
     const [pendingSubmit, setPendingSubmitOrder] = React.useState<PendingOrder | null>(null);
     const [confirmWithoutDoctor, setConfirmWithoutDoctor] = React.useState(false);
@@ -734,6 +740,21 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         }
     }, [printStudyOrder, toast, t]);
 
+    /**
+     * Esta pantalla tal como está (estado, origen, responsable y búsqueda; la vista y el orden ya
+     * se recuerdan solos) con la orden abierta, para volver desde la agenda después de agendar.
+     */
+    const buildReturnTo = React.useCallback((orderId: string) => {
+        const params = new URLSearchParams();
+        if (bucket !== 'all') params.set('bucket', bucket);
+        if (origin !== 'all') params.set('source', origin);
+        if (assigned !== 'all') params.set('assigned', assigned);
+        const search = (isBoard ? boardSearchInput : searchTerm).trim();
+        if (search) params.set('q', search);
+        params.set('orderId', orderId);
+        return `${pathname}?${params.toString()}`;
+    }, [bucket, origin, assigned, isBoard, boardSearchInput, searchTerm, pathname]);
+
     const handleSchedule = React.useCallback(async (orderId: string) => {
         const order = await getStudyOrder(orderId);
         if (!order) return;
@@ -756,6 +777,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
             doctorName: order.doctor_name,
             serviceIds: items.map((i) => i.service_id),
             sedeId: order.preferred_sede_id != null ? String(order.preferred_sede_id) : null,
+            returnTo: buildReturnTo(order.id),
         });
 
         try {
@@ -776,7 +798,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         if (order.doctor_name) params.set('doctorName', order.doctor_name);
 
         router.push(`/${locale}/appointments?${params.toString()}`);
-    }, [router, locale, startScheduling]);
+    }, [router, locale, startScheduling, buildReturnTo]);
 
     /**
      * Deep link desde la tarjeta de notificación: `?orderId=…&act=schedule|cancel`.

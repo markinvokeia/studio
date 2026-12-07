@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { ClipboardList, X } from 'lucide-react';
+import { ArrowLeft, CircleCheck, ClipboardList, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,47 @@ import { useStudyOrderScheduling } from '@/stores/study-order-scheduling-store';
  */
 export function StudyOrderSchedulingBanner() {
     const t = useTranslations('StudyOrdersPage.scheduling');
-    const { context, clear } = useStudyOrderScheduling();
+    const router = useRouter();
+    const { context, finished, clear, dismissFinished } = useStudyOrderScheduling();
+    // El "listo" es de esta visita a la agenda: al salir de ella (por el botón o por el menú) se va.
+    React.useEffect(() => () => useStudyOrderScheduling.getState().dismissFinished(), []);
+
+    // La cita ya quedó atada: se confirma y se ofrece volver a las órdenes como estaban.
+    if (!context && finished) {
+        return (
+            <div
+                role="status"
+                className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 dark:border-emerald-900/50 dark:bg-emerald-950/30"
+            >
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                    <CircleCheck className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="min-w-0 flex-1 text-sm">
+                    {t.rich('finished', {
+                        order: () => <span className="font-mono font-semibold">{finished.orderNumber}</span>,
+                        patient: () => <span className="font-medium">{finished.patientName}</span>,
+                    })}
+                </p>
+                {finished.returnTo && (
+                    <Button
+                        size="sm"
+                        className="shrink-0"
+                        onClick={() => {
+                            const to = finished.returnTo!;
+                            dismissFinished();
+                            router.push(to);
+                        }}
+                    >
+                        <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        {t('backToOrders')}
+                    </Button>
+                )}
+                <Button variant="ghost" size="icon" onClick={dismissFinished} className="h-8 w-8 shrink-0" aria-label={t('dismiss')} title={t('dismiss')}>
+                    <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+            </div>
+        );
+    }
 
     if (!context) return null;
 
@@ -37,6 +78,13 @@ export function StudyOrderSchedulingBanner() {
                     patient: () => <span className="font-medium">{context.patientName}</span>,
                 })}
             </p>
+            {/* Volver sin agendar: la operación sigue en pie (el aviso vuelve a aparecer en la agenda). */}
+            {context.returnTo && (
+                <Button variant="outline" size="sm" onClick={() => router.push(context.returnTo!)} className="shrink-0">
+                    <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    {t('backToOrders')}
+                </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={clear} className="shrink-0">
                 <X className="mr-1.5 h-3.5 w-3.5" />
                 {t('cancelOperation')}

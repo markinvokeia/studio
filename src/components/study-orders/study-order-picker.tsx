@@ -150,6 +150,11 @@ export function StudyOrderPicker({
 
     // Al elegir una orden se traen sus líneas y se devuelven al diálogo.
     const handleChange = React.useCallback((next: string) => {
+        // Radix Select dentro de un <form> emite '' cuando el valor ya está puesto y las opciones
+        // llegan después (en el build de producción; en dev lo tapa el doble render). No es el
+        // operario eligiendo "sin orden": tomarlo así cortaba la operación de agendado y la cita
+        // se guardaba sin quedar atada a la orden.
+        if (next === '') return;
         const orderId = next === '__none__' ? null : next;
         onChange(orderId);
 

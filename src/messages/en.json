@@ -9808,6 +9808,7 @@
     "selectSede": "Select location...",
     "createSupplier": "Create supplier",
     "createPatient": "Create patient",
+    "createDoctor": "Create doctor",
     "createService": "Create service",
     "serviceNamePlaceholder": "Service name",
     "labServiceWillBeCreated": "It will be created as a lab work (price 0; you can complete it in Sales → Services).",
@@ -11700,6 +11701,8 @@
     "descriptionMine": "The orders you referred to Clínica Imagen and the status of each one.",
     "descriptionClinic": "Inbox of received orders and the status of each one.",
     "filterPlaceholder": "Search by patient...",
+    "searchPlaceholder": "Order no., patient, doctor, ID, phone or date…",
+    "searchHelp": "Search by order number, patient, doctor, ID number, mobile phone or date the order came in (dd/mm or dd/mm/yyyy)",
     "importDialog": {
       "title": "Import order",
       "description": "Upload the photo of the front of the paper order and, if it has something on the back, the back. The data is read so you don't have to type it: then you review it and save it.",
@@ -11929,6 +11932,12 @@
     "scheduling": {
       "active": "You are scheduling for order <order></order> of <patient></patient>. The appointment you create will be linked to that order.",
       "cancelOperation": "Cancel operation",
+      "linkedTitle": "The appointment is now linked to order {order}",
+      "linkFailedTitle": "The appointment was saved, but it could not be linked to order {order}",
+      "linkFailedDescription": "Edit the appointment and choose the order under “Study order” to link it.",
+      "finished": "Appointment created for order <order></order> of <patient></patient>.",
+      "backToOrders": "Back to orders",
+      "dismiss": "Close notice",
       "orderField": "Study order",
       "orderPlaceholder": "No linked order",
       "noOrder": "No linked order",
@@ -12395,6 +12404,8 @@
     "photoRead": {
       "saveBlocked": "{count, plural, one {There is 1 unreadable field not reviewed.} other {There are # unreadable fields not reviewed.}} Fix or mark them as reviewed before saving.",
       "patientOnOrder": "On the order: {name}. Choose the patient or register them.",
+      "registerPatient": "Register patient",
+      "registerDoctor": "Register doctor",
       "doubtfulTitle": "{count, plural, one {1 doubtful field is not reviewed} other {# doubtful fields are not reviewed}}",
       "doubtfulDescription": "They are marked in yellow. You can save anyway or go back and check them against the photo.",
       "doubtfulConfirm": "Save anyway",

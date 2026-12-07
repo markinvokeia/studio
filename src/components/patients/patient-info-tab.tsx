@@ -336,6 +336,8 @@ interface PatientInfoTabProps {
   initialResponsible?: { id: string; name: string };
   /** Alta del tutor desde la ficha del dependiente: arranca con los datos de contacto de esa ficha. */
   initialContact?: { phone?: string; email?: string; address?: string };
+  /** Alta con la cédula ya conocida (p. ej. leída de una orden de estudios). Solo en modo alta. */
+  initialIdentityDocument?: string;
   /**
    * Alta del tutor desde una ficha guardada: esa ficha le cede el contacto que tengan en
    * común y queda a su cargo. Es el mismo traspaso que se ofrece al chocar con un dueño,
@@ -395,6 +397,7 @@ export function PatientInfoTab({
   showDependentField = true,
   initialResponsible,
   initialContact,
+  initialIdentityDocument,
   adoptDependentId,
   onSelectExisting,
   draftDependent,
@@ -451,7 +454,7 @@ export function PatientInfoTab({
   const infoForm = useForm<UserFormValues>({
     resolver: zodResolver(userFormSchema(t, { identityDocumentRequired, originalName: user?.name })),
     defaultValues: draftDependent?.initial?.values ?? {
-      id: '', name: initialName || '', email: initialContact?.email || '', phone: initialContact?.phone || '', alternative_phone: '', identity_document: '', identity_document_type: 'cedula_uy', birth_date: '', address: initialContact?.address || '',
+      id: '', name: initialName || '', email: initialContact?.email || '', phone: initialContact?.phone || '', alternative_phone: '', identity_document: initialIdentityDocument || '', identity_document_type: 'cedula_uy', birth_date: '', address: initialContact?.address || '',
       notes: '', is_active: true, mutual_society_id: '',
       is_dependent: !!presetResponsible, responsible_contact_id: presetResponsible?.id ?? null,
       doctor_id: null, sex: null,

@@ -634,7 +634,7 @@ export async function linkAppointmentToStudyOrder(
      * lo único que cambia es el renglón del historial y a quién se le avisa.
      */
     eventType: 'scheduled' | 'appointment_updated' = 'scheduled',
-): Promise<void> {
+): Promise<boolean> {
     try {
         const raw = await api.post(API_ROUTES.STUDY_ORDERS.LINK_APPOINTMENT, {
             order_id: orderId,
@@ -642,8 +642,10 @@ export async function linkAppointmentToStudyOrder(
             event_type: eventType,
         });
         unwrap<unknown>(raw);
+        return true;
     } catch (error) {
         console.warn('[study-orders] No se pudo atar la cita a la orden', { orderId, appointmentId, error });
+        return false;
     }
 }
 

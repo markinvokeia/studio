@@ -1,5 +1,5 @@
 {
- "version": "82a3ce6171f589a0",
+ "version": "0205a20a5b9b6f23",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -6546,7 +6546,7 @@
      "id": "config.doctors.btn.submit",
      "kind": "btn",
      "label": "Guardar",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.detail.btn.submit",
@@ -6607,53 +6607,53 @@
      "id": "config.doctors.field.active_sede_id",
      "kind": "field",
      "label": "Sede por defecto",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "description": "Consultorio que se propone al agendarle.",
      "id": "config.doctors.field.calendar_source_id",
      "kind": "field",
      "label": "Consultorio por defecto",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "description": "Color de sus turnos en la agenda.",
      "id": "config.doctors.field.color",
      "kind": "field",
      "label": "Color",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "description": "Correo: es el usuario para entrar a Invoke.",
      "id": "config.doctors.field.email",
      "kind": "field",
      "label": "Correo Electrónico",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.field.identity_document",
      "kind": "field",
      "label": "Documento de Identidad",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.field.is_active",
      "kind": "field",
      "label": "¿Está Activo?",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "description": "Nombre y apellido.",
      "id": "config.doctors.field.name",
      "kind": "field",
      "label": "Nombre",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.field.phone",
      "kind": "field",
      "label": "Teléfono",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.filter.search",
@@ -18491,7 +18491,7 @@
     {
      "id": "study-orders.filter.search",
      "kind": "filter",
-     "label": "Buscar por paciente...",
+     "label": "N° de orden, paciente, doctor, cédula, celular o fecha…",
      "source": "src/components/study-orders/study-orders-screen.tsx"
     }
    ],
@@ -18522,7 +18522,7 @@
     {
      "id": "study-orders.mine.filter.search",
      "kind": "filter",
-     "label": "Buscar por paciente...",
+     "label": "N° de orden, paciente, doctor, cédula, celular o fecha…",
      "source": "src/components/study-orders/study-orders-screen.tsx"
     }
    ],

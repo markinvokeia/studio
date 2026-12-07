@@ -8,13 +8,16 @@ import { API_ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils';
 import { api } from '@/services/api';
 import { ensureDoctorOption, normalizeDoctorOptions, type DoctorOption } from '@/services/doctors';
-import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
+import { Check, ChevronsUpDown, Loader2, Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 interface DoctorSelectorSingleProps {
     multiple?: false;
     value?: string;
     selectedDoctorName?: string;
     onValueChange: (doctorId: string, doctor?: DoctorOption) => void;
+    /** Muestra "Crear doctor" al pie de la lista; recibe lo que se buscó (el host abre su ventana). */
+    onRequestCreate?: (name: string) => void;
     placeholder?: string;
     triggerText?: string;
     emptyText?: string;
@@ -52,7 +55,9 @@ export function DoctorSelector(props: DoctorSelectorProps) {
         disabled = false,
     } = props;
 
+    const t = useTranslations('EntitySelectors');
     const value = props.multiple ? undefined : props.value;
+    const onRequestCreate = props.multiple ? undefined : props.onRequestCreate;
     const selectedDoctorName = props.multiple ? undefined : props.selectedDoctorName;
     const values = props.multiple ? (props.values ?? []) : [];
 
@@ -189,6 +194,24 @@ export function DoctorSelector(props: DoctorSelectorProps) {
                             <p className="py-5 text-center text-sm text-muted-foreground">{emptyText}</p>
                         )}
                     </CommandList>
+                    {onRequestCreate && (
+                        <div className="border-t">
+                            <button
+                                type="button"
+                                className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent"
+                                onClick={() => {
+                                    onRequestCreate(searchQuery.trim());
+                                    setOpen(false);
+                                    setSearchQuery('');
+                                }}
+                            >
+                                <Plus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                <span className="truncate">
+                                    {searchQuery.trim() ? t('createNamed', { name: searchQuery.trim() }) : t('createDoctor')}
+                                </span>
+                            </button>
+                        </div>
+                    )}
                 </Command>
             </PopoverContent>
         </Popover>

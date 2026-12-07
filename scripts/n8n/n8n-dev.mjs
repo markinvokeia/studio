@@ -4,6 +4,9 @@
 // Los datos viven en <checkout principal>/.n8n/ (fuera de git) y son los mismos desde cualquier worktree:
 //   .env (N8N_API_URL, N8N_API_KEY) · workflows/ (copia de trabajo, lo único que se edita)
 //   base/ (lo que vino de n8n) · backups/ · state.json (versionId/updatedAt de cada pull)
+// Excepción: un worktree que trabaja contra otro n8n (p. ej. el de Clínica Imagen) tiene su propio
+// .n8n/.env; entonces todo (.env, workflows/, base/, backups/, state.json) sale de ese .n8n/, para
+// no mezclar copias ni versiones de dos servidores.
 // `copy` deja la copia en n8n-workflows/ del repo/worktree desde el que se ejecuta (registro por rama).
 // Nada se escribe en n8n sin --confirm. Reglas: sección "Workflows de n8n" del CLAUDE.md.
 
@@ -20,7 +23,18 @@ function mainCheckoutRoot() {
   if (r.status !== 0) throw new Error('n8n-dev: no se encontró el repo git: ' + r.stderr);
   return dirname(r.stdout.trim());
 }
-const ROOT = join(mainCheckoutRoot(), '.n8n');
+// Raíz del repo o worktree desde el que se ejecuta.
+function currentCheckoutRoot() {
+  const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: process.cwd(), encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+// El .n8n/ propio del worktree, si tiene .env; si no, el compartido del checkout principal.
+const LOCAL_ROOT = (() => {
+  const top = currentCheckoutRoot();
+  const dir = top ? join(top, '.n8n') : null;
+  return dir && existsSync(join(dir, '.env')) ? dir : null;
+})();
+const ROOT = LOCAL_ROOT ?? join(mainCheckoutRoot(), '.n8n');
 const DIRS = {
   work: join(ROOT, 'workflows'),
   base: join(ROOT, 'base'),
@@ -65,6 +79,8 @@ function loadEnv() {
   const key = process.env.N8N_API_KEY || '';
   if (!url) die('N8N_API_URL vacío en .env');
   if (!key) die('N8N_API_KEY vacío en .env');
+  // Siempre a la vista contra qué servidor se trabaja (hay worktrees con su propio n8n).
+  console.error(`[2mn8n: ${new URL(url).host}  (datos en ${ROOT}${LOCAL_ROOT ? ', propios de este worktree' : ''})[0m`);
   return { url, key };
 }
 

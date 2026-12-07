@@ -149,7 +149,7 @@ Todo cambio en un workflow de n8n (crear, leer para modificar, editar, subir) pa
 | `copy <id\|nombre> [--to <repo>]` | Deja la copia en `n8n-workflows/` del repo/worktree desde el que se ejecuta |
 | `push <id\|nombre> --confirm` / `create <archivo> --confirm` | Escribe en n8n; sin `--confirm` solo simula |
 
-Los datos viven en `.n8n/` del **checkout principal** (fuera de git, compartido por todos los worktrees, porque el n8n de DEV es uno solo): `.env` con `N8N_API_URL`/`N8N_API_KEY`, `workflows/` (copia de trabajo), `base/` (lo que vino de n8n), `backups/` y `state.json`.
+Los datos viven en `.n8n/` del **checkout principal** (fuera de git, compartido por todos los worktrees, porque el n8n de DEV es uno solo): `.env` con `N8N_API_URL`/`N8N_API_KEY`, `workflows/` (copia de trabajo), `base/` (lo que vino de n8n), `backups/` y `state.json`. Excepción: un worktree que trabaja contra otro n8n (p. ej. el de Clínica Imagen) tiene su propio `.n8n/.env`, y entonces todo sale del `.n8n/` de ese worktree. Cada comando muestra al empezar contra qué servidor y con qué `.n8n/` trabaja: revisarlo antes de un `push`.
 
 1. **Antes de editar:** `status <id|nombre>`. Si no está descargado o el remoto es más nuevo → `pull`. Si está *editado en local* → avisar de que hay cambios pendientes. Si hay *CONFLICTO* → parar, mostrar `diff --remote` y preguntar; nunca `pull --force` sin que el usuario lo pida.
 2. **Editar** solo `.n8n/workflows/*.json`. Conservar ids de nodos, credenciales y `webhookId`; los nodos nuevos llevan un UUID nuevo como `id`.

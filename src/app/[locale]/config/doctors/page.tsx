@@ -1,7 +1,7 @@
 'use client';
 
 import { UniqueConflictDialog } from '@/components/patients/duplicate-contact-dialog';
-import { getUniqueConflict } from '@/components/patients/patient-form-utils';
+import { DoctorCreateDialog, doctorFormSchema, getActiveCalendars, reportDoctorUpsertError, upsertDoctor, type DoctorFormValues } from '@/components/config/doctor-create-dialog';
 import { STUDY_ORDERS_FEATURES } from '@/constants/study-order-status';
 import type { UniqueConflict } from '@/lib/types';
 import { formatPhoneNumber } from '@/lib/phone-text';
@@ -69,36 +69,6 @@ import { useCheckFirstPassword } from '@/hooks/use-check-first-password';
 import { createDefaultPagination } from '@/lib/pagination';
 
 
-const doctorFormSchema = (t: (key: string) => string) => z.object({
-  id: z.string().optional(),
-  name: z.string().min(1, { message: t('DoctorsPage.createDialog.validation.nameRequired') }),
-  email: z.string().optional().refine(val => {
-    if (!val || val.trim() === '') return true;
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-  }, { message: t('DoctorsPage.createDialog.validation.emailInvalid') }),
-  phone: z.string().optional().refine(val => {
-    if (!val || val.trim() === '') return true;
-    return isValidPhoneNumber(val, DEFAULT_PHONE_COUNTRY);
-  }, { message: t('DoctorsPage.createDialog.validation.phoneInvalid') }),
-  identity_document: z.string()
-    .regex(/^\d*$/, { message: t('DoctorsPage.createDialog.validation.identityInvalid') })
-    .max(10, { message: t('DoctorsPage.createDialog.validation.identityMaxLength') })
-    .optional()
-    .or(z.literal('')),
-  is_active: z.boolean().default(false),
-  color: z.string().optional(),
-  calendar_source_id: z.string().optional(),
-  active_sede_id: z.string().optional(),
-}).refine((data) => {
-  const hasEmail = data.email && data.email.trim() !== '';
-  const hasPhone = data.phone && data.phone.trim() !== '';
-  return hasEmail || hasPhone;
-}, {
-  message: t('DoctorsPage.createDialog.validation.emailOrPhoneRequired'),
-  path: ['email'],
-});
-
-type DoctorFormValues = z.infer<ReturnType<typeof doctorFormSchema>>;
 
 type GetUsersResponse = {
   users: User[];
@@ -147,40 +117,6 @@ async function getUsers(pagination: PaginationState, searchQuery: string, onlyAc
     }));
 
     return { users: mappedUsers, total: total };
-}
-
-async function getActiveCalendars(signal?: AbortSignal): Promise<Calendar[]> {
-  const data = await api.get(API_ROUTES.CALENDARS, undefined, undefined, { signal });
-  const raw = Array.isArray(data) ? data : (data?.calendars || data?.data || []);
-  return raw.filter((c: any) => c.is_active !== false).map((c: any) => ({
-    id: String(c.id),
-    name: c.name || '',
-    google_calendar_id: c.google_calendar_id,
-    is_active: c.is_active !== undefined ? c.is_active : true,
-    color: c.color,
-  }));
-}
-
-async function upsertUser(userData: DoctorFormValues) {
-  const { active_sede_id, ...rest } = userData;
-  const responseData = await api.post(API_ROUTES.USERS_UPSERT, {
-    ...rest,
-    filter_type: 'DOCTOR',
-    is_sales: true,
-    // Va en el propio upsert y no por `/users/active-sede`: ese endpoint es self-only
-    // (responde/actualiza la sede del usuario del JWT), así que mandarle un user_id ajeno
-    // terminaba cambiándole la sede activa al admin que estaba editando.
-    active_sede_id: active_sede_id ? Number(active_sede_id) : null,
-  }, undefined, undefined, { timeoutMs: REQUEST_TIMEOUT_MS.mutation });
-
-  if (responseData?.error && (responseData.error.error || responseData.code > 200)) {
-    const error = new Error('API Error') as any;
-    error.status = responseData.code || 500;
-    error.data = responseData;
-    throw error;
-  }
-
-  return responseData;
 }
 
 async function getRolesForUser(userId: string): Promise<UserRole[]> {
@@ -293,7 +229,6 @@ export default function DoctorsPage() {
   const { hasPermission } = usePermissions();
   const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
-  const [submissionError, setSubmissionError] = React.useState<string | null>(null);
   const [detailError, setDetailError] = React.useState<string | null>(null);
 
   const canSetInitialPassword = hasPermission(SYSTEM_PERMISSIONS.USERS_SET_INITIAL_PASSWORD);
@@ -312,7 +247,6 @@ export default function DoctorsPage() {
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [showOnlyActive, setShowOnlyActive] = React.useState(true);
   const [sedes, setSedes] = React.useState<Sede[]>([]);
-  const [isCalendarOpen, setIsCalendarOpen] = React.useState(false);
   const [isDetailCalendarOpen, setIsDetailCalendarOpen] = React.useState(false);
 
   const { data: calendars, error: calendarsError } = useDataLoader(getActiveCalendars, [] as Calendar[]);
@@ -327,20 +261,6 @@ export default function DoctorsPage() {
   }, []);
 
   const onInvalidSubmit = useInvalidSubmitToast();
-  const form = useForm<DoctorFormValues>({
-    resolver: zodResolver(doctorFormSchema(t)),
-    defaultValues: {
-      name: '',
-      email: '',
-      phone: '',
-      identity_document: '',
-      is_active: true,
-      color: '',
-      calendar_source_id: '',
-      active_sede_id: '',
-    },
-  });
-
   const detailForm = useForm<DoctorFormValues>({
     resolver: zodResolver(doctorFormSchema(t)),
     defaultValues: {
@@ -415,17 +335,6 @@ export default function DoctorsPage() {
       return;
     }
 
-    form.reset({
-      name: '',
-      email: '',
-      phone: '',
-      identity_document: '',
-      is_active: true,
-      color: '',
-      calendar_source_id: '',
-      active_sede_id: '',
-    });
-    setSubmissionError(null);
     setIsDialogOpen(true);
   };
 
@@ -494,44 +403,16 @@ export default function DoctorsPage() {
   };
 
   /** Maps an upsert failure to inline form errors (field errors when the backend names them). */
-  const reportUpsertError = (error: any, targetForm: typeof form, setError: (message: string | null) => void) => {
-    if (isTimeoutError(error)) {
-      // The doctor may have been saved anyway: refresh so the user can check before retrying.
-      setError(t('Common.timeoutError'));
-      loadUsers();
-      return;
-    }
-    const errorData = error.data?.error || (Array.isArray(error.data) && error.data[0]?.error);
-    const conflict = getUniqueConflict(errorData);
-    if (conflict) {
-      setUniqueConflict(conflict);
-    } else if ((error.status === 400 || error.status === 409) && errorData?.errors) {
-      const errors = Array.isArray(errorData.errors) ? errorData.errors : [];
-      if (errors.length > 0) {
-        errors.forEach((err: { field: any; message: string }) => {
-          if (err.field) {
-            targetForm.setError(err.field as keyof DoctorFormValues, {
-              type: 'manual',
-              message: err.message,
-            });
-          }
-        });
-      } else {
-        setError(errorData?.message || t('DoctorsPage.createDialog.validation.genericError'));
-      }
-    } else if (error.status >= 500) {
-      setError(t('DoctorsPage.createDialog.validation.serverError'));
-    } else {
-      const errorMessage = typeof error.data === 'string' ? error.data : errorData?.message || getErrorMessage(error) || t('DoctorsPage.createDialog.validation.genericError');
-      setError(errorMessage);
-    }
+  const reportUpsertError = (error: any, targetForm: typeof detailForm, setError: (message: string | null) => void) => {
+    // The doctor may have been saved anyway: refresh so the user can check before retrying.
+    if (reportDoctorUpsertError(error, targetForm, setError, setUniqueConflict, t)) loadUsers();
   };
 
   const saveDetail = useAsyncAction(
     async (data: DoctorFormValues) => {
       setDetailError(null);
       detailForm.clearErrors();
-      await upsertUser(data);
+      await upsertDoctor(data);
       return data;
     },
     {
@@ -557,40 +438,6 @@ export default function DoctorsPage() {
         detailForm.reset(data);
       },
       onError: (error) => reportUpsertError(error, detailForm, setDetailError),
-      showErrorToast: false,
-    }
-  );
-
-  const create = useAsyncAction(
-    async (data: DoctorFormValues) => {
-      setSubmissionError(null);
-      form.clearErrors();
-      const response = await upsertUser(data);
-      const newUserId = extractCreatedUserId(response);
-      let passwordEmailSent = true;
-      if (newUserId) {
-        try {
-          await sendFirstTimePasswordToken(newUserId, { timeoutMs: REQUEST_TIMEOUT_MS.mutation });
-        } catch {
-          passwordEmailSent = false;
-        }
-      }
-      return { passwordEmailSent };
-    },
-    {
-      onSuccess: async ({ passwordEmailSent }) => {
-        toast({
-          title: t('DoctorsPage.createDialog.createSuccessTitle'),
-          description: t('DoctorsPage.createDialog.createSuccessDescription'),
-        });
-        if (!passwordEmailSent) {
-          // The doctor exists: say what did not happen instead of a generic error that invites a retry.
-          toast({ variant: 'destructive', title: t('Common.errorTitle'), description: t('SystemUsersPage.initialPasswordPartialError') });
-        }
-        await loadUsers();
-        setIsDialogOpen(false);
-      },
-      onError: (error) => reportUpsertError(error, form, setSubmissionError),
       showErrorToast: false,
     }
   );
@@ -834,183 +681,12 @@ export default function DoctorsPage() {
         }
       />
 
-      <Dialog
+      <DoctorCreateDialog
         open={isDialogOpen}
-        onOpenChange={(open) => {
-          if (!open && create.isPending) return;
-          setIsDialogOpen(open);
-        }}
-      >
-        <DialogContent confirmOnClose isDirty={form.formState.isDirty && !create.isPending}>
-          <DialogHeader>
-            <DialogTitle>{t('DoctorsPage.createDialog.createTitle')}</DialogTitle>
-            <DialogDescription>{t('DoctorsPage.createDialog.createDescription')}</DialogDescription>
-          </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(create.run, onInvalidSubmit)} className="flex flex-col flex-1 overflow-hidden">
-              <DialogBody className="space-y-4 px-6 py-4">
-                {submissionError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>{t('DoctorsPage.createDialog.validation.errorTitle')}</AlertTitle>
-                    <AlertDescription>{submissionError}</AlertDescription>
-                  </Alert>
-                )}
-                {/* Native fieldset disables every control while the request is in flight */}
-                <fieldset disabled={create.isPending} className="min-w-0 space-y-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('DoctorsPage.createDialog.name')}</FormLabel>
-                      <FormControl>
-                        <Input placeholder={t('DoctorsPage.createDialog.namePlaceholder')} {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('DoctorsPage.createDialog.email')}</FormLabel>
-                      <FormControl>
-                        <Input type="email" placeholder={t('DoctorsPage.createDialog.emailPlaceholder')} {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="phone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('DoctorsPage.createDialog.phone')}</FormLabel>
-                      <FormControl>
-                        <PhoneInput
-                          {...field}
-                          defaultCountry="UY"
-                          onChange={field.onChange}
-                          value={field.value}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="identity_document"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('DoctorsPage.createDialog.identity_document')}</FormLabel>
-                      <FormControl>
-                        <Input placeholder={t('DoctorsPage.createDialog.identity_document_placeholder')} {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="color"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('DoctorsPage.createDialog.color')}</FormLabel>
-                      <FormControl>
-                        <div className="flex items-center gap-2">
-                          <Input type="color" className="p-1 h-10 w-14" {...field} />
-                          <Input placeholder="#FFFFFF" {...field} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="calendar_source_id"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('DoctorsPage.createDialog.defaultCalendar')}</FormLabel>
-                      <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}>
-                              {field.value ? (calendars.find(c => c.id === field.value)?.name ?? t('DoctorsPage.createDialog.selectCalendar')) : t('DoctorsPage.createDialog.selectCalendar')}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                          <Command>
-                            <CommandInput placeholder={t('DoctorsPage.createDialog.searchCalendarPlaceholder')} />
-                            <CommandList>
-                              <CommandEmpty>{calendarsEmptyLabel}</CommandEmpty>
-                              <CommandGroup>
-                                <CommandItem value="" onSelect={() => { field.onChange(''); setIsCalendarOpen(false); }}>
-                                  <Check className={cn('mr-2 h-4 w-4', !field.value ? 'opacity-100' : 'opacity-0')} />
-                                  {t('DoctorsPage.createDialog.noCalendar')}
-                                </CommandItem>
-                                {calendars.map(cal => (
-                                  <CommandItem key={cal.id} value={cal.name} onSelect={() => { field.onChange(cal.id); setIsCalendarOpen(false); }}>
-                                    <Check className={cn('mr-2 h-4 w-4', field.value === cal.id ? 'opacity-100' : 'opacity-0')} />
-                                    {cal.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="active_sede_id"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('DoctorsPage.createDialog.defaultSede')}</FormLabel>
-                      <FormControl>
-                        <SedeSelector
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={t('DoctorsPage.createDialog.defaultSedePlaceholder')}
-                          triggerText={t('DoctorsPage.createDialog.defaultSedePlaceholder')}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="is_active"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                      <FormControl>
-                        <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                      </FormControl>
-                      <FormLabel>{t('DoctorsPage.createDialog.isActive')}</FormLabel>
-                    </FormItem>
-                  )}
-                />
-                </fieldset>
-              </DialogBody>
-              <DialogFooter>
-                <Button type="submit" loading={create.isPending}>{t('DoctorsPage.createDialog.save')}</Button>
-                <DialogCancelButton disabled={create.isPending}>{t('DoctorsPage.createDialog.cancel')}</DialogCancelButton>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
+        onOpenChange={setIsDialogOpen}
+        onCreated={async () => { await loadUsers(); }}
+        onTimeout={loadUsers}
+      />
     </div>
   );
 }

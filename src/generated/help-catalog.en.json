@@ -1,5 +1,5 @@
 {
- "version": "97acff936509a45e",
+ "version": "73a89232a92e0b14",
  "locale": "en",
  "journey": [
   {
@@ -6453,7 +6453,7 @@
      "id": "config.doctors.btn.submit",
      "kind": "btn",
      "label": "Save",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.detail.btn.submit",
@@ -6514,53 +6514,53 @@
      "id": "config.doctors.field.active_sede_id",
      "kind": "field",
      "label": "Default sede",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "description": "Room suggested when booking with them.",
      "id": "config.doctors.field.calendar_source_id",
      "kind": "field",
      "label": "Default Consultorio",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "description": "Color of their appointments on the calendar.",
      "id": "config.doctors.field.color",
      "kind": "field",
      "label": "Color",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "description": "Email: it's the username to sign in to Invoke.",
      "id": "config.doctors.field.email",
      "kind": "field",
      "label": "Email",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.field.identity_document",
      "kind": "field",
      "label": "Identity Document",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.field.is_active",
      "kind": "field",
      "label": "Is Active?",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "description": "First and last name.",
      "id": "config.doctors.field.name",
      "kind": "field",
      "label": "Name",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.field.phone",
      "kind": "field",
      "label": "Phone",
-     "source": "src/app/[locale]/config/doctors/page.tsx"
+     "source": "src/components/config/doctor-create-dialog.tsx"
     },
     {
      "id": "config.doctors.filter.search",
@@ -18398,7 +18398,7 @@
     {
      "id": "study-orders.filter.search",
      "kind": "filter",
-     "label": "Search by patient...",
+     "label": "Order no., patient, doctor, ID, phone or date…",
      "source": "src/components/study-orders/study-orders-screen.tsx"
     }
    ],
@@ -18429,7 +18429,7 @@
     {
      "id": "study-orders.mine.filter.search",
      "kind": "filter",
-     "label": "Search by patient...",
+     "label": "Order no., patient, doctor, ID, phone or date…",
      "source": "src/components/study-orders/study-orders-screen.tsx"
     }
    ],

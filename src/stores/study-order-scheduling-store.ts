@@ -33,21 +33,43 @@ export interface StudyOrderSchedulingContext {
      * calendarios y sus horarios), así el operario no tiene que buscarla.
      */
     sedeId?: string | null;
+    /**
+     * Pantalla de órdenes desde la que se salió a agendar, con sus filtros (estado, origen,
+     * responsable, búsqueda, página) y la orden abierta: "Volver a órdenes" lleva ahí.
+     */
+    returnTo?: string | null;
+}
+
+/** La cita ya quedó atada: el aviso pasa a confirmarlo y a ofrecer la vuelta a las órdenes. */
+export interface StudyOrderSchedulingResult {
+    orderNumber: string;
+    patientName: string;
+    returnTo?: string | null;
 }
 
 interface StudyOrderSchedulingStore {
     context: StudyOrderSchedulingContext | null;
+    finished: StudyOrderSchedulingResult | null;
     /** Arranca la operación: el aviso aparece y la cita que se cree se atará. */
     start: (context: StudyOrderSchedulingContext) => void;
-    /**
-     * Termina la operación. La llama el botón "Cancelar operación" del aviso y
-     * también el guardado exitoso, una vez que la cita ya quedó atada.
-     */
+    /** Termina la operación sin cita: el botón "Cancelar operación" del aviso. */
     clear: () => void;
+    /** La cita quedó atada a la orden: termina la operación y deja el aviso de "listo". */
+    finish: () => void;
+    /** Cierra el aviso de "listo". */
+    dismissFinished: () => void;
 }
 
 export const useStudyOrderScheduling = create<StudyOrderSchedulingStore>((set) => ({
     context: null,
-    start: (context) => set({ context }),
+    finished: null,
+    start: (context) => set({ context, finished: null }),
     clear: () => set({ context: null }),
+    finish: () => set((state) => ({
+        context: null,
+        finished: state.context
+            ? { orderNumber: state.context.orderNumber, patientName: state.context.patientName, returnTo: state.context.returnTo ?? null }
+            : null,
+    })),
+    dismissFinished: () => set({ finished: null }),
 }));

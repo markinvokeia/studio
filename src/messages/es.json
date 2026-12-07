@@ -9808,6 +9808,7 @@
     "selectSede": "Seleccionar sede...",
     "createSupplier": "Crear proveedor",
     "createPatient": "Crear paciente",
+    "createDoctor": "Crear doctor",
     "createService": "Crear servicio",
     "serviceNamePlaceholder": "Nombre del servicio",
     "labServiceWillBeCreated": "Se crea como trabajo de laboratorio (precio 0; lo podés completar en Ventas → Servicios).",
@@ -11700,6 +11701,8 @@
     "descriptionMine": "Las órdenes que derivaste a Clínica Imagen y en qué estado está cada una.",
     "descriptionClinic": "Bandeja de órdenes recibidas y en qué estado está cada una.",
     "filterPlaceholder": "Buscar por paciente...",
+    "searchPlaceholder": "N° de orden, paciente, doctor, cédula, celular o fecha…",
+    "searchHelp": "Buscá por número de orden, paciente, doctor, cédula, celular o fecha en que ingresó la orden (dd/mm o dd/mm/aaaa)",
     "importDialog": {
       "title": "Importar orden",
       "description": "Subí la foto del frente de la orden en papel y, si tiene algo atrás, la del dorso. Se leen los datos para que no tengas que tipearlos: después los revisás y guardás vos.",
@@ -11929,6 +11932,12 @@
     "scheduling": {
       "active": "Estás agendando para la orden <order></order> de <patient></patient>. La cita que crees va a quedar asociada a esa orden.",
       "cancelOperation": "Cancelar operación",
+      "linkedTitle": "La cita quedó asociada a la orden {order}",
+      "linkFailedTitle": "La cita se guardó, pero no se pudo asociar a la orden {order}",
+      "linkFailedDescription": "Editá la cita y elegí la orden en «Orden de estudio» para asociarla.",
+      "finished": "Cita creada para la orden <order></order> de <patient></patient>.",
+      "backToOrders": "Volver a órdenes",
+      "dismiss": "Cerrar aviso",
       "orderField": "Orden de estudio",
       "orderPlaceholder": "Sin orden asociada",
       "noOrder": "Sin orden asociada",
@@ -12395,6 +12404,8 @@
     "photoRead": {
       "saveBlocked": "{count, plural, one {Hay 1 dato ilegible sin revisar.} other {Hay # datos ilegibles sin revisar.}} Corregilos o marcalos como revisados antes de guardar.",
       "patientOnOrder": "En la orden: {name}. Elegí el paciente o registralo.",
+      "registerPatient": "Registrar paciente",
+      "registerDoctor": "Registrar doctor",
       "doubtfulTitle": "{count, plural, one {Queda 1 dato dudoso sin revisar} other {Quedan # datos dudosos sin revisar}}",
       "doubtfulDescription": "Están marcados en amarillo. Podés guardar igual o volver a revisarlos contra la foto.",
       "doubtfulConfirm": "Guardar igual",

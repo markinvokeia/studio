@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Check, CircleAlert, CircleCheck, ClipboardList, ListChecks, Loader2, MessagesSquare, PanelLeft, PanelRightClose, ScanText, Send, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Check, CircleAlert, CircleCheck, ClipboardList, ListChecks, Loader2, MessagesSquare, PanelLeft, PanelRightClose, ScanText, Send, TriangleAlert, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -16,6 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { UserSelector } from '@/components/ui/user-selector';
+import { DoctorCreateDialog } from '@/components/config/doctor-create-dialog';
+import { PatientCreateDialog } from '@/components/patients/patient-create-dialog';
 
 import { OrderFilesPanel } from './order-files-panel';
 import type { OrderFile, OrderFileLoader } from './order-file-gallery';
@@ -46,12 +48,13 @@ import {
     deleteStudyOrderImage,
     getStudyOrder,
     getStudyOrderFormOptions,
+    studyOrderImageLoader,
     submitStudyOrder,
     uploadStudyOrderImage,
     upsertStudyOrder,
     whatsappIntakeFileLoader,
 } from '@/services/study-orders';
-import { STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
+import { BUSINESS_CONFIG_PERMISSIONS, PATIENTS_PERMISSIONS, STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
 import type {
     StudyOrderCatalogService,
     StudyOrderFormOptions,
@@ -183,6 +186,14 @@ export function StudyOrderWizard({
     // Quien puede crear órdenes para otros (recepción, administración) elige el doctor derivador
     // o la deja sin doctor. Sin el permiso la orden es siempre de quien la crea (el doctor).
     const canChooseDoctor = hasPermission(STUDY_ORDERS_PERMISSIONS.CREATE_FOR_DOCTOR);
+    // Alta del paciente o del doctor sin salir de la orden: las mismas ventanas que en las citas
+    // y en Configuración → Doctores, con lo leído de la orden ya cargado.
+    const canCreatePatient = hasPermission(PATIENTS_PERMISSIONS.CREATE);
+    const canCreateDoctor = hasPermission(BUSINESS_CONFIG_PERMISSIONS.DOCTORS_CREATE);
+    const [createPatient, setCreatePatient] = React.useState<{ open: boolean; name: string; document: string; phone: string; email: string }>(
+        { open: false, name: '', document: '', phone: '', email: '' },
+    );
+    const [createDoctor, setCreateDoctor] = React.useState<{ open: boolean; name: string }>({ open: false, name: '' });
     const isCreating = !orderId;
 
     const [options, setOptions] = React.useState<StudyOrderFormOptions | null>(null);
@@ -593,8 +604,53 @@ export function StudyOrderWizard({
         setChatterKey((k) => k + 1);
     }, [orderId]);
 
-    const originalFiles = originals?.files ?? NO_FILES;
-    const loadOriginal = originals?.load ?? NO_FILE_LOADER;
+    /**
+     * Sin originales de WhatsApp ni fotos de una lectura, el frente y el dorso de la orden (lo
+     * recién elegido o lo ya guardado) se ven igual al lado del formulario: es de donde se copian
+     * los datos. Lo elegido se muestra desde el navegador; lo guardado se pide al servidor.
+     */
+    const imageOriginals = React.useMemo<OriginalsSource | null>(() => {
+        const savedOrderId = orderId ?? createdId ?? '';
+        const files: OrderFile[] = [];
+        const local: Record<string, File> = {};
+        for (const side of STUDY_ORDER_IMAGE_SIDES) {
+            const pending = pendingImages[side];
+            if (pending instanceof File) {
+                // El id cambia con el archivo: al reemplazarlo, el visor no muestra el anterior.
+                const id = `local:${side}:${pending.name}:${pending.size}:${pending.lastModified}`;
+                local[id] = pending;
+                files.push({ id, name: pending.name, mimeType: pending.type });
+                continue;
+            }
+            if (pending === 'remove') continue;
+            const saved = images.find((image) => image.side === side);
+            if (saved && savedOrderId) files.push({ id: saved.id, name: saved.file_name, mimeType: saved.mime_type });
+        }
+        if (files.length === 0) return null;
+        const remote = savedOrderId ? studyOrderImageLoader(savedOrderId) : null;
+        const load: OrderFileLoader = async (id, signal) => {
+            if (local[id]) return local[id];
+            if (!remote) throw new Error('not found');
+            return remote(id, signal);
+        };
+        return { files, load };
+    }, [pendingImages, images, orderId, createdId]);
+    const panelOriginals = originals ?? imageOriginals;
+    /** El panel muestra las imágenes de la orden (no originales de WhatsApp): se rotula como fotos. */
+    const panelShowsPhotos = fromPhoto || (!originals && !!imageOriginals);
+
+    // Al aparecer la primera imagen (se adjuntó o se abrió un borrador que ya la tenía), el panel
+    // se abre solo donde entra al lado del formulario; en pantallas chicas queda la pestaña.
+    const imageCount = imageOriginals?.files.length ?? 0;
+    const previousImageCountRef = React.useRef(0);
+    React.useEffect(() => {
+        const previous = previousImageCountRef.current;
+        previousImageCountRef.current = imageCount;
+        if (!originals && previous === 0 && imageCount > 0) setShowOriginals(isWideScreen());
+    }, [imageCount, originals]);
+
+    const originalFiles = panelOriginals?.files ?? NO_FILES;
+    const loadOriginal = panelOriginals?.load ?? NO_FILE_LOADER;
 
     /** Una sola instancia: la lista y la tarjeta sobre el original ven el mismo punto guardándose. */
     const reviewActions = useReviewItemActions(orderId ?? '', reloadReviewItems);
@@ -1074,7 +1130,26 @@ export function StudyOrderWizard({
      * Con los originales abiertos en una tablet no entran el riel, el formulario y los originales
      * lado a lado: el riel pasa a ser cajón (como en el celular) hasta lg.
      */
-    const railIsDrawerUpToLg = !!originals && showOriginals;
+    const railIsDrawerUpToLg = !!panelOriginals && showOriginals;
+
+    /**
+     * Abre el alta de paciente. Lo que se buscó manda sobre el nombre; si todavía no hay paciente
+     * elegido, el nombre, la cédula y el contacto de la orden (lo leído o lo escrito) van cargados.
+     * Con un paciente elegido esos datos son de su ficha y no se copian a otra.
+     */
+    const openCreatePatient = (typed: string) => {
+        const fromOrder = !patientId;
+        setCreatePatient({
+            open: true,
+            name: typed || (fromOrder ? patientName.trim() : ''),
+            document: fromOrder ? patientDocument.trim() : '',
+            phone: fromOrder ? patientPhone.trim() : '',
+            email: fromOrder ? patientEmail.trim() : '',
+        });
+    };
+    const openCreateDoctor = (typed: string) => {
+        setCreateDoctor({ open: true, name: typed || (!doctorId ? doctorOnOrder.trim() : '') });
+    };
 
     /** Elegir el paciente: desde el formulario o desde la tarjeta sobre el original. */
     const handlePatientChange = (id: string, user?: User) => {
@@ -1432,14 +1507,14 @@ export function StudyOrderWizard({
                 {/* Originales de WhatsApp al lado del formulario, con el ancho ajustable; donde no
                     entran las dos columnas los tapan (se cierran con el botón de arriba). */}
                 <OriginalsSplit
-                    label={fromPhoto ? t('photoRead.photos') : t('wizard.originals')}
-                    collapsedTab={originals ? {
-                        label: fromPhoto ? t('photoRead.showPhotos') : t('wizard.showOriginals'),
+                    label={panelShowsPhotos ? t('photoRead.photos') : t('wizard.originals')}
+                    collapsedTab={panelOriginals ? {
+                        label: panelShowsPhotos ? t('photoRead.showPhotos') : t('wizard.showOriginals'),
                         onOpen: openOriginals,
                     } : null}
                     storageKey="study-order-wizard-originals"
                     onMaximizedChange={setOriginalsMaximized}
-                    originals={originals && showOriginals ? (maximizeButton) => (
+                    originals={panelOriginals && showOriginals ? (maximizeButton) => (
                         <OrderFilesPanel
                             files={originalFiles}
                             loadFile={loadOriginal}
@@ -1458,8 +1533,8 @@ export function StudyOrderWizard({
                                         size="icon"
                                         className="h-7 w-7 shrink-0"
                                         onClick={() => setShowOriginals(false)}
-                                        aria-label={fromPhoto ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
-                                        title={fromPhoto ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
+                                        aria-label={panelShowsPhotos ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
+                                        title={panelShowsPhotos ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
                                     >
                                         <PanelRightClose className="h-3.5 w-3.5" aria-hidden="true" />
                                     </Button>
@@ -1564,6 +1639,7 @@ export function StudyOrderWizard({
                                                                 setDoctorId(id);
                                                                 setDoctorName(doctor?.name ?? '');
                                                             }}
+                                                            onRequestCreate={canCreateDoctor ? openCreateDoctor : undefined}
                                                         />
                                                         <div className="flex items-center gap-2">
                                                             <Checkbox
@@ -1580,9 +1656,17 @@ export function StudyOrderWizard({
                                                         </div>
                                                     </div>
                                                     {fromPhoto && !doctorId && !withoutDoctor && doctorOnOrder ? (
-                                                        <p className="text-xs text-muted-foreground">
-                                                            {t('photoRead.doctorOnOrder', { name: doctorOnOrder })}
-                                                        </p>
+                                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {t('photoRead.doctorOnOrder', { name: doctorOnOrder })}
+                                                            </p>
+                                                            {canCreateDoctor && (
+                                                                <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => openCreateDoctor('')}>
+                                                                    <UserPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                                                    {t('photoRead.registerDoctor')}
+                                                                </Button>
+                                                            )}
+                                                        </div>
                                                     ) : (
                                                         <p className="text-xs text-muted-foreground">{t('form.referringDoctorHelp')}</p>
                                                     )}
@@ -1630,11 +1714,20 @@ export function StudyOrderWizard({
                                                         placeholder={t('filterPlaceholder')}
                                                         triggerText={t('form.patientName')}
                                                         onValueChange={handlePatientChange}
+                                                        onRequestCreate={canCreatePatient ? openCreatePatient : undefined}
                                                     />
                                                     {fromPhoto && !patientId && patientName.trim() && (
-                                                        <p className="text-xs text-muted-foreground">
-                                                            {t('photoRead.patientOnOrder', { name: patientName.trim() })}
-                                                        </p>
+                                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {t('photoRead.patientOnOrder', { name: patientName.trim() })}
+                                                            </p>
+                                                            {canCreatePatient && (
+                                                                <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => openCreatePatient('')}>
+                                                                    <UserPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                                                    {t('photoRead.registerPatient')}
+                                                                </Button>
+                                                            )}
+                                                        </div>
                                                     )}
                                                     {renderMissing('patientRequired', 'patientNameRequired')}
                                                 </div>
@@ -1910,6 +2003,29 @@ export function StudyOrderWizard({
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            <PatientCreateDialog
+                open={createPatient.open}
+                onOpenChange={(next) => setCreatePatient((s) => ({ ...s, open: next }))}
+                initialName={createPatient.name}
+                initialIdentityDocument={createPatient.document}
+                initialContact={{ phone: createPatient.phone, email: createPatient.email }}
+                showCancelAction
+                onCreated={(user) => handlePatientChange(user.id, user)}
+                onSelectExisting={(user) => handlePatientChange(user.id, user)}
+            />
+            <DoctorCreateDialog
+                open={createDoctor.open}
+                onOpenChange={(next) => setCreateDoctor((s) => ({ ...s, open: next }))}
+                initialValues={{ name: createDoctor.name }}
+                checkLicense
+                onCreated={(doctor) => {
+                    if (!doctor) return;
+                    setWithoutDoctor(false);
+                    setDoctorId(doctor.id);
+                    setDoctorName(doctor.name);
+                }}
+            />
         </ResizableSheet>
         </ReviewActionsProvider>
         </ReviewLocateProvider>

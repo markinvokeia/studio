@@ -1664,7 +1664,30 @@ export default function AppointmentsPage() {
      * global para que el aviso y la vinculación sobrevivan a cerrar el diálogo,
      * cambiar de sede o moverse por el calendario.
      */
-    const { context: studyOrderScheduling, start: startStudyOrderScheduling, clear: clearStudyOrderScheduling } = useStudyOrderScheduling();
+    const { context: studyOrderScheduling, start: startStudyOrderScheduling, clear: clearStudyOrderScheduling, finish: finishStudyOrderScheduling } = useStudyOrderScheduling();
+    const tScheduling = useTranslations('StudyOrdersPage.scheduling');
+
+    /**
+     * Ata a la orden en agendado la cita recién guardada. Si no se pudo (sin id en la respuesta o
+     * el servidor falló) se avisa: antes quedaba solo en la consola y la orden parecía sin cita.
+     * La operación termina igual, para que la próxima cita no se ate a esa orden sin querer.
+     */
+    const bindAppointmentToStudyOrder = React.useCallback(async (appointmentId: string | undefined) => {
+        const context = useStudyOrderScheduling.getState().context;
+        if (!context) return;
+        const linked = appointmentId ? await linkAppointmentToStudyOrder(context.orderId, appointmentId) : false;
+        if (linked) {
+            finishStudyOrderScheduling();
+            toast({ title: tScheduling('linkedTitle', { order: context.orderNumber }) });
+            return;
+        }
+        clearStudyOrderScheduling();
+        toast({
+            variant: 'destructive',
+            title: tScheduling('linkFailedTitle', { order: context.orderNumber }),
+            description: tScheduling('linkFailedDescription'),
+        });
+    }, [finishStudyOrderScheduling, clearStudyOrderScheduling, toast, tScheduling]);
 
     // La agenda se abre en la sede que se eligió en la orden: sus calendarios y sus
     // horarios, sin que el operario tenga que cambiarla a mano. Es un cambio de la
@@ -1989,15 +2012,8 @@ export default function AppointmentsPage() {
                 void logStudyOrderAppointmentUpdated(String(editing.id));
             }
 
-            const studyOrderId = useStudyOrderScheduling.getState().context?.orderId;
-            if (studyOrderId) {
-                const appointmentId = editing?.id ? String(editing.id) : extractAppointmentId(response);
-                if (appointmentId) {
-                    void linkAppointmentToStudyOrder(studyOrderId, appointmentId);
-                    clearStudyOrderScheduling();
-                } else {
-                    console.warn('[study-orders] Cita creada desde la tarjeta inline sin id extraíble: no se pudo atar a la orden', studyOrderId);
-                }
+            if (useStudyOrderScheduling.getState().context) {
+                void bindAppointmentToStudyOrder(editing?.id ? String(editing.id) : extractAppointmentId(response));
             }
 
             setInlineDraft(null);
@@ -2008,7 +2024,7 @@ export default function AppointmentsPage() {
             if (isTimeoutError(error)) refreshCalendarDataRef.current();
             toast({ variant: 'destructive', title: tToasts('error'), description: describeError(error, tToasts('unexpectedError')) });
         }
-    }, [inlineDraft, toast, tToasts, rescheduleAppointment, user?.id, calendars, isDateTimeBlocked, markSessionAction, clearStudyOrderScheduling, describeError, canAssignTechnician]);
+    }, [inlineDraft, toast, tToasts, rescheduleAppointment, user?.id, calendars, isDateTimeBlocked, markSessionAction, bindAppointmentToStudyOrder, describeError, canAssignTechnician]);
 
     // Bloqueo síncrono del guardado inline: `run` ignora los clics que lleguen
     // mientras hay una petición en vuelo (doble clic = dos citas).
@@ -4062,18 +4078,8 @@ export default function AppointmentsPage() {
         }
         // Si la cita nació de una orden de estudio, se la ata ahora. El id llega
         // en formas distintas según el camino de guardado, de ahí las variantes.
-        const studyOrderId = studyOrderScheduling?.orderId;
-        if (studyOrderId) {
-            const appointmentId = extractAppointmentId(savedAppointment);
-            if (appointmentId) {
-                // Fire-and-forget: la cita ya está creada; si esto falla se ata
-                // después desde la orden.
-                void linkAppointmentToStudyOrder(studyOrderId, appointmentId);
-                // La operación terminó: se saca el aviso.
-                clearStudyOrderScheduling();
-            } else {
-                console.warn('[study-orders] Cita creada pero sin id extraíble: no se pudo atar a la orden', studyOrderId);
-            }
+        if (useStudyOrderScheduling.getState().context) {
+            void bindAppointmentToStudyOrder(extractAppointmentId(savedAppointment));
         }
     };
 
