@@ -2,10 +2,11 @@
   "id": "system.whatsapp-agent",
   "status": "draft",
   "summary": "Agente de WhatsApp.",
-  "purpose": "Activa el agente que atiende a los pacientes por WhatsApp, define su horario de atención y si informa los precios de los servicios.",
+  "purpose": "Activa el agente que atiende a los pacientes por WhatsApp, define su horario de atención, si informa los precios de los servicios, quién hace cada función (el agente, una persona o nadie por WhatsApp) y si se reciben órdenes de estudio.",
   "tips": [
     "El número lo conecta el equipo de Invoke; acá se prende y se configura.",
-    "Debajo de «Agente habilitado», con el agente encendido, está «Ocultar precios de los servicios»: el agente no dice cuánto cuesta nada del catálogo, responde con el mensaje que cargues y ofrece agendar una consulta. El saldo y las facturas del paciente los sigue informando."
+    "Debajo de «Agente habilitado», con el agente encendido, está «Ocultar precios de los servicios»: el agente no dice cuánto cuesta nada del catálogo, responde con el mensaje que cargues y ofrece agendar una consulta. El saldo y las facturas del paciente los sigue informando.",
+    "En «Funciones del agente» elegís, para agendar, reagendar, cancelar, registrar pacientes y estado de cuenta, si lo hace el agente, si deriva a una persona del equipo (pasa la conversación a recepción con los datos que dio el paciente) o si no está disponible por WhatsApp (responde con tu mensaje y no deriva)."
   ],
   "useCases": [
     "onboarding.whatsapp",
@@ -26,6 +27,38 @@
     "system.whatsapp-agent.field.price-reply": {
       "label": "Respuesta cuando preguntan un precio",
       "description": "Opcional. El agente la usa como base y la adapta a la conversación; vacía, usa un texto por defecto. Solo aparece con los precios ocultos."
+    },
+    "system.whatsapp-agent.section.features": {
+      "label": "Funciones del agente",
+      "description": "Quién hace cada tarea que pide el paciente. Por defecto, todas las hace el agente."
+    },
+    "system.whatsapp-agent.field.feature-booking": {
+      "label": "Agendar turnos",
+      "description": "«La hace el agente»: busca horarios y agenda. «Derivar a una persona»: pasa la conversación a recepción para que agende. «No disponible por WhatsApp»: responde con el mensaje de no disponible."
+    },
+    "system.whatsapp-agent.field.feature-reschedule": {
+      "label": "Reagendar turnos",
+      "description": "Cambiar la fecha u hora de una cita existente: el agente, una persona o no disponible por WhatsApp."
+    },
+    "system.whatsapp-agent.field.feature-cancel": {
+      "label": "Cancelar turnos",
+      "description": "Cancelar una cita existente: el agente (pide confirmación antes), una persona o no disponible por WhatsApp."
+    },
+    "system.whatsapp-agent.field.feature-register-patients": {
+      "label": "Registrar pacientes nuevos",
+      "description": "Alta de quien escribe desde un número que no es de un paciente. Si no la hace el agente, ese número tampoco puede agendar con el agente."
+    },
+    "system.whatsapp-agent.field.feature-account-status": {
+      "label": "Estado de cuenta",
+      "description": "Saldo, facturas impagas y presupuestos del paciente: el agente, una persona o no disponible por WhatsApp."
+    },
+    "system.whatsapp-agent.field.off-reply": {
+      "label": "Respuesta cuando piden algo no disponible",
+      "description": "Opcional. Solo aparece si alguna función está en «No disponible por WhatsApp». El agente la adapta a la conversación; vacía, usa un texto por defecto."
+    },
+    "system.whatsapp-agent.field.orders-enabled": {
+      "label": "Órdenes de estudio por WhatsApp",
+      "description": "Activado, el asistente de órdenes tramita las fotos o PDF de órdenes de estudio que mandan los pacientes. Requiere el módulo de órdenes de estudio."
     },
     "system.whatsapp-agent.section.hours": {
       "label": "Horario",

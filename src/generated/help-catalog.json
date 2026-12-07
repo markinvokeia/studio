@@ -1,5 +1,5 @@
 {
- "version": "53d8795ff10bed2e",
+ "version": "79ed2fdf0ffd0673",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -20162,6 +20162,46 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "id": "system.whatsapp-agent.field.feature-0",
+     "kind": "field",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Saldo, facturas impagas y presupuestos del paciente: el agente, una persona o no disponible por WhatsApp.",
+     "id": "system.whatsapp-agent.field.feature-account-status",
+     "kind": "field",
+     "label": "Estado de cuenta",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "«La hace el agente»: busca horarios y agenda. «Derivar a una persona»: pasa la conversación a recepción para que agende. «No disponible por WhatsApp»: responde con el mensaje de no disponible.",
+     "id": "system.whatsapp-agent.field.feature-booking",
+     "kind": "field",
+     "label": "Agendar turnos",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Cancelar una cita existente: el agente (pide confirmación antes), una persona o no disponible por WhatsApp.",
+     "id": "system.whatsapp-agent.field.feature-cancel",
+     "kind": "field",
+     "label": "Cancelar turnos",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Alta de quien escribe desde un número que no es de un paciente. Si no la hace el agente, ese número tampoco puede agendar con el agente.",
+     "id": "system.whatsapp-agent.field.feature-register-patients",
+     "kind": "field",
+     "label": "Registrar pacientes nuevos",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Cambiar la fecha u hora de una cita existente: el agente, una persona o no disponible por WhatsApp.",
+     "id": "system.whatsapp-agent.field.feature-reschedule",
+     "kind": "field",
+     "label": "Reagendar turnos",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
      "description": "Activado, el agente nunca informa precios del catálogo y ofrece agendar una consulta. Desactivado (por defecto), los informa como siempre.",
      "id": "system.whatsapp-agent.field.hide-prices",
      "kind": "field",
@@ -20175,6 +20215,20 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "description": "Opcional. Solo aparece si alguna función está en «No disponible por WhatsApp». El agente la adapta a la conversación; vacía, usa un texto por defecto.",
+     "id": "system.whatsapp-agent.field.off-reply",
+     "kind": "field",
+     "label": "Respuesta cuando piden algo no disponible",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Activado, el asistente de órdenes tramita las fotos o PDF de órdenes de estudio que mandan los pacientes. Requiere el módulo de órdenes de estudio.",
+     "id": "system.whatsapp-agent.field.orders-enabled",
+     "kind": "field",
+     "label": "Órdenes de estudio por WhatsApp",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
      "description": "Opcional. El agente la usa como base y la adapta a la conversación; vacía, usa un texto por defecto. Solo aparece con los precios ocultos.",
      "id": "system.whatsapp-agent.field.price-reply",
      "kind": "field",
@@ -20185,6 +20239,13 @@
      "id": "system.whatsapp-agent.section.agent",
      "kind": "section",
      "label": "Agente",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Quién hace cada tarea que pide el paciente. Por defecto, todas las hace el agente.",
+     "id": "system.whatsapp-agent.section.features",
+     "kind": "section",
+     "label": "Funciones del agente",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
@@ -20208,13 +20269,14 @@
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
-   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp, define su horario de atención y si informa los precios de los servicios.",
+   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp, define su horario de atención, si informa los precios de los servicios, quién hace cada función (el agente, una persona o nadie por WhatsApp) y si se reciben órdenes de estudio.",
    "route": "/system/whatsapp-agent",
    "status": "draft",
    "summary": "Agente de WhatsApp.",
    "tips": [
     "El número lo conecta el equipo de Invoke; acá se prende y se configura.",
-    "Debajo de «Agente habilitado», con el agente encendido, está «Ocultar precios de los servicios»: el agente no dice cuánto cuesta nada del catálogo, responde con el mensaje que cargues y ofrece agendar una consulta. El saldo y las facturas del paciente los sigue informando."
+    "Debajo de «Agente habilitado», con el agente encendido, está «Ocultar precios de los servicios»: el agente no dice cuánto cuesta nada del catálogo, responde con el mensaje que cargues y ofrece agendar una consulta. El saldo y las facturas del paciente los sigue informando.",
+    "En «Funciones del agente» elegís, para agendar, reagendar, cancelar, registrar pacientes y estado de cuenta, si lo hace el agente, si deriva a una persona del equipo (pasa la conversación a recepción con los datos que dio el paciente) o si no está disponible por WhatsApp (responde con tu mensaje y no deriva)."
    ],
    "title": "Agente WhatsApp",
    "useCases": [
@@ -50592,7 +50654,9 @@
     "agente de whatsapp",
     "bot",
     "respuestas automáticas",
-    "ocultar precios"
+    "ocultar precios",
+    "derivar a una persona",
+    "desactivar agendar"
    ],
    "module": "Sistema",
    "screens": [
@@ -50642,6 +50706,14 @@
      "skipIfMissing": true,
      "target": "system.whatsapp-agent.field.hide-prices",
      "title": "Ocultar precios de los servicios"
+    },
+    {
+     "action": "highlight",
+     "details": "Para cada tarea elegís si la hace el agente, si la deriva a una persona del equipo o si no está disponible por WhatsApp.",
+     "id": "features",
+     "skipIfMissing": true,
+     "target": "system.whatsapp-agent.section.features",
+     "title": "Funciones del agente"
     },
     {
      "action": "confirm",

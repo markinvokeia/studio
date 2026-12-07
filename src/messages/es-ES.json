@@ -6915,6 +6915,47 @@
       "replyPlaceholder": "Los precios se informan en la consulta, según lo que necesite cada paciente.",
       "replyHelp": "Opcional. El agente usa este texto como base y lo adapta a la conversación sin cambiar su sentido. Si lo dejas vacío, usa el del ejemplo."
     },
+    "features": {
+      "title": "Funciones del agente",
+      "description": "Elige quién hace cada tarea cuando un paciente la pide por WhatsApp. Lo demás (información de la clínica, servicios, sedes, horarios y las citas del paciente) lo sigue respondiendo el agente.",
+      "modes": {
+        "agent": "La hace el agente",
+        "human": "Derivar a una persona",
+        "off": "No disponible por WhatsApp"
+      },
+      "modesHelp": "«Derivar a una persona» pasa la conversación al equipo con los datos que ha dado el paciente y avisa a recepción; el agente deja de responder en esa conversación hasta que la retome. «No disponible por WhatsApp» responde con el mensaje de abajo y no deriva.",
+      "items": {
+        "booking": {
+          "label": "Reservar citas",
+          "description": "Buscar horarios libres y reservar una cita nueva."
+        },
+        "reschedule": {
+          "label": "Cambiar citas",
+          "description": "Cambiar la fecha u hora de una cita existente."
+        },
+        "cancel": {
+          "label": "Cancelar citas",
+          "description": "Cancelar una cita existente del paciente."
+        },
+        "register_patients": {
+          "label": "Registrar pacientes nuevos",
+          "description": "Dar de alta a quien escribe desde un número que no es de un paciente."
+        },
+        "account_status": {
+          "label": "Estado de cuenta",
+          "description": "Informar del saldo, las facturas pendientes y los presupuestos del paciente."
+        }
+      },
+      "unregisteredHuman": "Como el agente no registra pacientes, a quien escriba desde un número que no es de un paciente lo deriva a una persona aunque quiera reservar.",
+      "unregisteredOff": "Como el agente no registra pacientes, quien escriba desde un número que no es de un paciente no podrá reservar por WhatsApp.",
+      "offReply": "Respuesta cuando piden algo no disponible",
+      "offReplyPlaceholder": "Eso no lo podemos gestionar por este medio. Para eso, ponte en contacto con la clínica.",
+      "offReplyHelp": "Opcional. El agente usa este texto como base y lo adapta a la conversación sin cambiar su sentido. Si lo dejas vacío, usa un texto por defecto. Conviene incluir un teléfono o un horario de contacto."
+    },
+    "orders": {
+      "enable": "Órdenes de estudio por WhatsApp",
+      "enableDescription": "Si está activado, cuando un paciente envía la foto o el PDF de una orden de estudio la tramita el asistente de órdenes. Requiere el módulo de órdenes de estudio."
+    },
     "hours": {
       "title": "Horario de atención",
       "description": "El agente sólo responde consultas dentro de los rangos definidos. Fuera de ellos no hace nada.",

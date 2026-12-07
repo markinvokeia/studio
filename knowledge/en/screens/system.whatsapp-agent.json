@@ -1,10 +1,11 @@
 {
   "id": "system.whatsapp-agent",
   "summary": "WhatsApp agent.",
-  "purpose": "Turns on the agent that serves patients over WhatsApp, sets its office hours and whether it shares service prices.",
+  "purpose": "Turns on the agent that serves patients over WhatsApp, sets its office hours, whether it shares service prices, who handles each function (the agent, a person or nobody on WhatsApp) and whether study orders are received.",
   "tips": [
     "The Invoke team connects the number; here you turn it on and set it up.",
-    "Below “Agent enabled”, with the agent on, is “Hide service prices”: the agent never says how much anything in the catalog costs, replies with the message you enter and offers to book a consultation. It still shares the patient's own balance and invoices."
+    "Below “Agent enabled”, with the agent on, is “Hide service prices”: the agent never says how much anything in the catalog costs, replies with the message you enter and offers to book a consultation. It still shares the patient's own balance and invoices.",
+    "In “Agent functions” you choose, for booking, rescheduling, canceling, registering patients and account status, whether the agent does it, hands it off to a team member (passes the conversation to reception with the details the patient gave) or it's not available on WhatsApp (replies with your message and doesn't hand off)."
   ],
   "elements": {
     "system.whatsapp-agent.section.agent": {
@@ -21,6 +22,38 @@
     "system.whatsapp-agent.field.price-reply": {
       "label": "Reply when asked about a price",
       "description": "Optional. The agent uses it as a base and adapts it to the conversation; if empty, it uses a default text. Only shown when prices are hidden."
+    },
+    "system.whatsapp-agent.section.features": {
+      "label": "Agent functions",
+      "description": "Who handles each task the patient asks for. By default, the agent does them all."
+    },
+    "system.whatsapp-agent.field.feature-booking": {
+      "label": "Book appointments",
+      "description": "“The agent does it”: finds times and books. “Hand off to a person”: passes the conversation to reception to book. “Not available on WhatsApp”: replies with the not-available message."
+    },
+    "system.whatsapp-agent.field.feature-reschedule": {
+      "label": "Reschedule appointments",
+      "description": "Change the date or time of an existing appointment: the agent, a person or not available on WhatsApp."
+    },
+    "system.whatsapp-agent.field.feature-cancel": {
+      "label": "Cancel appointments",
+      "description": "Cancel an existing appointment: the agent (asks for confirmation first), a person or not available on WhatsApp."
+    },
+    "system.whatsapp-agent.field.feature-register-patients": {
+      "label": "Register new patients",
+      "description": "Sign-up of whoever writes from a number that doesn't belong to a patient. If the agent doesn't do it, that number can't book with the agent either."
+    },
+    "system.whatsapp-agent.field.feature-account-status": {
+      "label": "Account status",
+      "description": "The patient's balance, unpaid invoices and quotes: the agent, a person or not available on WhatsApp."
+    },
+    "system.whatsapp-agent.field.off-reply": {
+      "label": "Reply when something unavailable is requested",
+      "description": "Optional. Only shown if some function is set to “Not available on WhatsApp”. The agent adapts it to the conversation; if empty, it uses a default text."
+    },
+    "system.whatsapp-agent.field.orders-enabled": {
+      "label": "Study orders on WhatsApp",
+      "description": "When on, the orders assistant handles the photos or PDFs of study orders patients send. Requires the study orders module."
     },
     "system.whatsapp-agent.section.hours": {
       "label": "Hours",

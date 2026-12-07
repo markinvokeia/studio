@@ -1,5 +1,5 @@
 {
- "version": "244a963c249a8b35",
+ "version": "668836d9884a89c7",
  "locale": "en",
  "journey": [
   {
@@ -20073,6 +20073,46 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "id": "system.whatsapp-agent.field.feature-0",
+     "kind": "field",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "The patient's balance, unpaid invoices and quotes: the agent, a person or not available on WhatsApp.",
+     "id": "system.whatsapp-agent.field.feature-account-status",
+     "kind": "field",
+     "label": "Account status",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "“The agent does it”: finds times and books. “Hand off to a person”: passes the conversation to reception to book. “Not available on WhatsApp”: replies with the not-available message.",
+     "id": "system.whatsapp-agent.field.feature-booking",
+     "kind": "field",
+     "label": "Book appointments",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Cancel an existing appointment: the agent (asks for confirmation first), a person or not available on WhatsApp.",
+     "id": "system.whatsapp-agent.field.feature-cancel",
+     "kind": "field",
+     "label": "Cancel appointments",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Sign-up of whoever writes from a number that doesn't belong to a patient. If the agent doesn't do it, that number can't book with the agent either.",
+     "id": "system.whatsapp-agent.field.feature-register-patients",
+     "kind": "field",
+     "label": "Register new patients",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Change the date or time of an existing appointment: the agent, a person or not available on WhatsApp.",
+     "id": "system.whatsapp-agent.field.feature-reschedule",
+     "kind": "field",
+     "label": "Reschedule appointments",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
      "description": "When on, the agent never shares catalog prices and offers to book a consultation. When off (default), it shares them as usual.",
      "id": "system.whatsapp-agent.field.hide-prices",
      "kind": "field",
@@ -20086,6 +20126,20 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "description": "Optional. Only shown if some function is set to “Not available on WhatsApp”. The agent adapts it to the conversation; if empty, it uses a default text.",
+     "id": "system.whatsapp-agent.field.off-reply",
+     "kind": "field",
+     "label": "Reply when something unavailable is requested",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "When on, the orders assistant handles the photos or PDFs of study orders patients send. Requires the study orders module.",
+     "id": "system.whatsapp-agent.field.orders-enabled",
+     "kind": "field",
+     "label": "Study orders on WhatsApp",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
      "description": "Optional. The agent uses it as a base and adapts it to the conversation; if empty, it uses a default text. Only shown when prices are hidden.",
      "id": "system.whatsapp-agent.field.price-reply",
      "kind": "field",
@@ -20096,6 +20150,13 @@
      "id": "system.whatsapp-agent.section.agent",
      "kind": "section",
      "label": "Agent",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Who handles each task the patient asks for. By default, the agent does them all.",
+     "id": "system.whatsapp-agent.section.features",
+     "kind": "section",
+     "label": "Agent functions",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
@@ -20119,13 +20180,14 @@
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
-   "purpose": "Turns on the agent that serves patients over WhatsApp, sets its office hours and whether it shares service prices.",
+   "purpose": "Turns on the agent that serves patients over WhatsApp, sets its office hours, whether it shares service prices, who handles each function (the agent, a person or nobody on WhatsApp) and whether study orders are received.",
    "route": "/system/whatsapp-agent",
    "status": "draft",
    "summary": "WhatsApp agent.",
    "tips": [
     "The Invoke team connects the number; here you turn it on and set it up.",
-    "Below “Agent enabled”, with the agent on, is “Hide service prices”: the agent never says how much anything in the catalog costs, replies with the message you enter and offers to book a consultation. It still shares the patient's own balance and invoices."
+    "Below “Agent enabled”, with the agent on, is “Hide service prices”: the agent never says how much anything in the catalog costs, replies with the message you enter and offers to book a consultation. It still shares the patient's own balance and invoices.",
+    "In “Agent functions” you choose, for booking, rescheduling, canceling, registering patients and account status, whether the agent does it, hands it off to a team member (passes the conversation to reception with the details the patient gave) or it's not available on WhatsApp (replies with your message and doesn't hand off)."
    ],
    "title": "WhatsApp Agent",
    "useCases": [
@@ -50515,7 +50577,9 @@
     "whatsapp agent",
     "bot",
     "automatic replies",
-    "hide prices"
+    "hide prices",
+    "hand off to a person",
+    "disable booking"
    ],
    "module": "System",
    "screens": [
@@ -50565,6 +50629,14 @@
      "skipIfMissing": true,
      "target": "system.whatsapp-agent.field.hide-prices",
      "title": "Hide service prices"
+    },
+    {
+     "action": "highlight",
+     "details": "For each task you choose whether the agent does it, hands it off to a team member or it is not available on WhatsApp.",
+     "id": "features",
+     "skipIfMissing": true,
+     "target": "system.whatsapp-agent.section.features",
+     "title": "Agent functions"
     },
     {
      "action": "confirm",

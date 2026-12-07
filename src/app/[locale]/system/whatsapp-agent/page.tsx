@@ -26,6 +26,40 @@ const BUSINESS_HOURS_KEY = 'whatsapp_agent_business_hours';
 const HIDE_PRICES_KEY = 'whatsapp_agent_hide_prices';
 /** Mismo tope que aplica el flujo al texto antes de pasárselo al agente. */
 const PRICE_REPLY_MAX_LENGTH = 500;
+// Modo de cada función del agente general. Lo leen Build Agent Context (reglas del prompt) y los
+// webhooks agent-tools/* del flujo "Whats App" (rechazan la llamada si el modo no es 'agent').
+const FEATURES_KEY = 'whatsapp_agent_features';
+// Órdenes de estudio por WhatsApp (agente de órdenes). El flujo además exige el esquema de la migración 123.
+const ORDERS_ENABLED_KEY = 'whatsapp_orders_enabled';
+const OFF_REPLY_MAX_LENGTH = 500;
+
+const FEATURE_MODES = ['agent', 'human', 'off'] as const;
+/** agent = la hace el agente · human = deriva a una persona (handoff) · off = responde un texto y no deriva. */
+type AgentFeatureMode = (typeof FEATURE_MODES)[number];
+const FEATURE_KEYS = ['booking', 'reschedule', 'cancel', 'register_patients', 'account_status'] as const;
+type AgentFeatureKey = (typeof FEATURE_KEYS)[number];
+
+interface AgentFeatures {
+    modes: Record<AgentFeatureKey, AgentFeatureMode>;
+    /** Respuesta para las funciones en 'off'; vacía = la que trae el flujo. */
+    offReply: string;
+}
+
+const DEFAULT_FEATURES: AgentFeatures = {
+    modes: { booking: 'agent', reschedule: 'agent', cancel: 'agent', register_patients: 'agent', account_status: 'agent' },
+    offReply: '',
+};
+
+const featuresSchema = z.object({
+    modes: z.object({
+        booking: z.enum(FEATURE_MODES),
+        reschedule: z.enum(FEATURE_MODES),
+        cancel: z.enum(FEATURE_MODES),
+        register_patients: z.enum(FEATURE_MODES),
+        account_status: z.enum(FEATURE_MODES),
+    }),
+    offReply: z.string().max(OFF_REPLY_MAX_LENGTH),
+});
 
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 type DayKey = (typeof DAY_KEYS)[number];
@@ -142,17 +176,43 @@ async function getConfigs(signal?: AbortSignal): Promise<SystemConfiguration[]> 
     return list as SystemConfiguration[];
 }
 
-type AgentConfigIds = { agentEnabled?: string; businessHours?: string; hidePrices?: string };
+type AgentConfigIds = { agentEnabled?: string; businessHours?: string; hidePrices?: string; features?: string; ordersEnabled?: string };
 
 function extractIds(configs: SystemConfiguration[]): AgentConfigIds {
-    const agentCfg = configs.find((c) => c.key === AGENT_ENABLED_KEY);
-    const hoursCfg = configs.find((c) => c.key === BUSINESS_HOURS_KEY);
-    const pricesCfg = configs.find((c) => c.key === HIDE_PRICES_KEY);
-    return {
-        agentEnabled: agentCfg ? String(agentCfg.id) : undefined,
-        businessHours: hoursCfg ? String(hoursCfg.id) : undefined,
-        hidePrices: pricesCfg ? String(pricesCfg.id) : undefined,
+    const idOf = (key: string) => {
+        const cfg = configs.find((c) => c.key === key);
+        return cfg ? String(cfg.id) : undefined;
     };
+    return {
+        agentEnabled: idOf(AGENT_ENABLED_KEY),
+        businessHours: idOf(BUSINESS_HOURS_KEY),
+        hidePrices: idOf(HIDE_PRICES_KEY),
+        features: idOf(FEATURES_KEY),
+        ordersEnabled: idOf(ORDERS_ENABLED_KEY),
+    };
+}
+
+// Igual que el flujo: sin la clave, o con una función ausente o con un modo desconocido, la hace el agente.
+function parseFeatures(raw: string | undefined): AgentFeatures {
+    if (!raw) return DEFAULT_FEATURES;
+    try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return DEFAULT_FEATURES;
+        const modes = { ...DEFAULT_FEATURES.modes };
+        for (const key of FEATURE_KEYS) {
+            const mode = parsed[key];
+            if ((FEATURE_MODES as readonly string[]).includes(mode)) modes[key] = mode as AgentFeatureMode;
+        }
+        return { modes, offReply: typeof parsed.off_reply === 'string' ? parsed.off_reply : '' };
+    } catch {
+        return DEFAULT_FEATURES;
+    }
+}
+
+// Igual que Postgres (el flujo lee la clave con ::boolean): 'true', 't', 'yes', 'on', '1'… cuentan como encendido.
+const PG_TRUE_VALUES = ['true', 't', 'yes', 'y', 'on', '1'];
+function parsePgBoolean(raw: string | undefined): boolean {
+    return !!raw && PG_TRUE_VALUES.includes(raw.trim().toLowerCase());
 }
 
 // Igual que el flujo: sin la clave o con un valor ilegible, los precios se muestran.
@@ -192,6 +252,9 @@ function parseAgentConfig(configs: SystemConfiguration[]) {
         agentEnabled: agentCfg ? agentCfg.value !== 'false' : true,
         businessHours,
         prices: parsePriceSettings(configs.find((c) => c.key === HIDE_PRICES_KEY)?.value),
+        features: parseFeatures(configs.find((c) => c.key === FEATURES_KEY)?.value),
+        // Igual que el flujo: sin la clave, las órdenes por WhatsApp están apagadas.
+        ordersEnabled: parsePgBoolean(configs.find((c) => c.key === ORDERS_ENABLED_KEY)?.value),
     };
 }
 
@@ -223,7 +286,11 @@ export default function WhatsAppAgentConfigPage() {
     const [agentEnabled, setAgentEnabled] = React.useState(true);
     const [businessHours, setBusinessHours] = React.useState<BusinessHours>(DEFAULT_BUSINESS_HOURS);
     const [prices, setPrices] = React.useState<PriceSettings>(DEFAULT_PRICE_SETTINGS);
+    const [features, setFeatures] = React.useState<AgentFeatures>(DEFAULT_FEATURES);
+    const [ordersEnabled, setOrdersEnabled] = React.useState(false);
     const idsRef = React.useRef<AgentConfigIds>({});
+    // Valor guardado de whatsapp_orders_enabled: la clave se escribe solo si el switch cambió.
+    const loadedOrdersEnabledRef = React.useRef(false);
 
     const {
         data: loaded,
@@ -233,7 +300,14 @@ export default function WhatsAppAgentConfigPage() {
         reload: loadData,
     } = useDataLoader(
         async (signal) => parseAgentConfig(await getConfigs(signal)),
-        { ids: {} as AgentConfigIds, agentEnabled: true, businessHours: DEFAULT_BUSINESS_HOURS, prices: DEFAULT_PRICE_SETTINGS }
+        {
+            ids: {} as AgentConfigIds,
+            agentEnabled: true,
+            businessHours: DEFAULT_BUSINESS_HOURS,
+            prices: DEFAULT_PRICE_SETTINGS,
+            features: DEFAULT_FEATURES,
+            ordersEnabled: false,
+        }
     );
 
     React.useEffect(() => {
@@ -241,7 +315,17 @@ export default function WhatsAppAgentConfigPage() {
         setAgentEnabled(loaded.agentEnabled);
         setBusinessHours(loaded.businessHours);
         setPrices(loaded.prices);
+        setFeatures(loaded.features);
+        setOrdersEnabled(loaded.ordersEnabled);
+        loadedOrdersEnabledRef.current = loaded.ordersEnabled;
     }, [loaded]);
+
+    const setFeatureMode = (key: AgentFeatureKey, mode: AgentFeatureMode) => {
+        setFeatures((prev) => ({ ...prev, modes: { ...prev.modes, [key]: mode } }));
+    };
+    const anyFeatureOff = FEATURE_KEYS.some((key) => features.modes[key] === 'off');
+    // Un número que no es paciente no puede usar lo que hace el agente si no puede registrarlo.
+    const unregisteredCantBook = features.modes.booking === 'agent' && features.modes.register_patients !== 'agent';
 
     /** Best-effort: after a failed/partial save, learn the ids of any record just created so a retry updates it. */
     const refreshIds = async () => {
@@ -301,10 +385,11 @@ export default function WhatsAppAgentConfigPage() {
 
     // All upserts run under one lock; if a later one fails, the message says part was already saved.
     const save = useAsyncAction(
-        async (values: { agentEnabled: boolean; hours: BusinessHours; prices: PriceSettings }) => {
+        async (values: { agentEnabled: boolean; hours: BusinessHours; prices: PriceSettings; features: AgentFeatures; ordersEnabled: boolean }) => {
             const parsed = businessHoursSchema.safeParse(values.hours);
             const parsedPrices = priceSettingsSchema.safeParse({ ...values.prices, reply: values.prices.reply.trim() });
-            if (!parsed.success || !parsedPrices.success) {
+            const parsedFeatures = featuresSchema.safeParse({ ...values.features, offReply: values.features.offReply.trim() });
+            if (!parsed.success || !parsedPrices.success || !parsedFeatures.success) {
                 toast({ variant: 'destructive', title: t('toast.errorTitle'), description: t('toast.validationError') });
                 return false;
             }
@@ -333,8 +418,24 @@ export default function WhatsAppAgentConfigPage() {
                     description: 'Oculta los precios de los servicios en el agente de WhatsApp (enabled) y respuesta base cuando los preguntan (reply).',
                     is_public: false,
                 });
-            } catch (error) {
-                if (isTimeoutError(error)) throw error;
+                await upsertConfig({
+                    id: idsRef.current.features,
+                    key: FEATURES_KEY,
+                    value: JSON.stringify({ ...parsedFeatures.data.modes, off_reply: parsedFeatures.data.offReply }),
+                    data_type: 'json',
+                    description: 'Quién hace cada función del agente de WhatsApp: agent (el agente), human (deriva a una persona) u off (responde off_reply).',
+                    is_public: false,
+                });
+                if (values.ordersEnabled !== loadedOrdersEnabledRef.current) await upsertConfig({
+                    id: idsRef.current.ordersEnabled,
+                    key: ORDERS_ENABLED_KEY,
+                    value: values.ordersEnabled ? 'true' : 'false',
+                    data_type: 'boolean',
+                    description: 'Habilita las órdenes de estudio por WhatsApp (agente de órdenes).',
+                    is_public: false,
+                });
+            } catch {
+                // La primera clave ya quedó guardada: también un timeout deja el guardado a medias.
                 throw new PartialSaveError(t('toast.partialSaveError'));
             }
             return true;
@@ -446,6 +547,66 @@ export default function WhatsAppAgentConfigPage() {
                                     <p className="text-sm text-muted-foreground">{t('prices.replyHelp')}</p>
                                 </div>
                             )}
+
+                            <div className="space-y-3 rounded-lg border p-4" data-help-id="system.whatsapp-agent.section.features">
+                                <div className="space-y-0.5">
+                                    <Label>{t('features.title')}</Label>
+                                    <p className="text-sm text-muted-foreground">{t('features.description')}</p>
+                                </div>
+                                {FEATURE_KEYS.map((key) => (
+                                    <div
+                                        key={key}
+                                        className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                                        data-help-id={`system.whatsapp-agent.field.feature-${key.replace('_', '-')}`}
+                                    >
+                                        <div className="space-y-0.5">
+                                            <Label htmlFor={`feature-${key}`}>{t(`features.items.${key}.label`)}</Label>
+                                            <p className="text-sm text-muted-foreground">{t(`features.items.${key}.description`)}</p>
+                                        </div>
+                                        <Select
+                                            value={features.modes[key]}
+                                            onValueChange={(value) => setFeatureMode(key, value as AgentFeatureMode)}
+                                            disabled={!canUpdate}
+                                        >
+                                            <SelectTrigger id={`feature-${key}`} className="sm:w-64 shrink-0"><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                {FEATURE_MODES.map((mode) => (
+                                                    <SelectItem key={mode} value={mode}>{t(`features.modes.${mode}`)}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                ))}
+                                <p className="text-sm text-muted-foreground">{t('features.modesHelp')}</p>
+                                {unregisteredCantBook && (
+                                    <p className="text-sm text-amber-600 dark:text-amber-500">
+                                        {t(features.modes.register_patients === 'human' ? 'features.unregisteredHuman' : 'features.unregisteredOff')}
+                                    </p>
+                                )}
+                                {anyFeatureOff && (
+                                    <div className="space-y-2" data-help-id="system.whatsapp-agent.field.off-reply">
+                                        <Label htmlFor="off-reply">{t('features.offReply')}</Label>
+                                        <Textarea
+                                            id="off-reply"
+                                            value={features.offReply}
+                                            onChange={(e) => setFeatures((prev) => ({ ...prev, offReply: e.target.value }))}
+                                            placeholder={t('features.offReplyPlaceholder')}
+                                            maxLength={OFF_REPLY_MAX_LENGTH}
+                                            rows={3}
+                                            disabled={!canUpdate}
+                                        />
+                                        <p className="text-sm text-muted-foreground">{t('features.offReplyHelp')}</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex items-center justify-between rounded-lg border p-4" data-help-id="system.whatsapp-agent.field.orders-enabled">
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="orders-enabled">{t('orders.enable')}</Label>
+                                    <p className="text-sm text-muted-foreground">{t('orders.enableDescription')}</p>
+                                </div>
+                                <Switch id="orders-enabled" checked={ordersEnabled} onCheckedChange={setOrdersEnabled} disabled={!canUpdate} />
+                            </div>
                         </div>
                     )}
                 </CardContent>
@@ -625,7 +786,7 @@ export default function WhatsAppAgentConfigPage() {
 
             <div className="flex justify-end">
                 {canUpdate && (
-                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours, prices })} loading={save.isPending}>
+                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours, prices, features, ordersEnabled })} loading={save.isPending}>
                         {t('saveChanges')}
                     </Button>
                 )}

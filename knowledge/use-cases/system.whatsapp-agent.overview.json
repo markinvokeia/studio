@@ -10,7 +10,9 @@
     "agente de whatsapp",
     "bot",
     "respuestas automáticas",
-    "ocultar precios"
+    "ocultar precios",
+    "derivar a una persona",
+    "desactivar agendar"
   ],
   "steps": [
     {
@@ -55,6 +57,14 @@
       "target": "system.whatsapp-agent.field.hide-prices",
       "title": "Ocultar precios de los servicios",
       "details": "Activado, el agente no informa precios del catálogo: responde con tu mensaje y ofrece agendar una consulta.",
+      "skipIfMissing": true
+    },
+    {
+      "id": "features",
+      "action": "highlight",
+      "target": "system.whatsapp-agent.section.features",
+      "title": "Funciones del agente",
+      "details": "Para cada tarea elegís si la hace el agente, si la deriva a una persona del equipo o si no está disponible por WhatsApp.",
       "skipIfMissing": true
     },
     {

@@ -6915,6 +6915,47 @@
       "replyPlaceholder": "Prices are given at the consultation, depending on what each patient needs.",
       "replyHelp": "Optional. The agent uses this text as a base and adapts it to the conversation without changing its meaning. If left empty, it uses the one in the example."
     },
+    "features": {
+      "title": "Agent functions",
+      "description": "Choose who handles each task when a patient asks for it on WhatsApp. Everything else (clinic information, services, branches, hours and the patient's appointments) is still answered by the agent.",
+      "modes": {
+        "agent": "The agent does it",
+        "human": "Hand off to a person",
+        "off": "Not available on WhatsApp"
+      },
+      "modesHelp": "\"Hand off to a person\" passes the conversation to the team with the details the patient gave and notifies reception; the agent stops replying in that conversation until it takes it back. \"Not available on WhatsApp\" replies with the message below and does not hand off.",
+      "items": {
+        "booking": {
+          "label": "Book appointments",
+          "description": "Find open times and book a new appointment."
+        },
+        "reschedule": {
+          "label": "Reschedule appointments",
+          "description": "Change the date or time of an existing appointment."
+        },
+        "cancel": {
+          "label": "Cancel appointments",
+          "description": "Cancel an existing appointment of the patient."
+        },
+        "register_patients": {
+          "label": "Register new patients",
+          "description": "Sign up whoever writes from a number that does not belong to a patient."
+        },
+        "account_status": {
+          "label": "Account status",
+          "description": "Share the patient's balance, unpaid invoices and quotes."
+        }
+      },
+      "unregisteredHuman": "Since the agent does not register patients, anyone writing from a number that does not belong to a patient is handed off to a person, even to book.",
+      "unregisteredOff": "Since the agent does not register patients, anyone writing from a number that does not belong to a patient will not be able to book on WhatsApp.",
+      "offReply": "Reply when something unavailable is requested",
+      "offReplyPlaceholder": "We can't handle that through this channel. Please contact the clinic.",
+      "offReplyHelp": "Optional. The agent uses this text as a base and adapts it to the conversation without changing its meaning. If left empty, it uses a default text. Consider including a phone number or contact hours."
+    },
+    "orders": {
+      "enable": "Study orders on WhatsApp",
+      "enableDescription": "When on, if a patient sends a photo or PDF of a study order, the orders assistant handles it. Requires the study orders module."
+    },
     "hours": {
       "title": "Service hours",
       "description": "The agent only answers queries within the defined ranges. Outside them it does nothing.",

@@ -7,7 +7,9 @@
     "whatsapp agent",
     "bot",
     "automatic replies",
-    "hide prices"
+    "hide prices",
+    "hand off to a person",
+    "disable booking"
   ],
   "steps": [
     {
@@ -36,6 +38,11 @@
       "id": "hide-prices",
       "title": "Hide service prices",
       "details": "When on, the agent doesn't share catalog prices: it replies with your message and offers to book a consultation."
+    },
+    {
+      "id": "features",
+      "title": "Agent functions",
+      "details": "For each task you choose whether the agent does it, hands it off to a team member or it is not available on WhatsApp."
     },
     {
       "id": "save",
