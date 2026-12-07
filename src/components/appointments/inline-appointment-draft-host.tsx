@@ -3,7 +3,7 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { addMinutes, differenceInMinutes, format, parseISO } from 'date-fns';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import {
   AlertDialog,
@@ -17,12 +17,14 @@ import {
 } from '@/components/ui/alert-dialog';
 
 import { InlineAppointmentDraft } from '@/components/calendar/inline-appointment-draft';
+import { CopyAppointmentSlotButton } from '@/components/appointments/copy-appointment-slot-button';
 import { GOOGLE_CALENDAR_COLORS } from '@/components/calendar/calendar-constants';
 
 import { API_ROUTES } from '@/constants/routes';
 import { useSlotAvailability } from '@/hooks/use-slot-availability';
 import { useToast } from '@/hooks/use-toast';
 import { toLocalISOString } from '@/lib/utils';
+import { resolveAppointmentSedeName } from '@/lib/appointment-slot-text';
 import { sumServicesDuration, withServiceDurations } from '@/lib/appointment-duration';
 import api from '@/services/api';
 import { fetchAppointmentCalendars, fetchAppointmentDoctors } from '@/services/appointments';
@@ -106,6 +108,7 @@ export function InlineAppointmentDraftHost({
   const tToasts = useTranslations('AppointmentsPage.toasts');
   const tInline = useTranslations('AppointmentsPage.inlineCreate');
   const tColumns = useTranslations('AppointmentsColumns');
+  const locale = useLocale();
   // Mismo diálogo de descarte que usa el calendario para esta misma tarjeta.
   const tConfirmClose = useTranslations('ConfirmCloseDialog');
   const { toast } = useToast();
@@ -395,6 +398,15 @@ export function InlineAppointmentDraftHost({
           accentColor={accentColor}
           title={isEditing ? tColumns('edit') : undefined}
           saveLabel={isEditing ? tInline('update') : undefined}
+          headerActions={draft.editing ? (
+            <CopyAppointmentSlotButton
+              appointment={draft.editing}
+              sedeName={resolveAppointmentSedeName(draft.editing, calendars, [])}
+              locale={locale}
+              className="h-6 w-6 text-muted-foreground"
+              data-help-id="appointments.btn.copy-slot"
+            />
+          ) : undefined}
         />
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>

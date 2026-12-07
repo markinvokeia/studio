@@ -93,6 +93,8 @@ import { ClinicSessionDialog, ClinicSessionFormData } from '@/components/clinic-
 import { AppointmentPanel } from '@/components/appointments/AppointmentPanel';
 import { AppointmentHistorySheet } from '@/components/appointments/AppointmentHistorySheet';
 import { AppointmentQuickView } from '@/components/calendar/appointment-quick-view';
+import { resolveAppointmentSedeName } from '@/lib/appointment-slot-text';
+import { CopyAppointmentSlotButton } from '@/components/appointments/copy-appointment-slot-button';
 import { ReminderQuickView } from '@/components/calendar/reminder-quick-view';
 import { AppointmentMobileSheet } from '@/components/calendar/appointment-mobile-sheet';
 import { ReminderMobileSheet } from '@/components/calendar/reminder-mobile-sheet';
@@ -2027,6 +2029,16 @@ export default function AppointmentsPage() {
                 }) : undefined}
                 title={isRescheduling ? tReschedule('dialogTitle') : isEditing ? tInline('editTitle') : undefined}
                 saveLabel={isRescheduling ? tReschedule('submit') : isEditing ? tInline('update') : undefined}
+                // Día, hora y sede guardados de la cita (no lo que se está editando en la tarjeta).
+                headerActions={inlineDraft.editing && !isRescheduling ? (
+                    <CopyAppointmentSlotButton
+                        appointment={inlineDraft.editing}
+                        sedeName={sedeNameOf(inlineDraft.editing)}
+                        locale={locale}
+                        className="h-6 w-6 text-muted-foreground"
+                        data-help-id="appointments.btn.copy-slot"
+                    />
+                ) : undefined}
             />
         );
     };
@@ -4660,6 +4672,12 @@ export default function AppointmentsPage() {
         return { sedeGroups: Array.from(groups.values()), noSede };
     }, [calendars, sedes]);
 
+    // Sede de una cita (por su calendario), para el botón de copiar día, hora y sede.
+    const sedeNameOf = React.useCallback(
+        (appointment: Appointment | null | undefined) => resolveAppointmentSedeName(appointment, calendars, sedes),
+        [calendars, sedes],
+    );
+
     // Subtitle for the "Mostrar/Ocultar Calendarios" button: "all", "all of a sede",
     // or "X of Y".
     const calendarsSubtitle = React.useMemo(() => {
@@ -6885,6 +6903,7 @@ export default function AppointmentsPage() {
                 voicePatch={voiceFormPatch}
                 onVoiceSnapshot={handleVoiceFormSnapshot}
                 onSavingChange={setIsDialogSaving}
+                sedeName={sedeNameOf(editingAppointment)}
             />
             {voiceTreatmentPatient && (
                 <QuickTreatmentDialog
@@ -7095,6 +7114,7 @@ export default function AppointmentsPage() {
                         appointment={liveQuickViewAppointment}
                         onClose={() => setQuickView(null)}
                         locale={locale}
+                        sedeName={sedeNameOf(liveQuickViewAppointment)}
                         doctors={doctors}
                         calendars={calendars}
                         canUpdateAppointments={canUpdateAppointments}
@@ -7153,6 +7173,7 @@ export default function AppointmentsPage() {
                             appointment={quickView.appointment}
                             anchorRect={quickView.anchorRect}
                             locale={locale}
+                            sedeName={sedeNameOf(quickView.appointment)}
                             onClose={() => setQuickView(null)}
                             onEdit={(appointment) => { setQuickView(null); handleEditAppointment(appointment); }}
                             onViewDetails={canViewAppointmentHistory ? (appointment) => {

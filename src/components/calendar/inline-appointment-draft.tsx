@@ -83,6 +83,8 @@ interface InlineAppointmentDraftProps {
   title?: string;
   /** Overrides the save button label (e.g. "Update"). Defaults to "Save". */
   saveLabel?: string;
+  /** Botones chicos en el encabezado, antes de la X (ej. copiar día, hora y sede al editar). */
+  headerActions?: React.ReactNode;
 }
 
 /**
@@ -331,6 +333,7 @@ export function InlineAppointmentDraft({
   canEditPatient = false,
   title,
   saveLabel,
+  headerActions,
 }: InlineAppointmentDraftProps) {
   const t = useTranslations('AppointmentsPage.inlineCreate');
   const [serviceOpen, setServiceOpen] = React.useState(false);
@@ -508,9 +511,12 @@ export function InlineAppointmentDraft({
           {accentColor && <span className="h-2.5 w-2.5 shrink-0 rounded-sm shadow-sm ring-1 ring-black/10 dark:ring-white/20" style={{ backgroundColor: accentColor }} />}
           <span className="truncate">{title ?? t('title')}</span>
         </span>
+        <span className="flex shrink-0 items-center gap-0.5">
+        {headerActions}
         <button type="button" onClick={onCancel} className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-background hover:text-foreground" aria-label={t('cancel')}>
           <X className="h-3.5 w-3.5" />
         </button>
+        </span>
       </div>
       {availabilityStatus === 'unavailable' ? (
         <span role="status" className="flex items-center gap-1 text-[11px] font-medium text-destructive">

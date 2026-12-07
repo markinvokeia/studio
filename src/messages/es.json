@@ -990,6 +990,13 @@
     "title": "Citas",
     "description": "Gestionar todas las citas.",
     "responsibleContactHint": "Contacto del responsable",
+    "copySlot": {
+      "button": "Copiar día, hora y sede",
+      "text": "{weekday} {date} {time} en {sede}",
+      "textNoSede": "{weekday} {date} {time}",
+      "copied": "Copiado al portapapeles",
+      "error": "No se pudo copiar al portapapeles"
+    },
     "settings": {
       "title": "Configuración del Calendario",
       "mode": "Vista (Modo)",

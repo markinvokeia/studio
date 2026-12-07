@@ -151,7 +151,15 @@
     },
     "appointments.section.quick-view": {
       "label": "Tarjeta de la cita",
-      "description": "Resumen con editar e historial."
+      "description": "Resumen con copiar día y hora, editar e historial."
+    },
+    "appointments.btn.quick-copy-slot": {
+      "label": "Copiar día, hora y sede",
+      "description": "Copia al portapapeles el día, la hora y la sede de la cita (p. ej. «miércoles 09/12/2026 17:30 en Lagomar») para pegarlo en un mensaje al paciente."
+    },
+    "appointments.btn.copy-slot": {
+      "label": "Copiar día, hora y sede",
+      "description": "En el encabezado de la edición (tarjeta flotante o diálogo): copia el día, la hora y la sede guardados de la cita."
     },
     "appointments.btn.quick-edit": {
       "label": "Editar"
