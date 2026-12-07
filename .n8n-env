@@ -1,2 +1,0 @@
-# Entorno de backend de esta rama (ver scripts/env/backend-env.mjs). Las ramas que salen de aquí lo heredan.
-dev-ci
