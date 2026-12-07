@@ -1,5 +1,5 @@
 {
- "version": "73bb6d40173bb487",
+ "version": "75b958e703636453",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -3554,6 +3554,13 @@
      "source": "src/app/[locale]/appointments/page.tsx"
     },
     {
+     "description": "En el encabezado de la edición (tarjeta flotante o diálogo): copia el día, la hora y la sede guardados de la cita.",
+     "id": "appointments.btn.copy-slot",
+     "kind": "btn",
+     "label": "Copiar día, hora y sede",
+     "source": "src/app/[locale]/appointments/page.tsx"
+    },
+    {
      "description": "Nueva cita, recordatorio o nota.",
      "id": "appointments.btn.create-menu",
      "kind": "btn",
@@ -3708,6 +3715,13 @@
      "kind": "btn",
      "label": "Exportar agenda a Excel",
      "source": "src/app/[locale]/appointments/page.tsx"
+    },
+    {
+     "description": "Copia al portapapeles el día, la hora y la sede de la cita (p. ej. «miércoles 09/12/2026 17:30 en Lagomar») para pegarlo en un mensaje al paciente.",
+     "id": "appointments.btn.quick-copy-slot",
+     "kind": "btn",
+     "label": "Copiar día, hora y sede",
+     "source": "src/components/calendar/appointment-quick-view.tsx"
     },
     {
      "id": "appointments.btn.quick-edit",
@@ -4367,7 +4381,7 @@
      "source": "knowledge/screens/appointments.json"
     },
     {
-     "description": "Resumen con editar e historial.",
+     "description": "Resumen con copiar día y hora, editar e historial.",
      "id": "appointments.section.quick-view",
      "kind": "section",
      "label": "Tarjeta de la cita",
@@ -9498,6 +9512,11 @@
      "kind": "btn",
      "label": "Volver al alta nueva",
      "source": "src/components/patients/patient-info-tab.tsx"
+    },
+    {
+     "id": "appointments.btn.copy-slot",
+     "kind": "btn",
+     "source": "src/components/appointments/AppointmentFormDialog.tsx"
     },
     {
      "id": "appointments.btn.review-patient-matches",

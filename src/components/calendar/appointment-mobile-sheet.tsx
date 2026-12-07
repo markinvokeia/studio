@@ -10,6 +10,7 @@ import {
   Check,
   ClipboardCheck,
   Clock,
+  Copy,
   Edit,
   FileText,
   History,
@@ -25,6 +26,7 @@ import { useTranslations } from 'next-intl';
 import { DatePicker } from '@/components/ui/date-picker';
 
 import { AppointmentStatusContextItems, type StatusChangeExtra } from '@/components/appointments/AppointmentStatusMenu';
+import { useCopyAppointmentSlot } from '@/components/appointments/copy-appointment-slot-button';
 
 import { ALLOWED_STATUS_TRANSITIONS, canReschedule, normalizeAppointmentStatus } from '@/constants/appointment-status';
 import type { Appointment, AppointmentStatus } from '@/lib/types';
@@ -64,6 +66,8 @@ interface AppointmentMobileSheetProps {
   appointment: Appointment | null;
   onClose: () => void;
   locale?: string;
+  /** Sede de la cita (por su calendario), para el texto de "Copiar día, hora y sede". */
+  sedeName?: string;
   doctors: PickerOption[];
   calendars: PickerOption[];
   canUpdateAppointments: boolean;
@@ -103,6 +107,7 @@ export function AppointmentMobileSheet({
   appointment,
   onClose,
   locale = 'es',
+  sedeName,
   doctors,
   calendars,
   canUpdateAppointments,
@@ -134,6 +139,7 @@ export function AppointmentMobileSheet({
     if (appointment.id !== shown?.id) setPage('main');
     setShown(appointment);
   }
+  const copySlot = useCopyAppointmentSlot(shown, sedeName, locale);
 
   if (!shown) return null;
   const current = shown;
@@ -305,6 +311,15 @@ export function AppointmentMobileSheet({
           <AppointmentSummary appointment={current} locale={locale} className="px-3 pb-3 pt-1" />
           <ActionSeparator />
           <ActionRow icon={Edit} label={t('contextMenu.editAppointment')} onClick={closeThen(onEdit)} />
+          {copySlot.text && (
+            <ActionRow
+              icon={copySlot.copied ? Check : Copy}
+              label={copySlot.label}
+              hint={copySlot.text}
+              data-help-id="appointments.btn.quick-copy-slot"
+              onClick={copySlot.copy}
+            />
+          )}
           <ActionRow
             icon={ClipboardCheck}
             label={tStatusMenu('changeStatus')}

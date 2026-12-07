@@ -41,6 +41,8 @@ import { useAsyncAction } from '@/hooks/use-async-action';
 import { getSalesServices } from '@/services/services';
 import { sumServicesDuration, withServiceDurations } from '@/lib/appointment-duration';
 import { TreatmentPlanReviewDialog } from '@/components/appointments/TreatmentPlanReviewDialog';
+import { CopyAppointmentSlotButton } from '@/components/appointments/copy-appointment-slot-button';
+import { resolveAppointmentSedeName } from '@/lib/appointment-slot-text';
 import { FutureAppointmentsConfirmDialog } from '@/components/appointments/future-appointments-confirm-dialog';
 import { fetchFuturePatientAppointments, type FuturePatientAppointment } from '@/services/appointments';
 import { getServicesByQuoteId, getQuoteItems } from '@/services/quotes';
@@ -51,7 +53,7 @@ import { usePatientLedgerSheet } from '@/stores/patient-ledger-sheet-store';
 import { usePatientView } from '@/stores/patient-view-store';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PATIENT_FINANCIAL_VIEW_PERMISSIONS, PATIENTS_PERMISSIONS, SALES_PERMISSIONS } from '@/constants/permissions';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import * as React from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { getClinicCurrency } from '@/stores/clinic-info-store';
@@ -120,6 +122,9 @@ interface AppointmentFormDialogProps {
     onVoiceSnapshot?: (snapshot: AppointmentFormVoiceSnapshot) => void;
     /** Avisa cuándo empieza y termina un guardado (la voz espera el resultado). */
     onSavingChange?: (saving: boolean) => void;
+    /** Sede de la cita que se edita, para el botón de copiar día, hora y sede. Sin ella
+     *  se usa la `sede_name` del calendario de la cita, si la trae. */
+    sedeName?: string;
 }
 
 /** Cambios dictados por voz al formulario abierto (lo que no viene, no se toca). */
@@ -173,6 +178,7 @@ export function AppointmentFormDialog({
     voicePatch,
     onVoiceSnapshot,
     onSavingChange,
+    sedeName,
 }: AppointmentFormDialogProps) {
     const t = useTranslations('AppointmentsPage');
     const tColumns = useTranslations('AppointmentsColumns');
@@ -181,6 +187,7 @@ export function AppointmentFormDialog({
     const tCommon = useTranslations('Common');
     const tQuotes = useTranslations('QuotesPage');
     const tReschedule = useTranslations('AppointmentReschedule');
+    const locale = useLocale();
     const { user: currentUser } = useAuth();
     const { toast } = useToast();
     /** Mensaje legible de un error de guardado; traduce el timeout al texto estándar
@@ -1437,10 +1444,20 @@ export function AppointmentFormDialog({
             >
                 <DialogContent maxWidth="4xl" confirmOnClose isDirty={hasBeenEdited}>
                     <DialogHeader>
-                        <DialogTitle>
+                        <DialogTitle className="flex items-center gap-1.5">
                             {isReschedule ? tReschedule('dialogTitle')
                                 : editingAppointment ? tColumns('edit')
                                 : t('createDialog.title')}
+                            {/* Día, hora y sede guardados de la cita (no lo que se está editando). */}
+                            {editingAppointment && !isReschedule && (
+                                <CopyAppointmentSlotButton
+                                    appointment={editingAppointment}
+                                    sedeName={sedeName ?? resolveAppointmentSedeName(editingAppointment, calendars, [])}
+                                    locale={locale}
+                                    className="text-muted-foreground"
+                                    data-help-id="appointments.btn.copy-slot"
+                                />
+                            )}
                         </DialogTitle>
                         <DialogDescription>
                             {isReschedule ? tReschedule('dialogSubtitle') : t('createDialog.description')}

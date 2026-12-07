@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 
+import { CopyAppointmentSlotButton } from '@/components/appointments/copy-appointment-slot-button';
+
 import { normalizeAppointmentStatus } from '@/constants/appointment-status';
 import { useAppointmentStatusDisplay } from '@/hooks/useAppointmentStatusDisplay';
 import { cn, formatDisplayDateWithWeekday } from '@/lib/utils';
@@ -28,6 +30,8 @@ interface AppointmentQuickViewProps {
   onViewDetails?: (appointment: Appointment) => void;
   /** 'es' | 'en', para el nombre del día de la semana. */
   locale?: string;
+  /** Sede de la cita (por su calendario), para el texto que copia el botón de copiar. */
+  sedeName?: string;
 }
 
 /**
@@ -83,6 +87,7 @@ export function AppointmentQuickView({
   onEdit,
   onViewDetails,
   locale = 'es',
+  sedeName,
 }: AppointmentQuickViewProps) {
   const t = useTranslations('AppointmentsPage');
   const tColumns = useTranslations('AppointmentsColumns');
@@ -128,6 +133,12 @@ export function AppointmentQuickView({
         onContextMenu={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-end gap-0.5 px-2 pt-2">
+          <CopyAppointmentSlotButton
+            appointment={appointment}
+            sedeName={sedeName}
+            locale={locale}
+            data-help-id="appointments.btn.quick-copy-slot"
+          />
           {onViewDetails && (
             <Button
               type="button"

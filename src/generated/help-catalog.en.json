@@ -1,5 +1,5 @@
 {
- "version": "0c5c92feb53a464a",
+ "version": "a74ab1dec45bce2f",
  "locale": "en",
  "journey": [
   {
@@ -3465,6 +3465,13 @@
      "source": "src/app/[locale]/appointments/page.tsx"
     },
     {
+     "description": "In the edit header (floating card or dialog): copies the appointment's saved day, time and branch.",
+     "id": "appointments.btn.copy-slot",
+     "kind": "btn",
+     "label": "Copy day, time and branch",
+     "source": "src/app/[locale]/appointments/page.tsx"
+    },
+    {
      "description": "New appointment, reminder or note.",
      "id": "appointments.btn.create-menu",
      "kind": "btn",
@@ -3619,6 +3626,13 @@
      "kind": "btn",
      "label": "Export calendar to Excel",
      "source": "src/app/[locale]/appointments/page.tsx"
+    },
+    {
+     "description": "Copies the appointment's day, time and branch to the clipboard (e.g. \"Wednesday 09/12/2026 at 17:30 in Lagomar\") to paste into a message to the patient.",
+     "id": "appointments.btn.quick-copy-slot",
+     "kind": "btn",
+     "label": "Copy day, time and branch",
+     "source": "src/components/calendar/appointment-quick-view.tsx"
     },
     {
      "id": "appointments.btn.quick-edit",
@@ -4278,7 +4292,7 @@
      "source": "knowledge/screens/appointments.json"
     },
     {
-     "description": "Summary with edit and history.",
+     "description": "Summary with copy day and time, edit and history.",
      "id": "appointments.section.quick-view",
      "kind": "section",
      "label": "Appointment card",
@@ -9409,6 +9423,11 @@
      "kind": "btn",
      "label": "Back to new patient",
      "source": "src/components/patients/patient-info-tab.tsx"
+    },
+    {
+     "id": "appointments.btn.copy-slot",
+     "kind": "btn",
+     "source": "src/components/appointments/AppointmentFormDialog.tsx"
     },
     {
      "id": "appointments.btn.review-patient-matches",
