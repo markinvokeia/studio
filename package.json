@@ -33,6 +33,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
+    "db:query": "node scripts/db/db-query.mjs",
     "db:setup": "./db-manager.sh setup",
     "db:baseline": "./db-manager.sh init-baseline",
     "db:snapshot": "./db-manager.sh snapshot",

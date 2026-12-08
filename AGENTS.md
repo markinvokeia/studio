@@ -1,95 +1,237 @@
 # AGENTS.md
 
-Healthcare/dental clinic management SaaS. Next.js 15 App Router (React 18, TypeScript strict), Tailwind **v3** + shadcn/ui. Single Next app, no monorepo. Use Node 22.13+ and pnpm 11 (`engine-strict`); `.nvmrc` says 20 and is stale. `README.md` is Firebase Studio boilerplate — real docs are in `docs/`.
+Instrucciones para cualquier agente que trabaje en este repositorio (Claude Code, Codex u otros). Es la única fuente: `CLAUDE.md` solo lo importa (`@AGENTS.md`) y agrega lo propio de Claude Code. Cualquier instrucción general del repo se cambia **acá**.
 
-`CLAUDE.md` is the Claude Code counterpart of this file; keep it in sync when changing repo-wide instructions.
+SaaS de gestión de clínicas médicas y odontológicas. Next.js 15 App Router (React 18, TypeScript estricto), Tailwind **v3** + shadcn/ui. Una sola app de Next, sin monorepo. Node 22.13+ y pnpm 11 (`engine-strict`); `.nvmrc` dice 20 y está desactualizado. `README.md` es el boilerplate de Firebase Studio: la documentación real está en `docs/`.
 
-## Commands
+**Librerías principales:** React Hook Form + Zod, next-intl, Google Genkit, Recharts, Radix UI, Zustand, next-themes, date-fns, Firebase.
+
+## Comandos
 
 ```bash
-pnpm dev            # Next dev on 0.0.0.0:3000
-pnpm typecheck      # tsc --noEmit
-pnpm lint           # ESLint flat config
-pnpm build          # production build (does NOT verify types/lint; see below)
-pnpm test:e2e       # Playwright suite
-pnpm test:e2e:ui    # Playwright UI mode
-pnpm knowledge:build   # regenerate the help catalog
-pnpm knowledge:check   # validate routes/help ids/English completeness
-pnpm n8n:help       # regenerate n8n-workflows/help-*.json
-pnpm genkit:dev     # Genkit AI flows (src/ai)
+pnpm dev               # servidor de desarrollo en 0.0.0.0:3000
+pnpm typecheck         # tsc --noEmit
+pnpm lint              # ESLint (flat config)
+pnpm build             # build de producción (NO verifica tipos ni lint, ver abajo)
+pnpm test:e2e          # suite de Playwright (test:e2e:ui modo UI, test:e2e:report informe)
+pnpm knowledge:build   # regenera el mapa del producto del asistente (src/generated/help-catalog*.json)
+pnpm knowledge:check   # falla si el mapa está desactualizado, si una guía apunta a una ruta/help id inexistente o le falta la versión en inglés
+pnpm i18n:check        # mismas claves en todos los src/messages/*.json y mismos placeholders ICU en las claves cambiadas
+pnpm i18n:audit        # lo mismo, pero revisa los placeholders de todas las claves
+pnpm i18n:api-errors   # todo error_code de los workflows tiene texto en ApiErrors.* de todos los locales
+pnpm n8n:help          # regenera n8n-workflows/help-*.json (nunca editarlos a mano)
+pnpm n8n:dev <cmd>     # workflows del n8n de DEV: list/status/pull/diff/copy/push (ver «Workflows de n8n»)
+pnpm db:query "…"      # consultas de solo lectura a la base de DEV (ver «Base de datos de DEV»)
+pnpm genkit:dev        # flujos de IA de Genkit (src/ai)
 ```
 
-Run `pnpm typecheck && pnpm lint` before committing. **`pnpm build` is not a verification step:** `next.config.ts` sets `typescript.ignoreBuildErrors` and `eslint.ignoreDuringBuilds`, so it can pass with type and lint errors.
+**Antes de commitear:** siempre `pnpm typecheck && pnpm lint`. **`pnpm build` no sirve como verificación:** `next.config.ts` tiene `typescript.ignoreBuildErrors` y `eslint.ignoreDuringBuilds`, así que pasa aunque haya errores de tipos o de lint.
 
-`pnpm install` sets `core.hooksPath=.githooks`. The pre-commit hook regenerates `src/generated/help-catalog*.json` when `src/`, `knowledge/` or `scripts/knowledge/` are staged, and blocks the commit if a guide points to a missing route/help id or lacks its English version. Use `git commit --no-verify` only as an emergency, then run `pnpm knowledge:build`.
+`pnpm install` configura `core.hooksPath=.githooks`. El pre-commit:
 
-## Architecture
+- regenera `src/generated/help-catalog*.json` cuando hay cambios en `src/`, `knowledge/` o `scripts/knowledge/`, y bloquea el commit si una guía apunta a una ruta o help id inexistente o le falta su versión en inglés;
+- con `src/messages/` en el stage, corre `i18n:check --staged` y bloquea si faltan claves o no coinciden los placeholders;
+- corre `i18n:api-errors`.
 
-- Pages: `src/app/[locale]/<feature>/page.tsx`; locales are `en`, `es`, `es-ES` (`src/i18n.ts`). The only server routes are a few proxies/helpers under `src/app/api/`.
-- Backend is n8n, not Next. `src/services/*` call `api` (`src/services/api.ts`), which prefixes `getWebhookBaseUrl()` (`${getApiUrl()}/webhook`) and adds `Authorization: Bearer <localStorage token>`. `NEXT_PUBLIC_API_URL` must **not** end in `/webhook`.
-- `api` argument order is easy to get wrong: `api.get(endpoint, query?, params?, options?)` — query is the 2nd argument, path params (`:id`) are the 3rd. Mutations: `api.post(endpoint, data, params?, query?, options?)`.
-- Never hardcode endpoints: use `API_ROUTES` from `src/constants/routes.ts`. Response shapes are inconsistent; normalize with `normalizeApiResponse()` from `src/lib/api-utils.ts`.
-- Shared types live in `src/lib/types.ts` (~3.7k lines; search it, don't read it whole). Zustand stores for cross-component state: `src/stores/`. Navigation and its permission guards: `src/config/nav.ts`.
-- Backend SQL and business logic live in exported n8n workflows in `n8n-workflows/*.json` (flat folder, workflows only). Generated ones (`help-*.json`, `flow-perio-record.json`, `flow-aesthetic-record.json`) must not be hand-edited; regenerate them with `pnpm n8n:help` or the other `scripts/n8n/generate-*.mjs`. To change a workflow on the DEV n8n, use `pnpm n8n:dev` (see "Workflows de n8n" in `CLAUDE.md`).
-- Repo layout: `n8n-workflows/` holds only workflows, `docs/` only documentation, `scripts/` only scripts (`n8n/`, `db/`, `docs/`, `knowledge/`, `i18n/`, `videos/`).
-- Genkit AI flows are separate from n8n: `src/ai/` (`pnpm genkit:dev`).
-- Environment variables: use getters from `src/lib/runtime-config.ts` (`getApiUrl`, `getLicenseKey`, …), never `process.env`/`NEXT_PUBLIC_*` in app code. The only direct readers are `runtime-config.ts`, `src/i18n.ts` (server-side `NEXT_PUBLIC_CLIENT_ID`) and `src/app/[locale]/layout.tsx`, which injects `window.__INVOKEIA_RUNTIME_CONFIG__`. Adding a variable means updating `RuntimeConfig`, the getter, the layout and `docs/runtime-config.md`. If `NEXT_PUBLIC_API_URL` is missing, `getApiUrl()` falls back to a hardcoded n8n host — verify the target before running mutations.
+`git commit --no-verify` solo en una emergencia, y después `pnpm knowledge:build`.
 
-## Auth & permissions
+## Arquitectura
 
-`AuthContext` (`src/context/AuthContext.tsx`) keeps the JWT and user/roles in `localStorage` and exposes the active cash session and active sede (loaded from the API). Permission checks are code-based, not role-name-based:
+```
+src/
+├── app/[locale]/          # páginas del App Router, todas bajo el locale
+├── app/api/               # las únicas rutas de servidor: algunos proxies/helpers
+├── components/
+│   ├── ui/                # primitivas de shadcn/ui
+│   └── [feature]/         # componentes por funcionalidad
+├── context/               # AuthContext, AlertNotificationsContext
+├── hooks/                 # hooks propios (useAuth, usePermissions, use-async-action…)
+├── stores/                # stores de Zustand para estado compartido entre componentes
+├── services/api.ts        # cliente HTTP centralizado
+├── lib/
+│   ├── types.ts           # todos los tipos compartidos (~5,6k líneas: buscar en él, no leerlo entero)
+│   ├── runtime-config.ts  # getters de las variables de entorno
+│   ├── permissions.ts     # utilidades de filtrado por permisos
+│   ├── currency.ts        # formato de dinero
+│   └── utils.ts           # cn(), fechas…
+├── constants/
+│   ├── routes.ts          # todos los endpoints de la API (API_ROUTES)
+│   └── permissions.ts     # códigos de permiso
+├── config/nav.ts          # menú de navegación con sus guardas de permisos
+├── ai/                    # flujos de Google Genkit (separados de n8n)
+└── messages/              # en.json, es.json, es-ES.json + overrides/<cliente>/
+```
 
-- `usePermissions()` (`src/hooks/usePermissions.ts`) → `hasPermission`, `hasAnyPermission`, `hasAllPermissions`, `canAccess`; codes in `src/constants/permissions.ts`.
-- `<Can>` for conditional UI, `<PrivateRoute>` for page access, `<RoutePermissionGuard>` in a leaf `layout.tsx` when a section has several pages with separate permissions.
-- The sidebar is filtered at runtime by permission; add new entries to `src/config/nav.ts` with the right `requiredPermission`/`requiredAnyPermission`.
-- Patient portal (`/patient-login`, `/my-profile`) uses a patient JWT and `usePatientPortal`; don't put staff-only guards on it.
-- For any access-controlled UI, load the `permissions-protection` skill.
+- **El backend es n8n, no Next.** La app nunca habla con Postgres: navegador → n8n → Postgres. El SQL y la lógica de negocio viven en los workflows exportados en `n8n-workflows/*.json`.
+- `src/services/*` llaman a `api` (`src/services/api.ts`), que antepone `getWebhookBaseUrl()` (`${getApiUrl()}/webhook`) y agrega `Authorization: Bearer <token de localStorage>`. `NEXT_PUBLIC_API_URL` **no** debe terminar en `/webhook`.
+- El orden de argumentos de `api` es fácil de confundir: `api.get(endpoint, query?, params?, options?)` (la query es el 2.º argumento y los parámetros de ruta `:id` el 3.º). Mutaciones: `api.post(endpoint, data, params?, query?, options?)`.
+- Nunca escribir endpoints a mano: usar `API_ROUTES` de `src/constants/routes.ts`. Las respuestas no tienen una forma uniforme: normalizarlas con `normalizeApiResponse()` de `src/lib/api-utils.ts`.
 
-## i18n & dates
+Fuera de `src/`, cada tipo de archivo tiene un solo lugar. Mantenerlo así al agregar archivos:
 
-- Add every user-facing string to **all three** base files: `src/messages/{en,es,es-ES}.json`, with identical keys and ICU placeholders (there is no automated parity check). `es` is Rioplatense; `es-ES` is Castilian with `tú`.
-- Per-client overrides: `src/messages/overrides/<NEXT_PUBLIC_CLIENT_ID>/<locale>.json` (partial, deep-merged in `src/i18n.ts`). Update them when changing a key they already override. See `docs/i18n-overrides.md`.
-- E2E specs assert Spanish strings from `es.json`; changing Spanish copy can require test updates.
-- Dates/timezones are a bug source. Use `formatDateTime` (API timestamps; strips `Z`), `formatUtcDateTime` (DB-generated UTC timestamps), `formatDisplayDate`, `formatDate`, `formatHolidayDate` and `toLocalISOString` from `src/lib/utils.ts`. Never use `new Date(iso).toLocale*`, `parseISO` with `Z`, or `toISOString()` in API payloads. Load `date-formatting` for details.
-- Money: use `formatMoney` / `formatMoneyCompact` / `formatMultiCurrency` from `src/lib/currency.ts`; `fmtMoney` / `fmtMultiCurrency` in `utils.ts` are deprecated.
+- `n8n-workflows/`: **solo JSON de workflows de n8n, sin subcarpetas**, con nombre `<nombre-del-workflow-en-kebab>.json`. Los archivos viejos conservan sus nombres (`flow-*.json`, etc.).
+- `docs/`: **solo documentación** (`.md` y los documentos `.docx`/`.xlsx`). Nada de workflows, SQL ni scripts. Las notas por endpoint de n8n van en `docs/n8n/`.
+- `scripts/`: **solo scripts**, agrupados por propósito: `n8n/` (generadores de workflows + `n8n-dev.mjs`), `db/` (`db-query.mjs`, seeds de DEV y SQL suelto), `docs/` (generadores de `.docx`), `knowledge/`, `i18n/`, `videos/`.
+- `database/`: migraciones (ver «Base de datos»).
 
-## Help catalog / guided assistant
+## Variables de entorno
 
-The in-app assistant is generated from code plus hand-written knowledge. When adding or changing a page, form, button, tab or menu item:
+Las variables se inyectan **en tiempo de ejecución**, no en el build: el Server Component `src/app/[locale]/layout.tsx` escribe `window.__INVOKEIA_RUNTIME_CONFIG__` en un `<script>`. Leer [`docs/runtime-config.md`](docs/runtime-config.md) antes de tocarlas.
 
-1. Ensure `data-help-id` exists. UI primitives (`FormField`, `Button type="submit"`, `DataTable` toolbar, tabs, confirm dialogs) emit `<scope>.<kind>.<name>` automatically; add literals only for the rest.
-2. Update the screen ficha (`knowledge/screens/<scope>.json`) and any affected guide (`knowledge/use-cases/<id>.json`) **and the same files under `knowledge/en/`** in the same commit.
-3. Run `pnpm knowledge:build` (pre-commit also runs it). `pnpm knowledge:check` validates routes, help ids and English completeness. Generated `src/generated/help-catalog*.json` is committed.
+- En el código de la app, usar siempre los getters de `src/lib/runtime-config.ts` (`getApiUrl`, `getLicenseKey`…), **nunca** `process.env` ni `NEXT_PUBLIC_*`. Los únicos que las leen directamente son `runtime-config.ts`, `src/i18n.ts` (`NEXT_PUBLIC_CLIENT_ID` en el servidor) y `src/app/[locale]/layout.tsx`.
+- Agregar una variable implica actualizar `RuntimeConfig`, el getter, el layout y `docs/runtime-config.md`.
+- Si falta `NEXT_PUBLIC_API_URL`, `getApiUrl()` usa un host de n8n fijo en el código: verificar contra qué backend se trabaja antes de hacer cambios de datos.
 
-Never rename a published help id or a `FormField` name used by a guide without updating the guide. Load the `help-catalog` skill; full reference: `docs/onboarding-asistente.md`. New onboarding steps also need the same id in `help_onboarding_compute()` (a `database/scripts/` SQL migration).
+## Autenticación y permisos
 
-The mascot at `src/components/invoke-mascot` is a vendored design library with intentional `refs`/`Date.now` in render and ESLint overrides; don't refactor it.
+`AuthContext` (`src/context/AuthContext.tsx`) guarda el JWT, el usuario y sus roles en `localStorage`, y expone la sesión de caja activa y la sede activa (cargadas desde la API). Los permisos se comprueban por código, no por nombre de rol:
 
-## Database
+- `usePermissions()` (`src/hooks/usePermissions.ts`) → `hasPermission`, `hasAnyPermission`, `hasAllPermissions`, `canAccess`; los códigos están en `src/constants/permissions.ts`.
+- `<Can>` para mostrar u ocultar UI, `<PrivateRoute>` para proteger una página, `<RoutePermissionGuard>` en un `layout.tsx` hoja cuando una sección tiene varias páginas con permisos distintos.
+- El menú lateral se filtra por permisos en tiempo de ejecución: las entradas nuevas van en `src/config/nav.ts` con su `requiredPermission`/`requiredAnyPermission`.
+- El portal del paciente (`/patient-login`, `/my-profile`) usa un JWT de paciente y `usePatientPortal`: no ponerle guardas de personal.
+- **Al agregar páginas, botones o cualquier UI con control de acceso:** cargar y seguir la skill `permissions-protection`.
 
-The app never connects to Postgres: browser → n8n → Postgres.
+## Internacionalización
 
-- Current migrations are plain SQL in `database/scripts/NNN_YYYYMMDD_name.sql`: `BEGIN … COMMIT`, idempotent, and register in `db_migrations` (`ON CONFLICT (script_name) DO UPDATE`). Use the next free number (newest sequential script is 161). Apply manually with `psql < database/scripts/...sql`; when the change ships with an n8n workflow, apply the SQL before importing the workflow.
-- The Liquibase setup (`pnpm db:*`, `database/changelogs/`) is legacy and out of sync: `changelog-master.xml` includes `scripts/metadata/` and `scripts/seed/`, which don't exist, and it does **not** include `database/scripts/`. Don't expect `pnpm db:migrate` to apply new SQL.
-- Postgres MCP targets the shared DEV database. Read-only queries/EXPLAIN are fine; never run `INSERT`/`UPDATE`/`DELETE`/DDL or bulk changes without explicit user approval (show the SQL first). Don't dump patient/PII data.
+Todas las rutas están bajo `[locale]/`. Los locales están en `src/i18n.ts`: `en` (inglés), `es` (español rioplatense/LatAm, Uruguay) y `es-ES` (castellano de España). Usar `useTranslations()` de next-intl.
 
-## Testing
+**Al agregar o cambiar traducciones, actualizar todos los archivos, nunca solo uno o dos:** todos los `src/messages/*.json` (hoy `en.json`, `es.json` y `es-ES.json`), con la misma ruta de clave y los mismos placeholders ICU (`{name}`, `{count, plural, ...}`). Antes de terminar, comprobar que los archivos base tienen exactamente las mismas claves (`pnpm i18n:check`).
 
-Playwright only (`e2e/`), no unit-test runner.
+- `es.json` usa el registro rioplatense/LatAm que ya tiene el archivo.
+- `es-ES.json` usa castellano con **tú** (sin voseo ni usted): `Introduce`, `Selecciona`, `Inténtalo de nuevo`, `¿Seguro que quieres…?`, `Se ha producido un error`, `añadir`, `importe`, `reservar`.
+- **Overrides por cliente:** un cliente puede cambiar claves concretas en `src/messages/overrides/<NEXT_PUBLIC_CLIENT_ID>/<locale>.json` (archivo parcial: solo las claves cambiadas; el resto sale del base). `src/i18n.ts` fusiona el base con el override. Si el override ya tiene la clave que cambiás, actualizarla en todos los locales de ese cliente. Ver [`docs/i18n-overrides.md`](docs/i18n-overrides.md).
+- Los tests E2E comprueban textos en español de `es.json`: cambiar un texto en español puede requerir actualizar tests.
 
-- `.env.local` must define `E2E_USER` and `E2E_PASS`; `playwright.config.ts` loads it. Base URL is `E2E_BASE_URL` (default `http://localhost:3000`) + `/es`.
-- The `setup` project logs in and saves `e2e/.auth/user.json`; `chromium` and `mobile-chrome` depend on it. Workers are 1 and tests are not fully parallel.
-- The webServer command is `npm run dev` (not pnpm) and reuses an existing server locally.
-- Tests hit the real n8n backend and shared DEV data; they create/edit/delete records. Don't run the full suite against production.
-- Single spec: `pnpm test:e2e e2e/tests/patients/patients.spec.ts`; filter with `-g "..."`. Report: `pnpm test:e2e:report`.
-- Guides regression: `e2e/tests/help/help-guides.spec.ts`. `pnpm videos:record` drives the real app and by default presses the final OK (writes real data); set `HELP_VIDEO_NO_CONFIRM=1` unless you intend that.
+## Fechas y dinero
 
-## Conventions
+- Las fechas y zonas horarias son una fuente habitual de errores. Usar los helpers de `src/lib/utils.ts`: `formatDateTime` (timestamps de la API; quita la `Z`), `formatUtcDateTime` (timestamps UTC generados por la base), `formatDisplayDate`, `formatDate`, `formatHolidayDate` y `toLocalISOString`. Nunca `new Date(iso).toLocale*`, `parseISO` con `Z` ni `toISOString()` en lo que se envía a la API. Detalles en la skill `date-formatting`.
+- Dinero: `formatMoney` / `formatMoneyCompact` / `formatMultiCurrency` de `src/lib/currency.ts`. `fmtMoney` / `fmtMultiCurrency` de `utils.ts` están deprecados.
 
-- `interface` for object shapes, `type` for unions/primitives. All shared types go in `src/lib/types.ts`.
-- Forms: React Hook Form + Zod only. Define the schema first and derive the type with `z.infer`.
-- Interactive components need `'use client'`; reusable UI uses `forwardRef` + `displayName`; merge classes with `cn()` from `@/lib/utils`.
-- Import order: external libs → `@/components/ui/*` → `@/components/*` → hooks/utils/services → types/constants/config, blank line between groups.
-- New files are kebab-case (some legacy hooks/services are camelCase).
-- Backend mutations: use `useAsyncAction`/`useKeyedAsyncAction` (`src/hooks/use-async-action.ts`) plus `<Button loading>`; pass `REQUEST_TIMEOUT_MS.mutation` (30 s) or `.longRunning` (300 s) to `api.*`. On timeout, refresh instead of blindly retrying — the backend may have applied it. Load `ux-interaction-patterns`.
-- **Tailwind is v3**, configured in `tailwind.config.ts` with CSS variables in `src/app/globals.css`; don't apply the `tailwind-v4-shadcn` v4 setup. Use `ui-design-system` for tokens and component patterns.
+## Asistente guiado y mapa del producto
+
+Un asistente dentro de la app (`src/components/help/`) guía el onboarding y ejecuta guías paso a paso que abren diálogos y completan formularios, dejando siempre el OK final al usuario. Se genera a partir del código más conocimiento escrito a mano en `knowledge/`. Al agregar o cambiar una página, formulario, botón, tab o ítem del menú:
+
+1. Asegurar que exista el `data-help-id`. Las primitivas de UI (`FormField`, `Button type="submit"`, la barra de `DataTable`, tabs, diálogos de confirmación) emiten `<scope>.<kind>.<name>` solas; poner ids literales solo en el resto.
+2. Actualizar la ficha de la pantalla (`knowledge/screens/<scope>.json`) y las guías afectadas (`knowledge/use-cases/<id>.json`) **y los mismos archivos en `knowledge/en/`**, en el mismo commit.
+3. Correr `pnpm knowledge:build` (el pre-commit también lo hace). `src/generated/help-catalog*.json` se commitea.
+
+Nunca renombrar un help id publicado ni el `name` de un `FormField` que use una guía sin actualizar la guía. Los pasos nuevos del onboarding también necesitan el mismo id en `help_onboarding_compute()` (una migración SQL en `database/scripts/`). Cargar la skill `help-catalog`; referencia completa en [`docs/onboarding-asistente.md`](docs/onboarding-asistente.md).
+
+La mascota de `src/components/invoke-mascot` es una librería de diseño copiada tal cual, con `refs`/`Date.now` en el render a propósito y excepciones de ESLint: no refactorizarla.
+
+## Convenciones de código
+
+### TypeScript
+
+- `interface` para formas de objetos, `type` para primitivos y uniones; preferir uniones a enums.
+- Todos los tipos compartidos van en `src/lib/types.ts`.
+
+### Componentes
+
+- Los componentes interactivos llevan `'use client'`.
+- Los componentes de UI reutilizables usan `React.forwardRef` + `displayName`.
+- Clases condicionales con `cn()` de `@/lib/utils`.
+- **Tailwind es v3**, configurado en `tailwind.config.ts` con variables CSS en `src/app/globals.css`: no aplicar la configuración de Tailwind v4. Tokens y patrones de componentes: skill `ui-design-system`.
+
+### Orden de imports (con una línea en blanco entre grupos)
+
+1. React y librerías externas
+2. `@/components/ui/*`
+3. `@/components/*` (componentes de funcionalidad)
+4. Hooks, utilidades, servicios
+5. Tipos, constantes, configuración
+
+### Nombres
+
+- Componentes y tipos: `PascalCase`
+- Archivos: `kebab-case` (algunos hooks y servicios viejos están en camelCase; los nuevos no)
+- Funciones y variables: `camelCase`
+- Constantes: `SCREAMING_SNAKE_CASE`
+- Hooks: prefijo `use`
+
+### Formularios
+
+Solo React Hook Form + Zod. Primero el schema; el tipo sale de `z.infer<typeof schema>`.
+
+### Llamadas al backend
+
+Toda mutación usa `useAsyncAction`/`useKeyedAsyncAction` (`src/hooks/use-async-action.ts`) junto con `<Button loading>`, y pasa a `api.*` `REQUEST_TIMEOUT_MS.mutation` (30 s) o `.longRunning` (300 s). Ante un timeout, refrescar en lugar de reintentar a ciegas: el backend puede haberlo aplicado. Detalles en la skill `ux-interaction-patterns`.
+
+## Skills
+
+Están en `.claude/skills/`, y casi todas también en `.agents/skills/` para otros agentes (`help-catalog` solo existe en `.claude/skills/`: los demás agentes pueden leer su `SKILL.md` directamente). Cargarlas cuando corresponda:
+
+| Skill | Cuándo |
+| ------- | ------ |
+| `permissions-protection` | Cualquier control de acceso o UI condicional por permisos |
+| `date-formatting` | Siempre que una fecha o fecha-hora se lea, se muestre o se envíe al backend |
+| `ux-interaction-patterns` | Cualquier botón, formulario, diálogo, acción de fila o fetch que hable con el backend (bloqueo mientras está en curso, timeouts, estados de carga/error/vacío) |
+| `help-catalog` | Agregar o cambiar una página, formulario, botón, tab o ítem del menú, o escribir una guía del asistente (help ids, fichas de pantalla, casos de uso, onboarding) |
+| `ui-design-system` | Crear componentes, migrar páginas al nuevo diseño, paneles de detalle, tabs verticales |
+
+## Base de datos
+
+- Las migraciones actuales son SQL plano en `database/scripts/NNN_AAAAMMDD_nombre.sql`: `BEGIN … COMMIT`, idempotentes, y se registran en `db_migrations` (`ON CONFLICT (script_name) DO UPDATE`). Usar el siguiente número libre (mirar `database/scripts/`). Las migraciones ya aplicadas no se editan. Cuando el cambio va con un workflow de n8n, se aplica el SQL antes de importar el workflow.
+- Esta rama es la línea de Clínica Imagen: su numeración de migraciones es propia. Una migración que viene de la otra línea (core) se adapta y se renumera acá, nunca se copia ni se mergea tal cual.
+- El setup de Liquibase (`pnpm db:setup|baseline|snapshot|migrate|rollback`, `database/changelogs/`) es heredado y está desincronizado: `changelog-master.xml` incluye `scripts/metadata/` y `scripts/seed/`, que no existen, y **no** incluye `database/scripts/`. `pnpm db:migrate` no aplica el SQL nuevo.
+
+## Base de datos de DEV (`pnpm db:query`)
+
+En esta línea (Clínica Imagen) no hay MCP de Postgres: la base no está expuesta y se consulta por SSH con `pnpm db:query` (`scripts/db/db-query.mjs`), que ejecuta `ssh <host> docker exec -i <contenedor> psql …` con el SQL por stdin.
+
+```bash
+pnpm db:query --check                         # a qué base llega
+pnpm db:query "SELECT … LIMIT 20"             # tabla (también: --csv, --json para una sola consulta)
+pnpm db:query -f consulta.sql                 # o por stdin
+pnpm db:query --timeout 120 "EXPLAIN ANALYZE SELECT …"   # por defecto 30 s
+```
+
+La conexión está en el mismo `.n8n/.env` que usa `pnpm n8n:dev` (el del worktree si tiene uno), así base y n8n son siempre del mismo entorno: `DB_SSH_HOST` (`usuario@ip` o alias de `~/.ssh/config`), `DB_SSH_KEY` y `DB_SSH_PORT` opcionales, `DB_CONTAINER`, `DB_USER`, `DB_NAME`. Cada ejecución muestra contra qué base trabaja.
+
+**Es solo lectura y no tiene modo escritura.** Rechaza todo lo que no empiece por `SELECT`/`WITH`/`EXPLAIN`/`SHOW`/`VALUES`/`TABLE`, los comandos de psql (`\…`), `SELECT … INTO`/`FOR UPDATE` y las funciones con efectos (`pg_terminate_backend`, `set_config`, `nextval`, `dblink`…); lo que pasa corre en `BEGIN READ ONLY … ROLLBACK` con `default_transaction_read_only=on`. El usuario de la base sí puede escribir: no buscar formas de saltarse el script (ni `ssh` + `psql` a mano). Respetar además estos guardarraíles:
+
+- **Cualquier cambio de datos o esquema (`INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, DDL) queda fuera de este script:** mostrar el SQL exacto y esperar a que el usuario lo aplique o indique cómo, nunca improvisar otra vía.
+- Tratar DEV como un entorno compartido, no descartable: aunque sea "solo dev", otros pueden depender de sus datos/estado — no asumir que se puede resetear o limpiar sin preguntar.
+- Nunca ejecutar sentencias destructivas o de bulk-update "para probar" ni como parte de debugging exploratorio.
+- Si una consulta de solo lectura es pesada (full scans en tablas grandes, sin `LIMIT`), preferir acotarla (`LIMIT`, filtros por fecha/id) para no degradar el entorno compartido.
+- No usar `db:query` para leer ni exponer datos de pacientes/PII más allá de lo estrictamente necesario para la tarea en curso; nunca pegar dumps completos de tablas sensibles en la conversación sin necesidad.
+- Nunca ejecutar cambios de configuración a nivel de servidor/rol/extensión (`ALTER SYSTEM`, `CREATE EXTENSION`, gestión de roles, etc.) sin confirmación explícita.
+- Si una tarea requiere una migración de esquema, se debe hacer a través del flujo normal del backend (migraciones versionadas), no ejecutando DDL suelto.
+
+## Workflows de n8n (n8n de DEV)
+
+Todo cambio en un workflow de n8n (crear, leer para modificar, editar, subir) pasa por `pnpm n8n:dev` (`scripts/n8n/n8n-dev.mjs`, API pública de n8n). No editar workflows a partir de `sync_workflows_invokeia` (es solo la copia diaria/historial) ni de copias viejas.
+
+| Comando `pnpm n8n:dev …` | Qué hace |
+| --- | --- |
+| `list [filtro]` | Workflows remotos, marcando el estado de los descargados |
+| `status [id\|nombre]` | Local vs. remoto: al día / remoto más nuevo / editado en local / CONFLICTO |
+| `pull <id\|nombre> [--force]` | Baja la última versión; no pisa cambios locales sin `--force` (y aun así guarda backup) |
+| `diff <id\|nombre> [--remote]` | Mis cambios vs. lo bajado (nodos, parámetros, SQL/código línea a línea, conexiones) |
+| `copy <id\|nombre> [--to <repo>]` | Deja la copia en `n8n-workflows/` del repo/worktree desde el que se ejecuta |
+| `push <id\|nombre> --confirm` / `create <archivo> --confirm` | Escribe en n8n; sin `--confirm` solo simula |
+
+Los datos viven en `.n8n/` del **checkout principal** (fuera de git, compartido por todos los worktrees, porque el n8n de DEV es uno solo): `.env` con `N8N_API_URL`/`N8N_API_KEY`, `workflows/` (copia de trabajo), `base/` (lo que vino de n8n), `backups/` y `state.json`. Excepción: un worktree que trabaja contra otro n8n (p. ej. el de Clínica Imagen) tiene su propio `.n8n/.env`, y entonces todo sale del `.n8n/` de ese worktree. Cada comando muestra al empezar contra qué servidor y con qué `.n8n/` trabaja: revisarlo antes de un `push`.
+
+1. **Antes de editar:** `status <id|nombre>`. Si no está descargado o el remoto es más nuevo → `pull`. Si está *editado en local* → avisar de que hay cambios pendientes. Si hay *CONFLICTO* → parar, mostrar `diff --remote` y preguntar; nunca `pull --force` sin que el usuario lo pida.
+2. **Editar** solo `.n8n/workflows/*.json`. Conservar ids de nodos, credenciales y `webhookId`; los nodos nuevos llevan un UUID nuevo como `id`.
+3. **Dejar la copia en la rama actual:** después de cada edición, `copy <id|nombre>` desde el repo/worktree en uso. Reemplaza en su sitio el archivo del mismo workflow en `n8n-workflows/` (mismo `id`, o mismo nombre si el archivo no tiene `id`) o crea `<nombre-en-kebab>.json`, para que quede registrado en la rama qué workflows se tocaron. Se commitea con el resto de los cambios de la rama; antes, revisar que el JSON no lleve secretos en claro (tokens o keys en nodos Code/HTTP).
+4. **Mostrar el `diff` y avisar. Nunca subir** sin que el usuario lo pida explícitamente en su mensaje ("súbelo", "subilo", "push") para ese workflow; una orden vale para ese push. En Claude Code, un hook global (`~/.claude/hooks/n8n-push-guard.mjs`) bloquea `push`/`create --confirm` sin esa orden.
+5. Si `push` aborta porque el remoto cambió, no forzar: `diff --remote`, rehacer los cambios sobre la versión nueva (`pull`) y volver a preguntar.
+6. **Después de un push**, volver a ejecutar `copy` para que la copia de la rama tenga el `versionId` publicado.
+
+**Errores traducibles:** todo error que devuelva un workflow lleva un código estable además del texto en español: en los nodos Code `__error_code: 'CODIGO'` (y `__params: { … }` si el texto lleva datos), y el nodo que responde el error suma `error_code: $json.__error_code || null, params: $json.__params || null` al sobre. El texto de cada código va en `ApiErrors.<CODIGO>` de **todos** los `src/messages/*.json` (los `params` son los placeholders ICU); `src/lib/api-error-translation.ts` lo traduce en la capa de API, y si falta muestra el `message` del servidor. Al crear o tocar cualquier workflow que todavía no lo tenga, migrar sus errores en el mismo cambio. `pnpm i18n:api-errors` (también en el pre-commit) falla si un código no tiene texto.
+
+Excepción: los workflows generados no se editan a mano ni se pisan con `copy`. Se cambia el generador y se regeneran: `help-*.json` (`pnpm n8n:help`), `flow-perio-record.json` y `flow-aesthetic-record.json` (`node scripts/n8n/generate-{perio,aesthetic}-record-workflow.mjs`).
+
+## Tests
+
+Solo Playwright (`e2e/`); no hay runner de tests unitarios.
+
+- `.env.local` debe definir `E2E_USER` y `E2E_PASS`; `playwright.config.ts` lo carga. La URL base es `E2E_BASE_URL` (por defecto `http://localhost:3000`) + `/es`.
+- El proyecto `setup` inicia sesión y guarda `e2e/.auth/user.json`; `chromium` y `mobile-chrome` dependen de él. Corre con 1 worker y los tests no son totalmente paralelos.
+- El webServer usa `npm run dev` (no pnpm) y reutiliza un servidor ya levantado en local.
+- Los tests van contra el backend real de n8n y los datos compartidos de DEV: crean, editan y borran registros. No correr la suite completa contra producción.
+- Un solo spec: `pnpm test:e2e e2e/tests/patients/patients.spec.ts`; filtrar con `-g "..."`.
+- Regresión de guías: `e2e/tests/help/help-guides.spec.ts`. `pnpm videos:record` maneja la app real y por defecto pulsa el OK final (escribe datos reales): usar `HELP_VIDEO_NO_CONFIRM=1` salvo que sea lo que se quiere.

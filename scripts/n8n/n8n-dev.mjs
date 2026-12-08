@@ -8,7 +8,7 @@
 // .n8n/.env; entonces todo (.env, workflows/, base/, backups/, state.json) sale de ese .n8n/, para
 // no mezclar copias ni versiones de dos servidores.
 // `copy` deja la copia en n8n-workflows/ del repo/worktree desde el que se ejecuta (registro por rama).
-// Nada se escribe en n8n sin --confirm. Reglas: sección "Workflows de n8n" del CLAUDE.md.
+// Nada se escribe en n8n sin --confirm. Reglas: sección "Workflows de n8n" de AGENTS.md.
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';

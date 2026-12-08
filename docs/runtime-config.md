@@ -84,4 +84,4 @@ Cuando la franja se muestra, la pestaña del navegador también lleva el prefijo
 2. Leerla en `getRuntimeConfig()` desde `process.env`
 3. Crear un getter público (`getXxx()`) con el mismo patrón: `getRuntimeConfig().xxx || process.env.NEXT_PUBLIC_XXX || ''`
 4. Añadirla a `runtimeConfig` en `src/app/[locale]/layout.tsx`
-5. Documentarla en este archivo y en `CLAUDE.md`
+5. Documentarla en este archivo (y en `AGENTS.md` si cambia alguna regla general)
