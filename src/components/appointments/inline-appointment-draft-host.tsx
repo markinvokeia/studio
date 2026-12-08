@@ -223,7 +223,7 @@ export function InlineAppointmentDraftHost({
 
     const { date: start, durationMin, patient: draftPatient, doctor, calendar, services, editing } = draft;
     if (!calendar) {
-      toast({ variant: 'destructive', title: tToasts('missingInfoTitle'), description: tToasts('fillRequired') });
+      toast({ variant: 'destructive', title: tToasts('missingInfoTitle'), description: tToasts('calendarRequired') });
       return;
     }
     if (!draftPatient?.id) {

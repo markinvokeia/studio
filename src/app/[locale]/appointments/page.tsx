@@ -1899,6 +1899,13 @@ export default function AppointmentsPage() {
                 return;
             }
 
+            // Sin calendario la cita no aparece en ninguna agenda (y una orden de estudio no toma
+            // sede): es obligatorio siempre, igual que en el diálogo completo.
+            if (!calendar?.id) {
+                toast({ variant: 'destructive', title: tToasts('missingInfoTitle'), description: tToasts('calendarRequired') });
+                return;
+            }
+
             // Block save when the chosen slot falls outside the calendar's working
             // hours (only when "block out-of-office hours" is enabled). Se valida el
             // rango completo y no solo el inicio: una cita que arranca 17:45 y termina

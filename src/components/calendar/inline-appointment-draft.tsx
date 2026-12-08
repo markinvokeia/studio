@@ -119,7 +119,7 @@ function CustomField({ label, children, helpId }: { label: string; children: Rea
 
 /** Inline searchable picker (doctor/room) shown as a badge + popover. */
 function PickerField({
-  icon, valueLabel, valueColor, placeholder, options, selectedId, onSelect, searchPlaceholder, emptyText, disabled, helpId,
+  icon, valueLabel, valueColor, placeholder, options, selectedId, onSelect, searchPlaceholder, emptyText, disabled, helpId, invalid,
 }: {
   helpId?: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -133,6 +133,8 @@ function PickerField({
   emptyText: string;
   /** Campo fijado: se ve el valor pero no se puede cambiar. */
   disabled?: boolean;
+  /** Falta y es obligatorio: se pinta en rojo, como el paciente. */
+  invalid?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
   return (
@@ -143,7 +145,11 @@ function PickerField({
             variant="outline"
             size="sm"
             disabled={disabled}
-            className="h-7 w-full justify-between px-2 text-xs font-normal disabled:opacity-100"
+            aria-invalid={invalid || undefined}
+            className={cn(
+              'h-7 w-full justify-between px-2 text-xs font-normal disabled:opacity-100',
+              invalid && 'border-destructive text-destructive',
+            )}
           >
             {valueLabel ? (
               <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] font-normal">
@@ -362,6 +368,8 @@ export function InlineAppointmentDraft({
   // selector se pinta en rojo, en vez de un botón gris que no explica nada.
   const [saveAttempted, setSaveAttempted] = React.useState(false);
   const patientMissing = !patient?.id && !importedFromGoogle;
+  // Sin calendario la cita no aparece en ninguna agenda (ni toma sede): siempre es obligatorio.
+  const calendarMissing = !calendar;
   const handleSaveClick = () => {
     setSaveAttempted(true);
     onSave();
@@ -445,6 +453,7 @@ export function InlineAppointmentDraft({
       onSelect={(id) => onCalendarChange(calendarOptions.find((c) => String(c.id) === id) ?? null)}
       searchPlaceholder={t('searchRoom')}
       emptyText={t('noRooms')}
+      invalid={saveAttempted && calendarMissing}
     />
   );
 

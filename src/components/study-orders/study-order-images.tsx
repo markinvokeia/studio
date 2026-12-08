@@ -136,7 +136,7 @@ export interface StudyOrderImageFieldsProps {
     images: StudyOrderImage[];
     pending: PendingOrderImages;
     onChange: (side: StudyOrderImageSide, value: File | 'remove' | undefined) => void;
-    /** El frente se exige al guardar. */
+    /** El frente se exige al confirmar la orden (el borrador se guarda sin él). */
     frontRequired: boolean;
     /** Aviso de que falta el frente: lo pinta como los campos inválidos de los formularios. */
     frontError?: string | null;
@@ -373,9 +373,7 @@ function ImageField({
         <div className="space-y-1.5">
             <p className={cn('text-sm', missingError && 'text-destructive')}>
                 {label}
-                {required
-                    ? <span className="text-destructive" aria-hidden="true"> *</span>
-                    : <span className="text-muted-foreground"> ({t('optional')})</span>}
+                <span className="text-muted-foreground"> ({t(required ? 'requiredToConfirm' : 'optional')})</span>
             </p>
             <div
                 {...drag.handlers}
@@ -441,8 +439,8 @@ function ImageField({
                         {tImport('chooseFile')}
                     </Button>
                 ) : null}
-                {/* Lo elegido se descarta (vuelve lo guardado); lo guardado se quita, salvo el frente obligatorio. */}
-                {(picked || (shown && !required)) && (
+                {/* Lo elegido se descarta (vuelve lo guardado); lo guardado se quita: el borrador puede quedar sin imagen. */}
+                {(picked || shown) && (
                     <Button type="button" variant="ghost" size="sm" className="h-8 px-2.5" disabled={busy} onClick={onClear}>
                         <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
                         {t('remove')}

@@ -14,6 +14,7 @@ import { BillingWizardModal } from '@/components/billing-wizard';
 import { PatientHistorySheet } from '@/components/clinic-history/PatientHistorySheet';
 import { PatientLedgerSheet } from '@/components/financial/PatientLedgerSheet';
 import { PatientDocumentsSheet } from '@/components/patients/PatientDocumentsSheet';
+import { StudyOrderSheetHost } from '@/components/study-orders/study-order-sheet-host';
 import { PatientQuickViewHost } from '@/components/patients/PatientQuickViewHost';
 import { PrintDocumentContainer } from '@/components/print-templates';
 import { SedeSelectionModal } from '@/components/sede-selection-modal';
@@ -232,6 +233,7 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
     <PatientHistorySheet />
     <PatientAppointmentsHistorySheet />
     <PatientDocumentsSheet />
+    <StudyOrderSheetHost />
     <div className="print:hidden">
       <HelpAssistant />
     </div>

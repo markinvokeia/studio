@@ -391,7 +391,7 @@ export function StudyOrderWizard({
      */
     const [createdId, setCreatedId] = React.useState<string | null>(null);
     /**
-     * Cargada por la clínica a mano: exige paciente con ficha y frente; el resto, al confirmar. La
+     * Cargada por la clínica a mano: exige paciente con ficha; el frente y el resto, al confirmar. La
      * sede no: todavía no se sabe adónde va, se define al agendar (la orden toma la de la cita).
      */
     const [createdByDoctor, setCreatedByDoctor] = React.useState(false);
@@ -1004,8 +1004,9 @@ export function StudyOrderWizard({
         if (!isClinicOrder && !missingFilled.patientNameRequired) return fail('patientNameRequired');
         if (isClinicOrder) {
             if (!missingFilled.patientRequired) return fail('patientRequired');
-            if (!missingFilled.frontRequired) return fail('frontRequired');
-            // El odontólogo se puede dejar para después, pero no más allá de confirmar.
+            // El frente y el odontólogo se pueden dejar para después, pero no más allá de confirmar:
+            // el borrador se guarda sin imagen (el backend también exige el frente al confirmar).
+            if (submitAfterSave && !missingFilled.frontRequired) return fail('frontRequired');
             if (submitAfterSave && !missingFilled.doctorRequired) return fail('doctorRequired');
         }
         // El borrador de la clínica se guarda sin estudios; confirmarlo los exige.

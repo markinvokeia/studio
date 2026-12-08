@@ -1263,6 +1263,7 @@
       "failedDelete": "Failed to delete",
       "fillRequired": "Please fill in the required fields",
       "patientRequired": "You must assign a patient before saving the appointment",
+      "calendarRequired": "Choose the room (calendar): without one the appointment does not show up in the calendar",
       "missingInfoTitle": "Missing Information",
       "slotNoLongerAvailable": "Slot no longer available",
       "slotUnavailableDescription": "The selected time slot is no longer available.",
@@ -11901,7 +11902,7 @@
       "doctorRequired": "Choose the referring doctor or check \"No doctor in the system\".",
       "patientRequired": "Choose the patient from the list.",
       "sedeRequired": "Choose the location.",
-      "frontRequired": "Attach the front of the order."
+      "frontRequired": "To confirm the order, attach the front."
     },
     "noAccess": "You do not have permission to view study orders.",
     "wizard": {
@@ -12020,7 +12021,22 @@
         "assistant": "Assistant"
       }
     },
+    "appointmentsTab": {
+      "stats": {
+        "studies": "Studies",
+        "scheduled": "Scheduled",
+        "completed": "Attended",
+        "pending": "Not scheduled"
+      },
+      "pendingTitle": "{count, plural, one {1 study left to schedule} other {# studies left to schedule}}",
+      "upcoming": "Upcoming",
+      "done": "Attended",
+      "closed": "Cancelled or no-show"
+    },
     "appointmentCard": {
+      "place": "Place",
+      "details": "Details",
+      "sessionRegistered": "Clinical session recorded",
       "none": "This order has no appointments yet.",
       "minutes": "{minutes} min",
       "session": "Clinical session",
@@ -12034,6 +12050,18 @@
       "notes": "Notes"
     },
     "patientTab": {
+      "contact": "Contact",
+      "personal": "Personal details",
+      "coverage": "Coverage and care",
+      "openRecord": "Open record",
+      "document": "ID {value}",
+      "internalId": "No. {value}",
+      "sexMale": "Male",
+      "sexFemale": "Female",
+      "call": "Call",
+      "sendEmail": "Send email",
+      "whatsapp": "Open WhatsApp",
+      "copy": "Copy",
       "notLinked": "This order is not linked to a patient record yet. These are the details the referrer entered.",
       "inactive": "Inactive",
       "birthday": "Date of birth",
@@ -12171,6 +12199,13 @@
       "all": "All origins",
       "portal": "Portal",
       "whatsapp": "WhatsApp"
+    },
+    "appointmentLink": {
+      "title": "Study order",
+      "referredBy": "Referred by {doctor}",
+      "view": "View order",
+      "detailLabel": "Study order {number}",
+      "backToAppointment": "Back to the appointment"
     },
     "related": {
       "count": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
@@ -12387,6 +12422,7 @@
       "front": "Front",
       "back": "Back",
       "optional": "optional",
+      "requiredToConfirm": "required to confirm",
       "attach": "Attach image",
       "attachSide": "Attach {side}",
       "takePhoto": "Take photo",
@@ -12397,7 +12433,7 @@
       "invalidType": "Unsupported format. Use JPG, PNG, WEBP or PDF.",
       "invalidSize": "The file is empty or larger than 10 MB.",
       "saveFailed": "The order was saved, but this image could not be saved: {side}. Save again to retry.",
-      "formHint": "Choose the patient and location, and attach the front. Studies can be added later.",
+      "formHint": "Choose the patient. The front and the studies can be added later: they are required to confirm the order.",
       "invalidHeic": "This browser cannot convert HEIC photos. Use \"Take photo\" or choose it as JPG.",
       "preparing": "Preparing the photo…"
     },
@@ -15154,6 +15190,7 @@
     "STUDY_ORDER_CANNOT_CREATE_BOOKING_LINK": "Couldn't create the link: the order isn't confirmed, has no patient record, or you don't have permission.",
     "STUDY_ORDER_CANNOT_DELETE": "Only your own drafts can be deleted.",
     "STUDY_ORDER_CANNOT_LINK_APPOINTMENT": "Couldn't link the appointment: it already belongs to another order, or you don't have permission on this one.",
+    "STUDY_ORDER_APPOINTMENT_NO_CALENDAR": "Couldn't link the appointment to the order: it has no room (calendar). Assign one and save it again.",
     "STUDY_ORDER_CANNOT_RESCHEDULE": "Couldn't move the appointment: it doesn't belong to this order, it was already attended or cancelled, or you don't have permission.",
     "STUDY_ORDER_CANNOT_SUBMIT": "The order can't be confirmed: it's no longer a draft, it isn't yours or it has no studies.",
     "STUDY_ORDER_FOLLOWERS_CANNOT_UPDATE": "Couldn't change the followers: no permission, no access to the order, or the user isn't valid.",

@@ -12,7 +12,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Skeleton } from '@/components/ui/skeleton';
 import { VerticalTabStrip, type VerticalTab } from '@/components/ui/vertical-tab-strip';
 
-import { StudyOrderAppointmentCard } from './study-order-appointment-card';
+import { StudyOrderAppointmentsTab } from './study-order-appointments-tab';
+import { StudyOrderPatientTab } from './study-order-patient-tab';
 import { isStudyOrderAssignable } from './study-order-assign-dialog';
 import { StudyOrderBookingLinkTab } from './study-order-booking-link-tab';
 import { StudyOrderChatter } from './study-order-chatter';
@@ -520,16 +521,12 @@ export function StudyOrderDetailPanel({
                     )}
 
                     {activeTab === 'appointments' && (
-                        <div className="space-y-3">
-                            {(order.appointments ?? []).map((appointment) => (
-                                <StudyOrderAppointmentCard key={appointment.id} appointment={appointment} />
-                            ))}
-                            {(order.appointments ?? []).length === 0 && (
-                                <p className="py-6 text-center text-sm text-muted-foreground">
-                                    {t('appointmentCard.none')}
-                                </p>
-                            )}
-                        </div>
+                        <StudyOrderAppointmentsTab
+                            order={order}
+                            scope={scope}
+                            readOnly={readOnly}
+                            onSchedule={onSchedule && (() => onSchedule(order))}
+                        />
                     )}
 
                     {activeTab === 'sessions' && (
@@ -543,7 +540,7 @@ export function StudyOrderDetailPanel({
                         />
                     )}
 
-                    {activeTab === 'patient' && <PatientTab order={order} />}
+                    {activeTab === 'patient' && <StudyOrderPatientTab order={order} readOnly={readOnly} />}
 
                     {activeTab === 'link' && (
                         <StudyOrderBookingLinkTab order={order} />
@@ -566,100 +563,6 @@ export function StudyOrderDetailPanel({
             )}
         </Card>
     );
-}
-
-/**
- * Ficha del paciente, sólo lectura y sólo datos básicos.
- *
- * Nada financiero a propósito: la pestaña contesta "a quién estoy atendiendo",
- * no "cuánto debe". Para lo otro está el estado de cuenta, que tiene su propio
- * permiso.
- *
- * Cuando la orden todavía no está vinculada a una ficha —el derivador la cargó
- * a mano— se muestran igual los datos sueltos que trae la orden, avisando que
- * son eso. Esconderlos sería peor: son los únicos que hay.
- */
-function PatientTab({ order }: { order: StudyOrder }) {
-    const t = useTranslations('StudyOrdersPage');
-    const p = order.patient;
-
-    if (!p) {
-        return (
-            <div className="space-y-3">
-                <div className="flex items-start gap-2.5 rounded-lg border border-dashed p-3">
-                    <UserRoundX className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <p className="text-sm text-muted-foreground">{t('patientTab.notLinked')}</p>
-                </div>
-                <dl className="grid grid-cols-2 gap-3">
-                    <Field label={t('form.patientName')} value={order.patient_name} />
-                    <Field label={t('form.patientDocument')} value={order.patient_document} />
-                    <Field label={t('form.patientPhone')} value={order.patient_phone} />
-                    <Field label={t('form.patientEmail')} value={order.patient_email} />
-                </dl>
-            </div>
-        );
-    }
-
-    return (
-        <div className="space-y-4">
-            <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                    {p.name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
-                </span>
-                <div className="min-w-0">
-                    <p className="truncate font-semibold">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                        {[p.internal_id, p.identity_document].filter(Boolean).join(' · ')}
-                    </p>
-                </div>
-                {p.is_active === false && (
-                    <Badge variant="destructive" className="ml-auto shrink-0">{t('patientTab.inactive')}</Badge>
-                )}
-            </div>
-
-            <Separator />
-
-            <dl className="grid grid-cols-2 gap-3">
-                <Field label={t('patientTab.birthday')} value={birthdayLabel(p.birthday, t)} />
-                <Field label={t('patientTab.sex')} value={p.sex} />
-                <Field label={t('form.patientPhone')} value={p.phone_number} />
-                <Field label={t('patientTab.alternativePhone')} value={p.alternative_phone} />
-                <Field label={t('form.patientEmail')} value={p.email} />
-                <Field label={t('patientTab.mutualSociety')} value={p.mutual_society_name} />
-                <Field label={t('patientTab.assignedDoctor')} value={p.assigned_doctor_name} />
-            </dl>
-
-            {p.address && (
-                <>
-                    <Separator />
-                    <Field label={t('patientTab.address')} value={p.address} />
-                </>
-            )}
-        </div>
-    );
-}
-
-/**
- * Fecha de nacimiento con la edad al lado, que es lo que se mira en la clínica.
- * La fecha se corta antes de parsear: `new Date` sobre un ISO con zona puede
- * correr el día y cambiar la edad justo en el cumpleaños.
- */
-function birthdayLabel(
-    birthday: string | null | undefined,
-    t: ReturnType<typeof useTranslations<'StudyOrdersPage'>>,
-): string | null {
-    if (!birthday) return null;
-    const shown = formatDisplayDate(birthday);
-    const born = new Date(`${birthday.replace('Z', '').split('T')[0]}T00:00:00`);
-    if (Number.isNaN(born.getTime())) return shown;
-
-    const now = new Date();
-    let age = now.getFullYear() - born.getFullYear();
-    const beforeBirthday = now.getMonth() < born.getMonth()
-        || (now.getMonth() === born.getMonth() && now.getDate() < born.getDate());
-    if (beforeBirthday) age -= 1;
-
-    return age >= 0 && age < 130 ? `${shown} (${t('patientTab.years', { age })})` : shown;
 }
 
 /**

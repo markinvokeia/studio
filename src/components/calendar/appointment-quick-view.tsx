@@ -14,6 +14,8 @@ import { formatPhoneNumber } from '@/lib/phone-text';
 import { getEffectiveAppointmentContact } from '@/lib/appointment-contact';
 import type { Appointment } from '@/lib/types';
 
+import { AppointmentStudyOrderLine } from '@/components/study-orders/appointment-study-order-section';
+
 import { GOOGLE_IMPORT_BADGE_COLOR } from './calendar-constants';
 
 interface AppointmentQuickViewProps {
@@ -164,7 +166,7 @@ export function AppointmentQuickView({
           </Button>
         </div>
 
-        <AppointmentSummary appointment={appointment} locale={locale} className="px-4 pb-4" />
+        <AppointmentSummary appointment={appointment} locale={locale} className="px-4 pb-4" onOpenStudyOrder={onClose} />
       </PopoverContent>
     </Popover>
   );
@@ -178,10 +180,13 @@ export function AppointmentSummary({
   appointment,
   locale = 'es',
   className,
+  onOpenStudyOrder,
 }: {
   appointment: Appointment;
   locale?: string;
   className?: string;
+  /** Antes de abrir el Sheet de la orden de la cita: quien lo muestra se cierra. */
+  onOpenStudyOrder?: () => void;
 }) {
   const t = useTranslations('AppointmentsPage');
   const tColumns = useTranslations('AppointmentsColumns');
@@ -263,6 +268,12 @@ export function AppointmentSummary({
         <Row icon={UserRound} label={tColumns('doctor')} value={appointment.doctorName} />
         <Row icon={MapPin} label={tColumns('calendar')} value={appointment.calendar_name} />
         <Row icon={StickyNote} label={t('createDialog.notes')} value={appointment.notes} />
+        {/* Orden de estudio de la cita (si la tiene): "Ver orden" abre su detalle en un Sheet. */}
+        <AppointmentStudyOrderLine
+          appointmentId={appointment.id}
+          refreshToken={appointment.status}
+          onOpen={onOpenStudyOrder}
+        />
       </div>
 
       <span

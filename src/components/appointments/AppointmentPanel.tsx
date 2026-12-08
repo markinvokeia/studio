@@ -70,6 +70,7 @@ import { getEffectiveAppointmentContact } from '@/lib/appointment-contact';
 import type { Appointment, AppointmentStatus, Calendar as CalendarType, Invoice, Order, PatientSession, Service, User } from '@/lib/types';
 
 import { AppointmentHistorySheet } from '@/components/appointments/AppointmentHistorySheet';
+import { AppointmentStudyOrderSection } from '@/components/study-orders/appointment-study-order-section';
 import { DoctorDetailSheet } from '@/components/appointments/DoctorDetailSheet';
 import { InlineEntityPicker } from '@/components/appointments/InlineEntityPicker';
 import { InlineServicePicker } from '@/components/calendar/inline-service-picker';
@@ -1348,6 +1349,13 @@ export function AppointmentPanel({
                   }
                 />
               </section>
+
+              {/* Orden de estudio de la cita (si la tiene), con su detalle en un Sheet. */}
+              <AppointmentStudyOrderSection
+                appointmentId={appointment.id}
+                open={open}
+                refreshToken={displayAppointment.status}
+              />
 
               {(linkedSession || isLoadingLinkedSession || appointment.treatment_seq_step_id != null || !!onOpenClinicSession) && (
                 <section className="mt-6 border-t border-border pt-4">

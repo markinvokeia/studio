@@ -302,7 +302,7 @@ export function AppointmentMobileSheet({
     default:
       content = (
         <>
-          <AppointmentSummary appointment={current} locale={locale} className="px-3 pb-3 pt-1" />
+          <AppointmentSummary appointment={current} locale={locale} className="px-3 pb-3 pt-1" onOpenStudyOrder={onClose} />
           <ActionSeparator />
           <ActionRow icon={Edit} label={t('contextMenu.editAppointment')} onClick={closeThen(onEdit)} />
           <ActionRow
