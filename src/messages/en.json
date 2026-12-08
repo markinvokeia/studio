@@ -15143,6 +15143,8 @@
     "FILE_TOO_LARGE_NAMED": "The file {name} is larger than {max_mb} MB.",
     "INVALID_TIME_RANGE": "The end must be after the start.",
     "INVALID_VALUE": "A value sent is not valid ({field}).",
+    "INVOICE_IMPORT_CREATE_FAILED": "The imported invoice could not be created.",
+    "INVOICE_IMPORT_UNREADABLE": "The invoice data could not be read from the file.",
     "STUDY_ORDER_BOOKING_FAILED": "Couldn't book: the link expired or was already used, or the chosen time is no longer available.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "The link isn't valid or has expired.",
     "STUDY_ORDER_CANCEL_REASON_REQUIRED": "Enter the cancellation reason.",

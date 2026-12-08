@@ -1,0 +1,941 @@
+{
+  "id": "8hr4TBhcUI1OcCFA",
+  "name": "Import invoice file",
+  "active": true,
+  "versionId": "a5cbf7e2-5f68-4499-9910-b314b1d922e4",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "api/invoice/import",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        256,
+        192
+      ],
+      "id": "cd20037c-df94-4925-8b1b-5d77380cca87",
+      "name": "api/invoice/import",
+      "webhookId": "82229334-ba8e-485d-a48f-17271cb6c2d6",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"error\": \"Can't import invoice\",\n  \"message\": \"No se pudieron leer los datos de la factura del archivo.\",\n  \"error_code\": \"INVOICE_IMPORT_UNREADABLE\",\n  \"params\": null\n}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        928,
+        272
+      ],
+      "id": "2fbcb428-7c39-410c-b783-7760d060453f",
+      "name": "Error: Can´t import invoice"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cFPAZ3aIvcMruYrz",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/cFPAZ3aIvcMruYrz",
+          "cachedResultName": "Extract invoice info"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [
+            "file"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        192
+      ],
+      "id": "0eb2a0c7-32be-46cd-8735-7391ca94ef2b",
+      "name": "Extract info"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6b806563-4cd4-4558-a086-98c358645c04",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        704,
+        192
+      ],
+      "id": "32c58256-5835-400d-887a-bdb379f42c60",
+      "name": "Has info?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input_data AS (\n    SELECT \n        TRIM($1) as in_doc,     -- NULL si no viene en el JSON\n        TRIM($2) as in_email,   -- NULL si no viene\n        TRIM($3) as in_phone,   -- NULL si no viene\n        TRIM($4) as in_name     -- Siempre debería venir\n),\nscored_users AS (\n    SELECT \n        u.id,\n        u.name,\n        u.email,\n        (\n            -- Reglas de Puntaje\n            CASE WHEN u.identity_document = i.in_doc THEN 100 ELSE 0 END +\n            CASE WHEN u.email = i.in_email THEN 80 ELSE 0 END +\n            CASE WHEN u.phone_number = i.in_phone THEN 50 ELSE 0 END +\n            CASE \n                WHEN LOWER(u.name) = LOWER(i.in_name) THEN 40 \n                -- Similitud difusa usando pg_trgm (similarity devuelve 0.0 a 1.0)\n                WHEN similarity(LOWER(u.name), LOWER(i.in_name)) > 0.6 \n                THEN (similarity(LOWER(u.name), LOWER(i.in_name)) * 30)\n                ELSE 0 \n            END\n        ) as match_score\n    FROM public.users u, input_data i\n    WHERE \n        -- Optimización: Solo busca candidatos que coincidan en ALGO\n        (i.in_doc IS NOT NULL AND u.identity_document = i.in_doc) OR\n        (i.in_email IS NOT NULL AND u.email = i.in_email) OR\n        (i.in_phone IS NOT NULL AND u.phone_number = i.in_phone) OR\n        (similarity(LOWER(u.name), LOWER(i.in_name)) > 0.4)\n)\nSELECT * FROM scored_users\nWHERE match_score > 50 -- Umbral mínimo para considerar que lo encontramos\nORDER BY match_score DESC\nLIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ $json.data.provider_info.tax_id || null }},{{ $json.data.provider_info.email || null }},{{ $json.data.provider_info.phone || null }},{{ $json.data.provider_info.name }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        928,
+        96
+      ],
+      "id": "5dade879-9273-4e0b-bc44-21d71916981b",
+      "name": "Lookup provider",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "31716c9f-3063-47ee-8f9f-b645dcb1246e",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        96
+      ],
+      "id": "1e8b6989-54f3-4a38-9d2e-65f7dfc2e085",
+      "name": "Found provider?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.users (\n    name,\n    email,\n    rut,\n    identity_document,\n    phone_number,\n    is_sales,\n    is_active\n)\nVALUES (\n    $1,\n    NULLIF($2, ''),\n    NULLIF($3, ''),\n    NULLIF($3, ''),\n    NULLIF($4, ''),\n    FALSE,\n    TRUE\n)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [$('Extract info').item.json.data.provider_info.name, $('Extract info').item.json.data.provider_info.email || null, $('Extract info').item.json.data.provider_info.tax_id || null, $('Extract info').item.json.data.provider_info.phone || null] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1392,
+        192
+      ],
+      "id": "b1439cde-ebfa-4966-a489-67d421952906",
+      "name": "Create Provider",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- service_catalog.name ya no es único (script 189): puede haber varios\n-- servicios con el mismo nombre. Se toma UNO, prefiriendo el que se compra\n-- y está activo, para no multiplicar la línea de la factura.\nSELECT\n    id,\n    name,\n    price,\n    currency\nFROM public.service_catalog\nWHERE TRIM(name) ILIKE TRIM($1)\nORDER BY is_purchasable DESC, is_active DESC NULLS LAST, id\nLIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ $json.item_name }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2480,
+        160
+      ],
+      "id": "198662a0-5d90-48bd-bbf0-fc5fe3a48429",
+      "name": "Lookup Services",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "services",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        16
+      ],
+      "id": "7988b0b5-6c89-4c55-8b07-2a32cd2ec8a1",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aac2fa1a-9656-4fda-9eea-72b01f849b08",
+              "name": "services",
+              "value": "={{ $('Has info?').item.json.data.line_items }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1824,
+        16
+      ],
+      "id": "622ba8bb-0460-422f-9655-f3f38804143c",
+      "name": "Set Services"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2256,
+        16
+      ],
+      "id": "83bf7da8-a9d8-46b4-8f02-cb8a8d292fa1",
+      "name": "Loop Over Services"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "22ca70d6-3899-459e-b59c-9fa0fd256f76",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2688,
+        160
+      ],
+      "id": "fdadd472-3b8c-43b6-84f0-cbe35e7bce0e",
+      "name": "Service found?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Sin ON CONFLICT (name): el nombre dejó de ser único (script 189).\n-- Este nodo sólo corre cuando 'Lookup Services' no encontró el nombre; si\n-- otra importación lo creó mientras tanto, se reutiliza en lugar de duplicarlo.\nWITH found AS (\n    SELECT id, name, price, currency\n    FROM public.service_catalog\n    WHERE TRIM(name) ILIKE TRIM($1)\n    ORDER BY is_purchasable DESC, is_active DESC NULLS LAST, id\n    LIMIT 1\n), ins AS (\n    INSERT INTO public.service_catalog (\n        name,\n        description,\n        price,\n        cost_price,\n        currency,\n        is_active,\n        is_sales,\n        is_purchasable\n    )\n    SELECT\n        TRIM($1),\n        $2,\n        $3,\n        $3,\n        COALESCE($4, 'UYU'),\n        TRUE,\n        FALSE,\n        TRUE\n    WHERE NOT EXISTS (SELECT 1 FROM found)\n    RETURNING id, name, price, currency\n)\nSELECT * FROM ins\nUNION ALL\nSELECT * FROM found;",
+        "options": {
+          "queryReplacement": "={{ [$('Loop Over Services').item.json.item_name, $('Loop Over Services').item.json.description || null, $('Loop Over Services').item.json.unit_price, $('Has info?').item.json.data.invoice_details.currency || null] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2896,
+        256
+      ],
+      "id": "e796f606-cb0e-4ca9-a983-7ec52697ead8",
+      "name": "Create Service",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dbe4ff1e-afdf-489d-b4a7-4bcd69f2b1cf",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1616,
+        16
+      ],
+      "id": "1ef2e097-b96a-45df-8994-ee54f50e83f1",
+      "name": "Set provider ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "const services = $input.all().map((item) => item.json);\n\nreturn {\n  services,\n  user_id: $('Set provider ID').first().json.id,\n  // total_amount: $('Extract info').first().json.data.invoice_details.total_amount,\n  // currency: $('Extract info').first().json.data.invoice_details.currency,\n  // issue_date: $('Extract info').first().json.data.invoice_details.issue_date,\n  // invoice_ref: $('Extract info').first().json.data.invoice_details.invoice_ref\n  ...$('Extract info').first().json.data.invoice_details,\n  is_sales: $('api/invoice/import').first().json.body.is_sales || true,\n  status: 'draft'\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        -80
+      ],
+      "id": "0c561b3c-baa2-4969-964d-8a4181f19a64",
+      "name": "Prepare data"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {\n  json: {\n    ...$input.item.json,\n    ...$(\"Loop Over Services\").first().json,\n  },\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3088,
+        144
+      ],
+      "id": "dd190cca-ff73-434b-92e6-ca45a8d0104b",
+      "name": "Add line data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "4bz3anxmVJnxKJlZ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/4bz3anxmVJnxKJlZ",
+          "cachedResultName": "Create imported invoice"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "total_amount": "={{ $json.total_amount }}",
+            "services": "={{ $json.services }}",
+            "user_id": "={{ $json.user_id }}",
+            "currency": "={{ $json.currency }}",
+            "issue_date": "={{ $json.issue_date }}",
+            "invoice_ref": "={{ $json.invoice_ref }}",
+            "is_sales": "={{ $json.is_sales }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "services",
+              "displayName": "services",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "issue_date",
+              "displayName": "issue_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "invoice_ref",
+              "displayName": "invoice_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "is_sales",
+              "displayName": "is_sales",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2688,
+        -80
+      ],
+      "id": "7fc9b6bf-e8b3-40c3-81ab-0320ba3a000d",
+      "name": "Create invoice with all shits"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d1e14517-c06c-4030-802c-9d36562e9c90",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2896,
+        -80
+      ],
+      "id": "624ccaee-f178-4885-b795-2c57027a10d5",
+      "name": "Invoice created?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"message\": \"Invoice created\"\n}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3088,
+        -160
+      ],
+      "id": "e1eacd7e-f3a4-4f5a-88e7-05694ddba39f",
+      "name": "OK: Invoice created"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"error\": \"Can't create invoice\",\n  \"message\": \"No se pudo crear la factura importada.\",\n  \"error_code\": \"INVOICE_IMPORT_CREATE_FAILED\",\n  \"params\": null\n}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3088,
+        -16
+      ],
+      "id": "8df2f632-05e2-4d49-8a1b-e237ea9d6c06",
+      "name": "Error: Can´t create invoice"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "user_services",
+          "mode": "list",
+          "cachedResultName": "user_services"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "enabled": true,
+            "custom_price": "={{ $json.price }}",
+            "duration_minutes": 0,
+            "user_id": "={{ $('Set provider ID').first().json.id }}",
+            "service_id": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "service_id",
+              "displayName": "service_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "enabled",
+              "displayName": "enabled",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "custom_price",
+              "displayName": "custom_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duration_minutes",
+              "displayName": "duration_minutes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "skipOnConflict": true
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3296,
+        144
+      ],
+      "id": "48a37c32-ca86-42fa-b6a6-e93d9280fb37",
+      "name": "Insert Provider Service",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const line_data = $('Add line data').first().json\n\nreturn {\n  ...line_data\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3504,
+        144
+      ],
+      "id": "de20fa24-71d2-41bb-a16a-f81769262af4",
+      "name": "Format output"
+    }
+  ],
+  "connections": {
+    "api/invoice/import": {
+      "main": [
+        [
+          {
+            "node": "Extract info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract info": {
+      "main": [
+        [
+          {
+            "node": "Has info?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has info?": {
+      "main": [
+        [
+          {
+            "node": "Lookup provider",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Can´t import invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup provider": {
+      "main": [
+        [
+          {
+            "node": "Found provider?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found provider?": {
+      "main": [
+        [
+          {
+            "node": "Set provider ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Provider",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Provider": {
+      "main": [
+        [
+          {
+            "node": "Set provider ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Services": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Services": {
+      "main": [
+        [
+          {
+            "node": "Prepare data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lookup Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Services": {
+      "main": [
+        [
+          {
+            "node": "Service found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Service found?": {
+      "main": [
+        [
+          {
+            "node": "Add line data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Service": {
+      "main": [
+        [
+          {
+            "node": "Add line data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set provider ID": {
+      "main": [
+        [
+          {
+            "node": "Set Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add line data": {
+      "main": [
+        [
+          {
+            "node": "Insert Provider Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data": {
+      "main": [
+        [
+          {
+            "node": "Create invoice with all shits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create invoice with all shits": {
+      "main": [
+        [
+          {
+            "node": "Invoice created?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice created?": {
+      "main": [
+        [
+          {
+            "node": "OK: Invoice created",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Can´t create invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Provider Service": {
+      "main": [
+        [
+          {
+            "node": "Format output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format output": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

@@ -15143,6 +15143,8 @@
     "FILE_TOO_LARGE_NAMED": "El archivo {name} supera los {max_mb} MB.",
     "INVALID_TIME_RANGE": "El fin tiene que ser posterior al inicio.",
     "INVALID_VALUE": "Un dato enviado no es válido ({field}).",
+    "INVOICE_IMPORT_CREATE_FAILED": "No se pudo crear la factura importada.",
+    "INVOICE_IMPORT_UNREADABLE": "No se pudieron leer los datos de la factura del archivo.",
     "STUDY_ORDER_BOOKING_FAILED": "No se pudo reservar: el link venció o ya se usó, o el horario elegido no está disponible.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "El link no es válido o ya venció.",
     "STUDY_ORDER_CANCEL_REASON_REQUIRED": "Ingresá el motivo de anulación.",

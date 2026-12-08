@@ -1,0 +1,210 @@
+{
+  "id": "Hed29g5Io6Umxoub",
+  "name": "FacturApp - Importar artículos",
+  "active": false,
+  "versionId": "b83c06a8-8337-4444-a72e-f8859ab51d20",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "25647b02-3935-4a0b-86c8-311c08656fc5",
+      "name": "Ejecutar importación",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Configuración').first().json.spreadsheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Configuración').first().json.sheet_name }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "2566d917-febf-4585-80d9-ce47ff72f338",
+      "name": "Leer hoja Artículos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        208,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "LFJDvWZCGZC83ojw",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normaliza las filas de la hoja \"Artículos\" (mismas columnas que el export de\n// FacturApp) y separa las que tienen errores. Sale UN solo item con todo, para\n// que el upsert sea una única consulta.\n//\n// La hoja puede venir con valores sin formato (8200.5, true) o con el formato de\n// FacturApp (\"8.200,00\", \"TRUE\"): se aceptan los dos.\n\n// include_inactive viene del nodo Configuración: false = sólo crea/actualiza los\n// activos (los que pasaron a inactivos en la hoja se desactivan acá); true =\n// carga también los inactivos.\nconst includeInactive = $('Configuración').first().json.include_inactive === true;\n\nconst TANGIBLE_RE = /\\b(corona|coronas|placa|placas|protector|f[eé]rula|gu[ií]a|endogu[ií]a|perioguide|alineador|alineadores|aparato|dispositivo|modelo|modelos|biomodelo|incrustaci[oó]n|perno|pilar|tornillo|implante|microimplante|membrana|hueso|fresa|guante|guantes|estuche|estuches|block|diente|dientes|bracket|brackets|broche|broches|cofia|pr[oó]tesis|anillo|mandril|cinta|jeringa|jeringas|sutura|duplicado|mock ?up|tubos?|botones|resina|cera|carillas?|mantenedor|diyuntor|expansor)\\b/i;\nconst NOT_TANGIBLE_RE = /\\b(periapical|tomograf[ií]a|ortopantomograf[ií]a|radiograf[ií]a|telerradiograf[ií]a|teleradiograf[ií]a|ecograf[ií]a|resonancia|escaneo|planificaci[oó]n|planeamiento|dise[nñ]o|an[aá]lisis|diagn[oó]stico|consulta|honorarios?|env[ií]o|fee|capacitaci[oó]n|cefalom[eé]tric|control|reparaci[oó]n|instalaci[oó]n|armado|colocaci[oó]n|retiro|ajuste|gastos?|timbre|regal[ií]a|alquiler|servicio|franquicia|diferencia|copia)/i;\n\nconst isBlank = (v) => v === undefined || v === null || String(v).trim() === '';\nconst text = (v) => (isBlank(v) ? null : String(v).trim());\n\n// \"8.200,00\" | \"60,00\" | \"1.200\" | 8200.5 | \"8200.50\" → número; '' → null; ilegible → NaN\nfunction num(v) {\n  if (isBlank(v)) return null;\n  if (typeof v === 'number') return v;\n  let s = String(v).trim().replace(/\\s/g, '');\n  if (s.includes(',') || /^-?\\d{1,3}(\\.\\d{3})+$/.test(s)) {\n    s = s.replace(/\\./g, '').replace(',', '.');\n  }\n  const n = Number(s);\n  return Number.isFinite(n) ? n : NaN;\n}\n\nfunction bool(v) {\n  if (typeof v === 'boolean') return v;\n  const s = String(v ?? '').trim().toUpperCase();\n  if (['TRUE', 'VERDADERO', '1', 'SI', 'SÍ', 'S'].includes(s)) return true;\n  if (['FALSE', 'FALSO', '0', 'NO', 'N', ''].includes(s)) return false;\n  return null;\n}\n\n// \"2025-11-12 00:00:00\" | \"12/11/2025 00:00:00\" | número de serie de Sheets → \"YYYY-MM-DDTHH:mm:ss\" (sin zona)\nfunction date(v) {\n  if (isBlank(v)) return null;\n  const pad = (n) => String(n).padStart(2, '0');\n  if (typeof v === 'number') {\n    const ms = Math.round((v - 25569) * 86400 * 1000); // epoch de Sheets: 1899-12-30\n    const d = new Date(ms);\n    if (Number.isNaN(d.getTime())) return null;\n    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;\n  }\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}):(\\d{2})(?::(\\d{2}))?)?/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}T${m[4] ?? '00'}:${m[5] ?? '00'}:${m[6] ?? '00'}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?/);\n  if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}T${pad(m[4] ?? 0)}:${m[5] ?? '00'}:${m[6] ?? '00'}`;\n  return null;\n}\n\nfunction currency(moneda, idMoneda) {\n  const s = String(moneda ?? '').trim().toUpperCase();\n  if (['$', 'UYU', '$U'].includes(s)) return 'UYU';\n  if (['U$S', 'US$', 'USD', 'U$D'].includes(s)) return 'USD';\n  const id = String(idMoneda ?? '').trim();\n  if (id === '1') return 'UYU';\n  if (id === '2') return 'USD';\n  return null;\n}\n\n// '0' o vacío = \"sin\" en FacturApp\nconst refId = (v) => {\n  const s = text(v);\n  return s === null || s === '0' ? null : s;\n};\n\nconst rows = [];\nconst errors = [];\nconst warnings = [];\nlet read = 0;\nlet skippedTemplate = 0;\nlet skippedEmpty = 0;\nlet inactiveInSheet = 0;\n\nconst items = $input.all();\nitems.forEach((item, idx) => {\n  const r = item.json;\n  const rowNumber = r.row_number ?? idx + 2; // la fila 1 es el encabezado\n  read += 1;\n\n  if (isBlank(r.id) && isBlank(r.codigo) && isBlank(r.descripcion)) { skippedEmpty += 1; return; }\n  // Fila de plantilla que trae el export de FacturApp\n  if (text(r.codigo) === 'Codigo' && text(r.descripcion) === 'Descripcion') { skippedTemplate += 1; return; }\n\n  const problems = [];\n  const id = text(r.id);\n  const code = text(r.codigo);\n  const name = text(r.descripcion);\n  const price = num(r.precioVenta);\n  const cost = num(r.precioCompra);\n  const tax = num(r.ivaPorcentaje);\n  const stockMin = num(r.stockMinimo);\n  const cur = currency(r.moneda, r.idMoneda);\n  const active = bool(r.activo);\n\n  if (!id) problems.push('falta id');\n  if (!code) problems.push('falta codigo');\n  if (code && code.length > 50) problems.push('codigo de más de 50 caracteres');\n  if (!name) problems.push('falta descripcion');\n  if (Number.isNaN(price)) problems.push(`precioVenta ilegible (${r.precioVenta})`);\n  if (Number.isNaN(cost)) problems.push(`precioCompra ilegible (${r.precioCompra})`);\n  if (Number.isNaN(tax) || (tax !== null && (tax < 0 || tax > 100))) problems.push(`ivaPorcentaje inválido (${r.ivaPorcentaje})`);\n  if (!cur) problems.push(`moneda desconocida (${r.moneda})`);\n  if (active === null) problems.push(`activo inválido (${r.activo})`);\n\n  if (problems.length) {\n    errors.push({ row: rowNumber, id, codigo: code, descripcion: name, problems });\n    return;\n  }\n\n  if (!active) inactiveInSheet += 1;\n\n  const supplierId = refId(r.idProveedor);\n  const branchId = refId(r.idRamo);\n  const isPurchasable = (cost ?? 0) > 0 || supplierId !== null;\n  const isSales = (price ?? 0) > 0 || !isPurchasable;\n  // Propuesta para la primera importación; después lo mantiene la plataforma\n  // Laboratorio (rama 13) → sí; nombre de prestación/gasto → no; si no, lo que\n  // se compra o tiene nombre de producto.\n  const isTangible = branchId === '13'\n    || (!NOT_TANGIBLE_RE.test(name) && (isPurchasable || TANGIBLE_RE.test(name)));\n\n  const validFrom = date(r.fechaVigenciaPrecio);\n  const updatedAt = date(r.fechaUpdate);\n  if (!isBlank(r.fechaVigenciaPrecio) && !validFrom) warnings.push({ row: rowNumber, codigo: code, warning: `fechaVigenciaPrecio ilegible (${r.fechaVigenciaPrecio})` });\n  if (!isBlank(r.fechaUpdate) && !updatedAt) warnings.push({ row: rowNumber, codigo: code, warning: `fechaUpdate ilegible (${r.fechaUpdate})` });\n\n  rows.push({\n    row: rowNumber,\n    external_id: `facturapp:art:${id}`,\n    code,\n    name,\n    description: text(r.descripcionAvanzada),\n    price: price ?? 0,\n    cost_price: cost,\n    currency: cur,\n    tax_rate: tax,\n    is_active: active,\n    stock_min: stockMin && stockMin > 0 ? stockMin : null,\n    branch_id: branchId,\n    family_id: refId(r.idFamilia),\n    group_id: refId(r.idGrupo),\n    brand_id: refId(r.idMarca),\n    supplier_id: supplierId,\n    supplier_code: text(r.codigoProveedor),\n    barcode: text(r.codigoBarras),\n    price_valid_from: validFrom,\n    external_updated_at: updatedAt,\n    is_tangible: isTangible,\n    is_sales: isSales,\n    is_purchasable: isPurchasable,\n  });\n});\n\n// id o código repetido en la hoja: se importa la primera aparición y el resto se informa\nconst seenId = new Map();\nconst seenCode = new Map();\nconst unique = [];\nfor (const row of rows) {\n  const dupId = seenId.get(row.external_id);\n  const dupCode = seenCode.get(row.code);\n  if (dupId || dupCode) {\n    errors.push({\n      row: row.row,\n      id: row.external_id.replace('facturapp:art:', ''),\n      codigo: row.code,\n      descripcion: row.name,\n      problems: [dupId ? `id repetido (fila ${dupId})` : `codigo repetido (fila ${dupCode})`],\n    });\n    continue;\n  }\n  seenId.set(row.external_id, row.row);\n  seenCode.set(row.code, row.row);\n  unique.push(row);\n}\n\nreturn [{\n  json: {\n    include_inactive: includeInactive,\n    read,\n    skipped_template: skippedTemplate,\n    skipped_empty: skippedEmpty,\n    inactive_in_sheet: inactiveInSheet,\n    valid: unique.length,\n    rows: unique,\n    errors,\n    warnings,\n  },\n}];\n"
+      },
+      "id": "9932d6ec-c461-471d-957b-139344bdac65",
+      "name": "Normalizar filas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Upsert de artículos de FacturApp en service_catalog (script 189).\n-- Parámetro 1: JSON con las filas normalizadas. Parámetro 2: include_inactive.\n--\n-- Reglas:\n--   · La hoja manda en código, nombre, precios, moneda, IVA, activo, ids de\n--     FacturApp, código de barras/proveedor y fechas. La descripción sólo se\n--     pisa si la hoja trae una.\n--   · La plataforma manda en is_tangible, track_stock, stock_min, duración,\n--     color, reserva online, is_lab, categoría…: la hoja sólo los completa al\n--     crear el artículo.\n--   · is_sales / is_purchasable sólo se encienden, nunca se apagan.\n--   · Sin include_inactive, un inactivo de la hoja no se crea, pero si ya\n--     existe acá activo se desactiva.\n--   · Un código que ya usa OTRO servicio no se importa: se informa.\n--   · Las filas sin cambios no se reescriben.\nWITH cfg AS (\n    SELECT COALESCE(NULLIF($2::text, '')::boolean, false) AS include_inactive\n),\nsrc AS (\n    SELECT *\n    FROM jsonb_to_recordset($1::jsonb) AS r(\n        \"row\"               integer,\n        external_id         text,\n        code                text,\n        name                text,\n        description         text,\n        price               numeric,\n        cost_price          numeric,\n        currency            text,\n        tax_rate            numeric,\n        is_active           boolean,\n        stock_min           numeric,\n        branch_id           text,\n        family_id           text,\n        group_id            text,\n        brand_id            text,\n        supplier_id         text,\n        supplier_code       text,\n        barcode             text,\n        price_valid_from    timestamp,\n        external_updated_at timestamp,\n        is_tangible         boolean,\n        is_sales            boolean,\n        is_purchasable      boolean\n    )\n),\ncode_clash AS (\n    SELECT src.\"row\", src.external_id, src.code, src.name, s.id AS other_id, s.name AS other_name\n    FROM src\n    JOIN public.service_catalog s\n      ON s.code = src.code\n     AND s.external_id IS DISTINCT FROM src.external_id\n),\nto_upsert AS (\n    SELECT src.*\n    FROM src, cfg\n    WHERE (src.is_active OR cfg.include_inactive)\n      AND NOT EXISTS (SELECT 1 FROM code_clash c WHERE c.external_id = src.external_id)\n),\nup AS (\n    INSERT INTO public.service_catalog AS s (\n        external_id, code, name, description,\n        price, cost_price, currency, tax_rate, is_active,\n        stock_min, is_tangible, is_sales, is_purchasable,\n        external_branch_id, external_family_id, external_group_id,\n        external_brand_id, external_supplier_id,\n        supplier_code, barcode, price_valid_from, external_updated_at,\n        unit_id, service_type\n    )\n    SELECT\n        external_id, code, name, description,\n        price, cost_price, currency, tax_rate, is_active,\n        stock_min, is_tangible, is_sales, is_purchasable,\n        branch_id, family_id, group_id,\n        brand_id, supplier_id,\n        supplier_code, barcode, price_valid_from, external_updated_at,\n        (SELECT id FROM public.measurement_units WHERE code = 'unit' LIMIT 1),\n        'single'\n    FROM to_upsert\n    ON CONFLICT (external_id) DO UPDATE SET\n        code                 = EXCLUDED.code,\n        name                 = EXCLUDED.name,\n        description          = COALESCE(EXCLUDED.description, s.description),\n        price                = EXCLUDED.price,\n        cost_price           = EXCLUDED.cost_price,\n        currency             = EXCLUDED.currency,\n        tax_rate             = EXCLUDED.tax_rate,\n        is_active            = EXCLUDED.is_active,\n        is_sales             = s.is_sales OR EXCLUDED.is_sales,\n        is_purchasable       = s.is_purchasable OR EXCLUDED.is_purchasable,\n        external_branch_id   = EXCLUDED.external_branch_id,\n        external_family_id   = EXCLUDED.external_family_id,\n        external_group_id    = EXCLUDED.external_group_id,\n        external_brand_id    = EXCLUDED.external_brand_id,\n        external_supplier_id = EXCLUDED.external_supplier_id,\n        supplier_code        = EXCLUDED.supplier_code,\n        barcode              = EXCLUDED.barcode,\n        price_valid_from     = EXCLUDED.price_valid_from,\n        external_updated_at  = EXCLUDED.external_updated_at\n    WHERE (\n        s.code, s.name, s.description, s.price, s.cost_price, s.currency, s.tax_rate,\n        s.is_active, s.is_sales, s.is_purchasable,\n        s.external_branch_id, s.external_family_id, s.external_group_id,\n        s.external_brand_id, s.external_supplier_id,\n        s.supplier_code, s.barcode, s.price_valid_from, s.external_updated_at\n    ) IS DISTINCT FROM (\n        EXCLUDED.code, EXCLUDED.name, COALESCE(EXCLUDED.description, s.description),\n        EXCLUDED.price, EXCLUDED.cost_price, EXCLUDED.currency, EXCLUDED.tax_rate,\n        EXCLUDED.is_active, s.is_sales OR EXCLUDED.is_sales, s.is_purchasable OR EXCLUDED.is_purchasable,\n        EXCLUDED.external_branch_id, EXCLUDED.external_family_id, EXCLUDED.external_group_id,\n        EXCLUDED.external_brand_id, EXCLUDED.external_supplier_id,\n        EXCLUDED.supplier_code, EXCLUDED.barcode, EXCLUDED.price_valid_from, EXCLUDED.external_updated_at\n    )\n    RETURNING (xmax = 0) AS inserted\n),\ndeact AS (\n    UPDATE public.service_catalog s\n       SET is_active = false\n      FROM src, cfg\n     WHERE NOT cfg.include_inactive\n       AND NOT src.is_active\n       AND s.external_id = src.external_id\n       AND s.is_active IS NOT FALSE\n    RETURNING s.id\n)\nSELECT\n    (SELECT count(*) FROM src)                                    AS received,\n    (SELECT count(*) FROM to_upsert)                              AS considered,\n    (SELECT count(*) FROM up WHERE inserted)                      AS inserted,\n    (SELECT count(*) FROM up WHERE NOT inserted)                  AS updated,\n    (SELECT count(*) FROM to_upsert) - (SELECT count(*) FROM up)  AS unchanged,\n    (SELECT count(*) FROM deact)                                  AS deactivated,\n    (SELECT count(*)\n       FROM public.service_catalog s\n      WHERE s.external_id LIKE 'facturapp:art:%'\n        AND s.is_active IS NOT FALSE\n        AND NOT EXISTS (SELECT 1 FROM src WHERE src.external_id = s.external_id)) AS missing_from_sheet,\n    COALESCE((SELECT jsonb_agg(to_jsonb(c) ORDER BY c.\"row\") FROM code_clash c), '[]'::jsonb) AS code_clashes;\n",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.rows), $json.include_inactive] }}"
+        }
+      },
+      "id": "c320896c-cdb0-401b-8847-be1a8b39dfe0",
+      "name": "Upsert artículos",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        640,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resumen de la importación (es la salida de la ejecución en n8n).\nconst n = $('Normalizar filas').first().json;\nconst r = $input.first().json || {};\nconst num = (v) => Number(v ?? 0);\nconst clashes = Array.isArray(r.code_clashes) ? r.code_clashes : [];\n\nreturn [{\n  json: {\n    hoja: {\n      filas_leidas: n.read,\n      plantilla_descartada: n.skipped_template,\n      vacias: n.skipped_empty,\n      validas: n.valid,\n      inactivas: n.inactive_in_sheet,\n      con_errores: n.errors.length,\n      incluye_inactivos: n.include_inactive,\n    },\n    importacion: {\n      creados: num(r.inserted),\n      actualizados: num(r.updated),\n      sin_cambios: num(r.unchanged),\n      desactivados: num(r.deactivated),\n      codigo_en_uso_por_otro_servicio: clashes.length,\n      // Artículos de FacturApp activos acá que ya no están en la hoja: no se tocan\n      activos_que_no_estan_en_la_hoja: num(r.missing_from_sheet),\n    },\n    errores: n.errors,\n    avisos: n.warnings,\n    codigos_en_uso: clashes,\n  },\n}];\n"
+      },
+      "id": "05ec8c58-749e-4c9b-b1ec-753d40e3aa21",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## FacturApp → artículos (service_catalog)\n\nImporta la hoja **Artículos** (mismas columnas que el export de FacturApp) en `service_catalog`, por `external_id = facturapp:art:<id>`. Requiere el script **189**.\n\n**Configuración** (nodo del mismo nombre)\n- `spreadsheet_id`: lo que va entre `/d/` y `/edit` en la URL de la hoja.\n- `sheet_name`: nombre exacto de la pestaña.\n- `include_inactive`: `false` = sólo crea/actualiza los activos (los que pasaron a inactivos en la hoja se desactivan acá); `true` = carga también los inactivos.\n- La credencial de Google se elige en **Leer hoja Artículos**.\n\n**Reglas**\n- La hoja manda en código, nombre, precios (sin IVA), moneda, IVA, activo e ids de FacturApp.\n- `is_tangible`, `track_stock`, `stock_min`, duración, color, categoría… los maneja la plataforma: la hoja sólo los propone al crear.\n- El stock **no** se importa.\n- Nada se borra. El resultado queda en la salida de **Resumen**.",
+        "height": 552,
+        "width": 560
+      },
+      "id": "a2d0d296-91d3-480f-ac75-bcbe2053156c",
+      "name": "Instrucciones",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -592
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4912f23d-eb4f-454a-9b56-0296a1b6c9a5",
+              "name": "spreadsheet_id",
+              "value": "1Bg2FFh3GL0fVGIwDH8DnIg8VQ1Fo2ax-sthC3e1LKk4",
+              "type": "string"
+            },
+            {
+              "id": "6268d1c2-60cd-4658-beb0-3022d062d976",
+              "name": "sheet_name",
+              "value": "Artículos",
+              "type": "string"
+            },
+            {
+              "id": "07c3b445-e529-4963-abfc-6d25c83b9689",
+              "name": "include_inactive",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f94d3acf-4568-4f3d-b207-7fab258965cb",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Ejecutar importación": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer hoja Artículos": {
+      "main": [
+        [
+          {
+            "node": "Normalizar filas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar filas": {
+      "main": [
+        [
+          {
+            "node": "Upsert artículos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert artículos": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Leer hoja Artículos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
