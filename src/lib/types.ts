@@ -618,6 +618,8 @@ export type GoogleCalendarSyncMode = 'none' | 'from_google' | 'to_google' | 'bot
  */
 export interface ClinicAutomationSettings {
   alert_email_auto_send_enabled: boolean;
+  /** `alert_whatsapp_auto_send_enabled`: interruptor general de las alertas por WhatsApp (sin la clave, apagado). */
+  alert_whatsapp_auto_send_enabled: boolean;
   google_calendar_sync_mode: GoogleCalendarSyncMode;
   /** `help_mascot_visible`: la mascota del asistente se ve en pantalla (por defecto sí). */
   help_mascot_visible: boolean;

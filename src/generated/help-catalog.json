@@ -1,5 +1,5 @@
 {
- "version": "79ed2fdf0ffd0673",
+ "version": "81e9cb7b90fe4f3d",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -6056,6 +6056,13 @@
      "id": "config.clinic-prefs.section.alert-email",
      "kind": "section",
      "label": "Emails de alertas",
+     "source": "src/app/[locale]/config/clinic-prefs/page.tsx"
+    },
+    {
+     "description": "Si las alertas envían su WhatsApp solas, a pacientes y al equipo. No afecta al agente de WhatsApp.",
+     "id": "config.clinic-prefs.section.alert-whatsapp",
+     "kind": "section",
+     "label": "WhatsApp de alertas",
      "source": "src/app/[locale]/config/clinic-prefs/page.tsx"
     },
     {
@@ -26607,6 +26614,14 @@
      "skipIfMissing": true,
      "target": "config.clinic-prefs.section.alert-email",
      "title": "Emails de alertas"
+    },
+    {
+     "action": "highlight",
+     "details": "Si las alertas envían su WhatsApp solas, a pacientes y al equipo. No afecta al agente de WhatsApp.",
+     "id": "alert-whatsapp",
+     "skipIfMissing": true,
+     "target": "config.clinic-prefs.section.alert-whatsapp",
+     "title": "WhatsApp de alertas"
     },
     {
      "action": "highlight",

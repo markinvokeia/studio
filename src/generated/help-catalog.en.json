@@ -1,5 +1,5 @@
 {
- "version": "668836d9884a89c7",
+ "version": "f9cc2c8d55f4085a",
  "locale": "en",
  "journey": [
   {
@@ -5967,6 +5967,13 @@
      "id": "config.clinic-prefs.section.alert-email",
      "kind": "section",
      "label": "Alert emails",
+     "source": "src/app/[locale]/config/clinic-prefs/page.tsx"
+    },
+    {
+     "description": "Whether alerts send their WhatsApp message on their own, to patients and staff. It doesn't affect the WhatsApp agent.",
+     "id": "config.clinic-prefs.section.alert-whatsapp",
+     "kind": "section",
+     "label": "Alert WhatsApp messages",
      "source": "src/app/[locale]/config/clinic-prefs/page.tsx"
     },
     {
@@ -26518,6 +26525,14 @@
      "skipIfMissing": true,
      "target": "config.clinic-prefs.section.alert-email",
      "title": "Alert emails"
+    },
+    {
+     "action": "highlight",
+     "details": "Whether alerts send their WhatsApp message on their own, to patients and staff. It doesn't affect the WhatsApp agent.",
+     "id": "alert-whatsapp",
+     "skipIfMissing": true,
+     "target": "config.clinic-prefs.section.alert-whatsapp",
+     "title": "Alert WhatsApp messages"
     },
     {
      "action": "highlight",

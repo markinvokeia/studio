@@ -10418,6 +10418,17 @@
         "confirm": "Activar"
       }
     },
+    "alertWhatsapp": {
+      "sectionTitle": "WhatsApp automáticos de alertas",
+      "enabled": {
+        "label": "Enviar alertas por WhatsApp automáticamente",
+        "help": "Interruptor general, para pacientes y equipo. Apagado, no sale ningún WhatsApp de alertas por su cuenta aunque una regla lo tenga marcado; las alertas se siguen generando. No afecta al agente de WhatsApp."
+      },
+      "notice": {
+        "on": "Se envían WhatsApp solo en las reglas que tienen marcado \"Enviar SMS automáticamente\" y una plantilla de WhatsApp (Sistema → Reglas de alertas), y en los avisos al equipo con el canal WhatsApp.",
+        "off": "No se envía ningún WhatsApp automático de alertas, ni a pacientes ni al equipo. Las alertas quedan pendientes para gestionarlas a mano."
+      }
+    },
     "scheduleExport": {
       "sectionTitle": "Exportar agenda a Excel",
       "help": "Formato del Excel que se descarga desde la agenda con el botón de planilla. Se aplica a todos los usuarios.",

@@ -1,20 +1,23 @@
 {
+  "id": "WlxkMz1nFkh6cwJh",
   "name": "Alert WhatsApp Auto-Send",
+  "active": true,
+  "versionId": "71e1aa8a-c5e8-4ccf-bb5f-c0f11b02533d",
   "nodes": [
     {
       "parameters": {
-        "content": "## Alert WhatsApp Auto-Send\n\nSub-workflow invocado por **Alert Scheduler** (`Send Alert WhatsApp` node) cuando una `alert_rules` con `auto_send_sms = true` y `whatsapp_template_id` no nulo genera una nueva `alert_instances`.\n\nReutiliza el mismo motor de envío que `Whats App.json` (`POST /patients/send_whatsapp_template`): resuelve el template por `entity_type`, valida contra YCloud, envía named-parameters y registra `alert_actions`.\n\n**En envío exitoso** registra un `alert_actions` `SEND_WHATSAPP` / `SUCCESS` y marca la `alert_instances` como `COMPLETED` (`completed_at` = now, `completed_by` = actor), de modo que desaparece del panel de alertas del usuario (el frontend sólo consulta `status = 'PENDING'`). El UPDATE lleva `AND status = 'PENDING'` para no pisar una alerta que el staff ya haya accionado.\n\n**Actor (`performed_by` / `completed_by`)**: es una acción del sistema, no de un usuario, así que se inserta `NULL` (se guarda el uuid solo si el scheduler llega a pasar `performed_by`). Requiere que `alert_actions.performed_by` sea NULLABLE — ver migración del backend `2026xx_alert_actions_performed_by_nullable`. `alert_instances.completed_by` ya es nullable.\n\n**Si algo falla** (paciente sin teléfono, template no aprobado, cita/factura no encontrada, `entity_type` no soportado, YCloud rechaza, etc.) **no lanza error** — registra un `alert_actions` con `result_status = 'FAILED'`, **deja la instancia en `PENDING`** (para que el staff la resuelva a mano) y devuelve `{ success: false }`, para no interrumpir el loop del scheduler.\n\n**Inputs**: `alert_instance_id`, `rule_id`, `patient_id`, `reference_table`, `reference_id`, `whatsapp_template_id` (FK numérico a `communication_templates.id`), `performed_by` (uuid del actor; opcional — si no viene, el workflow hace fallback al usuario `__system__` / `system@invokeia.com`).\n\n**Import checklist**: después de importar este workflow en n8n, copiar su `workflowId` real al node `Send Alert WhatsApp` de `Alert Scheduler`.",
-        "height": 900,
+        "content": "## Alert WhatsApp Auto-Send\n\nSub-workflow invocado por **Alert Scheduler** (`Send Alert WhatsApp` node) cuando una `alert_rules` con `auto_send_sms = true` y `whatsapp_template_id` no nulo genera una nueva `alert_instances`.\n\n**Interruptor general** (`Get Auto-Send Switch`): si `system_configurations.alert_whatsapp_auto_send_enabled` no es `'true'` (Preferencias de Clínica) no se envía ni se registra nada y devuelve `{ skipped: true, reason: 'whatsapp_auto_send_disabled' }`; la alerta queda `PENDING`. Sin la clave tampoco se envía: hay que encenderlo.\n\nReutiliza el mismo motor de envío que `Whats App.json` (`POST /patients/send_whatsapp_template`): resuelve el template por `entity_type`, valida contra YCloud, envía named-parameters y registra `alert_actions`.\n\n**En envío exitoso** registra un `alert_actions` `SEND_WHATSAPP` / `SUCCESS` y marca la `alert_instances` como `COMPLETED` (`completed_at` = now, `completed_by` = actor), de modo que desaparece del panel de alertas del usuario (el frontend sólo consulta `status = 'PENDING'`). El UPDATE lleva `AND status = 'PENDING'` para no pisar una alerta que el staff ya haya accionado.\n\n**Actor (`performed_by` / `completed_by`)**: es una acción del sistema, no de un usuario, así que se inserta `NULL` (se guarda el uuid solo si el scheduler llega a pasar `performed_by`). Requiere que `alert_actions.performed_by` sea NULLABLE — ver migración del backend `2026xx_alert_actions_performed_by_nullable`. `alert_instances.completed_by` ya es nullable.\n\n**Destinatario** (`Resolve Recipient Phone`): `users.phone_number` del paciente; si es dependiente (`is_dependant`) y no tiene uno válido, el `phone_number` de su responsable (`responsible_contact_id`). `alternative_phone` no se usa. Los números sin código de país se normalizan asumiendo Uruguay (`09X…` / `9XXXXXXX` / `2…`, `4…` → `+598…`). Las variables del template siguen usando el nombre del paciente. Si no hay ningún teléfono se registra FAILED (`Has Phone?`) sin llamar a YCloud. `alert_actions.action_data.phone_from_responsible` indica si se usó el del responsable.\n\n**Si algo falla** (paciente sin teléfono, template no aprobado, cita/factura no encontrada, `entity_type` no soportado, YCloud rechaza, etc.) **no lanza error** — registra un `alert_actions` con `result_status = 'FAILED'`, **deja la instancia en `PENDING`** (para que el staff la resuelva a mano) y devuelve `{ success: false }`, para no interrumpir el loop del scheduler.\n\n**Inputs**: `alert_instance_id`, `rule_id`, `patient_id`, `reference_table`, `reference_id`, `whatsapp_template_id` (FK numérico a `communication_templates.id`), `performed_by` (uuid del actor; opcional — si no viene, el workflow hace fallback al usuario `__system__` / `system@invokeia.com`).\n\n**Import checklist**: después de importar este workflow en n8n, copiar su `workflowId` real al node `Send Alert WhatsApp` de `Alert Scheduler`.",
+        "height": 1040,
         "width": 620,
         "color": 4
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        86416,
-        314000
+        87904,
+        313280
       ],
-      "id": "633ad352-ea86-4d56-9793-fad93f0c0b44",
+      "id": "56bcbb71-a468-4f48-83e2-2e886d720210",
       "name": "Flow Documentation"
     },
     {
@@ -48,10 +51,10 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        87104,
-        314384
+        87872,
+        313664
       ],
-      "id": "0746eb09-fccb-4004-be70-19ec87f0d323",
+      "id": "7c12b1ce-3dff-4976-ad7d-459a1a21d282",
       "name": "When Called by Alert Scheduler"
     },
     {
@@ -59,16 +62,16 @@
         "operation": "executeQuery",
         "query": "SELECT code, provider_language, entity_type, variables_schema\nFROM communication_templates\nWHERE id = $1::bigint\n  AND type = 'WHATSAPP'\n  AND is_active = true\nLIMIT 1;",
         "options": {
-          "queryReplacement": "={{ [ $json.whatsapp_template_id ] }}"
+          "queryReplacement": "={{ [ $('When Called by Alert Scheduler').first().json.whatsapp_template_id ] }}"
         }
       },
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        87344,
-        314384
+        88832,
+        313664
       ],
-      "id": "60ecd66f-b3bc-4713-b2b8-acdb453db7ac",
+      "id": "5d9b9654-b328-4aa1-af5f-b1c6620d39d4",
       "name": "Get Template Config",
       "alwaysOutputData": true,
       "credentials": {
@@ -106,16 +109,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        87584,
-        314384
+        89072,
+        313664
       ],
-      "id": "26bd6139-52ea-49f2-9d58-2bdecb17ad46",
+      "id": "32351500-f579-4148-8d74-c71f246c481e",
       "name": "Template Config Found?"
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT id::text AS id, name, phone_number, email\nFROM users\nWHERE id = $1::uuid\nLIMIT 1;",
+        "query": "SELECT u.id::text AS id, u.name, u.phone_number, u.email, u.is_dependant,\n       r.name AS responsible_name,\n       r.phone_number AS responsible_phone_number\nFROM users u\nLEFT JOIN users r ON r.id = u.responsible_contact_id\nWHERE u.id = $1::uuid\nLIMIT 1;",
         "options": {
           "queryReplacement": "={{ [ $('When Called by Alert Scheduler').first().json.patient_id ] }}"
         }
@@ -123,10 +126,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        87824,
-        314272
+        89312,
+        313552
       ],
-      "id": "22d2380f-d151-49fb-947d-9269c87f6bc8",
+      "id": "72c40ef0-520a-4888-af17-38fcffd3b9e7",
       "name": "Get Patient",
       "alwaysOutputData": true,
       "credentials": {
@@ -164,10 +167,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        88064,
-        314272
+        89552,
+        313552
       ],
-      "id": "a8629eb2-00b1-459e-b362-9266403ab6c5",
+      "id": "175c6c7f-8dce-4b22-b682-ff7855ba573b",
       "name": "Patient Found?"
     },
     {
@@ -179,10 +182,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        88304,
-        314176
+        90144,
+        313440
       ],
-      "id": "6377651a-5879-42da-9a5c-87d82477d835",
+      "id": "41645e1a-994c-4c1f-bbbe-ab99af2ea341",
       "name": "Get Clinic Info",
       "alwaysOutputData": true,
       "credentials": {
@@ -277,29 +280,29 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        88560,
-        314160
+        90400,
+        313424
       ],
-      "id": "9df66897-c5e9-43d6-8afb-812b79d5c973",
+      "id": "ced6cc71-efcd-4caf-b6c5-dd8b9509c1f7",
       "name": "Route By Entity Type"
     },
     {
       "parameters": {
-        "jsCode": "const patient = $('Get Patient').first().json;\nconst clinic = $('Get Clinic Info').first().json;\nconst input = $('When Called by Alert Scheduler').first().json;\nconst clinicName = clinic.name || clinic.clinic_name || clinic.nombre || '';\nconst phone = '+' + String(patient.phone_number || '').replace(/\\D/g, '');\n\nreturn [{\n  json: {\n    phone,\n    alert_instance_id: input.alert_instance_id || null,\n    performed_by: input.performed_by || null,\n    fields: {\n      'patient.name': patient.name || '',\n      'clinic.name': clinicName\n    }\n  }\n}];"
+        "jsCode": "const patient = $('Get Patient').first().json;\nconst clinic = $('Get Clinic Info').first().json;\nconst input = $('When Called by Alert Scheduler').first().json;\nconst clinicName = clinic.name || clinic.clinic_name || clinic.nombre || '';\n// Telefono ya normalizado (E.164) y con fallback al responsable para dependientes.\nconst recipient = $('Resolve Recipient Phone').first().json;\nconst phone = recipient.effective_phone;\n\nreturn [{\n  json: {\n    phone,\n    alert_instance_id: input.alert_instance_id || null,\n    performed_by: input.performed_by || null,\n    phone_from_responsible: !!recipient.phone_from_responsible,\n    fields: {\n      'patient.name': patient.name || '',\n      'clinic.name': clinicName\n    }\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        88800,
-        314016
+        90640,
+        313264
       ],
-      "id": "bcbe5fc4-21ee-40eb-8b14-0a823f9040c9",
+      "id": "1a0cc985-9607-44af-a3c3-f56df3803f69",
       "name": "Resolve Fields - Patient"
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT\n  a.id::text AS id,\n  a.start_datetime,\n  a.patient_id::text AS patient_id,\n  u.name AS professional_name\nFROM appointments a\nLEFT JOIN users u ON u.id = a.assignee_id\nWHERE a.id::text = $1\n  AND a.patient_id = $2::uuid\nLIMIT 1;",
+        "query": "SELECT\n  a.id::text AS id,\n  to_char(a.start_datetime, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS start_local,\n  a.patient_id::text AS patient_id,\n  u.name AS professional_name\nFROM appointments a\nLEFT JOIN users u ON u.id = a.assignee_id\nWHERE a.id::text = $1\n  AND a.patient_id = $2::uuid\n  AND a.status NOT IN ('cancelled', 'deleted')\nLIMIT 1;",
         "options": {
           "queryReplacement": "={{ [ $('When Called by Alert Scheduler').item.json.reference_id, $('When Called by Alert Scheduler').item.json.patient_id ] }}"
         }
@@ -307,10 +310,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        88800,
-        314176
+        90640,
+        313440
       ],
-      "id": "71b0d7eb-aed1-48b9-a37e-74922b40573c",
+      "id": "24833099-f60f-417c-aca7-dd694b8c3183",
       "name": "Get Appointment",
       "alwaysOutputData": true,
       "credentials": {
@@ -348,29 +351,29 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        89040,
-        314176
+        90880,
+        313440
       ],
-      "id": "cb961595-be6d-455c-9311-4ac1104d546e",
+      "id": "5b9402b6-5f60-495b-a7ed-2d97e8966538",
       "name": "Appointment Found?"
     },
     {
       "parameters": {
-        "jsCode": "const patient = $('Get Patient').first().json;\nconst clinic = $('Get Clinic Info').first().json;\nconst appt = $('Get Appointment').first().json;\nconst input = $('When Called by Alert Scheduler').first().json;\nconst clinicName = clinic.name || clinic.clinic_name || clinic.nombre || '';\nconst phone = '+' + String(patient.phone_number || '').replace(/\\D/g, '');\n\nconst start = new Date(appt.start_datetime);\nconst date = start.toLocaleDateString('es-UY', { day: 'numeric', month: 'long', year: 'numeric' });\nconst hour = start.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit', hour12: false });\n\nreturn [{\n  json: {\n    phone,\n    alert_instance_id: input.alert_instance_id || null,\n    performed_by: input.performed_by || null,\n    fields: {\n      'patient.name': patient.name || 'Desconocido',\n      'clinic.name': clinicName,\n      'appointment.date': date,\n      'appointment.hour': hour,\n      'appointment.professional_name': appt.professional_name || 'Sin doctor asignado'\n    }\n  }\n}];"
+        "jsCode": "const patient = $('Get Patient').first().json;\nconst clinic = $('Get Clinic Info').first().json;\nconst appt = $('Get Appointment').first().json;\nconst input = $('When Called by Alert Scheduler').first().json;\nconst clinicName = clinic.name || clinic.clinic_name || clinic.nombre || '';\n// Telefono ya normalizado (E.164) y con fallback al responsable para dependientes.\nconst recipient = $('Resolve Recipient Phone').first().json;\nconst phone = recipient.effective_phone;\n\n// start_local es la hora de pared de la clinica; se formatea en UTC para que el TZ del proceso n8n no la corra.\nconst start = new Date(appt.start_local + 'Z');\nconst date = start.toLocaleDateString('es-UY', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });\nconst hour = start.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });\n\nreturn [{\n  json: {\n    phone,\n    alert_instance_id: input.alert_instance_id || null,\n    performed_by: input.performed_by || null,\n    phone_from_responsible: !!recipient.phone_from_responsible,\n    fields: {\n      'patient.name': patient.name || 'Desconocido',\n      'clinic.name': clinicName,\n      'appointment.date': date,\n      'appointment.hour': hour,\n      'appointment.professional_name': appt.professional_name || 'Sin doctor asignado'\n    }\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        89280,
-        314096
+        91120,
+        313360
       ],
-      "id": "8c9ca67b-23d3-47f5-927f-e1a23bd34daa",
+      "id": "40e2353f-1f71-41fa-bb17-edfd439a32e8",
       "name": "Resolve Fields - Appointment"
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT\n  id,\n  doc_no,\n  total,\n  paid_amount,\n  currency,\n  due_date::text AS due_date\nFROM invoices\nWHERE user_id = $2::uuid\n  AND type = 'invoice'\n  AND id::text = $1\n  AND payment_state <> 'paid'\nLIMIT 1;",
+        "query": "SELECT\n  id,\n  doc_no,\n  total,\n  effective_residual,\n  currency,\n  due_date::text AS due_date\nFROM public.v_alert_invoices\nWHERE id = $1::int\n  AND user_id = $2::uuid\n  AND is_collectible\nLIMIT 1;",
         "options": {
           "queryReplacement": "={{ [ $('When Called by Alert Scheduler').item.json.reference_id, $('When Called by Alert Scheduler').item.json.patient_id ] }}"
         }
@@ -378,10 +381,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        88800,
-        314352
+        90640,
+        313616
       ],
-      "id": "b0a801ad-15fa-4f1b-b1ea-721169bbb094",
+      "id": "85ed0de7-b97d-4073-9728-6735ebb9f11e",
       "name": "Get Invoice",
       "alwaysOutputData": true,
       "credentials": {
@@ -419,36 +422,36 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        89040,
-        314352
+        90880,
+        313616
       ],
-      "id": "60a58315-1961-4df9-9863-9bda2c4fb9d7",
+      "id": "cf5d5114-6372-4e1b-add2-a7bc6a1a9fdf",
       "name": "Invoice Found?"
     },
     {
       "parameters": {
-        "jsCode": "const patient = $('Get Patient').first().json;\nconst clinic = $('Get Clinic Info').first().json;\nconst inv = $('Get Invoice').first().json;\nconst input = $('When Called by Alert Scheduler').first().json;\nconst clinicName = clinic.name || clinic.clinic_name || clinic.nombre || '';\nconst phone = '+' + String(patient.phone_number || '').replace(/\\D/g, '');\n\nconst pending = (Number(inv.total) - Number(inv.paid_amount || 0)).toFixed(2);\nconst amountFormatted = `${inv.currency || ''} ${pending}`.trim();\nconst dueDateFormatted = new Date(inv.due_date).toLocaleDateString('es-UY', { day: 'numeric', month: 'long', year: 'numeric' });\n\nreturn [{\n  json: {\n    phone,\n    alert_instance_id: input.alert_instance_id || null,\n    performed_by: input.performed_by || null,\n    fields: {\n      'patient.name': patient.name || '',\n      'clinic.name': clinicName,\n      'invoice.doc_no': inv.doc_no || '',\n      'invoice.amount_formatted': amountFormatted,\n      'invoice.due_date_formatted': dueDateFormatted\n    }\n  }\n}];"
+        "jsCode": "const patient = $('Get Patient').first().json;\nconst clinic = $('Get Clinic Info').first().json;\nconst inv = $('Get Invoice').first().json;\nconst input = $('When Called by Alert Scheduler').first().json;\nconst clinicName = clinic.name || clinic.clinic_name || clinic.nombre || '';\n// Telefono ya normalizado (E.164) y con fallback al responsable para dependientes.\nconst recipient = $('Resolve Recipient Phone').first().json;\nconst phone = recipient.effective_phone;\n\nconst pending = Number(inv.effective_residual || 0).toFixed(2);\nconst amountFormatted = `${inv.currency || ''} ${pending}`.trim();\nconst dueDateFormatted = inv.due_date\n  ? new Date(inv.due_date.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('es-UY', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })\n  : '';\n\nreturn [{\n  json: {\n    phone,\n    alert_instance_id: input.alert_instance_id || null,\n    performed_by: input.performed_by || null,\n    phone_from_responsible: !!recipient.phone_from_responsible,\n    fields: {\n      'patient.name': patient.name || '',\n      'clinic.name': clinicName,\n      'invoice.doc_no': inv.doc_no || '',\n      'invoice.amount_formatted': amountFormatted,\n      'invoice.due_date_formatted': dueDateFormatted\n    }\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        89280,
-        314352
+        91120,
+        313616
       ],
-      "id": "ecde1735-dff4-49f4-a3ba-015fcd5a802a",
+      "id": "2c99c5d8-d08a-4c9b-a5cd-c114160bc7fc",
       "name": "Resolve Fields - Invoice"
     },
     {
       "parameters": {
-        "jsCode": "const resolved = $input.first().json;\nconst tpl = $('Get Template Config').first().json;\nconst schema = tpl.variables_schema || {};\n\nconst variables = {};\nfor (const [metaVarName, fieldKey] of Object.entries(schema)) {\n  if (!(fieldKey in resolved.fields)) {\n    return [{ json: { __error: true, code: 500, message: `variables_schema references unknown field \"${fieldKey}\" for template \"${tpl.code}\". Available fields: ${Object.keys(resolved.fields).join(', ')}` } }];\n  }\n  variables[metaVarName] = resolved.fields[fieldKey];\n}\n\nreturn [{\n  json: {\n    phone: resolved.phone,\n    meta_template_name: tpl.code,\n    meta_language: tpl.provider_language || 'es',\n    variables,\n    alert_instance_id: resolved.alert_instance_id || null,\n    performed_by: resolved.performed_by || null\n  }\n}];"
+        "jsCode": "const resolved = $input.first().json;\nconst tpl = $('Get Template Config').first().json;\nconst schema = tpl.variables_schema || {};\n\nconst variables = {};\nfor (const [metaVarName, fieldKey] of Object.entries(schema)) {\n  if (!(fieldKey in resolved.fields)) {\n    return [{ json: { __error: true, code: 500, message: `variables_schema references unknown field \"${fieldKey}\" for template \"${tpl.code}\". Available fields: ${Object.keys(resolved.fields).join(', ')}` } }];\n  }\n  variables[metaVarName] = resolved.fields[fieldKey];\n}\n\nreturn [{\n  json: {\n    phone: resolved.phone,\n    meta_template_name: tpl.code,\n    meta_language: tpl.provider_language || 'es',\n    variables,\n    alert_instance_id: resolved.alert_instance_id || null,\n    performed_by: resolved.performed_by || null,\n    phone_from_responsible: !!resolved.phone_from_responsible\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        89520,
-        314176
+        91360,
+        313440
       ],
-      "id": "d9ea5c5b-d7b1-4b88-9b7f-449e5599c616",
+      "id": "bd2e70b7-d056-4448-bc62-79986804aaee",
       "name": "Map Variables via Schema"
     },
     {
@@ -460,10 +463,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        89984,
-        314272
+        91824,
+        313536
       ],
-      "id": "b06a40ce-c8ab-4311-b97f-b5e848ec9d2e",
+      "id": "658590e6-e185-498c-b414-dcbfa82b71ad",
       "name": "Get WhatsApp Test Config (Outbound)",
       "alwaysOutputData": true,
       "credentials": {
@@ -475,15 +478,15 @@
     },
     {
       "parameters": {
-        "jsCode": "// Same system_configurations keys (whatsapp_test_mode_enabled / whatsapp_test_phone_whitelist)\n// that gate the inbound WhatsApp agent in Whats App.json — a single shared whitelist for\n// both directions, per product decision.\nconst cfg = $input.first().json;\nconst payload = $('Map Variables via Schema').first().json;\nconst phone = payload.phone;\n\nconst testModeEnabled = !!cfg.whatsapp_test_mode_enabled;\nconst rawList = cfg.whatsapp_test_phone_whitelist || '';\nconst whitelist = rawList\n  .split(',')\n  .map((p) => '+' + String(p).trim().replace(/\\D/g, ''))\n  .filter((p) => p !== '+');\n\nconst isWhitelisted = whitelist.includes(phone);\nconst allowed = !testModeEnabled || isWhitelisted;\n\nreturn [{\n  json: {\n    ...payload,\n    allowed,\n    is_test_mode: testModeEnabled,\n    is_whitelisted: isWhitelisted\n  }\n}];"
+        "jsCode": "// Normaliza a E.164 asumiendo Uruguay cuando el numero no trae codigo de pais:\n//   09X XXX XXX -> +5989XXXXXXX | 9XXXXXXX -> +5989XXXXXXX | fijo 2XXXXXXX / 4XXXXXXX -> +598...\n//   598... sin \"+\" se respeta; \"+598 09...\" pierde el 0 de mas; \"00\" se trata como \"+\".\n// Devuelve null si el resultado no es un numero plausible.\nconst normalizeUyPhone = (raw) => {\n  const s = String(raw || '').trim();\n  let d = s.replace(/\\D/g, '');\n  if (!d) return null;\n  const international = s.startsWith('+') || d.startsWith('00');\n  if (d.startsWith('00')) d = d.slice(2);\n  if (d.startsWith('5980')) d = '598' + d.slice(4);\n  if (!international) {\n    if (/^09\\d{7}$/.test(d)) d = '598' + d.slice(1);\n    else if (/^[249]\\d{7}$/.test(d)) d = '598' + d;\n  }\n  if (d.startsWith('598')) return d.length === 11 ? '+' + d : null;\n  return d.length >= 10 && d.length <= 15 ? '+' + d : null;\n};\n\n// Same system_configurations keys (whatsapp_test_mode_enabled / whatsapp_test_phone_whitelist)\n// that gate the inbound WhatsApp agent in Whats App.json — a single shared whitelist for\n// both directions, per product decision.\nconst cfg = $input.first().json;\nconst payload = $('Map Variables via Schema').first().json;\nconst phone = payload.phone;\n\nconst testModeEnabled = !!cfg.whatsapp_test_mode_enabled;\nconst rawList = cfg.whatsapp_test_phone_whitelist || '';\nconst whitelist = rawList\n  .split(',')\n  .map((p) => normalizeUyPhone(p))\n  .filter(Boolean);\n\nconst isWhitelisted = whitelist.includes(phone);\nconst allowed = !testModeEnabled || isWhitelisted;\n\nreturn [{\n  json: {\n    ...payload,\n    allowed,\n    is_test_mode: testModeEnabled,\n    is_whitelisted: isWhitelisted\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        90224,
-        314272
+        92064,
+        313536
       ],
-      "id": "557a1910-713e-45ac-9ad9-922ccdd5f1f9",
+      "id": "8e2cafe3-f675-463c-8b84-8c2b34f8f9ac",
       "name": "Check Test Whitelist (Outbound)"
     },
     {
@@ -514,10 +517,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        90464,
-        314352
+        92304,
+        313616
       ],
-      "id": "dfeb1ee2-ec24-4edb-b5bb-91673f2e85cd",
+      "id": "a513c4dd-f85f-4d94-92c6-30301f89db47",
       "name": "Allowed To Proceed? (Outbound Test Mode)"
     },
     {
@@ -527,10 +530,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        90704,
-        314448
+        92544,
+        313712
       ],
-      "id": "eebef184-aeea-4e94-96ab-30edb9d08b73",
+      "id": "bcfbfb21-e415-40ff-b1f7-0c0d5bdbdcd2",
       "name": "Result: Skipped (Test Mode)"
     },
     {
@@ -560,10 +563,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        89760,
-        314176
+        91600,
+        313440
       ],
-      "id": "eaa3377b-6c4d-405b-a1f0-8d34dcdb4f0d",
+      "id": "b56c6bb6-75dc-431d-82a2-7ab6f1971411",
       "name": "Has Error? (Variables)"
     },
     {
@@ -573,10 +576,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        90704,
-        314256
+        92544,
+        313520
       ],
-      "id": "0bd5ba5f-d203-4dda-bb51-aba22fb163ee",
+      "id": "9481a2fa-45db-43aa-a8d5-63057ace21a6",
       "name": "Prepare Send Payload"
     },
     {
@@ -587,10 +590,10 @@
       "type": "@ycloud-ai/n8n-nodes-ycloud.ycloud",
       "typeVersion": 1,
       "position": [
-        90944,
-        314256
+        92784,
+        313520
       ],
-      "id": "029498d5-4295-4fdc-a1ed-3765dde569e9",
+      "id": "9bfc781d-a078-4e9d-b8ac-9ff1058f0201",
       "name": "Get Templates (YCloud)",
       "alwaysOutputData": true,
       "credentials": {
@@ -607,10 +610,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        91184,
-        314256
+        93024,
+        313520
       ],
-      "id": "95d91da9-7951-402e-869e-ee6099019493",
+      "id": "52b19962-eae6-49ef-b7e0-e8a5869e1e2b",
       "name": "Validate Template & Params"
     },
     {
@@ -641,10 +644,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        91424,
-        314256
+        93264,
+        313520
       ],
-      "id": "7cbe54a7-8653-4641-9dc2-ad1a4f3ceca4",
+      "id": "c29b3070-30e9-4203-98eb-db7e3246f8ea",
       "name": "Has Error? (Template)"
     },
     {
@@ -677,10 +680,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        91664,
-        314352
+        93504,
+        313520
       ],
-      "id": "3977db76-4e9a-435d-ae18-33317759e9fc",
+      "id": "c2fc6cd7-9abe-4d19-9b62-d7974fd1c30b",
       "name": "Send via YCloud",
       "credentials": {
         "httpHeaderAuth": {
@@ -696,10 +699,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        91904,
-        314352
+        93744,
+        313520
       ],
-      "id": "d5ac0711-f464-47e7-8b25-ddf35c0093f5",
+      "id": "2158d56e-cf2b-4561-912d-1ec5295799b5",
       "name": "Check YCloud Response"
     },
     {
@@ -729,10 +732,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        92144,
-        314352
+        93984,
+        313520
       ],
-      "id": "61d84503-e668-440d-bef7-50b51fa02153",
+      "id": "1fe862ba-aa4a-465e-9740-c1b87cec5e98",
       "name": "Has Error? (YCloud)"
     },
     {
@@ -742,10 +745,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        92384,
-        314448
+        94688,
+        313520
       ],
-      "id": "2099e24e-2e6f-4879-ae9e-d6a777603125",
+      "id": "30bef460-7c91-4966-8b61-bcf8ed14ce1c",
       "name": "Result: Sent"
     },
     {
@@ -753,16 +756,16 @@
         "operation": "executeQuery",
         "query": "INSERT INTO public.alert_actions\n  (alert_instance_id, action_type, action_data, result_status, result_message, performed_by, performed_at)\nVALUES (\n  $1::int, 'SEND_WHATSAPP', $2::jsonb, 'SUCCESS', $3,\n  NULLIF($4::text, '')::uuid,\n  now()\n)\nRETURNING alert_instance_id;",
         "options": {
-          "queryReplacement": "={{ [ $('When Called by Alert Scheduler').first().json.alert_instance_id, JSON.stringify({ message_id: $json.message_id || null, ycloud_status: $json.ycloud_status || null, phone: $json.phone || null, template: $json.meta_template_name || null }), 'WhatsApp enviado automáticamente (' + ($json.ycloud_status || 'sent') + ')', ($('When Called by Alert Scheduler').first().json.performed_by || '') ] }}"
+          "queryReplacement": "={{ [ $('When Called by Alert Scheduler').first().json.alert_instance_id, JSON.stringify({ message_id: $json.message_id || null, ycloud_status: $json.ycloud_status || null, phone: $json.phone || null, phone_from_responsible: !!$json.phone_from_responsible, template: $json.meta_template_name || null }), 'WhatsApp enviado automáticamente (' + ($json.ycloud_status || 'sent') + ')', ($('When Called by Alert Scheduler').first().json.performed_by || '') ] }}"
         }
       },
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        92384,
-        314176
+        94224,
+        313520
       ],
-      "id": "8687e755-6660-43b1-808a-509b2c2ea0fa",
+      "id": "ed97eb6c-d494-4984-8e4a-1173d69bee68",
       "name": "Record Sent Action",
       "alwaysOutputData": true,
       "credentials": {
@@ -783,10 +786,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        92624,
-        314256
+        94464,
+        313520
       ],
-      "id": "3d055d42-42cf-4cbf-9000-6e1ac712ee21",
+      "id": "22377560-b6ad-4f36-8882-795cef1c383c",
       "name": "Mark Alert Completed",
       "alwaysOutputData": true,
       "credentials": {
@@ -807,10 +810,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        91184,
-        314672
+        94464,
+        314096
       ],
-      "id": "8c818417-54eb-4c46-9c5b-67c83b7a8cfc",
+      "id": "ec1e4d5e-b25f-43d1-958e-7ffefba135de",
       "name": "Record Failed Action",
       "alwaysOutputData": true,
       "credentials": {
@@ -827,10 +830,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        91424,
-        314672
+        94704,
+        314096
       ],
-      "id": "2f2319b5-cd23-413c-9eb0-3cec1b6f2efc",
+      "id": "45f3e91e-d10f-47bc-a6c9-033c99c1496c",
       "name": "Result: Failed"
     },
     {
@@ -840,10 +843,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        87824,
-        314512
+        89312,
+        313792
       ],
-      "id": "b8130bfd-97ad-44e8-a826-711199e76eaf",
+      "id": "1f539748-386c-4c3a-bb24-b4979aee677b",
       "name": "Reason: No Template Config"
     },
     {
@@ -853,36 +856,36 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        88064,
-        314432
+        89552,
+        313712
       ],
-      "id": "d9ddc2a5-5971-48c1-add9-86a31d533008",
+      "id": "363267f4-90ec-41c9-8172-cb1c8d6440ed",
       "name": "Reason: Patient Not Found"
     },
     {
       "parameters": {
-        "jsCode": "const t = $('When Called by Alert Scheduler').first().json;\nreturn [{ json: { result_message: 'Cita no encontrada o no asociada al paciente para reference_id=' + (t.reference_id ?? 'null') } }];"
+        "jsCode": "const t = $('When Called by Alert Scheduler').first().json;\nreturn [{ json: { result_message: 'Cita no encontrada, cancelada o no asociada al paciente para reference_id=' + (t.reference_id ?? 'null') } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        89040,
-        313984
+        90880,
+        313248
       ],
-      "id": "04590a69-6350-4c5c-96fa-a60cf75eaef2",
+      "id": "db4e487e-5e47-4f1e-96b6-75f8affc85ca",
       "name": "Reason: Appointment Not Found"
     },
     {
       "parameters": {
-        "jsCode": "const t = $('When Called by Alert Scheduler').first().json;\nreturn [{ json: { result_message: 'Factura impaga no encontrada para reference_id=' + (t.reference_id ?? 'null') } }];"
+        "jsCode": "const t = $('When Called by Alert Scheduler').first().json;\nreturn [{ json: { result_message: 'Factura con saldo pendiente no encontrada para reference_id=' + (t.reference_id ?? 'null') } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        89040,
-        314528
+        90880,
+        313792
       ],
-      "id": "6149433d-56d2-43ad-8f8d-0a3dfb735e0b",
+      "id": "89183356-4de2-447e-99b7-93a5f0a7ef2d",
       "name": "Reason: Invoice Not Found"
     },
     {
@@ -892,20 +895,149 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        88800,
-        314512
+        90640,
+        313776
       ],
-      "id": "3f21ad6a-2a93-4953-8f2d-edf33fd03f6d",
+      "id": "f98ef6c7-d1e5-44f9-a19a-9a53e2708bac",
       "name": "Reason: Unsupported Entity Type"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5cc718f8-d1d1-4b9c-bbb2-b640adebeca5",
+              "leftValue": "={{ $json.effective_phone || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        89888,
+        313344
+      ],
+      "id": "da7b45b0-aa12-42b3-95d3-7c7e1d8342ca",
+      "name": "Has Phone?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Resolve Recipient Phone').first().json;\nconst fmt = (v) => (String(v || '').trim() ? '\"' + String(v).trim() + '\" (inválido)' : 'vacío');\nconst msg = p.is_dependant\n  ? 'Paciente dependiente sin teléfono válido: propio ' + fmt(p.phone_number) + ', responsable ' + fmt(p.responsible_phone_number) + ' (patient_id=' + p.id + ')'\n  : 'Paciente sin teléfono válido: ' + fmt(p.phone_number) + ' (patient_id=' + p.id + ')';\nreturn [{ json: { result_message: msg } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        90144,
+        313248
+      ],
+      "id": "2e56a10f-e238-4175-a8b1-084d586ec358",
+      "name": "Reason: No Phone"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normaliza a E.164 asumiendo Uruguay cuando el numero no trae codigo de pais:\n//   09X XXX XXX -> +5989XXXXXXX | 9XXXXXXX -> +5989XXXXXXX | fijo 2XXXXXXX / 4XXXXXXX -> +598...\n//   598... sin \"+\" se respeta; \"+598 09...\" pierde el 0 de mas; \"00\" se trata como \"+\".\n// Devuelve null si el resultado no es un numero plausible.\nconst normalizeUyPhone = (raw) => {\n  const s = String(raw || '').trim();\n  let d = s.replace(/\\D/g, '');\n  if (!d) return null;\n  const international = s.startsWith('+') || d.startsWith('00');\n  if (d.startsWith('00')) d = d.slice(2);\n  if (d.startsWith('5980')) d = '598' + d.slice(4);\n  if (!international) {\n    if (/^09\\d{7}$/.test(d)) d = '598' + d.slice(1);\n    else if (/^[249]\\d{7}$/.test(d)) d = '598' + d;\n  }\n  if (d.startsWith('598')) return d.length === 11 ? '+' + d : null;\n  return d.length >= 10 && d.length <= 15 ? '+' + d : null;\n};\n\n// Destinatario: telefono propio del paciente; si es dependiente y no tiene uno\n// valido, el de su responsable (users.responsible_contact_id).\nconst p = $input.first().json;\nconst own = normalizeUyPhone(p.phone_number);\nconst responsible = p.is_dependant ? normalizeUyPhone(p.responsible_phone_number) : null;\n\nreturn [{\n  json: {\n    ...p,\n    effective_phone: own || responsible,\n    phone_from_responsible: !own && !!responsible\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        89664,
+        313344
+      ],
+      "id": "7f74b6cb-ae42-4507-af1c-74f5ec3be9de",
+      "name": "Resolve Recipient Phone"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Interruptor general del envío automático de alertas por WhatsApp (script 189).\n-- Sin la clave (o con cualquier valor que no sea 'true') no se envía.\nSELECT COALESCE((SELECT LOWER(value) FROM public.system_configurations\n                 WHERE key = 'alert_whatsapp_auto_send_enabled' LIMIT 1), 'false') = 'true'\n       AS whatsapp_auto_send_enabled;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        88112,
+        313664
+      ],
+      "id": "485dc32c-454b-4271-8201-891bfa47fbe2",
+      "name": "Get Auto-Send Switch",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "09bce437-171e-49f2-9ab5-28ac8d9b4b32",
+              "leftValue": "={{ $json.whatsapp_auto_send_enabled }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        88352,
+        313664
+      ],
+      "id": "ab8f4333-dda2-489e-8818-5632c53d1e63",
+      "name": "Auto-Send Enabled?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Interruptor general apagado (alert_whatsapp_auto_send_enabled = false): no se envía\n// ni se registra nada; la alerta queda PENDING, igual que con el de email.\nconst trigger = $('When Called by Alert Scheduler').first().json;\nreturn [{ json: { success: false, skipped: true, reason: 'whatsapp_auto_send_disabled', alert_instance_id: trigger.alert_instance_id || null } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        88592,
+        313856
+      ],
+      "id": "6a16c058-fa02-479b-ada8-1369a80eca1d",
+      "name": "Result: Skipped (Disabled)"
     }
   ],
-  "pinData": {},
   "connections": {
     "When Called by Alert Scheduler": {
       "main": [
         [
           {
-            "node": "Get Template Config",
+            "node": "Get Auto-Send Switch",
             "type": "main",
             "index": 0
           }
@@ -956,7 +1088,7 @@
       "main": [
         [
           {
-            "node": "Get Clinic Info",
+            "node": "Resolve Recipient Phone",
             "type": "main",
             "index": 0
           }
@@ -1351,20 +1483,81 @@
           }
         ]
       ]
+    },
+    "Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "Get Clinic Info",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reason: No Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reason: No Phone": {
+      "main": [
+        [
+          {
+            "node": "Record Failed Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Recipient Phone": {
+      "main": [
+        [
+          {
+            "node": "Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Auto-Send Switch": {
+      "main": [
+        [
+          {
+            "node": "Auto-Send Enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-Send Enabled?": {
+      "main": [
+        [
+          {
+            "node": "Get Template Config",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: Skipped (Disabled)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "62717dab-294f-4b79-8dc7-35cb145fc6b8",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"
-  },
-  "nodeGroups": [],
-  "id": "WlxkMz1nFkh6cwJh",
   "tags": []
 }

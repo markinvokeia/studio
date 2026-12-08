@@ -1,19 +1,22 @@
 {
+  "id": "l3W1kWE8HiGiPQBN",
   "name": "Alert Staff Notify",
+  "active": true,
+  "versionId": "bed3b571-482d-4c80-b3c5-bda3ed588d78",
   "nodes": [
     {
       "parameters": {
-        "content": "## Alert Staff Notify — avisos de alertas al equipo (script 168)\n\nDespacha las alert_instances que llevan details_json.staff_dispatch (quién recibe y por qué canales). Cualquier flujo que cree una alerta así llama a este al terminar; también el Alert Scheduler al final de cada corrida. No recibe datos: toma TODO lo pendiente.\n\n1. alert_staff_dispatch_claim($now): marca cada alerta una sola vez (staff_dispatched_at), crea las notificaciones del sistema y devuelve destinatarios + plantillas + interruptores.\n2. Un item por destinatario y canal:\n   · en el sistema → Events (push en vivo; la notificación ya existe)\n   · email (Gmail) → respeta alert_email_auto_send_enabled, el modo prueba (alert_email_test_*), emails rebotados y el canal email de la categoría\n   · WhatsApp (YCloud) → plantilla aprobada, modo prueba de WhatsApp y el canal de la categoría\n3. Cada envío queda en alert_actions (SEND_EMAIL / SEND_WHATSAPP, SUCCESS o FAILED con el motivo).\n\nPlantillas: {{clave}} con las claves de staff_dispatch.fields + recipient.name y clinic.name. Sin plantilla de email se arma uno con staff_dispatch.lines.\n\nUsado por: Lab Orders (alertas \"al entrar\") y Alert Scheduler (reglas con generador, p. ej. LAB_STAGE_OVERDUE).",
+        "content": "## Alert Staff Notify — avisos de alertas al equipo (script 168)\n\nDespacha las alert_instances que llevan details_json.staff_dispatch (quién recibe y por qué canales). Cualquier flujo que cree una alerta así llama a este al terminar; también el Alert Scheduler al final de cada corrida. No recibe datos: toma TODO lo pendiente.\n\n1. alert_staff_dispatch_claim($now): marca cada alerta una sola vez (staff_dispatched_at), crea las notificaciones del sistema y devuelve destinatarios + plantillas + interruptores.\n2. Un item por destinatario y canal:\n   · en el sistema → Events (push en vivo; la notificación ya existe)\n   · email (Gmail) → respeta alert_email_auto_send_enabled, el modo prueba (alert_email_test_*), emails rebotados y el canal email de la categoría\n   · WhatsApp (YCloud) → respeta alert_whatsapp_auto_send_enabled (script 189, se agrega a config en \"Claim staff alerts\"), plantilla aprobada, modo prueba de WhatsApp y el canal de la categoría\n3. Cada envío queda en alert_actions (SEND_EMAIL / SEND_WHATSAPP, SUCCESS o FAILED con el motivo).\n\nPlantillas: {{clave}} con las claves de staff_dispatch.fields + recipient.name y clinic.name. Sin plantilla de email se arma uno con staff_dispatch.lines.\n\nUsado por: Lab Orders (alertas \"al entrar\") y Alert Scheduler (reglas con generador, p. ej. LAB_STAGE_OVERDUE).",
         "height": 520,
         "width": 760
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -200,
-        -600
+        1640,
+        600
       ],
-      "id": "aae73e60-0195-474c-b4d1-43d60dedf1b5",
+      "id": "9f8031fe-45fb-4a6a-9c40-6898f04bcc7b",
       "name": "Flow Documentation"
     },
     {
@@ -29,16 +32,16 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        0
+        1840,
+        1440
       ],
-      "id": "2fbaa06a-9f62-483e-b552-2f9a82061c8a",
+      "id": "f7ff1e3f-8653-488f-9540-e964c4517496",
       "name": "When called"
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT p AS payload FROM public.alert_staff_dispatch_claim($1) p;",
+        "query": "-- config.whatsapp_auto_send_enabled: interruptor general de WhatsApp de alertas (script 189).\n-- Se agrega acá para no redefinir alert_staff_dispatch_claim. Sin la clave, apagado.\nSELECT CASE WHEN p ? 'config'\n            THEN jsonb_set(p, '{config,whatsapp_auto_send_enabled}', to_jsonb(sw.enabled))\n            ELSE p END AS payload\nFROM public.alert_staff_dispatch_claim($1) p\nCROSS JOIN (\n  SELECT COALESCE((SELECT LOWER(value) FROM public.system_configurations\n                   WHERE key = 'alert_whatsapp_auto_send_enabled' LIMIT 1), 'false') = 'true' AS enabled\n) sw;",
         "options": {
           "queryReplacement": "={{ [$now.toISO()] }}"
         }
@@ -46,10 +49,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        240,
-        0
+        2080,
+        1440
       ],
-      "id": "6d961b84-3134-4d2e-a354-cb3801d2e44d",
+      "id": "fdc0d0fa-c0f7-462c-a234-6c3419dbbd00",
       "name": "Claim staff alerts",
       "credentials": {
         "postgres": {
@@ -65,10 +68,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
-        0
+        2320,
+        1440
       ],
-      "id": "44e33398-b8ce-44bf-9126-3ec601e6d19c",
+      "id": "fcf6ae43-5c74-4bac-8433-82cccb54fca7",
       "name": "Explode recipients"
     },
     {
@@ -154,11 +157,11 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        720,
-        0
+        2560,
+        1440
       ],
       "name": "By channel",
-      "id": "2504e7aa-b876-457f-8105-61aaaaffb1bf"
+      "id": "8497f53e-0695-4bc7-9dfb-7082f38822ca"
     },
     {
       "parameters": {
@@ -227,11 +230,11 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        960,
-        -240
+        2800,
+        1200
       ],
       "name": "Push notification",
-      "id": "4a98c0f2-8b1b-421c-a326-b3ae4af57fbe",
+      "id": "00e26ba8-0cfe-40c1-90a5-a5c56010a2f6",
       "onError": "continueRegularOutput"
     },
     {
@@ -241,11 +244,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        0
+        2800,
+        1440
       ],
       "name": "Build email",
-      "id": "0fda8eec-92e4-4dfa-adb8-21b334f25ac2"
+      "id": "f90c4055-7901-4e62-b0d7-16b97a0952a4"
     },
     {
       "parameters": {
@@ -275,11 +278,11 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1200,
-        0
+        3040,
+        1440
       ],
       "name": "Email ready?",
-      "id": "0ad96e8b-50b7-40b2-9294-04b6c619087e"
+      "id": "450d5836-885c-4202-befc-13c5063fb2d5"
     },
     {
       "parameters": {
@@ -294,12 +297,12 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1440,
-        -80
+        3280,
+        1360
       ],
       "name": "Send email",
       "webhookId": "46e68028-a94e-4106-879f-a1d5eae9857e",
-      "id": "c0d89f2e-d500-4566-b950-bc40c62fc911",
+      "id": "3109ae86-536a-48bf-87ff-548a89abc799",
       "credentials": {
         "gmailOAuth2": {
           "id": "NUeedDpjoyikxk43",
@@ -315,11 +318,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        -80
+        3520,
+        1360
       ],
       "name": "Check email",
-      "id": "71f521b7-d857-4f90-8c5f-44ce7bfa5240"
+      "id": "c2011706-6845-4501-8a98-fd6862ae9c1a"
     },
     {
       "parameters": {
@@ -328,24 +331,24 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
-        80
+        3280,
+        1520
       ],
       "name": "Email skipped",
-      "id": "7b453e71-471f-4ea1-afe9-05a85e3ede9e"
+      "id": "07020064-598c-44c8-9215-a6e678ca4d53"
     },
     {
       "parameters": {
-        "jsCode": "// Variables de la plantilla WHATSAPP (variables_schema: { variable_meta: clave })\n// con las claves de staff_dispatch.fields. Respeta el modo prueba de WhatsApp\n// (whatsapp_test_mode_enabled / whatsapp_test_phone_whitelist) y el canal de la categoría.\nconst j = $json;\nconst cfg = j.config || {};\nconst fail = (reason) => [{ json: { ...j, ok: false, reason } }];\nif (!j.channel_enabled) return fail(`El canal WhatsApp está deshabilitado para la categoría \"${j.category_slug}\"`);\nconst tpl = j.template;\nif (!tpl || !tpl.code) return fail('Plantilla de WhatsApp inactiva o inexistente');\nconst digits = String(j.recipient?.phone || '').replace(/\\D/g, '');\nif (!digits) return fail(`${j.recipient?.name || j.recipient?.user_id}: sin teléfono`);\nconst phone = '+' + digits;\nif (cfg.whatsapp_test_mode) {\n  const whitelist = String(cfg.whatsapp_test_whitelist || '').split(',').map((p) => '+' + String(p).trim().replace(/\\D/g, '')).filter((p) => p !== '+');\n  if (!whitelist.includes(phone)) return fail(`Modo prueba de WhatsApp: ${phone} no está en la lista permitida`);\n}\nconst schema = tpl.variables_schema || {};\nconst parameters = [];\nfor (const [name, key] of Object.entries(schema)) {\n  if (!(key in j.fields)) return fail(`La plantilla ${tpl.code} usa la clave desconocida \"${key}\"`);\n  parameters.push({ type: 'text', parameter_name: name, text: String(j.fields[key] || '-') });\n}\nreturn [{ json: {\n  ...j, ok: true, phone,\n  body: {\n    from: $env.YCLOUD_WHATSAPP_FROM || '+59894024661',\n    to: phone,\n    type: 'template',\n    template: { name: tpl.code, language: { code: tpl.language || 'es' }, components: parameters.length ? [{ type: 'body', parameters }] : [] },\n  },\n} }];"
+        "jsCode": "// Variables de la plantilla WHATSAPP (variables_schema: { variable_meta: clave })\n// con las claves de staff_dispatch.fields. Respeta el modo prueba de WhatsApp\n// (whatsapp_test_mode_enabled / whatsapp_test_phone_whitelist), el canal de la categoría y el\n// interruptor general alert_whatsapp_auto_send_enabled (como el de email en \"Build email\").\nconst j = $json;\nconst cfg = j.config || {};\nconst fail = (reason) => [{ json: { ...j, ok: false, reason } }];\nif (!cfg.whatsapp_auto_send_enabled) {\n  return fail('Los WhatsApp automáticos de alertas están apagados (alert_whatsapp_auto_send_enabled)');\n}\nif (!j.channel_enabled) return fail(`El canal WhatsApp está deshabilitado para la categoría \"${j.category_slug}\"`);\nconst tpl = j.template;\nif (!tpl || !tpl.code) return fail('Plantilla de WhatsApp inactiva o inexistente');\nconst digits = String(j.recipient?.phone || '').replace(/\\D/g, '');\nif (!digits) return fail(`${j.recipient?.name || j.recipient?.user_id}: sin teléfono`);\nconst phone = '+' + digits;\nif (cfg.whatsapp_test_mode) {\n  const whitelist = String(cfg.whatsapp_test_whitelist || '').split(',').map((p) => '+' + String(p).trim().replace(/\\D/g, '')).filter((p) => p !== '+');\n  if (!whitelist.includes(phone)) return fail(`Modo prueba de WhatsApp: ${phone} no está en la lista permitida`);\n}\nconst schema = tpl.variables_schema || {};\nconst parameters = [];\nfor (const [name, key] of Object.entries(schema)) {\n  if (!(key in j.fields)) return fail(`La plantilla ${tpl.code} usa la clave desconocida \"${key}\"`);\n  parameters.push({ type: 'text', parameter_name: name, text: String(j.fields[key] || '-') });\n}\nreturn [{ json: {\n  ...j, ok: true, phone,\n  body: {\n    from: $env.YCLOUD_WHATSAPP_FROM || '+59894024661',\n    to: phone,\n    type: 'template',\n    template: { name: tpl.code, language: { code: tpl.language || 'es' }, components: parameters.length ? [{ type: 'body', parameters }] : [] },\n  },\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        320
+        2800,
+        1760
       ],
       "name": "Build WhatsApp",
-      "id": "91d41625-a669-4079-a541-fafac1f2a975"
+      "id": "868f354a-a5a9-49e7-be3f-1d2b8d6a88eb"
     },
     {
       "parameters": {
@@ -375,11 +378,11 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1200,
-        320
+        3040,
+        1760
       ],
       "name": "WhatsApp ready?",
-      "id": "6ab8a48c-8157-4df5-8491-2f690e86e2e6"
+      "id": "95f7a6ac-1349-4f40-9ab1-7294a5957c37"
     },
     {
       "parameters": {
@@ -411,11 +414,11 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1440,
-        240
+        3280,
+        1680
       ],
       "name": "Send WhatsApp",
-      "id": "27675b51-2b0c-44c4-ae26-b5637d7be2d5",
+      "id": "b2a8e88d-a3de-41cf-8d4f-82a8334f9836",
       "credentials": {
         "httpHeaderAuth": {
           "id": "H5zbiBMT148GZMcX",
@@ -431,11 +434,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        240
+        3520,
+        1680
       ],
       "name": "Check WhatsApp",
-      "id": "3b5f6e91-e724-4118-98aa-c5c7fad113c5"
+      "id": "5e433cff-0bac-487c-b464-7b295a3e6637"
     },
     {
       "parameters": {
@@ -444,11 +447,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
-        400
+        3280,
+        1840
       ],
       "name": "WhatsApp skipped",
-      "id": "6ac8ce05-f389-43fd-b02c-d0afce2b6df5"
+      "id": "83b2367c-435d-4e5d-9022-8578b5ca8e18"
     },
     {
       "parameters": {
@@ -461,11 +464,11 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1920,
-        160
+        3760,
+        1600
       ],
       "name": "Record alert action",
-      "id": "63972935-3454-4357-82cc-bce6de2d7fc7",
+      "id": "ec87079c-a87f-4a6d-aa53-1557f3aaf240",
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
@@ -475,7 +478,6 @@
       "onError": "continueRegularOutput"
     }
   ],
-  "pinData": {},
   "connections": {
     "When called": {
       "main": [
@@ -660,12 +662,10 @@
       ]
     }
   },
-  "active": false,
   "settings": {
-    "executionOrder": "v1"
-  },
-  "meta": {
-    "templateCredsSetupCompleted": true
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
   "tags": []
 }

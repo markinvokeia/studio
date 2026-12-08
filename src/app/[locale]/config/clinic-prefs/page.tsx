@@ -14,6 +14,7 @@ import {
   FileText,
   HelpCircle,
   Mail,
+  MessageCircle,
   Percent,
   Sparkles,
   Save,
@@ -509,6 +510,42 @@ export default function ClinicPrefsConfigPage() {
                 )}
               >
                 {automation.alert_email_auto_send_enabled ? t('alertEmail.notice.on') : t('alertEmail.notice.off')}
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* ── WhatsApp automáticos de alertas ────────────────────────── */}
+          <Card data-help-id="config.clinic-prefs.section.alert-whatsapp">
+            <CardContent className="space-y-5 p-5">
+              <div className="flex items-center gap-2">
+                <MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <h2 className="text-sm font-semibold">{t('alertWhatsapp.sectionTitle')}</h2>
+              </div>
+
+              {isAutomationLoading ? (
+                <Skeleton className="h-8 w-full rounded-lg" />
+              ) : (
+                <SettingRow
+                  label={t('alertWhatsapp.enabled.label')}
+                  help={t('alertWhatsapp.enabled.help')}
+                  disabled={!!automationError}
+                  control={
+                    <Switch
+                      checked={automation.alert_whatsapp_auto_send_enabled}
+                      disabled={!canEdit || !!automationError}
+                      onCheckedChange={(v) => patchAutomation({ alert_whatsapp_auto_send_enabled: v })}
+                    />
+                  }
+                />
+              )}
+
+              <p
+                className={cn(
+                  'rounded-xl px-4 py-3 text-xs leading-relaxed text-muted-foreground',
+                  automation.alert_whatsapp_auto_send_enabled ? 'bg-primary/5' : 'bg-muted/60'
+                )}
+              >
+                {automation.alert_whatsapp_auto_send_enabled ? t('alertWhatsapp.notice.on') : t('alertWhatsapp.notice.off')}
               </p>
             </CardContent>
           </Card>

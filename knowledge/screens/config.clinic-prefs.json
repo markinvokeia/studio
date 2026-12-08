@@ -35,6 +35,10 @@
       "label": "Emails de alertas",
       "description": "Si las alertas envían su correo solas al paciente."
     },
+    "config.clinic-prefs.section.alert-whatsapp": {
+      "label": "WhatsApp de alertas",
+      "description": "Si las alertas envían su WhatsApp solas, a pacientes y al equipo. No afecta al agente de WhatsApp."
+    },
     "config.clinic-prefs.section.assistant": {
       "label": "Asistente guiado",
       "description": "Mascota visible o sólo el ícono de ayuda."

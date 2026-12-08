@@ -15,6 +15,11 @@ import { api, REQUEST_TIMEOUT_MS, type ApiRequestOptions } from '@/services/api'
  * crean desactivadas con database/scripts/133.
  */
 export const ALERT_EMAIL_AUTO_SEND_KEY = 'alert_email_auto_send_enabled';
+/**
+ * Interruptor general de las alertas por WhatsApp (database/scripts/189). Sin la clave,
+ * apagado: así lo leen también "Alert WhatsApp Auto-Send" y "Alert Staff Notify".
+ */
+export const ALERT_WHATSAPP_AUTO_SEND_KEY = 'alert_whatsapp_auto_send_enabled';
 export const GOOGLE_CALENDAR_SYNC_MODE_KEY = 'google_calendar_sync_mode';
 /** Asistente guiado: si la mascota se ve (database/scripts/142). Sin la clave, se ve. */
 export const HELP_MASCOT_VISIBLE_KEY = 'help_mascot_visible';
@@ -89,6 +94,11 @@ export function parseAlertEmailAutoSend(configs: SystemConfiguration[]): boolean
   return String(value ?? '').trim().toLowerCase() === 'true';
 }
 
+export function parseAlertWhatsappAutoSend(configs: SystemConfiguration[]): boolean {
+  const value = configs.find((c) => c.key === ALERT_WHATSAPP_AUTO_SEND_KEY)?.value;
+  return String(value ?? '').trim().toLowerCase() === 'true';
+}
+
 export function parseGoogleCalendarSyncMode(configs: SystemConfiguration[]): GoogleCalendarSyncMode {
   const value = String(configs.find((c) => c.key === GOOGLE_CALENDAR_SYNC_MODE_KEY)?.value ?? '').trim().toLowerCase();
   return (GOOGLE_CALENDAR_SYNC_MODES as string[]).includes(value) ? (value as GoogleCalendarSyncMode) : 'none';
@@ -140,6 +150,7 @@ export async function fetchScheduleExportSettings(options?: ApiRequestOptions): 
 
 export const DEFAULT_CLINIC_AUTOMATION_SETTINGS: ClinicAutomationSettings = {
   alert_email_auto_send_enabled: false,
+  alert_whatsapp_auto_send_enabled: false,
   google_calendar_sync_mode: 'none',
   help_mascot_visible: true,
   appointment_schedule_export: DEFAULT_SCHEDULE_EXPORT_SETTINGS,
@@ -149,6 +160,7 @@ export async function fetchClinicAutomationSettings(options?: ApiRequestOptions)
   const configs = await fetchSystemConfigs(options);
   return {
     alert_email_auto_send_enabled: parseAlertEmailAutoSend(configs),
+    alert_whatsapp_auto_send_enabled: parseAlertWhatsappAutoSend(configs),
     google_calendar_sync_mode: parseGoogleCalendarSyncMode(configs),
     help_mascot_visible: parseHelpMascotVisible(configs),
     appointment_schedule_export: parseScheduleExportSettings(configs),
@@ -167,6 +179,14 @@ export async function updateClinicAutomationSettings(
       value: next.alert_email_auto_send_enabled ? 'true' : 'false',
       data_type: 'boolean',
       description: 'Interruptor general del envío automático de emails de alertas. Con false no se envía ningún email automático aunque la regla tenga auto_send_email.',
+    }, options);
+  }
+  if (next.alert_whatsapp_auto_send_enabled !== previous.alert_whatsapp_auto_send_enabled) {
+    await saveSystemConfig({
+      key: ALERT_WHATSAPP_AUTO_SEND_KEY,
+      value: next.alert_whatsapp_auto_send_enabled ? 'true' : 'false',
+      data_type: 'boolean',
+      description: 'Interruptor general del envío automático de alertas por WhatsApp (pacientes y equipo). Con false no se envía ningún WhatsApp automático aunque la regla tenga auto_send_sms.',
     }, options);
   }
   if (next.google_calendar_sync_mode !== previous.google_calendar_sync_mode) {

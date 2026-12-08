@@ -42,6 +42,11 @@
       "details": "Whether alerts send their email to the patient on their own."
     },
     {
+      "id": "alert-whatsapp",
+      "title": "Alert WhatsApp messages",
+      "details": "Whether alerts send their WhatsApp message on their own, to patients and staff. It doesn't affect the WhatsApp agent."
+    },
+    {
       "id": "assistant",
       "title": "Guided assistant",
       "details": "Mascot visible or only the help icon."

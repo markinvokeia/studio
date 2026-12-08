@@ -10418,6 +10418,17 @@
         "confirm": "Enable"
       }
     },
+    "alertWhatsapp": {
+      "sectionTitle": "Automatic WhatsApp alerts",
+      "enabled": {
+        "label": "Send alert WhatsApp messages automatically",
+        "help": "Master switch for patients and staff. When off, no WhatsApp alert is sent on its own even if a rule has it checked; alerts are still generated. It doesn't affect the WhatsApp agent."
+      },
+      "notice": {
+        "on": "WhatsApp messages are sent only for rules that have \"Send SMS automatically\" checked and a WhatsApp template (System → Alert rules), and for staff notices that have the WhatsApp channel.",
+        "off": "No automatic WhatsApp alert is sent, neither to patients nor to staff. Alerts stay pending to be handled manually."
+      }
+    },
     "scheduleExport": {
       "sectionTitle": "Export calendar to Excel",
       "help": "Format of the Excel file downloaded from the calendar with the spreadsheet button. Applies to every user.",

@@ -62,6 +62,14 @@
       "skipIfMissing": true
     },
     {
+      "id": "alert-whatsapp",
+      "action": "highlight",
+      "target": "config.clinic-prefs.section.alert-whatsapp",
+      "title": "WhatsApp de alertas",
+      "details": "Si las alertas envían su WhatsApp solas, a pacientes y al equipo. No afecta al agente de WhatsApp.",
+      "skipIfMissing": true
+    },
+    {
       "id": "assistant",
       "action": "highlight",
       "target": "config.clinic-prefs.section.assistant",
