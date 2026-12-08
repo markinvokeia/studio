@@ -2,7 +2,7 @@
   "id": "xtGcv29jc9QQun7V",
   "name": "Study Orders - Extract",
   "active": true,
-  "versionId": "60a0e4e2-8612-43a9-8b7f-611efd8a5934",
+  "versionId": "74c1693b-e22c-4e3a-ae7a-a2de82f8d94b",
   "nodes": [
     {
       "parameters": {
@@ -235,7 +235,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "\n-- $1 documento normalizado (vacío si no se pudo leer)\n-- doc_matches: pacientes con ese documento. doctors: los doctores activos (rol medico), para\n-- buscar por nombre al doctor de la orden (en buildOrderPrefill).\nSELECT (SELECT coalesce(json_agg(json_build_object(\n                 'id', u.id::text, 'name', u.name, 'identity_document', u.identity_document,\n                 'phone', u.phone_number, 'email', u.email)), '[]'::json)\n          FROM public.users u\n         WHERE $1 <> ''\n           AND COALESCE(u.is_active, true)\n           AND regexp_replace(upper(coalesce(u.identity_document, '')), '[^0-9A-Z]', '', 'g') = $1) AS doc_matches,\n       (SELECT coalesce(json_agg(json_build_object('id', d.id::text, 'name', d.name)), '[]'::json)\n          FROM (SELECT DISTINCT u.id, u.name\n                  FROM public.users u\n                  JOIN public.user_roles ur ON ur.user_id = u.id AND COALESCE(ur.is_active, true)\n                  JOIN public.roles r ON r.id = ur.role_id\n                 WHERE COALESCE(u.is_active, true)\n                   AND lower(r.name) IN ('medico', 'médico', 'doctor')) d) AS doctors;",
+        "query": "\n-- $1 documento normalizado (vacío si no se pudo leer)\n-- doc_matches: pacientes con ese documento. doctors: los doctores activos (rol medico), para\n-- buscar por nombre al doctor de la orden (en buildOrderPrefill).\nSELECT (SELECT coalesce(json_agg(json_build_object(\n                 'id', u.id::text, 'name', u.name, 'identity_document', u.identity_document,\n                 'phone', u.phone_number, 'email', u.email)), '[]'::json)\n          FROM public.users u\n         WHERE $1 <> ''\n           AND COALESCE(u.is_active, true)\n           AND regexp_replace(upper(coalesce(u.identity_document, '')), '[^0-9A-Z]', '', 'g') = $1) AS doc_matches,\n       (SELECT coalesce(json_agg(json_build_object('id', d.id::text, 'name', d.name)), '[]'::json)\n          FROM (SELECT DISTINCT u.id, u.name\n                  FROM public.users u\n                  JOIN public.user_roles ur ON ur.user_id = u.id AND COALESCE(ur.is_active, true)\n                  JOIN public.roles r ON r.id = ur.role_id\n                 WHERE COALESCE(u.is_active, true)\n                   AND lower(r.name) IN ('medico', 'médico', 'doctor', 'derivante')) d) AS doctors;",
         "options": {
           "queryReplacement": "={{ [ $json.doc ] }}"
         }

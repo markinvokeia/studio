@@ -1,0 +1,209 @@
+{
+  "id": "lLewtoAW6NnnT9zS",
+  "name": "FacturApp - Importar odontólogos",
+  "active": false,
+  "versionId": "3f65f10b-77c9-4aed-8e81-d0ed9f2a6f33",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "94a2b130-c6f2-4850-81c6-0001b495529a",
+      "name": "Ejecutar importación",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "543d2b53-83a4-460c-8248-a091ea40d689",
+              "name": "spreadsheet_id",
+              "value": "REEMPLAZAR_POR_EL_ID_DE_LA_HOJA",
+              "type": "string"
+            },
+            {
+              "id": "220a2447-1858-4ce4-a5be-0000ed56db3a",
+              "name": "sheet_name",
+              "value": "Odontólogos",
+              "type": "string"
+            },
+            {
+              "id": "4a232f23-e79d-49d7-a9ee-4fac216ef8ff",
+              "name": "include_inactive",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "265fe55f-03cc-4f22-98e4-e0423688245d",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Configuración').first().json.spreadsheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Configuración').first().json.sheet_name }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "fa1af7a5-b24c-4301-844c-14a8be205664",
+      "name": "Leer hoja Odontólogos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "LFJDvWZCGZC83ojw",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normaliza las filas de la hoja \"Odontólogos\" (mismas columnas que el export\n// de FacturApp) y separa las que tienen errores. Sale UN solo item con todo.\n//\n// FacturApp tiene al mismo odontólogo cargado varias veces (una por sucursal):\n// mismo nombre + mismo correo o celular = la misma persona. Queda UNA fila\n// (la activa; si no, la más reciente) con las sucursales de todas.\n\nconst cfg = $('Configuración').first().json;\nconst includeInactive = cfg.include_inactive === true;\n\nconst isBlank = (v) => v === undefined || v === null || String(v).trim() === '';\nconst str = (v) => (typeof v === 'number' ? (Number.isInteger(v) ? v.toFixed(0) : String(v)) : String(v ?? ''));\nconst text = (v) => (isBlank(v) ? null : str(v).trim().replace(/\\s+/g, ' '));\n\nfunction bool(v, dflt) {\n  if (typeof v === 'boolean') return v;\n  const s = str(v).trim().toUpperCase();\n  if (['TRUE', 'VERDADERO', '1', 'SI', 'SÍ', 'S'].includes(s)) return true;\n  if (['FALSE', 'FALSO', '0', 'NO', 'N'].includes(s)) return false;\n  return s === '' ? dflt : null;\n}\n\nfunction date(v) {\n  if (isBlank(v)) return null;\n  const pad = (n) => String(n).padStart(2, '0');\n  if (typeof v === 'number') {\n    const d = new Date(Math.round((v - 25569) * 86400 * 1000));\n    if (Number.isNaN(d.getTime())) return null;\n    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;\n  }\n  const s = str(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}):(\\d{2})(?::(\\d{2}))?)?/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}T${m[4] ?? '00'}:${m[5] ?? '00'}:${m[6] ?? '00'}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?/);\n  if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}T${pad(m[4] ?? 0)}:${m[5] ?? '00'}:${m[6] ?? '00'}`;\n  return null;\n}\n\n// Mismo criterio que normalize_phone_uy() de la base: \"+598…\" o null\nfunction phone(v) {\n  if (isBlank(v)) return null;\n  const d = str(v).replace(/\\D/g, '');\n  let n = d;\n  if (/^0[0-9]{8}$/.test(d)) n = '598' + d.slice(1);\n  else if (/^[2-9][0-9]{7}$/.test(d)) n = '598' + d;\n  return n.length >= 10 && n.length <= 15 ? '+' + n : null;\n}\n// \"099 123 456 / 2901 2345\" → los números por separado\nconst phones = (v) => str(v).split(/[\\/;|]| y | o /i).map(phone).filter(Boolean);\n\nconst nameKey = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst JUNK_NAME = new Set(['n/a', 'na', 's/d', 'sd', '-', '.', 'sin nombre', 'x']);\nconst JUNK_ADDRESS = new Set(['n/a', 'na', 's/n', 'sn', 's/d', 'sd', '-', '--', '.', '0', 'sin dato', 'sin datos', 'x']);\nconst EMAIL_RE = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\n\nconst rows = [];\nconst errors = [];\nconst warnings = [];\nlet read = 0;\nlet skippedEmpty = 0;\nlet skippedTemplate = 0;\n\n$input.all().forEach((item, idx) => {\n  const r = item.json;\n  const rowNumber = r.row_number ?? idx + 2;\n  read += 1;\n  if (isBlank(r.id) && isBlank(r.nombre)) { skippedEmpty += 1; return; }\n  if (text(r.id) === 'id' && text(r.nombre) === 'nombre') { skippedTemplate += 1; return; }\n\n  const id = text(r.id);\n  const name = text(r.nombre);\n  const active = bool(r.activo, true);\n  const problems = [];\n  if (!id) problems.push('falta id');\n  if (!name || JUNK_NAME.has(name.toLowerCase())) problems.push('sin nombre');\n  if (active === null) problems.push(`activo inválido (${str(r.activo)})`);\n  if (problems.length) { errors.push({ row: rowNumber, id, reason: problems.join('; '), activo: active }); return; }\n\n  const warn = (reason) => warnings.push({ row: rowNumber, id, reason });\n\n  // Correo: el primero válido (a veces vienen varios separados)\n  let email = null;\n  if (!isBlank(r.mail)) {\n    email = str(r.mail).toLowerCase().split(/[\\s;,\\/]+/).find((e) => EMAIL_RE.test(e)) || null;\n    if (!email) warn('correo inválido: no se carga');\n  }\n\n  const cels = phones(r.celular);\n  const tels = phones(r.telefono);\n  if (!cels.length && /\\d{5,}/.test(str(r.celular))) warn('celular ilegible: no se carga');\n  const main = cels[0] || null;\n  const alt = [...cels.slice(1), ...tels].find((p) => p !== main) || null;\n\n  let rut = null;\n  if (!isBlank(r.rut)) {\n    const d = str(r.rut).replace(/\\D/g, '');\n    if (/^\\d{12}$/.test(d)) rut = d;\n    else warn('RUT inválido: no se carga');\n  }\n\n  const razon = text(r.razonSocial);\n  const businessName = razon && !razon.includes('@') ? razon.slice(0, 200) : null;\n\n  let address = text(r.direccion);\n  if (address && JUNK_ADDRESS.has(address.toLowerCase())) address = null;\n\n  const sucursales = [...new Set(str(r.sucursales).split(/[^0-9]+/).filter(Boolean).map(Number))].sort((a, b) => a - b);\n\n  rows.push({\n    row: rowNumber,\n    fa_id: Number(id) || 0,\n    external_dentist_id: `facturapp:odo:${id}`,\n    name,\n    name_key: nameKey(name),\n    email,\n    phone: main,\n    alt_phone: alt,\n    address,\n    city: text(r.ciudad)?.slice(0, 100) ?? null,\n    rut,\n    business_name: businessName,\n    sucursales,\n    is_active: active,\n    created_at: date(r.fechaAlta),\n  });\n});\n\n// --- Mismo odontólogo cargado varias veces ---------------------------------\n// Grupos por nombre; dentro, mismo correo o mismo celular = misma persona.\nconst byName = new Map();\nfor (const row of rows) {\n  if (!byName.has(row.name_key)) byName.set(row.name_key, []);\n  byName.get(row.name_key).push(row);\n}\nconst better = (a, b) => (a.is_active !== b.is_active ? (a.is_active ? a : b)\n  : (String(a.created_at) !== String(b.created_at) ? (String(a.created_at) > String(b.created_at) ? a : b)\n    : (a.fa_id > b.fa_id ? a : b)));\nconst merged = [];\nlet mergedCount = 0;\nfor (const group of byName.values()) {\n  const clusters = []; // cada uno: { rows, emails:Set, phones:Set }\n  for (const row of group) {\n    const hit = clusters.find((c) => (row.email && c.emails.has(row.email)) || (row.phone && c.phones.has(row.phone)));\n    if (hit) {\n      hit.rows.push(row);\n      if (row.email) hit.emails.add(row.email);\n      if (row.phone) hit.phones.add(row.phone);\n    } else {\n      clusters.push({ rows: [row], emails: new Set(row.email ? [row.email] : []), phones: new Set(row.phone ? [row.phone] : []) });\n    }\n  }\n  for (const c of clusters) {\n    const keep = c.rows.reduce(better);\n    if (c.rows.length > 1) {\n      const all = new Set();\n      for (const r of c.rows) {\n        r.sucursales.forEach((s) => all.add(s));\n        if (r !== keep) {\n          mergedCount += 1;\n          warnings.push({ row: r.row, id: String(r.fa_id), reason: `mismo odontólogo que la fila ${keep.row}: se unifica en esa` });\n        }\n      }\n      keep.sucursales = [...all].sort((a, b) => a - b);\n      keep.email = keep.email || [...c.emails][0] || null;\n      keep.phone = keep.phone || [...c.phones][0] || null;\n      keep.is_active = c.rows.some((r) => r.is_active);\n    }\n    merged.push(keep);\n  }\n}\n\n// --- Datos únicos repetidos entre odontólogos distintos ----------------------\n// Correo o RUT compartido (p. ej. el de la clínica): lo conserva la primera fila.\nmerged.sort((a, b) => a.row - b.row);\nconst seenEmail = new Map();\nconst seenRut = new Map();\nconst out = [];\nlet inactiveInSheet = 0;\nfor (const row of merged) {\n  if (row.email && seenEmail.has(row.email)) {\n    warnings.push({ row: row.row, id: String(row.fa_id), reason: `correo compartido con la fila ${seenEmail.get(row.email)}: no se carga` });\n    row.email = null;\n  }\n  if (row.rut && seenRut.has(row.rut)) {\n    warnings.push({ row: row.row, id: String(row.fa_id), reason: `RUT compartido con la fila ${seenRut.get(row.rut)}: no se carga` });\n    row.rut = null;\n  }\n  if (row.email) seenEmail.set(row.email, row.row);\n  if (row.rut) seenRut.set(row.rut, row.row);\n  if (!row.is_active) inactiveInSheet += 1;\n  // Postgres recibe la lista como literal de arreglo\n  out.push({ ...row, sucursales: `{${row.sucursales.join(',')}}`, fa_id: undefined });\n}\n\n// Las filas sin nombre que además están inactivas no se informan como error\n// si no se piden los inactivos: FacturApp las tiene dadas de baja.\nconst visibleErrors = errors.filter((e) => includeInactive || e.activo !== false).map(({ activo, ...e }) => e);\n\nreturn [{\n  json: {\n    include_inactive: includeInactive,\n    read,\n    skipped_template: skippedTemplate,\n    skipped_empty: skippedEmpty,\n    merged: mergedCount,\n    inactive_in_sheet: inactiveInSheet,\n    valid: out.length,\n    rows: out,\n    errors: visibleErrors,\n    errors_inactive_hidden: errors.length - visibleErrors.length,\n    warnings,\n  },\n}];\n"
+      },
+      "id": "edf8a882-5ff8-4679-bfee-29b175c88e6a",
+      "name": "Normalizar filas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Upsert de odontólogos de FacturApp como derivantes (script 191).\n-- Parámetro 1: JSON con las filas normalizadas. Parámetro 2: include_inactive.\n--\n-- Vinculación, en orden (la primera que encuentra UN solo usuario):\n--   external_dentist_id → correo → celular + mismo nombre.\n--   Varios candidatos = ambiguo: no se toca.\n-- No se aplica (se informa): el usuario ya está vinculado a OTRO odontólogo\n-- de FacturApp, o dos filas caen en el mismo usuario.\n-- Datos personales: si el usuario ya es cliente de FacturApp (external_id),\n-- manda el registro de cliente y el odontólogo sólo completa lo vacío; si no,\n-- manda el odontólogo (un dato vacío no borra nada). Correo y RUT que ya\n-- tiene OTRO usuario no se cargan.\n-- Activo/inactivo va en el rol derivante (user_roles.is_active); el usuario\n-- no se desactiva. Un inactivo que no existe acá no se crea (salvo\n-- include_inactive).\n-- Los pasos intermedios van MATERIALIZED para que Postgres no expanda las\n-- subconsultas de vinculación (sobrestima el costo y compila con JIT).\nWITH cfg AS (\n    SELECT COALESCE(NULLIF($2::text, '')::boolean, false) AS include_inactive,\n           (SELECT id FROM public.roles WHERE lower(trim(name)) = 'derivante' LIMIT 1) AS role_id\n),\nsrc AS MATERIALIZED (\n    SELECT *\n    FROM jsonb_to_recordset($1::jsonb) AS r(\n        \"row\"               integer,\n        external_dentist_id text,\n        name                text,\n        name_key            text,\n        email               text,\n        phone               text,\n        alt_phone           text,\n        address             text,\n        city                text,\n        rut                 text,\n        business_name       text,\n        sucursales          integer[],\n        is_active           boolean,\n        created_at          timestamp\n    )\n),\ncand AS MATERIALIZED (\n    SELECT s.*,\n        ARRAY(SELECT u.id FROM public.users u\n               WHERE u.external_dentist_id = s.external_dentist_id) AS c_ext,\n        ARRAY(SELECT u.id FROM public.users u\n               WHERE s.email IS NOT NULL AND u.email IS NOT NULL\n                 AND lower(u.email) = s.email) AS c_mail,\n        ARRAY(SELECT u.id FROM public.users u\n               WHERE s.phone IS NOT NULL\n                 AND public.normalize_phone_uy(u.phone_number) = s.phone\n                 AND lower(unaccent(regexp_replace(btrim(u.name), '\\s+', ' ', 'g'))) = s.name_key) AS c_phone\n    FROM src s\n),\ntargeted AS MATERIALIZED (\n    SELECT c.*,\n        CASE\n            WHEN cardinality(c.c_ext) = 1   THEN 'external_id'\n            WHEN cardinality(c.c_mail) > 1  THEN 'ambiguous'\n            WHEN cardinality(c.c_mail) = 1  THEN 'email'\n            WHEN cardinality(c.c_phone) > 1 THEN 'ambiguous'\n            WHEN cardinality(c.c_phone) = 1 THEN 'phone_name'\n            ELSE 'new'\n        END AS match_by,\n        CASE\n            WHEN cardinality(c.c_ext) = 1   THEN c.c_ext[1]\n            WHEN cardinality(c.c_mail) > 1  THEN NULL\n            WHEN cardinality(c.c_mail) = 1  THEN c.c_mail[1]\n            WHEN cardinality(c.c_phone) = 1 THEN c.c_phone[1]\n        END AS target_id\n    FROM cand c\n),\nclassified AS MATERIALIZED (\n    SELECT t.*,\n        u.external_dentist_id AS target_dentist_id,\n        (u.external_id IS NOT NULL) AS is_client,\n        CASE\n            WHEN t.match_by = 'ambiguous' THEN 'ambiguous'\n            WHEN t.target_id IS NOT NULL\n                 AND u.external_dentist_id IS NOT NULL\n                 AND u.external_dentist_id <> t.external_dentist_id THEN 'linked_to_other'\n            WHEN t.target_id IS NOT NULL\n                 AND row_number() OVER (PARTITION BY t.target_id\n                                        ORDER BY t.is_active DESC, t.created_at DESC NULLS LAST, t.\"row\") > 1\n                THEN 'duplicate_target'\n            WHEN t.target_id IS NULL AND NOT t.is_active AND NOT cfg.include_inactive THEN 'inactive_skipped'\n            WHEN t.target_id IS NULL THEN 'insert'\n            ELSE 'update'\n        END AS action\n    FROM targeted t\n    CROSS JOIN cfg\n    LEFT JOIN public.users u ON u.id = t.target_id\n),\nchecked AS MATERIALIZED (\n    SELECT c.*,\n        (c.email IS NULL OR NOT EXISTS (\n            SELECT 1 FROM public.users o\n             WHERE o.email IS NOT NULL AND lower(o.email) = c.email\n               AND o.id IS DISTINCT FROM c.target_id)) AS email_ok,\n        (c.rut IS NULL OR NOT EXISTS (\n            SELECT 1 FROM public.users o\n             WHERE o.rut = c.rut AND o.id IS DISTINCT FROM c.target_id)) AS rut_ok\n    FROM classified c\n    WHERE c.action IN ('insert', 'update')\n),\nfinal AS MATERIALIZED (\n    SELECT k.*,\n        -- Cliente: manda el cliente, el odontólogo completa. Si no: manda el odontólogo.\n        CASE WHEN k.is_client THEN COALESCE(u.name, k.name) ELSE k.name END AS f_name,\n        CASE WHEN k.is_client THEN COALESCE(u.email, CASE WHEN k.email_ok THEN k.email END)\n             ELSE COALESCE(CASE WHEN k.email_ok THEN k.email END, u.email) END AS f_email,\n        CASE WHEN k.is_client THEN COALESCE(u.phone_number, k.phone)\n             ELSE COALESCE(k.phone, u.phone_number) END AS f_phone,\n        CASE WHEN k.is_client THEN COALESCE(u.alternative_phone, k.alt_phone)\n             ELSE COALESCE(k.alt_phone, u.alternative_phone) END AS f_alt_phone,\n        CASE WHEN k.is_client THEN COALESCE(u.address, k.address)\n             ELSE COALESCE(k.address, u.address) END AS f_address,\n        CASE WHEN k.is_client THEN COALESCE(u.city, k.city)\n             ELSE COALESCE(k.city, u.city) END AS f_city,\n        CASE WHEN k.is_client THEN COALESCE(u.rut, CASE WHEN k.rut_ok THEN k.rut END)\n             ELSE COALESCE(CASE WHEN k.rut_ok THEN k.rut END, u.rut) END AS f_rut,\n        COALESCE(k.business_name, u.business_name) AS f_business_name\n    FROM checked k\n    LEFT JOIN public.users u ON u.id = k.target_id\n),\nupd AS (\n    UPDATE public.users u\n       SET name                  = f.f_name,\n           email                 = f.f_email,\n           phone_number          = f.f_phone,\n           alternative_phone     = f.f_alt_phone,\n           address               = f.f_address,\n           city                  = f.f_city,\n           rut                   = f.f_rut,\n           is_final_consumer     = CASE WHEN f.f_rut IS NOT NULL THEN false ELSE u.is_final_consumer END,\n           business_name         = f.f_business_name,\n           external_sucursal_ids = f.sucursales,\n           external_dentist_id   = f.external_dentist_id\n      FROM final f\n     WHERE f.action = 'update'\n       AND u.id = f.target_id\n       AND (u.name, u.email, u.phone_number, u.alternative_phone, u.address, u.city, u.rut,\n            u.business_name, u.external_sucursal_ids, u.external_dentist_id)\n           IS DISTINCT FROM\n           (f.f_name, f.f_email, f.f_phone, f.f_alt_phone, f.f_address, f.f_city, f.f_rut,\n            f.f_business_name, f.sucursales, f.external_dentist_id)\n    RETURNING u.id\n),\nins AS (\n    INSERT INTO public.users (\n        name, email, phone_number, alternative_phone, address, city, rut,\n        is_final_consumer, business_name, external_sucursal_ids, external_dentist_id,\n        is_active, created_at, is_sales\n    )\n    SELECT\n        f.f_name, f.f_email, f.f_phone, f.f_alt_phone, f.f_address, f.f_city, f.f_rut,\n        f.f_rut IS NULL, f.f_business_name, f.sucursales, f.external_dentist_id,\n        true, COALESCE(f.created_at, now()), true\n    FROM final f\n    WHERE f.action = 'insert'\n    RETURNING id, external_dentist_id\n),\nrole_targets AS (\n    SELECT f.target_id AS user_id, f.is_active FROM final f WHERE f.action = 'update'\n    UNION ALL\n    SELECT i.id, f.is_active FROM ins i JOIN final f ON f.external_dentist_id = i.external_dentist_id\n),\nroles AS (\n    INSERT INTO public.user_roles (user_id, role_id, is_active)\n    SELECT rt.user_id, cfg.role_id, rt.is_active\n      FROM role_targets rt CROSS JOIN cfg\n    ON CONFLICT (user_id, role_id) DO UPDATE\n       SET is_active = EXCLUDED.is_active\n     WHERE public.user_roles.is_active IS DISTINCT FROM EXCLUDED.is_active\n    RETURNING (xmax = 0) AS added\n),\nissues AS (\n    SELECT c.\"row\", c.external_dentist_id,\n           CASE c.action\n               WHEN 'ambiguous'        THEN 'varios usuarios coinciden: no se toca'\n               WHEN 'linked_to_other'  THEN 'el usuario encontrado ya está vinculado a ' || c.target_dentist_id\n               WHEN 'duplicate_target' THEN 'otra fila cae en el mismo usuario'\n           END AS reason,\n           true AS skipped\n      FROM classified c\n     WHERE c.action IN ('ambiguous', 'linked_to_other', 'duplicate_target')\n    UNION ALL\n    SELECT f.\"row\", f.external_dentist_id, x.reason, false\n      FROM final f\n      CROSS JOIN LATERAL (VALUES\n          (CASE WHEN NOT f.email_ok THEN 'correo ya usado por otro usuario: no se carga' END),\n          (CASE WHEN NOT f.rut_ok   THEN 'RUT ya usado por otro usuario: no se carga' END)\n      ) AS x(reason)\n     WHERE x.reason IS NOT NULL\n)\nSELECT\n    (SELECT role_id IS NULL FROM cfg)                                   AS role_missing,\n    (SELECT count(*) FROM src)                                          AS received,\n    (SELECT count(*) FROM ins)                                          AS inserted,\n    (SELECT count(*) FROM upd)                                          AS updated,\n    (SELECT count(*) FROM classified WHERE action = 'update')\n      - (SELECT count(*) FROM upd)                                      AS unchanged,\n    (SELECT count(*) FROM classified WHERE action = 'update' AND is_client) AS linked_to_clients,\n    (SELECT count(*) FROM roles WHERE added)                            AS roles_added,\n    (SELECT count(*) FROM roles WHERE NOT added)                        AS roles_status_changed,\n    (SELECT count(*) FROM classified WHERE action = 'inactive_skipped') AS inactive_skipped,\n    (SELECT COALESCE(jsonb_object_agg(match_by, n), '{}'::jsonb)\n       FROM (SELECT match_by, count(*) AS n FROM classified\n              WHERE action = 'update' GROUP BY match_by) z)             AS matched_by,\n    (SELECT COALESCE(jsonb_agg(jsonb_build_object(\n                'row', \"row\",\n                'id', replace(external_dentist_id, 'facturapp:odo:', ''),\n                'reason', reason,\n                'skipped', skipped) ORDER BY \"row\"), '[]'::jsonb)\n       FROM issues)                                                     AS issues;\n",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.rows), $json.include_inactive] }}"
+        }
+      },
+      "id": "d6ceafe6-8b08-4d42-b9ba-efb98782ea2a",
+      "name": "Upsert odontólogos",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resumen de la importación (es la salida de la ejecución en n8n).\nconst n = $('Normalizar filas').first().json;\nconst r = $input.first().json || {};\nconst num = (v) => Number(v ?? 0);\nconst issues = Array.isArray(r.issues) ? r.issues : [];\nconst byReason = (list) => list.reduce((acc, x) => {\n  const k = String(x.reason).replace(/facturapp:odo:\\d+/g, '<id>').replace(/fila \\d+/g, 'fila N');\n  acc[k] = (acc[k] || 0) + 1;\n  return acc;\n}, {});\n\nreturn [{\n  json: {\n    hoja: {\n      filas_leidas: n.read,\n      plantilla_descartada: n.skipped_template,\n      vacias: n.skipped_empty,\n      unificadas_mismo_odontologo: n.merged,\n      validas: n.valid,\n      inactivas: n.inactive_in_sheet,\n      con_errores: n.errors.length,\n      sin_nombre_inactivas_ocultas: n.errors_inactive_hidden,\n      incluye_inactivos: n.include_inactive,\n    },\n    importacion: {\n      creados: num(r.inserted),\n      actualizados: num(r.updated),\n      sin_cambios: num(r.unchanged),\n      vinculados_a_clientes: num(r.linked_to_clients),\n      vinculados_por: r.matched_by || {},\n      rol_derivante_agregado: num(r.roles_added),\n      rol_derivante_activado_o_desactivado: num(r.roles_status_changed),\n      inactivos_no_creados: num(r.inactive_skipped),\n      no_aplicados: issues.filter((i) => i.skipped).length,\n    },\n    no_aplicados_por_motivo: byReason(issues.filter((i) => i.skipped)),\n    avisos_por_motivo: byReason([...n.warnings, ...issues.filter((i) => !i.skipped)]),\n    errores: n.errors,\n    no_aplicados: issues.filter((i) => i.skipped),\n    avisos: [...n.warnings, ...issues.filter((i) => !i.skipped)],\n  },\n}];\n"
+      },
+      "id": "0e799334-bdcd-40c6-b0fe-7131daac697d",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## FacturApp → odontólogos derivantes (users)\n\nImporta la hoja **Odontólogos** (mismas columnas que el export de FacturApp) como usuarios con rol **derivante**, por `external_dentist_id = facturapp:odo:<id>`. Requiere el script **191**.\n\n**Configuración** (nodo del mismo nombre)\n- `spreadsheet_id`: lo que va entre `/d/` y `/edit` en la URL de la hoja.\n- `sheet_name`: nombre exacto de la pestaña.\n- `include_inactive`: `false` = no crea los inactivos (a los que ya existen les desactiva el rol); `true` = los crea con el rol inactivo.\n- La credencial de Google se elige en **Leer hoja Odontólogos**.\n\n**Reglas**\n- Mismo odontólogo cargado varias veces (mismo nombre + correo o celular): queda uno, con las sucursales de todos.\n- Vincula con usuarios que ya existen por correo o celular + nombre (p. ej. un odontólogo que también es cliente/paciente): le agrega el rol, no lo duplica.\n- Si el usuario es cliente de FacturApp, sus datos personales los manda el cliente; el odontólogo sólo completa lo vacío. Si no, manda la hoja. Un dato vacío nunca borra.\n- Activo/inactivo va en el **rol** derivante: no desactiva al usuario.\n- Sucursales se guardan tal cual (ids de FacturApp). Nada se borra. El resultado queda en **Resumen**.",
+        "height": 600,
+        "width": 600
+      },
+      "id": "a6e6d2bc-c02b-438b-8636-7950f2123191",
+      "name": "Instrucciones",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -640
+      ]
+    }
+  ],
+  "connections": {
+    "Ejecutar importación": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Leer hoja Odontólogos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer hoja Odontólogos": {
+      "main": [
+        [
+          {
+            "node": "Normalizar filas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar filas": {
+      "main": [
+        [
+          {
+            "node": "Upsert odontólogos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert odontólogos": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

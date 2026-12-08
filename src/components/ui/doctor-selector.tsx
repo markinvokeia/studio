@@ -16,6 +16,8 @@ interface DoctorSelectorSingleProps {
     value?: string;
     selectedDoctorName?: string;
     onValueChange: (doctorId: string, doctor?: DoctorOption) => void;
+    /** Suma los doctores derivantes (externos, rol derivante): sólo para elegir el doctor de una orden de estudio. */
+    includeReferrers?: boolean;
     /** Muestra "Crear doctor" al pie de la lista; recibe lo que se buscó (el host abre su ventana). */
     onRequestCreate?: (name: string) => void;
     placeholder?: string;
@@ -32,6 +34,8 @@ interface DoctorSelectorMultipleProps {
     multiple: true;
     values?: string[];
     selectedDoctors?: DoctorOption[];
+    /** Suma los doctores derivantes (externos, rol derivante): sólo para elegir el doctor de una orden de estudio. */
+    includeReferrers?: boolean;
     onValuesChange: (doctorIds: string[], doctors: DoctorOption[]) => void;
     placeholder?: string;
     triggerText?: string;
@@ -53,6 +57,7 @@ export function DoctorSelector(props: DoctorSelectorProps) {
         loadingText = 'Buscando...',
         className,
         disabled = false,
+        includeReferrers = false,
     } = props;
 
     const t = useTranslations('EntitySelectors');
@@ -82,6 +87,7 @@ export function DoctorSelector(props: DoctorSelectorProps) {
             try {
                 const params: Record<string, string> = {};
                 if (searchQuery.trim()) params.search = searchQuery.trim();
+                if (includeReferrers) params.include_referrers = 'true';
                 const data = await api.get(API_ROUTES.USERS_DOCTORS, params);
                 let nextDoctors = normalizeDoctorOptions(data);
                 if (props.multiple) {
@@ -100,7 +106,7 @@ export function DoctorSelector(props: DoctorSelectorProps) {
         }, 300);
         return () => clearTimeout(handler);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchQuery, value, selectedDoctorName]);
+    }, [searchQuery, value, selectedDoctorName, includeReferrers]);
 
     const selectedDoctor = React.useMemo(() => {
         const fromResults = doctors.find((d) => d.id === value);

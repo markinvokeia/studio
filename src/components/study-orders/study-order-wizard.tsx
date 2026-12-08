@@ -1640,6 +1640,7 @@ export function StudyOrderWizard({
                                                                 setDoctorName(doctor?.name ?? '');
                                                             }}
                                                             onRequestCreate={canCreateDoctor ? openCreateDoctor : undefined}
+                                                            includeReferrers
                                                         />
                                                         <div className="flex items-center gap-2">
                                                             <Checkbox

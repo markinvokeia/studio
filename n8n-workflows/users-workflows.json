@@ -2,7 +2,7 @@
   "id": "IAZdLXOKWxm2sgj6",
   "name": "Users Workflows",
   "active": true,
-  "versionId": "1eaf18f4-7350-4b25-80f3-ffa3395c2583",
+  "versionId": "c77ee09b-fbb6-48d2-b039-a37798bd19f8",
   "nodes": [
     {
       "parameters": {
@@ -1777,9 +1777,9 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT u.id, u.name, u.email, u.phone_number, u.is_active\nFROM users u\nINNER JOIN user_roles ur ON ur.user_id = u.id\n    AND ur.role_id = '2'\n    AND ur.is_active = true\nWHERE ($1 IS NULL OR u.name ILIKE '%' || $1 || '%');",
+        "query": "-- Doctores de la clinica (rol medico, id 2). Con include_referrers=true (selector de doctor de\n-- las ordenes de estudio) suma los odontologos derivantes (rol derivante, script 191); como son\n-- miles, en ese caso devuelve los primeros 50 por nombre.\nSELECT u.id, u.name, u.email, u.phone_number, u.is_active\nFROM users u\nWHERE EXISTS (SELECT 1 FROM user_roles ur\n               WHERE ur.user_id = u.id AND ur.is_active = true\n                 AND (ur.role_id = 2\n                      OR ($2 AND ur.role_id IN (SELECT id FROM roles WHERE lower(trim(name)) = 'derivante'))))\n  AND ($1 IS NULL OR u.name ILIKE '%' || $1 || '%')\nORDER BY u.name\nLIMIT CASE WHEN $2 THEN 50 END;",
         "options": {
-          "queryReplacement": "={{ [$json.query.search || null] }}"
+          "queryReplacement": "={{ [$json.query.search || null, String($json.query.include_referrers) === 'true'] }}"
         }
       },
       "type": "n8n-nodes-base.postgres",
@@ -3363,7 +3363,7 @@
       "typeVersion": 2.1,
       "position": [
         -5712,
-        9344
+        9376
       ],
       "id": "b976b50c-275e-4560-9ab1-59c4e879c4c5",
       "name": "GET /user/financial-summary/print",
@@ -3388,7 +3388,7 @@
       "typeVersion": 2.6,
       "position": [
         -5504,
-        9344
+        9376
       ],
       "id": "b9f33efe-c698-4bfe-bc18-05c7b13b3544",
       "name": "Get user financial summary",
@@ -3447,7 +3447,7 @@
       "typeVersion": 1.3,
       "position": [
         -5296,
-        9344
+        9376
       ],
       "id": "ecec0a98-530f-40a9-8b3a-183b41b8b9f2",
       "name": "Call 'Build PDF'",
@@ -3482,7 +3482,7 @@
       "typeVersion": 2.3,
       "position": [
         -5088,
-        9344
+        9376
       ],
       "id": "a36b6803-fd97-471c-9c73-8ddbe8cafa12",
       "name": "If4",
@@ -3499,7 +3499,7 @@
       "typeVersion": 1.5,
       "position": [
         -4880,
-        9248
+        9280
       ],
       "id": "cf0d2eb3-3648-4648-b4e8-915ad939b685",
       "name": "OK: File",
@@ -3515,7 +3515,7 @@
       "typeVersion": 1.5,
       "position": [
         -4880,
-        9440
+        9472
       ],
       "id": "70c887fd-28b0-468c-92dc-ba3e2f15a2bd",
       "name": "Error7",
@@ -3885,9 +3885,9 @@
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "gcnS82LQE4Mocaek",
+          "value": "srQkOrFB75Zue1ZS",
           "mode": "list",
-          "cachedResultUrl": "/workflow/gcnS82LQE4Mocaek",
+          "cachedResultUrl": "/workflow/srQkOrFB75Zue1ZS",
           "cachedResultName": "Get User Data"
         },
         "workflowInputs": {
