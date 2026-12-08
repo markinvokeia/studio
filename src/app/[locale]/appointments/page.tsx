@@ -73,6 +73,7 @@ import { readAppointmentWalkIn } from '@/lib/appointment-walk-in';
 import { getDependantContactInfo } from '@/components/patients/patient-form-utils';
 import { getDateFnsLocale } from '@/lib/locale';
 import { cn, toLocalISOString } from '@/lib/utils';
+import { findDoctorCalendar, getSoleDoctor } from '@/lib/sole-doctor';
 import { sumServicesDuration, withServiceDurations } from '@/lib/appointment-duration';
 import api, { REQUEST_TIMEOUT_MS, isTimeoutError } from '@/services/api';
 import { getErrorMessage } from '@/lib/error-utils';
@@ -1580,14 +1581,16 @@ export default function AppointmentsPage() {
         if (isCustomMode) {
             const calId = personalizedCalendarId ?? firstVisibleCalendarId ?? null;
             const calendar = calId ? (calendars.find((c) => String(c.id) === String(calId)) ?? null) : null;
+            // Con un solo doctor activo (doctor independiente) la cita sale con él elegido.
+            const soleDoctor = getSoleDoctor(doctors);
             setInlineDraft(createInlineDraftState({
                 date: new Date(),
                 context: calId ? { groupBy: 'calendar', value: String(calId) } : undefined,
                 durationMin: newAppointmentMinutes,
                 patient: null,
                 services: [],
-                doctor: null,
-                calendar,
+                doctor: soleDoctor,
+                calendar: calendar ?? findDoctorCalendar(soleDoctor, calendars),
                 notes: '',
                 summary: '',
             }));
@@ -2076,10 +2079,11 @@ export default function AppointmentsPage() {
         }
         const isTimeGrid = ['day', '2-day', '3-day', '4-day', '5-day', '6-day', 'week'].includes(currentView);
         if (isCustomMode || (calendarSettings?.inline_appointment_creation && isTimeGrid)) {
-            const draftDoctor = context?.groupBy === 'doctor' ? (doctors.find((d) => String(d.id) === String(context.value)) ?? null) : null;
+            // Fuera de la columna de un doctor: el único doctor activo, si hay uno solo.
+            const draftDoctor = (context?.groupBy === 'doctor' ? (doctors.find((d) => String(d.id) === String(context.value)) ?? null) : null) ?? getSoleDoctor(doctors);
             const customCalendarId = isCustomMode ? (personalizedCalendarId ?? selectedCalendarIds[0] ?? null) : null;
             const draftCalendarId = context?.groupBy === 'calendar' ? context.value : customCalendarId;
-            const draftCalendar = draftCalendarId ? (calendars.find((c) => String(c.id) === String(draftCalendarId)) ?? null) : null;
+            const draftCalendar = (draftCalendarId ? (calendars.find((c) => String(c.id) === String(draftCalendarId)) ?? null) : null) ?? findDoctorCalendar(draftDoctor, calendars);
             const draftContext = context ?? (draftCalendarId ? { groupBy: 'calendar' as const, value: String(draftCalendarId) } : undefined);
             setInlineDraft(createInlineDraftState({ date, context: draftContext, durationMin: newAppointmentMinutes, patient: null, services: [], doctor: draftDoctor, calendar: draftCalendar, notes: '', summary: '' }));
             return;
@@ -3697,8 +3701,8 @@ export default function AppointmentsPage() {
         }
         if (scheduleDraftRunRef.current !== runId) return; // reemplazado por otra notificación
 
-        const doctor = data.doctorId ? (doctors.find(d => String(d.id) === String(data.doctorId)) ?? null) : null;
-        const calendar = data.calendarId ? (calendars.find(c => String(c.id) === String(data.calendarId)) ?? null) : null;
+        const doctor = (data.doctorId ? (doctors.find(d => String(d.id) === String(data.doctorId)) ?? null) : null) ?? getSoleDoctor(doctors);
+        const calendar = (data.calendarId ? (calendars.find(c => String(c.id) === String(data.calendarId)) ?? null) : null) ?? findDoctorCalendar(doctor, calendars);
         const totalDuration = draftServices.reduce((acc, s) => acc + ((s as any).duration_minutes || 0), 0);
 
         setEditingAppointment(null);
@@ -4550,10 +4554,11 @@ export default function AppointmentsPage() {
         // the saved preference applies only to time-grid views.
         const isTimeGrid = ['day', '2-day', '3-day', '4-day', '5-day', '6-day', 'week'].includes(currentView);
         if (isCustomMode || (calendarSettings?.inline_appointment_creation && isTimeGrid)) {
-            const draftDoctor = context?.groupBy === 'doctor' ? (doctors.find((d) => String(d.id) === String(context.value)) ?? null) : null;
+            // Fuera de la columna de un doctor: el único doctor activo, si hay uno solo.
+            const draftDoctor = (context?.groupBy === 'doctor' ? (doctors.find((d) => String(d.id) === String(context.value)) ?? null) : null) ?? getSoleDoctor(doctors);
             const customCalendarId = isCustomMode ? (personalizedCalendarId ?? selectedCalendarIds[0] ?? null) : null;
             const draftCalendarId = context?.groupBy === 'calendar' ? context.value : customCalendarId;
-            const draftCalendar = draftCalendarId ? (calendars.find((c) => String(c.id) === String(draftCalendarId)) ?? null) : null;
+            const draftCalendar = (draftCalendarId ? (calendars.find((c) => String(c.id) === String(draftCalendarId)) ?? null) : null) ?? findDoctorCalendar(draftDoctor, calendars);
             const draftContext = context ?? (draftCalendarId ? { groupBy: 'calendar' as const, value: String(draftCalendarId) } : undefined);
             setInlineDraft(createInlineDraftState({ date: gap.start, context: draftContext, durationMin: newAppointmentMinutes, patient: null, services: [], doctor: draftDoctor, calendar: draftCalendar, notes: '', summary: '' }));
             setGapsActive(false);
@@ -4980,7 +4985,8 @@ export default function AppointmentsPage() {
             setCreateOpen(true);
             return 'dialog';
         }
-        const doctor = request.doctor ?? null;
+        // Sin doctor dicho: el único doctor activo, si hay uno solo.
+        const doctor = request.doctor ?? getSoleDoctor(doctors);
         const calendar = request.calendar ?? null;
         const servicesForDraft = request.services ?? [];
         const isTimeGrid = ['day', '2-day', '3-day', '4-day', '5-day', '6-day', 'week'].includes(currentView);

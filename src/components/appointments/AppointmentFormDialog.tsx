@@ -40,6 +40,7 @@ import { markLocallyCreated } from '@/hooks/use-appointment-status';
 import { useAsyncAction } from '@/hooks/use-async-action';
 import { getSalesServices } from '@/services/services';
 import { sumServicesDuration, withServiceDurations } from '@/lib/appointment-duration';
+import { findDoctorCalendar, getSoleDoctor } from '@/lib/sole-doctor';
 import { TreatmentPlanReviewDialog } from '@/components/appointments/TreatmentPlanReviewDialog';
 import { CopyAppointmentSlotButton } from '@/components/appointments/copy-appointment-slot-button';
 import { resolveAppointmentSedeName } from '@/lib/appointment-slot-text';
@@ -616,6 +617,28 @@ export function AppointmentFormDialog({
             }
         }
     }, [open, editingAppointment, initialData, calendars, mode, rescheduleTo]);
+
+    // Con un solo doctor activo (doctor independiente) la cita nueva sale con él
+    // elegido, y con su agenda si todavía no hay una. Va aparte del efecto de arriba
+    // para cubrir también la lista de doctores que llega con el formulario ya abierto;
+    // nunca pisa un doctor ya puesto (explícito o el por defecto del paciente) y no
+    // toca las citas existentes. Se aplica una vez por apertura: si el usuario lo
+    // quita ("Ninguno"), no vuelve a aparecer.
+    const soleDoctor = React.useMemo(() => getSoleDoctor(allDoctors), [allDoctors]);
+    const soleDoctorAppliedRef = React.useRef<string | null>(null);
+    React.useEffect(() => {
+        if (!open) {
+            soleDoctorAppliedRef.current = null;
+            return;
+        }
+        if (editingAppointment || !soleDoctor || soleDoctorAppliedRef.current === String(soleDoctor.id)) return;
+        soleDoctorAppliedRef.current = String(soleDoctor.id);
+        setAppointment(prev => (prev.doctor ? prev : {
+            ...prev,
+            doctor: soleDoctor,
+            calendar: prev.calendar ?? findDoctorCalendar(soleDoctor, calendars),
+        }));
+    }, [open, editingAppointment, soleDoctor, calendars]);
 
     // Service Search Logic
     React.useEffect(() => {

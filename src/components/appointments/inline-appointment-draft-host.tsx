@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { toLocalISOString } from '@/lib/utils';
 import { resolveAppointmentSedeName } from '@/lib/appointment-slot-text';
 import { sumServicesDuration, withServiceDurations } from '@/lib/appointment-duration';
+import { findDoctorCalendar, getSoleDoctor } from '@/lib/sole-doctor';
 import api from '@/services/api';
 import { fetchAppointmentCalendars, fetchAppointmentDoctors } from '@/services/appointments';
 
@@ -221,6 +222,32 @@ export function InlineAppointmentDraftHost({
     });
   }, [open, appointment, patient, calendars, doctors, needsData, dataReady]);
 
+  // Con un solo doctor activo (doctor independiente) la cita nueva sale con él elegido,
+  // y con su agenda si todavía no hay una. Aparte del armado de arriba porque la lista
+  // que pasa el consumidor puede llegar con la tarjeta ya abierta. Una vez por apertura:
+  // si el usuario lo quita, no vuelve. Lo que se puso solo queda anotado para que
+  // cerrar sin tocar nada no pida confirmación de descarte.
+  const soleDoctor = React.useMemo(() => getSoleDoctor(doctors), [doctors]);
+  const autoFilledRef = React.useRef<{ doctorId: string; calendarId: string | null } | null>(null);
+  React.useEffect(() => {
+    if (!open) {
+      autoFilledRef.current = null;
+      return;
+    }
+    if (!draft || draft.editing || !soleDoctor || autoFilledRef.current) return;
+    if (draft.doctor) {
+      // Ya hay doctor (lo eligió el usuario antes de que llegara la lista): no se toca.
+      autoFilledRef.current = { doctorId: '', calendarId: null };
+      return;
+    }
+    const calendar = draft.calendar ?? findDoctorCalendar(soleDoctor, calendars);
+    autoFilledRef.current = {
+      doctorId: String(soleDoctor.id),
+      calendarId: !draft.calendar && calendar ? String(calendar.id) : null,
+    };
+    setDraft((d) => (d && !d.editing && !d.doctor ? { ...d, doctor: soleDoctor, calendar: d.calendar ?? calendar } : d));
+  }, [open, draft, soleDoctor, calendars]);
+
   const handleSave = React.useCallback(async () => {
     if (!draft) return;
 
@@ -296,7 +323,11 @@ export function InlineAppointmentDraftHost({
       onOpenChange(false);
       return;
     }
-    const touched = draft.services.length > 0 || draft.notes.trim() !== '' || !!draft.doctor || !!draft.calendar || draft.isWalkIn === true;
+    // El doctor y la agenda puestos solos (único doctor) no cuentan como cambio.
+    const auto = autoFilledRef.current;
+    const doctorTouched = !!draft.doctor && String(draft.doctor.id) !== auto?.doctorId;
+    const calendarTouched = !!draft.calendar && String(draft.calendar.id) !== auto?.calendarId;
+    const touched = draft.services.length > 0 || draft.notes.trim() !== '' || doctorTouched || calendarTouched || draft.isWalkIn === true;
     if (touched && !draft.editing) {
       setIsDiscardOpen(true);
       return;
