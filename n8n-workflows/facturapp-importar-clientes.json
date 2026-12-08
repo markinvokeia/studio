@@ -1,0 +1,365 @@
+{
+  "id": "xv36ToHa2juoclZv",
+  "name": "FacturApp - Importar clientes",
+  "active": false,
+  "versionId": "561abcce-2779-4e23-abc5-9bcd6f8c38dd",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "8b5c6839-268b-4e03-9ece-b469a6c73185",
+      "name": "Ejecutar importación",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "db31d4ac-f7d1-4abb-baad-453f9ee1e432",
+              "name": "spreadsheet_id",
+              "value": "REEMPLAZAR_POR_EL_ID_DE_LA_HOJA",
+              "type": "string"
+            },
+            {
+              "id": "4669abc0-86d9-40f6-a066-9f77ef61c97b",
+              "name": "sheet_name",
+              "value": "Clientes",
+              "type": "string"
+            },
+            {
+              "id": "b50077af-8005-4c32-a2a2-e7f48eb32022",
+              "name": "include_inactive",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "28096cb2-b57e-44df-aacc-9faa859e29f0",
+              "name": "batch_size",
+              "value": 5000,
+              "type": "number"
+            },
+            {
+              "id": "a77cb4d0-0a53-4168-ae24-d1e4580d9819",
+              "name": "start_row",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "70aa7313-3ca8-4f75-9b5a-312efdf3b360",
+              "name": "max_rows",
+              "value": 0,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6732ed78-a91b-4ce4-acee-78658295aa6d",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent($json.spreadsheet_id) + '/values/' + encodeURIComponent(\"'\" + String($json.sheet_name).replace(/'/g, \"''\") + \"'!A:A\") + '?majorDimension=COLUMNS' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "b8bf0d91-5ee8-4a57-a738-07e2c856fcda",
+      "name": "Contar filas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "LFJDvWZCGZC83ojw",
+          "name": "Google Sheets account 2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma una tanda por cada `batch_size` filas. Cada tanda se importa en una\n// ejecución aparte de este mismo workflow (\"Tanda (sub-workflow)\"), para que\n// n8n no tenga todas las filas en memoria a la vez.\nconst cfg = $('Configuración').first().json;\nconst col = ($input.first().json.values && $input.first().json.values[0]) || [];\nconst lastRow = col.length; // la columna A incluye el encabezado (fila 1)\n\nconst size = Math.max(100, Math.min(10000, Number(cfg.batch_size) || 5000));\nconst from = Math.max(2, Number(cfg.start_row) || 2);\nconst maxRows = Number(cfg.max_rows) || 0;\nconst to = maxRows > 0 ? Math.min(lastRow, from + maxRows - 1) : lastRow;\nif (to < from) {\n  throw new Error(`La pestaña \"${cfg.sheet_name}\" no tiene filas para importar desde la fila ${from}.`);\n}\n\nconst sheet = `'${String(cfg.sheet_name).replace(/'/g, \"''\")}'`;\nconst enc = encodeURIComponent;\nconst base = `https://sheets.googleapis.com/v4/spreadsheets/${enc(cfg.spreadsheet_id)}/values:batchGet`;\n\nconst items = [];\nfor (let start = from; start <= to; start += size) {\n  const end = Math.min(start + size - 1, to);\n  items.push({\n    json: {\n      batch: items.length + 1,\n      start,\n      end,\n      include_inactive: cfg.include_inactive === true,\n      url: `${base}?ranges=${enc(`${sheet}!1:1`)}&ranges=${enc(`${sheet}!${start}:${end}`)}`\n        + '&majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING',\n    },\n  });\n}\nconst total = items.length;\nitems.forEach((it) => { it.json.total_batches = total; });\nreturn items;\n"
+      },
+      "id": "5a61bf9b-6ad5-4c73-8ce0-85f54f6f11fc",
+      "name": "Preparar tandas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $workflow.id }}",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "01618c38-a58b-4ff3-9059-14dc110cbeee",
+      "name": "Importar tanda",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resumen de toda la importación (salida de la ejecución en n8n).\nconst batches = $input.all().map((i) => i.json);\nconst sum = (k) => batches.reduce((acc, b) => acc + Number(b[k] || 0), 0);\n\nconst matchedBy = {};\nconst noImportadas = [];\nconst avisos = [];\nconst tandasConError = [];\nfor (const b of batches) {\n  for (const [k, v] of Object.entries(b.matched_by || {})) matchedBy[k] = (matchedBy[k] || 0) + Number(v);\n  for (const e of b.errors || []) noImportadas.push(e);\n  for (const w of b.warnings || []) avisos.push(w);\n  for (const i of b.issues || []) (i.skipped ? noImportadas : avisos).push({ row: i.row, id: i.id, reason: i.reason });\n  if (b.sql_error) tandasConError.push({ batch: b.batch, filas: `${b.start}-${b.end}`, error: b.sql_error });\n}\nnoImportadas.sort((a, b) => a.row - b.row);\navisos.sort((a, b) => a.row - b.row);\n\n// Conteo por motivo, para leer el resumen sin recorrer las listas\nconst porMotivo = (list) => list.reduce((acc, x) => {\n  const k = String(x.reason).replace(/\\(fila \\d+\\)/, '(fila N)').replace(/facturapp:cli:\\d+/, 'otro cliente');\n  acc[k] = (acc[k] || 0) + 1;\n  return acc;\n}, {});\n\nreturn [{\n  json: {\n    tandas: batches.length,\n    tandas_con_error: tandasConError,\n    hoja: {\n      filas_leidas: sum('read'),\n      validas: sum('valid'),\n      inactivas: sum('inactive_in_sheet'),\n      vacias: sum('skipped_empty'),\n    },\n    importacion: {\n      creados: sum('inserted'),\n      actualizados: sum('updated'),\n      sin_cambios: sum('unchanged'),\n      inactivos_no_creados: sum('inactive_skipped'),\n      vinculados_por: matchedBy,\n      no_importadas: noImportadas.length,\n      con_avisos: avisos.length,\n    },\n    no_importadas_por_motivo: porMotivo(noImportadas),\n    avisos_por_motivo: porMotivo(avisos),\n    no_importadas: noImportadas,\n    avisos,\n  },\n}];\n"
+      },
+      "id": "17f83c76-5401-4733-a7af-222c124e5c54",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "f3638c31-9054-42a1-90aa-9ef74aa0887b",
+      "name": "Tanda (sub-workflow)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "7e8af915-e151-4e4b-98ba-ae2a3cf2c284",
+      "name": "Leer tanda",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "LFJDvWZCGZC83ojw",
+          "name": "Google Sheets account 2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normaliza UNA tanda de la hoja \"Clientes\" (mismas columnas que el export de\n// FacturApp). Entrada: respuesta de values:batchGet con dos rangos, el\n// encabezado (fila 1) y las filas de la tanda. Sale UN solo item.\n\nconst ctx = $('Tanda (sub-workflow)').first().json;\nconst includeInactive = ctx.include_inactive === true;\nconst firstRow = Number(ctx.start) || 2;\n\nconst ranges = $input.first().json.valueRanges || [];\nconst header = ((ranges[0] && ranges[0].values && ranges[0].values[0]) || []).map((h) => String(h).trim());\nconst data = (ranges[1] && ranges[1].values) || [];\n\nconst REQUIRED = ['id', 'nombre', 'tipoDocumento', 'cedula', 'activo'];\nconst missing = REQUIRED.filter((c) => !header.includes(c));\nif (missing.length) {\n  throw new Error(`La hoja no tiene las columnas: ${missing.join(', ')}`);\n}\n\nconst isBlank = (v) => v === undefined || v === null || String(v).trim() === '';\n// Números grandes (cédulas, RUT) llegan como number sin formato: a texto sin notación científica\nconst str = (v) => (typeof v === 'number' ? (Number.isInteger(v) ? v.toFixed(0) : String(v)) : String(v ?? ''));\nconst text = (v) => (isBlank(v) ? null : str(v).trim().replace(/\\s+/g, ' '));\n\nfunction bool(v, dflt) {\n  if (typeof v === 'boolean') return v;\n  const s = str(v).trim().toUpperCase();\n  if (['TRUE', 'VERDADERO', '1', 'SI', 'SÍ', 'S'].includes(s)) return true;\n  if (['FALSE', 'FALSO', '0', 'NO', 'N'].includes(s)) return false;\n  return s === '' ? dflt : null;\n}\n\n// \"2025-11-12 00:00:00\" | \"12/11/2025 00:00:00\" | número de serie → \"YYYY-MM-DDTHH:mm:ss\"\nfunction date(v) {\n  if (isBlank(v)) return null;\n  const pad = (n) => String(n).padStart(2, '0');\n  if (typeof v === 'number') {\n    const d = new Date(Math.round((v - 25569) * 86400 * 1000));\n    if (Number.isNaN(d.getTime())) return null;\n    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;\n  }\n  const s = str(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}):(\\d{2})(?::(\\d{2}))?)?/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}T${m[4] ?? '00'}:${m[5] ?? '00'}:${m[6] ?? '00'}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?/);\n  if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}T${pad(m[4] ?? 0)}:${m[5] ?? '00'}:${m[6] ?? '00'}`;\n  return null;\n}\n\n// Mismo criterio que normalize_phone_uy() de la base: \"+598…\" o null\nfunction phone(v) {\n  if (isBlank(v)) return null;\n  const d = str(v).replace(/\\D/g, '');\n  let n = d;\n  if (/^0[0-9]{8}$/.test(d)) n = '598' + d.slice(1);\n  else if (/^[2-9][0-9]{7}$/.test(d)) n = '598' + d;\n  return n.length >= 10 && n.length <= 15 ? '+' + n : null;\n}\n\n// Cédula uruguaya: dígito verificador\nfunction ciOk(d) {\n  if (!/^\\d{6,8}$/.test(d)) return false;\n  const s = d.padStart(8, '0');\n  const w = [2, 9, 8, 7, 6, 3, 4];\n  const t = w.reduce((acc, k, i) => acc + k * Number(s[i]), 0);\n  return (10 - (t % 10)) % 10 === Number(s[7]);\n}\n\nconst nameKey = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst JUNK_ADDRESS = new Set(['n/a', 'na', 's/n', 'sn', 's/d', 'sd', '-', '--', '.', '0', 'sin dato', 'sin datos', 'no tiene', 'x']);\nconst EMAIL_RE = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\n\nconst DOC_TYPES = {\n  'C.I URUGUAYA': 'cedula_uy',\n  'C.I. URUGUAYA': 'cedula_uy',\n  'CI': 'cedula_uy',\n  'D.N.I ARGENTINO': 'cedula_ext',\n  'D.N.I. ARGENTINO': 'cedula_ext',\n  'PASAPORTE INTERNACIONAL': 'pasaporte_ext',\n  'NIFE': 'nie',\n  'OTROS': 'cedula_ext',\n};\n\nconst rows = [];\nconst errors = [];   // filas que no se importan\nconst warnings = []; // filas que se importan sin algún dato\nlet skippedTemplate = 0;\nlet skippedEmpty = 0;\nlet inactiveInSheet = 0;\n\ndata.forEach((arr, i) => {\n  const rowNumber = firstRow + i;\n  const r = {};\n  header.forEach((h, k) => { r[h] = arr[k]; });\n\n  if (isBlank(r.id) && isBlank(r.nombre) && isBlank(r.cedula)) { skippedEmpty += 1; return; }\n  if (text(r.id) === 'id' || text(r.nombre) === 'nombre') { skippedTemplate += 1; return; }\n\n  const id = text(r.id);\n  const name = [text(r.nombre), text(r.apellidos)].filter(Boolean).join(' ');\n  const active = bool(r.activo, true);\n  const problems = [];\n  if (!id) problems.push('falta id');\n  if (!name) problems.push('falta nombre');\n  if (active === null) problems.push(`activo inválido (${str(r.activo)})`);\n  if (problems.length) { errors.push({ row: rowNumber, id, reason: problems.join('; ') }); return; }\n\n  const warn = (reason) => warnings.push({ row: rowNumber, id, reason });\n\n  // Documento / RUT\n  const tipo = str(r.tipoDocumento).trim().toUpperCase();\n  const rawDoc = str(r.cedula).toUpperCase().replace(/[^0-9A-Z]/g, '');\n  let doc = null;\n  let docType = null;\n  let rut = null;\n  if (tipo === 'RUT') {\n    const d = (text(r.rut) ? str(r.rut) : rawDoc).replace(/\\D/g, '');\n    if (/^\\d{12}$/.test(d)) rut = d;\n    else if (d) warn(`RUT inválido (${d.length} dígitos): no se carga`);\n  } else if (rawDoc) {\n    docType = DOC_TYPES[tipo] || 'cedula_ext';\n    if (rawDoc.length < 5) {\n      warn(`documento demasiado corto (${rawDoc.length} caracteres): no se carga`);\n    } else {\n      doc = rawDoc;\n      if (docType === 'cedula_uy' && !ciOk(rawDoc)) warn('cédula con dígito verificador incorrecto (se carga igual)');\n    }\n  }\n  if (!rut && text(r.rut)) {\n    const d = str(r.rut).replace(/\\D/g, '');\n    if (/^\\d{12}$/.test(d)) rut = d;\n  }\n\n  let email = text(r.mail);\n  if (email) {\n    email = email.toLowerCase();\n    if (!EMAIL_RE.test(email)) { warn('correo inválido: no se carga'); email = null; }\n  }\n\n  const cel = phone(r.celular);\n  if (!cel && !isBlank(r.celular) && /\\d{5,}/.test(str(r.celular))) warn('celular ilegible: no se carga');\n  const tel = phone(r.telefono);\n\n  let address = text(r.direccion);\n  if (address && JUNK_ADDRESS.has(address.toLowerCase())) address = null;\n\n  const consumer = bool(r.consumidorFinal, true);\n\n  if (!active) inactiveInSheet += 1;\n\n  rows.push({\n    row: rowNumber,\n    external_id: `facturapp:cli:${id}`,\n    internal_id: text(r.codigoInterno),\n    name,\n    name_key: nameKey(name),\n    doc,\n    doc_type: docType,\n    rut,\n    email,\n    phone: cel,\n    alt_phone: tel && tel !== cel ? tel : null,\n    address,\n    city: text(r.ciudad),\n    department: text(r.departamento),\n    is_final_consumer: rut ? false : consumer !== false,\n    is_active: active,\n    created_at: date(r.fechaAlta),\n    external_updated_at: date(r.fechaUpdate),\n  });\n});\n\n// Repetidos dentro de la tanda (los únicos de la base: documento, RUT, correo, id).\n// Mismo id o documento → se importa la primera fila y la otra se informa.\n// Correo o RUT repetido → las dos se importan, la segunda sin ese dato.\nconst seen = { ext: new Map(), doc: new Map(), rut: new Map(), email: new Map() };\nconst unique = [];\nfor (const row of rows) {\n  const id = row.external_id.replace('facturapp:cli:', '');\n  if (seen.ext.has(row.external_id)) { errors.push({ row: row.row, id, reason: `id repetido (fila ${seen.ext.get(row.external_id)})` }); continue; }\n  if (row.doc && seen.doc.has(row.doc)) { errors.push({ row: row.row, id, reason: `documento repetido en la hoja (fila ${seen.doc.get(row.doc)})` }); continue; }\n  if (row.rut && seen.rut.has(row.rut)) { warnings.push({ row: row.row, id, reason: `RUT repetido en la hoja (fila ${seen.rut.get(row.rut)}): no se carga` }); row.rut = null; }\n  if (row.email && seen.email.has(row.email)) { warnings.push({ row: row.row, id, reason: `correo repetido en la hoja (fila ${seen.email.get(row.email)}): no se carga` }); row.email = null; }\n  seen.ext.set(row.external_id, row.row);\n  if (row.doc) seen.doc.set(row.doc, row.row);\n  if (row.rut) seen.rut.set(row.rut, row.row);\n  if (row.email) seen.email.set(row.email, row.row);\n  unique.push(row);\n}\n\nreturn [{\n  json: {\n    batch: ctx.batch,\n    start: ctx.start,\n    end: ctx.end,\n    include_inactive: includeInactive,\n    read: data.length,\n    skipped_template: skippedTemplate,\n    skipped_empty: skippedEmpty,\n    inactive_in_sheet: inactiveInSheet,\n    valid: unique.length,\n    rows: unique,\n    errors,\n    warnings,\n  },\n}];\n"
+      },
+      "id": "0b61c40e-5c69-42ed-a435-5ae6c9dcccfc",
+      "name": "Normalizar tanda",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Upsert de una tanda de clientes de FacturApp en users (script 190).\n-- Parámetro 1: JSON con las filas normalizadas. Parámetro 2: include_inactive.\n--\n-- Vinculación, en orden (la primera que encuentra UN solo paciente):\n--   external_id → documento normalizado → RUT → correo → celular + mismo nombre.\n--   Varios candidatos en documento/RUT/correo/celular = ambiguo: no se toca.\n-- No se aplica (se informa):\n--   · el paciente encontrado ya está vinculado a OTRO cliente de FacturApp;\n--   · dos filas de la tanda caen en el mismo paciente (queda la más reciente);\n--   · un inactivo que no existe acá (salvo include_inactive).\n-- FacturApp manda: sus valores no vacíos pisan los de la plataforma; un dato\n-- vacío en FacturApp no borra nada. Documento, RUT, correo e internal_id que ya\n-- tiene OTRO paciente no se aplican y se informan (son únicos).\n-- Los pacientes nuevos llevan el rol paciente. Las filas sin cambios no se\n-- reescriben.\n-- Los pasos intermedios van MATERIALIZED: si no, Postgres expande cada\n-- subconsulta de vinculación varias veces, sobrestima el costo y compila con\n-- JIT (más de 10 s por tanda en lugar de menos de 1 s).\nWITH cfg AS (\n    SELECT COALESCE(NULLIF($2::text, '')::boolean, false) AS include_inactive\n),\nsrc AS MATERIALIZED (\n    SELECT *\n    FROM jsonb_to_recordset($1::jsonb) AS r(\n        \"row\"               integer,\n        external_id         text,\n        internal_id         text,\n        name                text,\n        name_key            text,\n        doc                 text,\n        doc_type            text,\n        rut                 text,\n        email               text,\n        phone               text,\n        alt_phone           text,\n        address             text,\n        city                text,\n        department          text,\n        is_final_consumer   boolean,\n        is_active           boolean,\n        created_at          timestamp,\n        external_updated_at timestamp\n    )\n),\ncand AS MATERIALIZED (\n    SELECT s.*,\n        ARRAY(SELECT u.id FROM public.users u\n               WHERE u.external_id = s.external_id) AS c_ext,\n        ARRAY(SELECT u.id FROM public.users u\n               WHERE s.doc IS NOT NULL\n                 AND u.identity_document IS NOT NULL\n                 AND regexp_replace(upper(coalesce(u.identity_document, '')), '[^0-9A-Z]', '', 'g') = s.doc) AS c_doc,\n        ARRAY(SELECT u.id FROM public.users u\n               WHERE s.rut IS NOT NULL AND u.rut = s.rut) AS c_rut,\n        ARRAY(SELECT u.id FROM public.users u\n               WHERE s.email IS NOT NULL AND u.email IS NOT NULL\n                 AND lower(u.email) = s.email) AS c_mail,\n        ARRAY(SELECT u.id FROM public.users u\n               WHERE s.phone IS NOT NULL\n                 AND public.normalize_phone_uy(u.phone_number) = s.phone\n                 AND lower(unaccent(regexp_replace(btrim(u.name), '\\s+', ' ', 'g'))) = s.name_key) AS c_phone\n    FROM src s\n),\nmatched AS MATERIALIZED (\n    SELECT c.*,\n        CASE\n            WHEN cardinality(c.c_ext) = 1 THEN 'external_id'\n            WHEN cardinality(c.c_doc) > 1 OR cardinality(c.c_rut) > 1 THEN 'ambiguous'\n            WHEN cardinality(c.c_doc) = 1 THEN 'document'\n            WHEN cardinality(c.c_rut) = 1 THEN 'rut'\n            WHEN cardinality(c.c_mail) > 1 THEN 'ambiguous'\n            WHEN cardinality(c.c_mail) = 1 THEN 'email'\n            WHEN cardinality(c.c_phone) > 1 THEN 'ambiguous'\n            WHEN cardinality(c.c_phone) = 1 THEN 'phone_name'\n            ELSE 'new'\n        END AS match_by\n    FROM cand c\n),\ntargeted AS MATERIALIZED (\n    SELECT m.*,\n        CASE m.match_by\n            WHEN 'external_id' THEN m.c_ext[1]\n            WHEN 'document'    THEN m.c_doc[1]\n            WHEN 'rut'         THEN m.c_rut[1]\n            WHEN 'email'       THEN m.c_mail[1]\n            WHEN 'phone_name'  THEN m.c_phone[1]\n        END AS target_id\n    FROM matched m\n),\nclassified AS MATERIALIZED (\n    SELECT t.*,\n        u.external_id AS target_external_id,\n        CASE\n            WHEN t.match_by = 'ambiguous' THEN 'ambiguous'\n            WHEN t.target_id IS NOT NULL\n                 AND u.external_id IS NOT NULL\n                 AND u.external_id <> t.external_id THEN 'linked_to_other'\n            WHEN t.target_id IS NOT NULL\n                 AND row_number() OVER (PARTITION BY t.target_id\n                                        ORDER BY t.external_updated_at DESC NULLS LAST, t.\"row\") > 1\n                THEN 'duplicate_target'\n            WHEN t.target_id IS NULL AND NOT t.is_active AND NOT cfg.include_inactive THEN 'inactive_skipped'\n            WHEN t.target_id IS NULL THEN 'insert'\n            ELSE 'update'\n        END AS action\n    FROM targeted t\n    CROSS JOIN cfg\n    LEFT JOIN public.users u ON u.id = t.target_id\n),\n-- Datos únicos que ya tiene OTRO paciente\nchecked AS MATERIALIZED (\n    SELECT c.*,\n        (c.doc IS NULL OR NOT EXISTS (\n            SELECT 1 FROM public.users o\n             WHERE o.identity_document IS NOT NULL\n               AND regexp_replace(upper(coalesce(o.identity_document, '')), '[^0-9A-Z]', '', 'g') = c.doc\n               AND o.id IS DISTINCT FROM c.target_id)) AS doc_ok,\n        (c.rut IS NULL OR NOT EXISTS (\n            SELECT 1 FROM public.users o\n             WHERE o.rut = c.rut AND o.id IS DISTINCT FROM c.target_id)) AS rut_ok,\n        (c.email IS NULL OR NOT EXISTS (\n            SELECT 1 FROM public.users o\n             WHERE o.email IS NOT NULL AND lower(o.email) = c.email\n               AND o.id IS DISTINCT FROM c.target_id)) AS email_ok,\n        (c.internal_id IS NULL OR NOT EXISTS (\n            SELECT 1 FROM public.users o\n             WHERE o.internal_id = c.internal_id AND o.id IS DISTINCT FROM c.target_id)) AS internal_ok\n    FROM classified c\n    WHERE c.action IN ('insert', 'update')\n),\n-- Valores finales (FacturApp manda si trae dato)\nfinal AS MATERIALIZED (\n    SELECT k.*,\n        k.name                                                   AS f_name,\n        CASE WHEN k.doc IS NOT NULL AND k.doc_ok THEN k.doc ELSE u.identity_document END AS f_doc,\n        CASE WHEN k.doc IS NOT NULL AND k.doc_ok THEN k.doc_type\n             ELSE COALESCE(u.identity_document_type, 'cedula_uy') END             AS f_doc_type,\n        CASE WHEN k.rut IS NOT NULL AND k.rut_ok THEN k.rut ELSE u.rut END        AS f_rut,\n        CASE WHEN k.email IS NOT NULL AND k.email_ok THEN k.email ELSE u.email END AS f_email,\n        COALESCE(k.phone, u.phone_number)                        AS f_phone,\n        COALESCE(k.alt_phone, u.alternative_phone)               AS f_alt_phone,\n        COALESCE(k.address, u.address)                           AS f_address,\n        COALESCE(k.city, u.city)                                 AS f_city,\n        COALESCE(k.department, u.department)                     AS f_department,\n        CASE WHEN k.internal_id IS NOT NULL AND k.internal_ok THEN k.internal_id ELSE u.internal_id END AS f_internal_id\n    FROM checked k\n    LEFT JOIN public.users u ON u.id = k.target_id\n),\nupd AS (\n    UPDATE public.users u\n       SET name                = f.f_name,\n           identity_document   = f.f_doc,\n           identity_document_type = f.f_doc_type,\n           rut                 = f.f_rut,\n           email               = f.f_email,\n           phone_number        = f.f_phone,\n           alternative_phone   = f.f_alt_phone,\n           address             = f.f_address,\n           city                = f.f_city,\n           department          = f.f_department,\n           is_final_consumer   = f.is_final_consumer,\n           is_active           = f.is_active,\n           internal_id         = f.f_internal_id,\n           external_id         = f.external_id,\n           external_updated_at = f.external_updated_at\n      FROM final f\n     WHERE f.action = 'update'\n       AND u.id = f.target_id\n       AND (u.name, u.identity_document, u.identity_document_type, u.rut, u.email,\n            u.phone_number, u.alternative_phone, u.address, u.city, u.department,\n            u.is_final_consumer, u.is_active, u.internal_id, u.external_id, u.external_updated_at)\n           IS DISTINCT FROM\n           (f.f_name, f.f_doc, f.f_doc_type, f.f_rut, f.f_email,\n            f.f_phone, f.f_alt_phone, f.f_address, f.f_city, f.f_department,\n            f.is_final_consumer, f.is_active, f.f_internal_id, f.external_id, f.external_updated_at)\n    RETURNING u.id\n),\nins AS (\n    INSERT INTO public.users (\n        name, identity_document, identity_document_type, rut, email,\n        phone_number, alternative_phone, address, city, department,\n        is_final_consumer, is_active, internal_id, external_id, external_updated_at,\n        created_at, is_sales\n    )\n    SELECT\n        f.f_name, f.f_doc, f.f_doc_type, f.f_rut, f.f_email,\n        f.f_phone, f.f_alt_phone, f.f_address, f.f_city, f.f_department,\n        f.is_final_consumer, f.is_active, f.f_internal_id, f.external_id, f.external_updated_at,\n        COALESCE(f.created_at, now()), true\n    FROM final f\n    WHERE f.action = 'insert'\n    RETURNING id\n),\nroles AS (\n    INSERT INTO public.user_roles (user_id, role_id)\n    SELECT i.id, r.id\n      FROM ins i\n      CROSS JOIN (SELECT id FROM public.roles WHERE name = 'paciente' LIMIT 1) r\n    ON CONFLICT DO NOTHING\n    RETURNING user_id\n),\nissues AS (\n    SELECT c.\"row\", c.external_id,\n           CASE c.action\n               WHEN 'ambiguous'        THEN 'varios pacientes coinciden: no se toca'\n               WHEN 'linked_to_other'  THEN 'el paciente encontrado ya está vinculado a ' || c.target_external_id\n               WHEN 'duplicate_target' THEN 'otra fila de la tanda cae en el mismo paciente'\n           END AS reason,\n           true AS skipped\n      FROM classified c\n     WHERE c.action IN ('ambiguous', 'linked_to_other', 'duplicate_target')\n    UNION ALL\n    SELECT f.\"row\", f.external_id, x.reason, false\n      FROM final f\n      CROSS JOIN LATERAL (VALUES\n          (CASE WHEN NOT f.doc_ok      THEN 'documento ya usado por otro paciente: no se carga' END),\n          (CASE WHEN NOT f.rut_ok      THEN 'RUT ya usado por otro paciente: no se carga' END),\n          (CASE WHEN NOT f.email_ok    THEN 'correo ya usado por otro paciente: no se carga' END),\n          (CASE WHEN NOT f.internal_ok THEN 'codigoInterno ya usado por otro paciente: no se carga' END)\n      ) AS x(reason)\n     WHERE x.reason IS NOT NULL\n)\nSELECT\n    (SELECT count(*) FROM src)                                         AS received,\n    (SELECT count(*) FROM ins)                                         AS inserted,\n    (SELECT count(*) FROM roles)                                       AS roles_added,\n    (SELECT count(*) FROM upd)                                         AS updated,\n    (SELECT count(*) FROM classified WHERE action = 'update')\n      - (SELECT count(*) FROM upd)                                     AS unchanged,\n    (SELECT count(*) FROM classified WHERE action = 'inactive_skipped') AS inactive_skipped,\n    (SELECT COALESCE(jsonb_object_agg(match_by, n), '{}'::jsonb)\n       FROM (SELECT match_by, count(*) AS n FROM classified\n              WHERE action = 'update' GROUP BY match_by) z)            AS matched_by,\n    (SELECT COALESCE(jsonb_agg(jsonb_build_object(\n                'row', \"row\",\n                'id', replace(external_id, 'facturapp:cli:', ''),\n                'reason', reason,\n                'skipped', skipped) ORDER BY \"row\"), '[]'::jsonb)\n       FROM issues)                                                    AS issues;\n",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.rows), $json.include_inactive] }}"
+        }
+      },
+      "id": "2a1d7777-0868-460b-a028-3255f13c2137",
+      "name": "Upsert clientes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resultado compacto de la tanda: es lo único que vuelve a la ejecución principal.\nconst n = $('Normalizar tanda').first().json;\nconst r = $input.first().json || {};\nconst sqlError = r.error ? (r.error.message || r.error.description || String(r.error)) : null;\nconst num = (v) => Number(v ?? 0);\n\nreturn [{\n  json: {\n    batch: n.batch,\n    start: n.start,\n    end: n.end,\n    read: n.read,\n    valid: n.valid,\n    skipped_template: n.skipped_template,\n    skipped_empty: n.skipped_empty,\n    inactive_in_sheet: n.inactive_in_sheet,\n    sql_error: sqlError,\n    inserted: num(r.inserted),\n    updated: num(r.updated),\n    unchanged: num(r.unchanged),\n    inactive_skipped: num(r.inactive_skipped),\n    matched_by: r.matched_by || {},\n    errors: n.errors,\n    warnings: n.warnings,\n    issues: Array.isArray(r.issues) ? r.issues : [],\n  },\n}];\n"
+      },
+      "id": "0a2d3213-0c60-482a-b64f-a8358e19043e",
+      "name": "Resultado tanda",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## FacturApp → clientes (pacientes)\n\nImporta la pestaña **Clientes** (mismas columnas que el export de FacturApp) en `users` como pacientes, por `external_id = facturapp:cli:<id>`. Requiere el script **190**.\n\n**Configuración** (nodo del mismo nombre)\n- `spreadsheet_id`: lo que va entre `/d/` y `/edit` en la URL de la hoja.\n- `sheet_name`: nombre exacto de la pestaña.\n- `include_inactive`: `false` = sólo crea los activos (un inactivo que ya existe acá se actualiza, y queda inactivo); `true` = crea también los inactivos.\n- `batch_size`: filas por tanda (5000). `start_row` / `max_rows`: para probar con una parte (`max_rows = 0` = todas).\n- La credencial de Google se elige en **Contar filas** y en **Leer tanda**.\n\n**Cómo funciona**: cada tanda se importa en una ejecución aparte de **este mismo workflow** (rama inferior). Guardar antes de ejecutar: la tanda corre la versión guardada.\n\n**Reglas**\n- Vincula con el paciente existente por id de FacturApp → documento → RUT → correo → celular + mismo nombre. Si hay varios candidatos, no lo toca.\n- FacturApp manda: sus datos no vacíos pisan los de la plataforma; un dato vacío no borra nada.\n- Documento, RUT, correo y código que ya tiene otro paciente no se cargan.\n- Los nuevos llevan el rol **paciente**. Nada se borra. El resultado queda en **Resumen**.",
+        "height": 720,
+        "width": 620
+      },
+      "id": "7a28e420-143d-4295-a862-f0413882b3da",
+      "name": "Instrucciones",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -780
+      ]
+    }
+  ],
+  "connections": {
+    "Ejecutar importación": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Contar filas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contar filas": {
+      "main": [
+        [
+          {
+            "node": "Preparar tandas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar tandas": {
+      "main": [
+        [
+          {
+            "node": "Importar tanda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Importar tanda": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tanda (sub-workflow)": {
+      "main": [
+        [
+          {
+            "node": "Leer tanda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer tanda": {
+      "main": [
+        [
+          {
+            "node": "Normalizar tanda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar tanda": {
+      "main": [
+        [
+          {
+            "node": "Upsert clientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert clientes": {
+      "main": [
+        [
+          {
+            "node": "Resultado tanda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}
