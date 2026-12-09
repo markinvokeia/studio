@@ -1,0 +1,457 @@
+# Imagen Lab — Solicitud de pedido (NP) y catálogo de productos
+
+Documento de diseño. Estado: **borrador para revisar** (2026-12-09).
+
+**Tarea.** Crear la bandeja donde Ventas registra los pedidos directos o derivados por Clínica Imagen. Cada solicitud reúne:
+
+- odontólogo y segmento;
+- paciente;
+- sede y canal de origen;
+- trabajos con sus indicaciones;
+- fecha requerida o estándar;
+- adjuntos STL, JPG o PDF.
+
+**Criterio de aceptación.** La solicitud conserva odontólogo, segmento visible, paciente, productos, origen, fecha requerida o estándar y adjuntos.
+
+**Fuentes:**
+
+- *Especificación funcional y acta G1* (L01.2).
+- *Relevamiento L01.1 y borrador del acta GAP-O2C*.
+- *Especificación ImagenLab v4*, §2.1–2.3.
+- Planilla `SEGUIMIENTO LAB 2026.xlsx`.
+- Export de artículos de FacturApp (API).
+- Exports de FacturApp con los nombres de ramo, familia y grupo (09/12/2026).
+
+---
+
+## 1. Alcance
+
+| Entra | No entra (otras tareas) |
+| --- | --- |
+| Catálogo del laboratorio: familias, productos, especificaciones y vínculo con los artículos de FacturApp | Orden de trabajo (OT), etapas de producción, tiempos por etapa, retrabajo |
+| Solicitud de pedido (NP) con varias líneas, adjuntos y validación de completitud | Despacho, remito, facturación y cobro (GAP-07 y GAP-08) |
+| Estados de la NP hasta **Validada**, incluida la espera por aclaración | Sincronización con FacturApp (el modelo la deja preparada, ver §9) |
+| Bandeja de Ventas y pantalla de administración del catálogo | Creación automática de la NP desde una orden de estudio de CI |
+| Segmento del odontólogo visible en la NP | Cálculo del segmento (modelo OCD, fase 3) |
+
+---
+
+## 2. Conceptos
+
+| Concepto | Qué es | Ejemplo |
+| --- | --- | --- |
+| **Solicitud de pedido (NP)** | Documento comercial con el que un odontólogo pide trabajos al laboratorio. Una por pedido. | NP-2026-000123 |
+| **Línea** | Un trabajo dentro de la NP. Al aprobarse, cada línea da origen a su propia OT. | DOE superior, contención 1,5 mm festoneada |
+| **Familia** | Agrupación comercial del laboratorio. | Placas oclusales, Ortodoncia, Guías quirúrgicas, Modelos, Rehabilitación |
+| **Producto** | Lo que el taller fabrica. Define qué datos y archivos hacen falta y su plazo estándar. | DOE, Contención, Guía de precisión |
+| **Especificación** | Dato que distingue un trabajo de otro del mismo producto. Casi nunca cambia el precio. | Maxilar, grosor, corte, piezas, sistema de implante |
+| **Origen de la línea** | Común a todos los productos. | Nuevo, repetición, reimpresión |
+| **Artículo** | Artículo de FacturApp con código y precio (`service_catalog`). Es lo que se factura. | PNMR1 «DOE/PNMR» $ 2.000 |
+| **Convenio** | Acuerdo comercial que cambia el artículo que se factura. | SETIF, Seguro Americano, RedDentis, Fondo Social de la Construcción |
+
+La separación más importante es entre **producto** y **artículo**. El operador elige qué se fabrica y con qué especificaciones, y el sistema propone el artículo según el producto, el origen, el convenio y, cuando corresponde, las especificaciones. El artículo se puede corregir a mano en cada línea.
+
+---
+
+## 3. El catálogo hoy
+
+### Planilla del laboratorio (11.517 pedidos, feb–nov 2026)
+
+- El campo «Trabajos» tiene **30 valores**. Los más pedidos:
+
+  | Trabajo | Pedidos |
+  | --- | --- |
+  | DOE | 5.982 |
+  | Alineadores | 1.647 |
+  | Contención | 1.053 |
+  | Modelo de trabajo + mordida constructiva | 501 |
+  | Modelo de trabajo | 469 |
+  | DAM | 330 |
+
+  Mezcla productos con variantes: «DOE reimpresión», «Reimpresión», «Guía iniciadora / de precisión».
+- **Maxilar:** SUP/SUPERIOR, INF/INFERIOR, BIMAX/BIMAXILAR (BIMAX en 681 pedidos).
+- **Contención:** mezcla grosor (0,4 a 2 mm), corte (recta o festoneada) y hasta el maxilar.
+- **Repetición:** columna «SI» (661 pedidos).
+- **Observaciones:** lo completa el 66 % de los pedidos del lab y el 72 % de los de la clínica. Ahí van piezas, sistema de implante, fecha de cirugía, material, color y pagador.
+
+### FacturApp
+
+- **Los ramos separan las unidades de negocio de la misma entidad:**
+
+  | Ramo | Id | Artículos (activos) |
+  | --- | --- | --- |
+  | Imagen Labs | 13 | 322 (297) |
+  | Imagen | 3 | 176 (102) |
+  | Sin asignar | 1 | 81 (64) |
+
+  El resto (ramos 5, 2, 14 y 15, unos 450 activos) es de la clínica. **Los trabajos de laboratorio los hace solo el laboratorio.** Los artículos de la clínica que se parecen, como el DOE CL15 a 12.000, son conceptos de la clínica y **no se vinculan a productos del lab**.
+- **Familia y grupo no sirven como catálogo de productos:**
+  - «Dig y Lab» reúne 130 artículos con precio: DOE, coronas, pilares, cráneos impresos, hasta un switch de red.
+  - «Laboratorio» mezcla insumos y productos.
+  - El grupo casi siempre es «Lab».
+  - Los nombres se repiten entre ids distintos: ocho grupos se llaman «Lab» y hay dos familias «Digital».
+- **No hay atributos.** Cada condición comercial es otro artículo con otro precio:
+
+  | Artículo | Código | Precio |
+  | --- | --- | --- |
+  | DOE | PNMR1 | 2.000 |
+  | DOE reimpresión | PNMR2 | 1.420 |
+  | Repetición DOE | PNMR3 | 0 |
+  | DOE solo diseño | DD | 900 |
+  | DOE solo impresión | DD1 | 1.400 |
+  | DOE con aleta palatina | DAP | 2.300 |
+  | DOE convenio SETIF / Seguro Americano / RedDentis | — | — |
+
+  Lo mismo pasa con la planificación de alineadores (mono o bimaxilar, refinamiento) y con el DAM (primera etapa, siguiente, reimpresión, repetición, rediseño).
+- **Precios por tramo:** «Agregado de 1 a 3 / 4 a 6 / 7 a 10 piezas».
+- **Componentes que se cobran con el trabajo:** pilares, bases de titanio y tornillos (unos 35, en U$S), estuches, fresa y anillo de endoguía, refuerzo metálico, maquillaje y glaseado.
+- **Insumos:** en Imagen Labs hay 129 artículos activos con precio 0, 108 de ellos con proveedor (resinas, bloques CEREC, láminas). Son compras y stock, no productos.
+- **Moneda e IVA por artículo:** hay artículos en $ y en U$S. Los códigos de IVA MIN, BAS y EXE corresponden a 10 %, 22 % y 0 %.
+- El campo «Art Relacionado» (kits) está vacío en todos los artículos.
+
+---
+
+## 4. Modelo del catálogo
+
+Tablas nuevas y propias del laboratorio. El artículo sigue siendo `service_catalog`, con los campos de FacturApp que agregó la migración 189.
+
+> `service_catalog.is_lab` (migración 167) significa *«trabajo que la clínica manda a un laboratorio externo»* (módulo `lab_orders`). No se reutiliza: el catálogo de Imagen Lab es otro concepto.
+
+```mermaid
+erDiagram
+    lab_product_families ||--o{ lab_products : agrupa
+    lab_products ||--o{ lab_product_attributes : pide
+    lab_attributes ||--o{ lab_product_attributes : ""
+    lab_attributes ||--o{ lab_attribute_options : ofrece
+    lab_products ||--o{ lab_product_articles : "se factura como"
+    service_catalog ||--o{ lab_product_articles : ""
+    lab_agreements ||--o{ lab_product_articles : "condiciona"
+```
+
+### `lab_product_families`
+
+| Columna | Tipo | Nota |
+| --- | --- | --- |
+| `id` | serial | |
+| `code` | varchar(40) único | `placas-oclusales` |
+| `name` | varchar(120) | |
+| `sort_order`, `is_active` | | |
+
+### `lab_products`
+
+| Columna | Tipo | Nota |
+| --- | --- | --- |
+| `id` | serial | |
+| `family_id` | FK | |
+| `code` | varchar(40) único | `doe`, `contencion`, `guia-precision` |
+| `name` | varchar(160) | |
+| `description` | text | Ayuda para el operador |
+| `standard_turnaround_hours` | integer | Plazo estándar. Se usa si la NP no trae fecha requerida. |
+| `turnaround_business_hours` | boolean | `true` = horas hábiles (DOE: 72 h hábiles) |
+| `file_requirements` | jsonb | `[{"kind":"stl","required":true},{"kind":"photo","required":false}]`. Tipos: `stl`, `photo`, `pdf`, `dicom`, `link`. |
+| `allows_teeth` | boolean | La línea admite piezas (odontograma FDI) |
+| `sort_order`, `is_active` | | |
+
+### `lab_attributes` y `lab_attribute_options`
+
+Un diccionario global de especificaciones, porque varias se comparten entre productos (por ejemplo, el maxilar).
+
+| `lab_attributes` | Tipo | Nota |
+| --- | --- | --- |
+| `id`, `code` (único), `label` | | `maxilar`, `grosor`, `corte`, `sistema-implante`, `fecha-cirugia` |
+| `input_type` | varchar | `select`, `multiselect`, `number`, `text`, `date` |
+| `unit` | varchar(10) | `mm`, `u` |
+
+| `lab_attribute_options` | Tipo | Nota |
+| --- | --- | --- |
+| `id`, `attribute_id`, `code`, `label` | | Único por `(attribute_id, code)` |
+| `sort_order`, `is_active` | | |
+
+### `lab_product_attributes` (matriz de GAP-01)
+
+| Columna | Tipo | Nota |
+| --- | --- | --- |
+| `product_id`, `attribute_id` | PK compuesta | |
+| `is_required` | boolean | Obligatoria para validar la NP |
+| `allowed_option_codes` | text[] | Subconjunto de opciones que admite el producto. `NULL` = todas. |
+| `visible_when` | jsonb | Se pide solo si se cumple la condición (ver §4.1) |
+| `option_rules` | jsonb | Opciones que dependen de otra especificación: `[{"when":{…},"allowed":["1","1.5"]}]` |
+| `help_text`, `sort_order` | | |
+
+Así se arma la cascada que se acordó el 27/11 (familia → producto → especificaciones), y la incompatibilidad queda en el catálogo, no en la pantalla.
+
+### `lab_agreements` (convenios)
+
+`id`, `code` único (`setif`, `seguro-americano`, `reddentis`, `fondo-soc-construccion`), `name`, `is_active`. No existía un concepto de convenio en Invoke.
+
+### `lab_product_articles` (producto → artículo de FacturApp)
+
+| Columna | Tipo | Nota |
+| --- | --- | --- |
+| `id` | serial | |
+| `product_id` | FK | |
+| `service_id` | FK `service_catalog` | Artículo de FacturApp |
+| `role` | varchar | `main` (el trabajo) o `extra` (componente o accesorio) |
+| `condition` | jsonb | Cuándo aplica (ver §4.1). Vacío = siempre. |
+| `priority` | smallint | Si cumplen varias, gana la de prioridad más alta y, después, la condición más específica |
+| `extra_mode` | varchar | Solo en `extra`: `suggested` (se propone marcado), `optional` (se ofrece) o `required` |
+| `choice_group` | varchar | Solo en `extra`: los extras con el mismo grupo son alternativas y se elige uno (por ejemplo, los pilares de un sistema de implante) |
+| `default_quantity` | numeric | Solo en `extra` |
+
+Ejemplos:
+
+| Producto | Rol | Condición | Artículo |
+| --- | --- | --- | --- |
+| DOE | main | — | PNMR1 DOE/PNMR |
+| DOE | main | origen = reimpresión | PNMR2 |
+| DOE | main | origen = repetición | PNMR3 ($ 0) |
+| DOE | main | alcance = solo diseño | DD |
+| DOE | main | convenio = SETIF | (DOE/PNMR) SETIF |
+| DOE | extra (sugerido) | — | E1 Estuche para DOE |
+| Planificación de alineadores | main | maxilar = bimaxilar | A3 |
+| Planificación de alineadores | main | maxilar ∈ {superior, inferior} | 31324144 Monomaxilar |
+| Guía (agregado de piezas) | main | cantidad de piezas entre 4 y 6 | AGRE4A6 |
+| Corona sobre implante | extra (requerido) | sistema de implante = Neodent GM | Pilares Neodent GM (a elegir) |
+
+### 4.1 Condiciones
+
+La misma sintaxis sirve para `visible_when`, `option_rules[].when` y `condition`:
+
+```json
+{ "all": [
+    { "attr": "maxilar", "in": ["bimaxilar"] },
+    { "field": "origin", "eq": "reprint" },
+    { "field": "agreement", "eq": "setif" },
+    { "field": "teeth_count", "between": [4, 6] }
+] }
+```
+
+- Campos que se pueden usar: `attr` (especificación de la línea), `origin`, `agreement` (convenio de la NP), `teeth_count` y `quantity`.
+- Operadores: `eq`, `in`, `between`, `present`. Además `all` y `any`.
+- La condición se evalúa en el **servidor** con una función SQL (`lab_condition_matches(condition, line jsonb)`), y la pantalla usa la misma lógica en TypeScript para mostrar la cascada.
+
+### 4.2 Nombres de ramo, familia y grupo de FacturApp
+
+`facturapp_classifications(kind, external_id, name)` con `kind ∈ {branch, family, group}` y clave `(kind, external_id)`. Se carga desde los exports del 09/12 y sirve para filtrar artículos por nombre. Hace falta porque los nombres se repiten entre ids distintos. No guarda jerarquía: en FacturApp un mismo grupo aparece en varias familias y una misma familia en varios ramos.
+
+### 4.3 Productos e insumos al importar
+
+El importador de artículos (migración 189) ya crea los artículos con precio 0 y proveedor como `is_purchasable = true, is_sales = false`, así que no hace falta cambiarlo. La pantalla que vincula productos con artículos muestra primero los del ramo Imagen Labs (`external_branch_id = '13'`), pero deja buscar en todos.
+
+---
+
+## 5. Modelo de la solicitud
+
+```mermaid
+erDiagram
+    lab_requests ||--|{ lab_request_items : contiene
+    lab_request_items ||--o{ lab_request_item_articles : "se factura como"
+    lab_requests ||--o{ lab_request_events : historial
+    lab_requests }o--|| users : "odontólogo"
+    lab_requests }o--o| users : "paciente"
+    lab_requests }o--|| sedes : "sede que recibe"
+    lab_requests }o--o| study_orders : "derivación CI"
+    lab_request_items }o--|| lab_products : ""
+```
+
+### `lab_requests`
+
+| Columna | Tipo | Nota |
+| --- | --- | --- |
+| `id` | uuid | |
+| `request_number` | varchar(20) único | `NP-2026-000123` (secuencia propia, como `study_orders`) |
+| `doctor_id` | uuid FK `users` | **Obligatorio.** Odontólogo del maestro: los de FacturApp tienen el rol `derivante` (migración 191). Si no existe, se da de alta en el momento. |
+| `patient_id` | uuid FK `users` | Obligatorio para validar. Se puede guardar sin ficha mientras está en aclaración. |
+| `patient_name`, `patient_document` | | Copia de los datos tal como llegaron, como en `study_orders` |
+| `sede_id` | integer FK `sedes` | **Sede que recibe:** Laboratorio o una sede de CI |
+| `channel` | varchar | **Canal:** `whatsapp`, `phone`, `email`, `in_person`, `ci_referral` (formulario de derivación de CI). Más adelante, `portal`. |
+| `study_order_id` | uuid FK `study_orders` | Orden de CI de origen (opcional) |
+| `agreement_id` | FK `lab_agreements` | Convenio (opcional) |
+| `required_date` | date | Fecha requerida. `NULL` = plazo estándar de cada producto. |
+| `status` | varchar | `received`, `clarification`, `validated`, `cancelled` (ver §6) |
+| `clarification_reason` | varchar | `missing_scan`, `missing_indications`, `missing_data`, `missing_payer`, `other` |
+| `clarification_note`, `clarification_since` | | Desde cuándo está en espera |
+| `internal_notes` | text | Notas de Ventas (no las ve el odontólogo) |
+| `external_links` | jsonb | Links a Imagen Cloud u otros: `[{url, label, item_id?}]` |
+| `received_at` | timestamp | Desde aquí se cuenta el plazo estándar |
+| `validated_at/by`, `cancelled_at/by`, `cancellation_reason` | | |
+| `created_at/by`, `updated_at/by` | | |
+
+La **sede** y el **canal** son dos datos distintos, como pide la tarea. Un pedido directo por WhatsApp lleva sede Laboratorio y canal `whatsapp`. Una derivación lleva la sede de CI y canal `ci_referral`.
+
+### `lab_request_items`
+
+| Columna | Tipo | Nota |
+| --- | --- | --- |
+| `id` | uuid | |
+| `request_id` | FK | |
+| `product_id` | FK `lab_products` | |
+| `product_name` | varchar | Copia del nombre del producto al momento del pedido |
+| `specifications` | jsonb | `{"maxilar":"superior","grosor":"1.5","corte":"festoneado"}` (códigos) |
+| `specifications_text` | text | Las especificaciones como texto legible, generado al guardar (por ejemplo, para la observación de la factura) |
+| `origin` | varchar | `new`, `repeat`, `reprint` |
+| `quantity` | smallint | Unidades del mismo trabajo |
+| `teeth` | text[] | Piezas FDI (si el producto lo admite) |
+| `indications` | text | Indicaciones del odontólogo para producción |
+| `due_date` | date | Calculada: `required_date` de la NP o `received_at` + plazo estándar. Se puede corregir. |
+| `status` | varchar | `pending`, `clarification`, `ready`, `released`, `cancelled`. Prepara la aprobación por línea de GAP-03. |
+| `sort_order` | | |
+
+### `lab_request_item_articles`
+
+`item_id`, `service_id`, `role` (`main` o `extra`), `quantity`, `is_manual` (lo cambió el operador) y `service_name` (copia). El sistema la completa con la regla de §4 y el operador la puede corregir. **No guarda precio:** el precio sale del artículo al facturar, en la etapa de FacturApp.
+
+### Adjuntos
+
+Se reutiliza `attachments` con el subflujo de Drive, igual que `lab_orders`:
+
+- `source_name = 'lab_request'` para la NP.
+- `'lab_request_item'` para el archivo de una línea concreta.
+- Formatos: STL, PLY, OBJ, JPG, PNG, PDF y DICOM.
+- El límite de 10 MB de `lab_orders` no alcanza para un escaneo intraoral: hay que definirlo (ver §11). Lo que pese más, o lo que ya esté en Imagen Cloud, va como link en `external_links`.
+
+### Segmento del odontólogo
+
+`users.customer_segment varchar` con un check sobre `vip`, `preferred_high`, `preferred`, `active` y `occasional`. Se edita en la ficha del odontólogo y se muestra **solo lectura** en la NP. El cálculo automático (modelo OCD) es de la fase 3.
+
+### `lab_request_events`
+
+Historial con quién y cuándo, como `study_order_events`. Tipos: `created`, `updated`, `item_added`, `item_removed`, `clarification_requested`, `clarification_resolved`, `validated`, `cancelled` y `attachment_added`.
+
+---
+
+## 6. Estados de la NP
+
+```mermaid
+stateDiagram-v2
+    [*] --> received: Ventas carga la NP
+    received --> clarification: falta un dato (motivo obligatorio)
+    clarification --> received: llegó la respuesta
+    received --> validated: no falta nada
+    received --> cancelled
+    clarification --> cancelled
+    validated --> [*]: después pasa a OT (otra tarea)
+```
+
+- Una NP **se puede guardar incompleta**: Ventas carga lo que llega y aclara después.
+- Para **validarla** no puede faltar nada. Lo comprueba `lab_request_missing(id)`, que devuelve la lista de faltantes por NP y por línea:
+  - el odontólogo y la ficha del paciente (con cédula);
+  - la sede y el canal;
+  - al menos una línea;
+  - en cada línea: el producto, las especificaciones obligatorias según el producto y su `visible_when`, que ninguna opción sea incompatible según `allowed_option_codes` y `option_rules`, los archivos obligatorios y las indicaciones.
+- El **pagador por concepto** también es obligatorio en L01.1, pero se suma cuando se cierre GAP-08. El motivo `missing_payer` ya queda reservado.
+- **«Preaviso de CI»** (Pipeline) no entra en esta tarea, porque depende de crear la NP automáticamente desde la orden de estudio.
+- **Plazo de la aclaración (GAP-02):** se guarda `clarification_since` y la bandeja muestra los días en espera. El aviso y la cancelación automáticos esperan el protocolo que apruebe Ventas.
+
+---
+
+## 7. Bandeja y pantallas
+
+### Bandeja de solicitudes (`/lab-requests`)
+
+- **Lista** con columnas: número, fecha de recepción, odontólogo con su segmento, paciente, sede, canal, trabajos (resumen), fecha requerida o estándar, estado, días en aclaración y cantidad de adjuntos.
+- **Filtros:** estado (por defecto, Recibidas y En aclaración), canal, sede, odontólogo y rango de fechas.
+- **Búsqueda** por número, paciente, cédula u odontólogo.
+- **Detalle** en un panel lateral, siguiendo el patrón de órdenes de estudio: datos, líneas con sus especificaciones y artículos, adjuntos, historial y faltantes.
+
+### Alta y edición (asistente)
+
+1. **Odontólogo.** Combo del maestro con su segmento, y alta en el momento si no existe.
+2. **Paciente.** Búsqueda por nombre, cédula o teléfono, alta en el momento y reutilización de la ficha existente si coincide.
+3. **Trabajos.** Por cada línea:
+   - producto, con buscador y agrupado por familia;
+   - especificaciones en cascada;
+   - origen y cantidad;
+   - piezas (si el producto las admite), indicaciones y archivos de la línea;
+   - artículo propuesto, que se puede cambiar, y componentes sugeridos.
+4. **Pedido.** Sede, canal, fecha requerida (o «usar estándar», mostrando la fecha que resulta), convenio, orden de CI de origen, notas internas y adjuntos generales.
+5. **Revisar.** Resumen y la lista de faltantes de `lab_request_missing`. Ofrece «Guardar» o «Guardar y validar» (este último, solo si no falta nada).
+
+### Catálogo del laboratorio (configuración)
+
+Familias, productos (plazo y archivos), especificaciones y opciones, la matriz producto × especificación, la vinculación con artículos y los convenios.
+
+### Permisos
+
+| Código | Para qué |
+| --- | --- |
+| `LAB_REQUESTS_VIEW_MENU` | Ver la bandeja |
+| `LAB_REQUESTS_CREATE` / `_UPDATE` | Cargar y editar |
+| `LAB_REQUESTS_VALIDATE` | Validar la NP (titular y suplente de GAP-03) |
+| `LAB_REQUESTS_CANCEL` | Cancelar |
+| `LAB_CATALOG_MANAGE` | Administrar el catálogo |
+
+Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowledge/` (es y en).
+
+---
+
+## 8. Backend
+
+- **Migraciones** (la siguiente libre es la 192), en este orden:
+  1. **Migración 192** (`192_20261209_lab-product-catalog.sql`): esquema del catálogo, `facturapp_classifications`, funciones de condición, `lab_resolve_articles`, `lab_catalog_tree`, triggers de validación, auditoría y el permiso `LAB_CATALOG_MANAGE`.
+  2. Seed **borrador** del diccionario, armado a partir de la planilla y de los artículos de Imagen Labs, para que el Lab lo valide.
+  3. Esquema de la NP, sus funciones y los permisos.
+- **Funciones SQL:**
+  - `lab_catalog_tree()`: familias → productos → especificaciones → opciones → reglas, para la cascada.
+  - `lab_request_save(jsonb)`: alta y edición; reescribe las líneas solo si cambiaron.
+  - `lab_request_search(jsonb)` y `lab_request_detail(id)`.
+  - `lab_request_missing(id)`.
+  - `lab_request_change_status(id, status, reason, note)`.
+  - `lab_resolve_articles(item jsonb)`.
+  - `lab_condition_matches(condition, line)`.
+- **Workflows de n8n** «Lab Requests» y «Lab Catalog», creados con `pnpm n8n:dev`. Los errores llevan `error_code` (`LAB_REQUEST_INCOMPLETE`, `LAB_REQUEST_INVALID_OPTION`, `LAB_REQUEST_INVALID_STATUS`…), con su texto en `ApiErrors.*` de todos los locales.
+- **Adjuntos:** endpoints de subida, borrado y descarga con el subflujo «Attachements CRUD», igual que Lab Orders.
+
+---
+
+## 9. Preparado para FacturApp (fuera de esta tarea)
+
+- **Artículos:** se vinculan por `service_catalog.external_id` (`facturapp:art:<id>`) y `code`. La importación los actualiza sin tocar las tablas del laboratorio.
+- **Odontólogos y pacientes:** ya están vinculados por `users.external_dentist_id` y `users.external_id` (migraciones 190 y 191).
+- **NP → pedido editable de FacturApp:** una línea por cada `lab_request_item_articles`, con `specifications_text` e indicaciones en la observación, como propone la v5. FacturApp emite e imputa; Invoke guarda las referencias.
+- **Convenio y pagador por concepto (GAP-08):** se suman a la NP y a la línea cuando se cierre el acta.
+
+---
+
+## 10. Pruebas de aceptación
+
+1. **Cascada.** Al elegir DOE se piden el maxilar y el tipo de oclusión. Al cambiar el maxilar, una opción que deja de ser compatible no se puede guardar, tampoco llamando a la API directamente.
+2. **Completitud (GAP-01).** Dos NP del mismo producto: una completa se valida; a la otra le falta una especificación obligatoria y `lab_request_missing` indica la línea y el dato que falta.
+3. **Varias líneas.** Una NP con DOE + contención + mordida constructiva conserva cada línea con sus especificaciones, indicaciones, archivos y artículo.
+4. **Artículo.** El DOE con origen «reimpresión» propone PNMR2. Con el convenio SETIF propone el artículo SETIF. El operador lo cambia a mano y el cambio queda marcado como manual.
+5. **Sede y canal.** Un pedido directo por WhatsApp (sede Laboratorio) y una derivación (sede de CI, canal `ci_referral`, con la orden de estudio vinculada) se filtran por separado en la bandeja.
+6. **Fecha.** Sin fecha requerida, cada línea toma el plazo estándar de su producto. Con fecha requerida, la toman todas las líneas.
+7. **Adjuntos.** Se suben un STL, un JPG y un PDF, y se agrega un link de Imagen Cloud. Todos quedan en la NP o en su línea.
+8. **Aclaración.** Una NP pasa a aclaración con motivo, vuelve a recibida y después se valida. El historial muestra quién hizo cada paso y cuándo.
+
+---
+
+## 11. Decisiones
+
+### Tomadas
+
+| # | Decisión |
+| --- | --- |
+| D1 | Producto, especificación y artículo son tres conceptos separados. Familia, producto y especificaciones van en tablas propias del lab; el artículo es `service_catalog`. |
+| D2 | Las familias son propias de Invoke. La familia y el grupo de FacturApp no se usan como catálogo. |
+| D3 | Solo se vinculan a productos del lab los artículos del laboratorio. Los de la clínica son de la clínica, aunque se parezcan (09/12). |
+| D4 | El artículo se propone por reglas (producto, origen, especificaciones, convenio, piezas) y se puede corregir en cada línea. |
+| D5 | La NP se guarda incompleta y se valida solo si no falta nada. La validación vive en el servidor. |
+| D6 | Esta tarea cubre la NP y el catálogo. La OT, el despacho, el cobro y la sincronización con FacturApp quedan afuera. |
+
+### Pendientes (con la propuesta que se usa mientras tanto)
+
+| # | Pregunta | A quién | Propuesta |
+| --- | --- | --- | --- |
+| P1 | Bimaxilar: ¿una línea o dos? ¿Cómo cuenta para la OT? | Ventas y taller (GAP-00/03) | La opción «bimaxilar» del maxilar, en una sola línea |
+| P2 | «Modelo de trabajo + mordida constructiva» | Ventas | Dos líneas, con un atajo para cargarlas juntas |
+| P3 | ¿Los pilares, bases y estuches se cobran con el trabajo? | Lab | Sí, como componentes (`extra`) de la línea |
+| P4 | ¿El escaneo que hace el lab (ES8, 2ESA) es una línea aparte? | Lab | Sí, como producto «Escaneo», porque puede tener otro pagador |
+| P5 | Convenios: ¿dependen del odontólogo, del paciente o del pedido? | Administración (GAP-08) | Un campo de la NP que elige Ventas |
+| P6 | Especificaciones y archivos obligatorios por producto | Taller (GAP-01) | Borrador para DOE, alineadores, contención, modelo de trabajo y DAM, a partir de L01.1 |
+| P7 | Plazo estándar por producto | Producción | Los de la tabla de la v4 (DOE 72 h hábiles, etc.), editables |
+| P8 | ¿Existe la sede «Laboratorio»? ¿Una sede que no agenda afecta al calendario? | Técnico | Verificar en la base. Si hay que crearla, que no admita reservas. |
+| P9 | Tamaño máximo de un STL y cuándo se usa un link de Imagen Cloud | Lab y técnico | Subir el límite para STL; por encima de ese límite, link |
+| P10 | Artículos del ramo Imagen con grupo «Imagen/Lab» (G1, GQM, modelos SETIF, escaneos ES5 y ES6): ¿son de la clínica o están mal clasificados? | Administración | Tratarlos como de la clínica (D3) hasta que se confirme |
+| P11 | ¿Quién valida la NP? ¿Hay un suplente? | Ventas y producción (GAP-03) | Permiso `LAB_REQUESTS_VALIDATE`, que se asigna a los dos puestos |
+| P12 | Plazo de espera de una aclaración y aviso al odontólogo | Ventas (GAP-02) | Mostrar los días en espera, sin automatizar |
