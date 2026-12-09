@@ -2,11 +2,13 @@
   "id": "system.whatsapp-agent",
   "status": "draft",
   "summary": "Agente de WhatsApp.",
-  "purpose": "Activa el agente que atiende a los pacientes por WhatsApp, define su horario de atención, si informa los precios de los servicios, quién hace cada función (el agente, una persona o nadie por WhatsApp) y si se reciben órdenes de estudio.",
+  "purpose": "Activa el agente que atiende a los pacientes por WhatsApp y configura todo lo que usa: horario de atención, precios, quién hace cada función, órdenes de estudio, transcripción de audios, modo de prueba, cuánto se calla cuando atiende una persona, el recordatorio de seguimiento, el color de sus citas, el envío de plantillas y sus tiempos internos.",
   "tips": [
     "El número lo conecta el equipo de Invoke; acá se prende y se configura.",
     "Debajo de «Agente habilitado», con el agente encendido, está «Ocultar precios de los servicios»: el agente no dice cuánto cuesta nada del catálogo, responde con el mensaje que cargues y ofrece agendar una consulta. El saldo y las facturas del paciente los sigue informando.",
-    "En «Funciones del agente» elegís, para agendar, reagendar, cancelar, registrar pacientes y estado de cuenta, si lo hace el agente, si deriva a una persona del equipo (pasa la conversación a recepción con los datos que dio el paciente) o si no está disponible por WhatsApp (responde con tu mensaje y no deriva)."
+    "En «Funciones del agente» elegís, para agendar, reagendar, cancelar, registrar pacientes y estado de cuenta, si lo hace el agente, si deriva a una persona del equipo (pasa la conversación a recepción con los datos que dio el paciente) o si no está disponible por WhatsApp (responde con tu mensaje y no deriva).",
+    "«Modo de prueba» sirve para probar el agente sin pacientes reales: solo responde a los números de la lista y agenda solo en el calendario de prueba. Las alertas automáticas por WhatsApp también van solo a esos números. Acordate de apagarlo al pasar a uso real.",
+    "En «Cuando atiende una persona» se define cuánto tiempo se calla el agente después de derivar o después del último mensaje que mande el equipo desde la app de WhatsApp Business (texto, audio o archivo)."
   ],
   "useCases": [
     "onboarding.whatsapp",
@@ -59,6 +61,89 @@
     "system.whatsapp-agent.field.orders-enabled": {
       "label": "Órdenes de estudio por WhatsApp",
       "description": "Activado, el asistente de órdenes tramita las fotos o PDF de órdenes de estudio que mandan los pacientes. Requiere el módulo de órdenes de estudio."
+    },
+    "system.whatsapp-agent.field.audio-transcription": {
+      "label": "Transcribir audios",
+      "description": "Activado, los audios de los pacientes se transcriben y el agente los responde; si no se entienden, pide que lo escriban. Los del equipo se transcriben para el historial. Tiene costo en OpenAI. Apagado por defecto."
+    },
+    "system.whatsapp-agent.section.test-mode": {
+      "label": "Modo de prueba",
+      "description": "Para probar el agente sin que atienda a pacientes reales."
+    },
+    "system.whatsapp-agent.field.test-mode": {
+      "label": "Modo de prueba activado",
+      "description": "El agente solo responde a los números de la lista y busca horarios y agenda solo en el calendario de prueba. Las alertas automáticas por WhatsApp también se envían solo a esos números."
+    },
+    "system.whatsapp-agent.field.test-whitelist": {
+      "label": "Números habilitados",
+      "description": "Números que el agente atiende en modo de prueba, con código de país. Con la lista vacía no responde a nadie."
+    },
+    "system.whatsapp-agent.btn.add-test-phone": {
+      "label": "Agregar",
+      "description": "Suma el número escrito a la lista."
+    },
+    "system.whatsapp-agent.field.test-calendar": {
+      "label": "Calendario de prueba",
+      "description": "Obligatorio con el modo de prueba: el agente busca horarios y agenda solo acá."
+    },
+    "system.whatsapp-agent.field.landing": {
+      "label": "Asistente del sitio para los demás números",
+      "description": "Solo en desarrollo: los números fuera de la lista los atiende el asistente del sitio web."
+    },
+    "system.whatsapp-agent.section.handoff": {
+      "label": "Cuando atiende una persona",
+      "description": "Cuánto tiempo deja de responder el agente cuando la conversación pasa al equipo. Después vuelve solo, con hasta 15 minutos de demora."
+    },
+    "system.whatsapp-agent.field.handoff-minutes": {
+      "label": "Si el paciente pide hablar con una persona",
+      "description": "Minutos desde que el agente deriva la conversación (5 a 1440)."
+    },
+    "system.whatsapp-agent.field.takeover-minutes": {
+      "label": "Si alguien del equipo escribe en la conversación",
+      "description": "Minutos desde el último mensaje del equipo; cada mensaje nuevo vuelve a contar (5 a 1440)."
+    },
+    "system.whatsapp-agent.section.followup": {
+      "label": "Seguimiento",
+      "description": "Recordatorio cuando el paciente deja una conversación sin terminar."
+    },
+    "system.whatsapp-agent.field.followup-enabled": {
+      "label": "Enviar un recordatorio si el paciente no responde",
+      "description": "Un único mensaje para retomar lo pendiente. Encendido por defecto."
+    },
+    "system.whatsapp-agent.field.followup-hours": {
+      "label": "Enviar el recordatorio después de",
+      "description": "Horas sin respuesta del paciente (1 a 168)."
+    },
+    "system.whatsapp-agent.section.messages": {
+      "label": "Citas y plantillas"
+    },
+    "system.whatsapp-agent.field.appointment-color": {
+      "label": "Color de las citas que agenda el agente",
+      "description": "Para reconocerlas en la agenda. Sin color, usan el del calendario."
+    },
+    "system.whatsapp-agent.field.templates-enabled": {
+      "label": "Envío de plantillas desde la app",
+      "description": "Permite mandar plantillas de WhatsApp a los pacientes desde la app. No afecta al agente ni a las alertas automáticas."
+    },
+    "system.whatsapp-agent.section.advanced": {
+      "label": "Avanzado",
+      "description": "Tiempos internos del agente; normalmente no hace falta cambiarlos."
+    },
+    "system.whatsapp-agent.btn.advanced": {
+      "label": "Avanzado",
+      "description": "Muestra u oculta los tiempos internos."
+    },
+    "system.whatsapp-agent.field.debounce-seconds": {
+      "label": "Espera para juntar mensajes",
+      "description": "Segundos que espera para responder juntos varios mensajes seguidos (0 a 120)."
+    },
+    "system.whatsapp-agent.field.media-debounce-seconds": {
+      "label": "Espera cuando llega una orden de estudio",
+      "description": "Segundos extra para que frente y dorso lleguen juntos (0 a 300). Solo con órdenes de estudio activadas."
+    },
+    "system.whatsapp-agent.field.lock-timeout-seconds": {
+      "label": "Tiempo máximo de una respuesta",
+      "description": "Segundos tras los que una respuesta trabada libera la conversación (30 a 600)."
     },
     "system.whatsapp-agent.section.hours": {
       "label": "Horario",

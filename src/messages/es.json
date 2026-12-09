@@ -6986,6 +6986,92 @@
       "sat": "Sábado",
       "sun": "Domingo"
     },
+    "audio": {
+      "enable": "Transcribir audios",
+      "enableDescription": "Si está activado, los audios que mandan los pacientes se transcriben y el agente los responde como si los hubieran escrito; si no se entienden, le pide al paciente que lo escriba. Los audios que manda el equipo también se transcriben para el historial. Cada audio transcrito tiene un costo en OpenAI."
+    },
+    "testMode": {
+      "title": "Modo de prueba",
+      "description": "Para probar el agente sin que atienda a los pacientes reales.",
+      "enable": "Modo de prueba activado",
+      "enableDescription": "El agente solo responde a los números de la lista y busca horarios y agenda solo en el calendario de prueba. Las alertas automáticas por WhatsApp también se envían solo a esos números.",
+      "whitelist": "Números habilitados",
+      "whitelistHelp": "Ingresá el número completo con el código de país y pulsá «Agregar».",
+      "whitelistEmpty": "No hay números en la lista: con el modo de prueba activado el agente no le responde a nadie y no se envía ninguna alerta automática.",
+      "addPhone": "Agregar",
+      "removePhone": "Quitar {phone}",
+      "phoneError": {
+        "invalid": "El número no es válido. Ingresalo completo, con el código de país.",
+        "duplicate": "Ese número ya está en la lista."
+      },
+      "calendar": "Calendario de prueba",
+      "calendarPlaceholder": "Elegí un calendario",
+      "calendarHelp": "Mientras esté el modo de prueba, el agente busca horarios libres y agenda las citas solo en este calendario.",
+      "unknownCalendar": "Calendario {id} (no disponible)",
+      "landing": "Asistente del sitio para los demás números",
+      "landingDescription": "Solo para el entorno de desarrollo: los números que no están en la lista los atiende el asistente del sitio web en lugar de quedar sin respuesta."
+    },
+    "handoff": {
+      "title": "Cuando atiende una persona",
+      "description": "Cuánto tiempo deja de responder el agente cuando una conversación pasa a una persona del equipo.",
+      "note": "Pasado ese tiempo, el agente vuelve a responder solo (con hasta 15 minutos de demora). Cualquier mensaje que el equipo mande desde la app de WhatsApp Business, sea texto, audio o un archivo, cuenta como que una persona tomó la conversación."
+    },
+    "fields": {
+      "handoffMinutes": {
+        "label": "Si el paciente pide hablar con una persona",
+        "help": "Desde que el agente deriva la conversación."
+      },
+      "takeoverMinutes": {
+        "label": "Si alguien del equipo escribe en la conversación",
+        "help": "Desde el último mensaje del equipo: cada mensaje nuevo vuelve a contar el tiempo."
+      },
+      "followupHours": {
+        "label": "Enviar el recordatorio después de",
+        "help": "Horas sin respuesta del paciente."
+      },
+      "debounceSeconds": {
+        "label": "Espera para juntar mensajes",
+        "help": "Si el paciente manda varios mensajes seguidos, el agente espera este tiempo y los responde juntos."
+      },
+      "mediaDebounceSeconds": {
+        "label": "Espera cuando llega una orden de estudio",
+        "help": "Más tiempo para que el frente y el dorso de una orden lleguen juntos."
+      },
+      "lockTimeoutSeconds": {
+        "label": "Tiempo máximo de una respuesta",
+        "help": "Si una respuesta del agente tarda más, la conversación se libera para que no quede trabada."
+      }
+    },
+    "units": {
+      "minutes": "minutos",
+      "hours": "horas",
+      "seconds": "segundos"
+    },
+    "followup": {
+      "title": "Seguimiento",
+      "description": "Qué hace el agente cuando el paciente deja una conversación sin terminar.",
+      "enable": "Enviar un recordatorio si el paciente no responde",
+      "enableDescription": "Si el paciente deja de contestar mientras el agente espera un dato, le manda un único mensaje para retomar lo que quedó pendiente."
+    },
+    "messages": {
+      "title": "Citas y plantillas",
+      "description": "Otras opciones de WhatsApp.",
+      "appointmentColor": "Color de las citas que agenda el agente",
+      "appointmentColorHelp": "Para reconocer en la agenda las citas que se agendaron por WhatsApp.",
+      "calendarColor": "Usan el color del calendario.",
+      "useCalendarColor": "Usar el color del calendario",
+      "pickColor": "Elegir un color",
+      "templates": "Envío de plantillas desde la app",
+      "templatesDescription": "Permite mandar mensajes de plantilla de WhatsApp a los pacientes desde la app. No afecta al agente ni a las alertas automáticas."
+    },
+    "advanced": {
+      "title": "Avanzado",
+      "description": "Tiempos internos del agente. Normalmente no hace falta cambiarlos."
+    },
+    "errors": {
+      "range": "Ingresá un número entero entre {min} y {max}.",
+      "calendarRequired": "Elegí el calendario de prueba: sin él, el agente no puede buscar horarios ni agendar."
+    },
     "toast": {
       "errorTitle": "Error",
       "successTitle": "Guardado",
@@ -6993,7 +7079,8 @@
       "saveSuccess": "La configuración del agente de WhatsApp se guardó correctamente.",
       "saveError": "No se pudo guardar la configuración. Intente nuevamente.",
       "validationError": "Revise los rangos horarios: la hora de inicio debe ser menor que la de fin.",
-      "partialSaveError": "Se guardó una parte de la configuración del agente, pero no toda. Revise los cambios y vuelva a guardar."
+      "partialSaveError": "Se guardó una parte de la configuración del agente, pero no toda. Revise los cambios y vuelva a guardar.",
+      "extraValidationError": "Revisá los campos marcados en rojo."
     }
   },
   "SequencesPage": {

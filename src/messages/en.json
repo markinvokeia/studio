@@ -6986,6 +6986,92 @@
       "sat": "Saturday",
       "sun": "Sunday"
     },
+    "audio": {
+      "enable": "Transcribe voice messages",
+      "enableDescription": "When on, voice messages from patients are transcribed and the agent replies as if they had been typed; if they can’t be understood, it asks the patient to type the message. Voice messages from the team are also transcribed for the history. Each transcribed message has an OpenAI cost."
+    },
+    "testMode": {
+      "title": "Test mode",
+      "description": "To try out the agent without it serving real patients.",
+      "enable": "Test mode on",
+      "enableDescription": "The agent only replies to the numbers on the list and only searches for slots and books in the test calendar. Automatic WhatsApp alerts are also sent only to those numbers.",
+      "whitelist": "Allowed numbers",
+      "whitelistHelp": "Enter the full number with the country code and press “Add”.",
+      "whitelistEmpty": "The list is empty: with test mode on, the agent replies to no one and no automatic alert is sent.",
+      "addPhone": "Add",
+      "removePhone": "Remove {phone}",
+      "phoneError": {
+        "invalid": "The number is not valid. Enter the full number with the country code.",
+        "duplicate": "That number is already on the list."
+      },
+      "calendar": "Test calendar",
+      "calendarPlaceholder": "Choose a calendar",
+      "calendarHelp": "While test mode is on, the agent only searches for open slots and books appointments in this calendar.",
+      "unknownCalendar": "Calendar {id} (not available)",
+      "landing": "Website assistant for other numbers",
+      "landingDescription": "Development environment only: numbers that are not on the list are handled by the website assistant instead of getting no reply."
+    },
+    "handoff": {
+      "title": "When a person takes over",
+      "description": "How long the agent stops replying when a conversation is handed to someone on the team.",
+      "note": "After that time the agent starts replying again on its own (up to 15 minutes later). Any message the team sends from the WhatsApp Business app, whether text, voice or a file, counts as a person taking over the conversation."
+    },
+    "fields": {
+      "handoffMinutes": {
+        "label": "If the patient asks to talk to a person",
+        "help": "From the moment the agent hands off the conversation."
+      },
+      "takeoverMinutes": {
+        "label": "If someone on the team writes in the conversation",
+        "help": "From the team’s last message: each new message restarts the time."
+      },
+      "followupHours": {
+        "label": "Send the reminder after",
+        "help": "Hours without a reply from the patient."
+      },
+      "debounceSeconds": {
+        "label": "Wait to group messages",
+        "help": "If the patient sends several messages in a row, the agent waits this long and answers them together."
+      },
+      "mediaDebounceSeconds": {
+        "label": "Wait when a study order arrives",
+        "help": "Extra time so the front and back of an order arrive together."
+      },
+      "lockTimeoutSeconds": {
+        "label": "Maximum reply time",
+        "help": "If an agent reply takes longer, the conversation is released so it doesn’t get stuck."
+      }
+    },
+    "units": {
+      "minutes": "minutes",
+      "hours": "hours",
+      "seconds": "seconds"
+    },
+    "followup": {
+      "title": "Follow-up",
+      "description": "What the agent does when a patient leaves a conversation unfinished.",
+      "enable": "Send a reminder if the patient doesn’t reply",
+      "enableDescription": "If the patient stops replying while the agent is waiting for information, it sends a single message to pick up where they left off."
+    },
+    "messages": {
+      "title": "Appointments and templates",
+      "description": "Other WhatsApp options.",
+      "appointmentColor": "Color of appointments booked by the agent",
+      "appointmentColorHelp": "To spot in the schedule the appointments booked over WhatsApp.",
+      "calendarColor": "They use the calendar’s color.",
+      "useCalendarColor": "Use the calendar’s color",
+      "pickColor": "Choose a color",
+      "templates": "Send templates from the app",
+      "templatesDescription": "Lets the team send WhatsApp template messages to patients from the app. It doesn’t affect the agent or automatic alerts."
+    },
+    "advanced": {
+      "title": "Advanced",
+      "description": "Internal agent timings. You usually don’t need to change them."
+    },
+    "errors": {
+      "range": "Enter a whole number between {min} and {max}.",
+      "calendarRequired": "Choose the test calendar: without it the agent can’t search for slots or book."
+    },
     "toast": {
       "errorTitle": "Error",
       "successTitle": "Saved",
@@ -6993,7 +7079,8 @@
       "saveSuccess": "The WhatsApp agent configuration was saved successfully.",
       "saveError": "Could not save the configuration. Please try again.",
       "validationError": "Check the time ranges: the start time must be earlier than the end time.",
-      "partialSaveError": "Part of the agent configuration was saved, but not all of it. Review your changes and save again."
+      "partialSaveError": "Part of the agent configuration was saved, but not all of it. Review your changes and save again.",
+      "extraValidationError": "Check the fields marked in red."
     }
   },
   "SequencesPage": {

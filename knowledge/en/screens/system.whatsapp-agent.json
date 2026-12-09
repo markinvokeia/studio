@@ -1,11 +1,13 @@
 {
   "id": "system.whatsapp-agent",
   "summary": "WhatsApp agent.",
-  "purpose": "Turns on the agent that serves patients over WhatsApp, sets its office hours, whether it shares service prices, who handles each function (the agent, a person or nobody on WhatsApp) and whether study orders are received.",
+  "purpose": "Turns on the agent that serves patients over WhatsApp and sets up everything it uses: office hours, prices, who handles each function, study orders, voice message transcription, test mode, how long it stays quiet when a person takes over, the follow-up reminder, the color of its appointments, sending templates and its internal timings.",
   "tips": [
     "The Invoke team connects the number; here you turn it on and set it up.",
     "Below “Agent enabled”, with the agent on, is “Hide service prices”: the agent never says how much anything in the catalog costs, replies with the message you enter and offers to book a consultation. It still shares the patient's own balance and invoices.",
-    "In “Agent functions” you choose, for booking, rescheduling, canceling, registering patients and account status, whether the agent does it, hands it off to a team member (passes the conversation to reception with the details the patient gave) or it's not available on WhatsApp (replies with your message and doesn't hand off)."
+    "In “Agent functions” you choose, for booking, rescheduling, canceling, registering patients and account status, whether the agent does it, hands it off to a team member (passes the conversation to reception with the details the patient gave) or it's not available on WhatsApp (replies with your message and doesn't hand off).",
+    "“Test mode” lets you try the agent without real patients: it only replies to the numbers on the list and only books in the test calendar. Automatic WhatsApp alerts also go only to those numbers. Remember to turn it off when going live.",
+    "In “When a person takes over” you set how long the agent stays quiet after a handoff or after the last message the team sends from the WhatsApp Business app (text, voice or file)."
   ],
   "elements": {
     "system.whatsapp-agent.section.agent": {
@@ -54,6 +56,89 @@
     "system.whatsapp-agent.field.orders-enabled": {
       "label": "Study orders on WhatsApp",
       "description": "When on, the orders assistant handles the photos or PDFs of study orders patients send. Requires the study orders module."
+    },
+    "system.whatsapp-agent.field.audio-transcription": {
+      "label": "Transcribe voice messages",
+      "description": "When on, patients’ voice messages are transcribed and the agent answers them; if they can’t be understood, it asks the patient to type. The team’s are transcribed for the history. It has an OpenAI cost. Off by default."
+    },
+    "system.whatsapp-agent.section.test-mode": {
+      "label": "Test mode",
+      "description": "To try out the agent without it serving real patients."
+    },
+    "system.whatsapp-agent.field.test-mode": {
+      "label": "Test mode on",
+      "description": "The agent only replies to the numbers on the list and only searches for slots and books in the test calendar. Automatic WhatsApp alerts are also sent only to those numbers."
+    },
+    "system.whatsapp-agent.field.test-whitelist": {
+      "label": "Allowed numbers",
+      "description": "Numbers the agent serves in test mode, with country code. With an empty list it replies to no one."
+    },
+    "system.whatsapp-agent.btn.add-test-phone": {
+      "label": "Add",
+      "description": "Adds the typed number to the list."
+    },
+    "system.whatsapp-agent.field.test-calendar": {
+      "label": "Test calendar",
+      "description": "Required with test mode: the agent only searches for slots and books here."
+    },
+    "system.whatsapp-agent.field.landing": {
+      "label": "Website assistant for other numbers",
+      "description": "Development only: numbers not on the list are handled by the website assistant."
+    },
+    "system.whatsapp-agent.section.handoff": {
+      "label": "When a person takes over",
+      "description": "How long the agent stops replying when the conversation goes to the team. Afterwards it comes back on its own, up to 15 minutes later."
+    },
+    "system.whatsapp-agent.field.handoff-minutes": {
+      "label": "If the patient asks to talk to a person",
+      "description": "Minutes from the moment the agent hands off the conversation (5 to 1440)."
+    },
+    "system.whatsapp-agent.field.takeover-minutes": {
+      "label": "If someone on the team writes in the conversation",
+      "description": "Minutes from the team’s last message; each new message restarts the count (5 to 1440)."
+    },
+    "system.whatsapp-agent.section.followup": {
+      "label": "Follow-up",
+      "description": "Reminder when the patient leaves a conversation unfinished."
+    },
+    "system.whatsapp-agent.field.followup-enabled": {
+      "label": "Send a reminder if the patient doesn’t reply",
+      "description": "A single message to pick up what was pending. On by default."
+    },
+    "system.whatsapp-agent.field.followup-hours": {
+      "label": "Send the reminder after",
+      "description": "Hours without a reply from the patient (1 to 168)."
+    },
+    "system.whatsapp-agent.section.messages": {
+      "label": "Appointments and templates"
+    },
+    "system.whatsapp-agent.field.appointment-color": {
+      "label": "Color of appointments booked by the agent",
+      "description": "To spot them in the schedule. Without a color they use the calendar’s."
+    },
+    "system.whatsapp-agent.field.templates-enabled": {
+      "label": "Send templates from the app",
+      "description": "Lets the team send WhatsApp templates to patients from the app. It doesn’t affect the agent or automatic alerts."
+    },
+    "system.whatsapp-agent.section.advanced": {
+      "label": "Advanced",
+      "description": "Internal agent timings; you usually don’t need to change them."
+    },
+    "system.whatsapp-agent.btn.advanced": {
+      "label": "Advanced",
+      "description": "Shows or hides the internal timings."
+    },
+    "system.whatsapp-agent.field.debounce-seconds": {
+      "label": "Wait to group messages",
+      "description": "Seconds it waits to answer several messages in a row together (0 to 120)."
+    },
+    "system.whatsapp-agent.field.media-debounce-seconds": {
+      "label": "Wait when a study order arrives",
+      "description": "Extra seconds so the front and back arrive together (0 to 300). Only with study orders on."
+    },
+    "system.whatsapp-agent.field.lock-timeout-seconds": {
+      "label": "Maximum reply time",
+      "description": "Seconds after which a stuck reply releases the conversation (30 to 600)."
     },
     "system.whatsapp-agent.section.hours": {
       "label": "Hours",

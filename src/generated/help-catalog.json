@@ -1,5 +1,5 @@
 {
- "version": "81e9cb7b90fe4f3d",
+ "version": "557d91b059599f9d",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -20157,6 +20157,20 @@
   {
    "elements": [
     {
+     "description": "Suma el número escrito a la lista.",
+     "id": "system.whatsapp-agent.btn.add-test-phone",
+     "kind": "btn",
+     "label": "Agregar",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
+     "description": "Muestra u oculta los tiempos internos.",
+     "id": "system.whatsapp-agent.btn.advanced",
+     "kind": "btn",
+     "label": "Avanzado",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
      "id": "system.whatsapp-agent.btn.save",
      "kind": "btn",
      "label": "Guardar",
@@ -20167,6 +20181,27 @@
      "kind": "field",
      "label": "Agente habilitado",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Para reconocerlas en la agenda. Sin color, usan el del calendario.",
+     "id": "system.whatsapp-agent.field.appointment-color",
+     "kind": "field",
+     "label": "Color de las citas que agenda el agente",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
+     "description": "Activado, los audios de los pacientes se transcriben y el agente los responde; si no se entienden, pide que lo escriban. Los del equipo se transcriben para el historial. Tiene costo en OpenAI. Apagado por defecto.",
+     "id": "system.whatsapp-agent.field.audio-transcription",
+     "kind": "field",
+     "label": "Transcribir audios",
+     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Segundos que espera para responder juntos varios mensajes seguidos (0 a 120).",
+     "id": "system.whatsapp-agent.field.debounce-seconds",
+     "kind": "field",
+     "label": "Espera para juntar mensajes",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
     },
     {
      "id": "system.whatsapp-agent.field.feature-0",
@@ -20209,6 +20244,27 @@
      "source": "knowledge/screens/system.whatsapp-agent.json"
     },
     {
+     "description": "Un único mensaje para retomar lo pendiente. Encendido por defecto.",
+     "id": "system.whatsapp-agent.field.followup-enabled",
+     "kind": "field",
+     "label": "Enviar un recordatorio si el paciente no responde",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
+     "description": "Horas sin respuesta del paciente (1 a 168).",
+     "id": "system.whatsapp-agent.field.followup-hours",
+     "kind": "field",
+     "label": "Enviar el recordatorio después de",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Minutos desde que el agente deriva la conversación (5 a 1440).",
+     "id": "system.whatsapp-agent.field.handoff-minutes",
+     "kind": "field",
+     "label": "Si el paciente pide hablar con una persona",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
      "description": "Activado, el agente nunca informa precios del catálogo y ofrece agendar una consulta. Desactivado (por defecto), los informa como siempre.",
      "id": "system.whatsapp-agent.field.hide-prices",
      "kind": "field",
@@ -20220,6 +20276,27 @@
      "kind": "field",
      "label": "Aplicar horario",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Solo en desarrollo: los números fuera de la lista los atiende el asistente del sitio web.",
+     "id": "system.whatsapp-agent.field.landing",
+     "kind": "field",
+     "label": "Asistente del sitio para los demás números",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
+     "description": "Segundos tras los que una respuesta trabada libera la conversación (30 a 600).",
+     "id": "system.whatsapp-agent.field.lock-timeout-seconds",
+     "kind": "field",
+     "label": "Tiempo máximo de una respuesta",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Segundos extra para que frente y dorso lleguen juntos (0 a 300). Solo con órdenes de estudio activadas.",
+     "id": "system.whatsapp-agent.field.media-debounce-seconds",
+     "kind": "field",
+     "label": "Espera cuando llega una orden de estudio",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
     },
     {
      "description": "Opcional. Solo aparece si alguna función está en «No disponible por WhatsApp». El agente la adapta a la conversación; vacía, usa un texto por defecto.",
@@ -20243,6 +20320,48 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "description": "Minutos desde el último mensaje del equipo; cada mensaje nuevo vuelve a contar (5 a 1440).",
+     "id": "system.whatsapp-agent.field.takeover-minutes",
+     "kind": "field",
+     "label": "Si alguien del equipo escribe en la conversación",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Permite mandar plantillas de WhatsApp a los pacientes desde la app. No afecta al agente ni a las alertas automáticas.",
+     "id": "system.whatsapp-agent.field.templates-enabled",
+     "kind": "field",
+     "label": "Envío de plantillas desde la app",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
+     "description": "Obligatorio con el modo de prueba: el agente busca horarios y agenda solo acá.",
+     "id": "system.whatsapp-agent.field.test-calendar",
+     "kind": "field",
+     "label": "Calendario de prueba",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
+     "description": "El agente solo responde a los números de la lista y busca horarios y agenda solo en el calendario de prueba. Las alertas automáticas por WhatsApp también se envían solo a esos números.",
+     "id": "system.whatsapp-agent.field.test-mode",
+     "kind": "field",
+     "label": "Modo de prueba activado",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
+     "description": "Números que el agente atiende en modo de prueba, con código de país. Con la lista vacía no responde a nadie.",
+     "id": "system.whatsapp-agent.field.test-whitelist",
+     "kind": "field",
+     "label": "Números habilitados",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
+     "description": "Tiempos internos del agente; normalmente no hace falta cambiarlos.",
+     "id": "system.whatsapp-agent.section.advanced",
+     "kind": "section",
+     "label": "Avanzado",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
      "id": "system.whatsapp-agent.section.agent",
      "kind": "section",
      "label": "Agente",
@@ -20256,6 +20375,20 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "description": "Recordatorio cuando el paciente deja una conversación sin terminar.",
+     "id": "system.whatsapp-agent.section.followup",
+     "kind": "section",
+     "label": "Seguimiento",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
+     "description": "Cuánto tiempo deja de responder el agente cuando la conversación pasa al equipo. Después vuelve solo, con hasta 15 minutos de demora.",
+     "id": "system.whatsapp-agent.section.handoff",
+     "kind": "section",
+     "label": "Cuando atiende una persona",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
      "description": "Fuera de horario responde con el mensaje de ausencia.",
      "id": "system.whatsapp-agent.section.hours",
      "kind": "section",
@@ -20263,11 +20396,24 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "id": "system.whatsapp-agent.section.messages",
+     "kind": "section",
+     "label": "Citas y plantillas",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
+    },
+    {
      "description": "Sub-opciones de «Agente habilitado»; solo aparecen con el agente encendido.",
      "id": "system.whatsapp-agent.section.prices",
      "kind": "section",
      "label": "Opciones del agente",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "description": "Para probar el agente sin que atienda a pacientes reales.",
+     "id": "system.whatsapp-agent.section.test-mode",
+     "kind": "section",
+     "label": "Modo de prueba",
+     "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
     }
    ],
    "id": "system.whatsapp-agent",
@@ -20276,14 +20422,16 @@
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
-   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp, define su horario de atención, si informa los precios de los servicios, quién hace cada función (el agente, una persona o nadie por WhatsApp) y si se reciben órdenes de estudio.",
+   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp y configura todo lo que usa: horario de atención, precios, quién hace cada función, órdenes de estudio, transcripción de audios, modo de prueba, cuánto se calla cuando atiende una persona, el recordatorio de seguimiento, el color de sus citas, el envío de plantillas y sus tiempos internos.",
    "route": "/system/whatsapp-agent",
    "status": "draft",
    "summary": "Agente de WhatsApp.",
    "tips": [
     "El número lo conecta el equipo de Invoke; acá se prende y se configura.",
     "Debajo de «Agente habilitado», con el agente encendido, está «Ocultar precios de los servicios»: el agente no dice cuánto cuesta nada del catálogo, responde con el mensaje que cargues y ofrece agendar una consulta. El saldo y las facturas del paciente los sigue informando.",
-    "En «Funciones del agente» elegís, para agendar, reagendar, cancelar, registrar pacientes y estado de cuenta, si lo hace el agente, si deriva a una persona del equipo (pasa la conversación a recepción con los datos que dio el paciente) o si no está disponible por WhatsApp (responde con tu mensaje y no deriva)."
+    "En «Funciones del agente» elegís, para agendar, reagendar, cancelar, registrar pacientes y estado de cuenta, si lo hace el agente, si deriva a una persona del equipo (pasa la conversación a recepción con los datos que dio el paciente) o si no está disponible por WhatsApp (responde con tu mensaje y no deriva).",
+    "«Modo de prueba» sirve para probar el agente sin pacientes reales: solo responde a los números de la lista y agenda solo en el calendario de prueba. Las alertas automáticas por WhatsApp también van solo a esos números. Acordate de apagarlo al pasar a uso real.",
+    "En «Cuando atiende una persona» se define cuánto tiempo se calla el agente después de derivar o después del último mensaje que mande el equipo desde la app de WhatsApp Business (texto, audio o archivo)."
    ],
    "title": "Agente WhatsApp",
    "useCases": [
