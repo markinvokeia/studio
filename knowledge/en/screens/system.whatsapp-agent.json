@@ -1,7 +1,7 @@
 {
   "id": "system.whatsapp-agent",
   "summary": "WhatsApp agent.",
-  "purpose": "Turns on the agent that serves patients over WhatsApp and sets up everything it uses: office hours, prices, who handles each function, study orders, voice message transcription, test mode, how long it stays quiet when a person takes over, the follow-up reminder, the color of its appointments, sending templates and its internal timings.",
+  "purpose": "Turns on the agent that serves patients over WhatsApp and sets up everything it uses: office hours, prices, who handles each function, voice message transcription, test mode, how long it stays quiet when a person takes over, the follow-up reminder, the color of its appointments, sending templates and its internal timings.",
   "tips": [
     "The Invoke team connects the number; here you turn it on and set it up.",
     "Below “Agent enabled”, with the agent on, is “Hide service prices”: the agent never says how much anything in the catalog costs, replies with the message you enter and offers to book a consultation. It still shares the patient's own balance and invoices.",
@@ -52,10 +52,6 @@
     "system.whatsapp-agent.field.off-reply": {
       "label": "Reply when something unavailable is requested",
       "description": "Optional. Only shown if some function is set to “Not available on WhatsApp”. The agent adapts it to the conversation; if empty, it uses a default text."
-    },
-    "system.whatsapp-agent.field.orders-enabled": {
-      "label": "Study orders on WhatsApp",
-      "description": "When on, the orders assistant handles the photos or PDFs of study orders patients send. Requires the study orders module."
     },
     "system.whatsapp-agent.field.audio-transcription": {
       "label": "Transcribe voice messages",
@@ -131,10 +127,6 @@
     "system.whatsapp-agent.field.debounce-seconds": {
       "label": "Wait to group messages",
       "description": "Seconds it waits to answer several messages in a row together (0 to 120)."
-    },
-    "system.whatsapp-agent.field.media-debounce-seconds": {
-      "label": "Wait when a study order arrives",
-      "description": "Extra seconds so the front and back arrive together (0 to 300). Only with study orders on."
     },
     "system.whatsapp-agent.field.lock-timeout-seconds": {
       "label": "Maximum reply time",

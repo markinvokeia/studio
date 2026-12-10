@@ -38,7 +38,6 @@ interface AgentExtraSectionsProps {
     canUpdate: boolean;
     calendars: AgentCalendarOption[];
     landingAvailable: boolean;
-    ordersEnabled: boolean;
 }
 
 const DEFAULT_COLOR = '#8B5CF6';
@@ -55,7 +54,6 @@ export function AgentExtraSections({
     canUpdate,
     calendars,
     landingAvailable,
-    ordersEnabled,
 }: AgentExtraSectionsProps) {
     const t = useTranslations('WhatsAppAgentConfigPage');
     const [newPhone, setNewPhone] = React.useState('');
@@ -63,7 +61,7 @@ export function AgentExtraSections({
     const [advancedOpen, setAdvancedOpen] = React.useState(false);
 
     // Abre "Avanzado" si hay un error adentro, para que se vea al guardar.
-    const advancedHasError = !!(errors.debounceSeconds || errors.mediaDebounceSeconds || errors.lockTimeoutSeconds);
+    const advancedHasError = !!(errors.debounceSeconds || errors.lockTimeoutSeconds);
     React.useEffect(() => {
         if (advancedHasError) setAdvancedOpen(true);
     }, [advancedHasError]);
@@ -368,7 +366,6 @@ export function AgentExtraSections({
                     <CollapsibleContent>
                         <CardContent className="grid gap-6 sm:grid-cols-2">
                             {numberField('debounceSeconds', 'seconds', 'system.whatsapp-agent.field.debounce-seconds')}
-                            {ordersEnabled && numberField('mediaDebounceSeconds', 'seconds', 'system.whatsapp-agent.field.media-debounce-seconds')}
                             {numberField('lockTimeoutSeconds', 'seconds', 'system.whatsapp-agent.field.lock-timeout-seconds')}
                         </CardContent>
                     </CollapsibleContent>

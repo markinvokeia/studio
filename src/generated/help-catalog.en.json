@@ -1,5 +1,5 @@
 {
- "version": "e822d10e6c38abad",
+ "version": "d8e7e1d2f4e99804",
  "locale": "en",
  "journey": [
   {
@@ -20203,24 +20203,10 @@
      "source": "knowledge/screens/system.whatsapp-agent.json"
     },
     {
-     "description": "Extra seconds so the front and back arrive together (0 to 300). Only with study orders on.",
-     "id": "system.whatsapp-agent.field.media-debounce-seconds",
-     "kind": "field",
-     "label": "Wait when a study order arrives",
-     "source": "knowledge/screens/system.whatsapp-agent.json"
-    },
-    {
      "description": "Optional. Only shown if some function is set to “Not available on WhatsApp”. The agent adapts it to the conversation; if empty, it uses a default text.",
      "id": "system.whatsapp-agent.field.off-reply",
      "kind": "field",
      "label": "Reply when something unavailable is requested",
-     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
-    },
-    {
-     "description": "When on, the orders assistant handles the photos or PDFs of study orders patients send. Requires the study orders module.",
-     "id": "system.whatsapp-agent.field.orders-enabled",
-     "kind": "field",
-     "label": "Study orders on WhatsApp",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
@@ -20333,7 +20319,7 @@
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
-   "purpose": "Turns on the agent that serves patients over WhatsApp and sets up everything it uses: office hours, prices, who handles each function, study orders, voice message transcription, test mode, how long it stays quiet when a person takes over, the follow-up reminder, the color of its appointments, sending templates and its internal timings.",
+   "purpose": "Turns on the agent that serves patients over WhatsApp and sets up everything it uses: office hours, prices, who handles each function, voice message transcription, test mode, how long it stays quiet when a person takes over, the follow-up reminder, the color of its appointments, sending templates and its internal timings.",
    "route": "/system/whatsapp-agent",
    "status": "draft",
    "summary": "WhatsApp agent.",

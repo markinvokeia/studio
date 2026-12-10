@@ -6952,10 +6952,6 @@
       "offReplyPlaceholder": "We can't handle that through this channel. Please contact the clinic.",
       "offReplyHelp": "Optional. The agent uses this text as a base and adapts it to the conversation without changing its meaning. If left empty, it uses a default text. Consider including a phone number or contact hours."
     },
-    "orders": {
-      "enable": "Study orders on WhatsApp",
-      "enableDescription": "When on, if a patient sends a photo or PDF of a study order, the orders assistant handles it. Requires the study orders module."
-    },
     "hours": {
       "title": "Service hours",
       "description": "The agent only answers queries within the defined ranges. Outside them it does nothing.",
@@ -7032,10 +7028,6 @@
       "debounceSeconds": {
         "label": "Wait to group messages",
         "help": "If the patient sends several messages in a row, the agent waits this long and answers them together."
-      },
-      "mediaDebounceSeconds": {
-        "label": "Wait when a study order arrives",
-        "help": "Extra time so the front and back of an order arrive together."
       },
       "lockTimeoutSeconds": {
         "label": "Maximum reply time",

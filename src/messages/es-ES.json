@@ -6952,10 +6952,6 @@
       "offReplyPlaceholder": "Eso no lo podemos gestionar por este medio. Para eso, ponte en contacto con la clínica.",
       "offReplyHelp": "Opcional. El agente usa este texto como base y lo adapta a la conversación sin cambiar su sentido. Si lo dejas vacío, usa un texto por defecto. Conviene incluir un teléfono o un horario de contacto."
     },
-    "orders": {
-      "enable": "Órdenes de estudio por WhatsApp",
-      "enableDescription": "Si está activado, cuando un paciente envía la foto o el PDF de una orden de estudio la tramita el asistente de órdenes. Requiere el módulo de órdenes de estudio."
-    },
     "hours": {
       "title": "Horario de atención",
       "description": "El agente sólo responde consultas dentro de los rangos definidos. Fuera de ellos no hace nada.",
@@ -7032,10 +7028,6 @@
       "debounceSeconds": {
         "label": "Espera para juntar mensajes",
         "help": "Si el paciente envía varios mensajes seguidos, el agente espera este tiempo y los responde juntos."
-      },
-      "mediaDebounceSeconds": {
-        "label": "Espera cuando llega una orden de estudio",
-        "help": "Más tiempo para que el anverso y el reverso de una orden lleguen juntos."
       },
       "lockTimeoutSeconds": {
         "label": "Tiempo máximo de una respuesta",

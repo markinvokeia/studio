@@ -33,8 +33,6 @@ export interface AgentExtraSettings {
     appointmentColor: string;
     /** whatsapp_agent_debounce_seconds: espera para juntar mensajes seguidos. */
     debounceSeconds: string;
-    /** whatsapp_orders_media_debounce_seconds: espera cuando llega una foto o PDF de orden. */
-    mediaDebounceSeconds: string;
     /** whatsapp_agent_lock_timeout_seconds: tiempo máximo que una respuesta bloquea la conversación. */
     lockTimeoutSeconds: string;
 }
@@ -71,8 +69,6 @@ export const NUMBER_RANGES = {
     takeoverMinutes: { min: 5, max: 1440 },
     followupHours: { min: 1, max: 168 },
     debounceSeconds: { min: 0, max: 120 },
-    // El workflow además topa este valor en 300.
-    mediaDebounceSeconds: { min: 0, max: 300 },
     lockTimeoutSeconds: { min: 30, max: 600 },
 } as const satisfies Partial<Record<AgentExtraField, { min: number; max: number }>>;
 
@@ -168,13 +164,6 @@ export const EXTRA_DESCRIPTORS: Descriptors = {
         parse: integer(30),
         serialize: integerString,
     },
-    mediaDebounceSeconds: {
-        key: 'whatsapp_orders_media_debounce_seconds',
-        dataType: 'number',
-        description: 'Segundos de espera cuando el lote trae una foto o PDF de orden de estudio (frente y dorso en el mismo lote). Máximo 300.',
-        parse: integer(60),
-        serialize: integerString,
-    },
     lockTimeoutSeconds: {
         key: 'whatsapp_agent_lock_timeout_seconds',
         dataType: 'number',
@@ -225,14 +214,10 @@ export function normalizeWhitelistPhone(value: string): string | null {
 
 export type ExtraErrorCode = 'range' | 'calendarRequired';
 
-export function validateExtraSettings(
-    settings: AgentExtraSettings,
-    { ordersEnabled }: { ordersEnabled: boolean },
-): Partial<Record<AgentExtraField, ExtraErrorCode>> {
+export function validateExtraSettings(settings: AgentExtraSettings): Partial<Record<AgentExtraField, ExtraErrorCode>> {
     const errors: Partial<Record<AgentExtraField, ExtraErrorCode>> = {};
     for (const field of Object.keys(NUMBER_RANGES) as NumberField[]) {
         // Lo que no se muestra no se valida (queda como estaba).
-        if (field === 'mediaDebounceSeconds' && !ordersEnabled) continue;
         if (field === 'followupHours' && !settings.followupEnabled) continue;
         const raw = settings[field].trim();
         const { min, max } = NUMBER_RANGES[field];

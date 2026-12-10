@@ -1,5 +1,5 @@
 {
- "version": "557d91b059599f9d",
+ "version": "0c5443ff765e409a",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -20292,24 +20292,10 @@
      "source": "knowledge/screens/system.whatsapp-agent.json"
     },
     {
-     "description": "Segundos extra para que frente y dorso lleguen juntos (0 a 300). Solo con órdenes de estudio activadas.",
-     "id": "system.whatsapp-agent.field.media-debounce-seconds",
-     "kind": "field",
-     "label": "Espera cuando llega una orden de estudio",
-     "source": "knowledge/screens/system.whatsapp-agent.json"
-    },
-    {
      "description": "Opcional. Solo aparece si alguna función está en «No disponible por WhatsApp». El agente la adapta a la conversación; vacía, usa un texto por defecto.",
      "id": "system.whatsapp-agent.field.off-reply",
      "kind": "field",
      "label": "Respuesta cuando piden algo no disponible",
-     "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
-    },
-    {
-     "description": "Activado, el asistente de órdenes tramita las fotos o PDF de órdenes de estudio que mandan los pacientes. Requiere el módulo de órdenes de estudio.",
-     "id": "system.whatsapp-agent.field.orders-enabled",
-     "kind": "field",
-     "label": "Órdenes de estudio por WhatsApp",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
@@ -20422,7 +20408,7 @@
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
-   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp y configura todo lo que usa: horario de atención, precios, quién hace cada función, órdenes de estudio, transcripción de audios, modo de prueba, cuánto se calla cuando atiende una persona, el recordatorio de seguimiento, el color de sus citas, el envío de plantillas y sus tiempos internos.",
+   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp y configura todo lo que usa: horario de atención, precios, quién hace cada función, transcripción de audios, modo de prueba, cuánto se calla cuando atiende una persona, el recordatorio de seguimiento, el color de sus citas, el envío de plantillas y sus tiempos internos.",
    "route": "/system/whatsapp-agent",
    "status": "draft",
    "summary": "Agente de WhatsApp.",
