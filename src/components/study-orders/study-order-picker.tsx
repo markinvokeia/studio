@@ -78,6 +78,8 @@ export function StudyOrderPicker({
 
     const [orders, setOrders] = React.useState<StudyOrderListItem[]>([]);
     const [isLoading, setIsLoading] = React.useState(false);
+    /** Orden a la que ya pertenece la cita que se edita: sigue en la lista aunque tenga cita. */
+    const [linkedOrderId, setLinkedOrderId] = React.useState<string | null>(null);
     const { start: startScheduling, clear: clearScheduling } = useStudyOrderScheduling();
 
     // Los callbacks van por ref para no re-disparar la carga cuando el padre
@@ -131,6 +133,7 @@ export function StudyOrderPicker({
         if (!appointmentId || resolvedForAppointmentRef.current === appointmentId) return;
         resolvedForAppointmentRef.current = appointmentId;
         void getStudyOrderByAppointment(appointmentId).then((order) => {
+            setLinkedOrderId(order?.id ?? null);
             if (order) onChangeRef.current(order.id);
         });
     }, [appointmentId]);
@@ -185,6 +188,10 @@ export function StudyOrderPicker({
 
     if (!patientId) return null;
 
+    // Una única cita por orden: la que ya tiene la suya no se ofrece para otra.
+    const selectable = orders.filter((order) => Number(order.items_scheduled) === 0
+        || order.id === value || order.id === linkedOrderId);
+
     const select = (
         <Select value={value ?? '__none__'} onValueChange={handleChange} disabled={disabled}>
             <SelectTrigger
@@ -196,7 +203,7 @@ export function StudyOrderPicker({
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="__none__">{t('scheduling.noOrder')}</SelectItem>
-                {orders.map((order) => (
+                {selectable.map((order) => (
                     <SelectItem key={order.id} value={order.id}>
                         <span className="font-mono">{order.order_number}</span>
                         {' \u00b7 '}

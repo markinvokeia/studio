@@ -37,9 +37,9 @@ import { STUDY_ORDERS_FEATURES, STUDY_ORDER_STATUSES } from '@/constants/study-o
 import { usePermissions } from '@/hooks/usePermissions';
 import { useToast } from '@/hooks/use-toast';
 import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
-import { cn, formatDisplayDate } from '@/lib/utils';
+import { cn, formatDateTime, formatDisplayDate } from '@/lib/utils';
 import { useStudyOrderScheduling } from '@/stores/study-order-scheduling-store';
-import type { StudyOrder, StudyOrderAssignedFilter, StudyOrderBoardSort, StudyOrderListItem } from '@/lib/types';
+import type { AppointmentStatus, StudyOrder, StudyOrderAppointment, StudyOrderAssignedFilter, StudyOrderBoardSort, StudyOrderListItem } from '@/lib/types';
 import { usePrintDocument } from '@/hooks/usePrintDocument';
 import {
     acknowledgeStudyOrder,
@@ -52,6 +52,10 @@ import {
     type StudyOrderOrigin,
     type StudyOrderScope,
 } from '@/services/study-orders';
+import { updateAppointmentStatusRequest } from '@/services/appointments';
+
+/** Estados de cita que se ofrecen cancelar al anular la orden: el paciente todavía no vino. */
+const CANCELLABLE_WITH_ORDER: AppointmentStatus[] = ['scheduled', 'pending', 'confirmed'];
 
 /**
  * Pantalla de órdenes de estudio. Las dos vistas del producto — "Mis Órdenes"
@@ -533,6 +537,7 @@ function StudyOrdersTableWithCards({
 
 export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const t = useTranslations('StudyOrdersPage');
+    const tAppointmentStatus = useTranslations('AppointmentStatus');
     const { toast } = useToast();
     const { hasPermission, hasAllPermissions } = usePermissions();
     const router = useRouter();
@@ -656,6 +661,22 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const [pendingCancel, setPendingCancel] = React.useState<PendingOrder | null>(null);
     const [cancelReason, setCancelReason] = React.useState('');
     const [isMutating, setIsMutating] = React.useState(false);
+    // Citas de la orden que todavía no pasaron (Programada, Pendiente o Confirmada): al anular la
+    // orden se pregunta si se cancelan también, para no dejar el horario ocupado. `null` = cargando.
+    const [cancelAppointments, setCancelAppointments] = React.useState<StudyOrderAppointment[] | null>(null);
+    const [cancelAlsoAppointments, setCancelAlsoAppointments] = React.useState(true);
+    const pendingCancelId = pendingCancel?.id ?? null;
+    React.useEffect(() => {
+        setCancelAppointments(null);
+        setCancelAlsoAppointments(true);
+        if (!pendingCancelId) return;
+        let stale = false;
+        void getStudyOrder(pendingCancelId).then((order) => {
+            if (stale) return;
+            setCancelAppointments((order?.appointments ?? []).filter((a) => CANCELLABLE_WITH_ORDER.includes(a.status)));
+        });
+        return () => { stale = true; };
+    }, [pendingCancelId]);
 
     // `null` = alta; un id = edición de ese borrador. `isFormOpen` va aparte
     // porque `null` es un valor válido de `editingId`.
@@ -759,8 +780,17 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         const order = await getStudyOrder(orderId);
         if (!order) return;
 
-        const pending = order.items.filter((i) => !i.is_cancelled && !i.is_scheduled);
-        const items = (pending.length > 0 ? pending : order.items).map((i) => ({
+        // Una única cita por orden: si ya la tiene, se mueve o se cancela desde la agenda.
+        const active = order.items.filter((i) => !i.is_cancelled);
+        if (active.some((i) => i.is_scheduled)) {
+            toast({
+                variant: 'destructive',
+                title: t('scheduling.alreadyHasAppointment', { order: order.order_number }),
+                description: t('scheduling.alreadyHasAppointmentDescription'),
+            });
+            return;
+        }
+        const items = active.map((i) => ({
             service_id: i.service_id,
             service_name: i.service_name,
         }));
@@ -798,7 +828,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         if (order.doctor_name) params.set('doctorName', order.doctor_name);
 
         router.push(`/${locale}/appointments?${params.toString()}`);
-    }, [router, locale, startScheduling, buildReturnTo]);
+    }, [router, locale, startScheduling, buildReturnTo, toast, t]);
 
     /**
      * Deep link desde la tarjeta de notificación: `?orderId=…&act=schedule|cancel`.
@@ -1146,10 +1176,10 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('submitDialog.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>{t('submitDialog.description')}</AlertDialogDescription>
                     </AlertDialogHeader>
+                    <AlertDialogDescription>{t('submitDialog.description')}</AlertDialogDescription>
                     {lacksDoctor(pendingSubmit) && (
-                        <div className="flex items-start gap-2 rounded-lg border p-3">
+                        <div className="mx-6 mb-6 flex items-start gap-2 rounded-lg border p-3">
                             <Checkbox
                                 id="confirm-without-doctor"
                                 className="mt-0.5"
@@ -1245,28 +1275,86 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('cancelDialog.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {t('cancelDialog.description', { number: pendingCancel?.order_number ?? '' })}
-                        </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <Textarea
-                        value={cancelReason}
-                        onChange={(e) => setCancelReason(e.target.value)}
-                        placeholder={t('cancelDialog.reasonLabel')}
-                        rows={3}
-                    />
+                    <AlertDialogDescription>
+                        {t('cancelDialog.description', { number: pendingCancel?.order_number ?? '' })}
+                    </AlertDialogDescription>
+                    <div className="space-y-4 px-6 pb-6">
+                        <Textarea
+                            value={cancelReason}
+                            onChange={(e) => setCancelReason(e.target.value)}
+                            placeholder={t('cancelDialog.reasonLabel')}
+                            rows={3}
+                        />
+                        {cancelAppointments === null ? (
+                            <p className="text-sm text-muted-foreground">{t('cancelDialog.loadingAppointments')}</p>
+                        ) : cancelAppointments.length > 0 && (
+                            <div className="space-y-2 rounded-lg border p-3">
+                                <div className="flex items-start gap-2">
+                                    <Checkbox
+                                        id="cancel-order-appointments"
+                                        checked={cancelAlsoAppointments}
+                                        onCheckedChange={(checked) => setCancelAlsoAppointments(checked === true)}
+                                        className="mt-0.5"
+                                    />
+                                    <Label htmlFor="cancel-order-appointments" className="text-sm font-normal leading-snug">
+                                        {t('cancelDialog.alsoAppointments', { count: cancelAppointments.length })}
+                                    </Label>
+                                </div>
+                                <ul className="space-y-0.5 pl-6 text-sm text-muted-foreground">
+                                    {cancelAppointments.map((a) => (
+                                        <li key={a.id}>
+                                            {formatDateTime(a.start_datetime)}
+                                            {a.sede_name ? ` · ${a.sede_name}` : ''}
+                                            {' · '}{tAppointmentStatus(a.status)}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('cancelDialog.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             className="bg-destructive hover:bg-destructive/90"
-                            disabled={isMutating || !cancelReason.trim()}
+                            disabled={isMutating || !cancelReason.trim() || cancelAppointments === null}
                             onClick={() => {
                                 const order = pendingCancel;
                                 const reason = cancelReason.trim();
+                                const appointments = cancelAlsoAppointments ? cancelAppointments ?? [] : [];
                                 setPendingCancel(null);
                                 setCancelReason('');
                                 if (order && reason) {
-                                    void runMutation(() => cancelStudyOrder(order.id, reason), t('toast.cancelledTitle'));
+                                    void runMutation(async () => {
+                                        // Primero la orden: si falla, las citas quedan como estaban.
+                                        await cancelStudyOrder(order.id, reason);
+                                        // Después cada cita por el mismo camino que la agenda (Google Calendar,
+                                        // historial). La orden ya está anulada: lo que falle se avisa aparte.
+                                        let failed = 0;
+                                        for (const a of appointments) {
+                                            try {
+                                                await updateAppointmentStatusRequest({
+                                                    appointment: {
+                                                        id: a.id,
+                                                        googleEventId: a.google_event_id ?? undefined,
+                                                        calendar_source_id: a.calendar_source_id ?? undefined,
+                                                    },
+                                                    newStatus: 'cancelled',
+                                                    cancellation_reason: 'by_clinic',
+                                                    note: t('cancelDialog.appointmentNote', { number: order.order_number ?? '' }),
+                                                });
+                                            } catch {
+                                                failed += 1;
+                                            }
+                                        }
+                                        if (failed > 0) {
+                                            toast({
+                                                variant: 'destructive',
+                                                title: t('toast.errorTitle'),
+                                                description: t('cancelDialog.appointmentsFailed', { count: failed }),
+                                            });
+                                        }
+                                    }, t('toast.cancelledTitle'));
                                 }
                             }}
                         >

@@ -1303,6 +1303,8 @@ export function StudyOrderWizard({
             maxWidth={1400}
             storageKey="study-order-wizard-width"
             defaultFullscreen
+            // Escape no cierra la orden: se perdería todo lo cargado. Se cierra con la X o Cancelar.
+            disableEscapeClose
         >
             <div className="flex h-full flex-col overflow-hidden bg-card">
                 {/* Cabecera */}
@@ -2021,6 +2023,7 @@ export function StudyOrderWizard({
                 onOpenChange={(next) => setCreateDoctor((s) => ({ ...s, open: next }))}
                 initialValues={{ name: createDoctor.name }}
                 checkLicense
+                hideSede
                 onCreated={(doctor) => {
                     if (!doctor) return;
                     setWithoutDoctor(false);

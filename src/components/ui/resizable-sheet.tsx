@@ -19,6 +19,8 @@ interface ResizableSheetProps {
   /** Bump this number to force the sheet into fullscreen (e.g. when a host tab that needs
    *  the full width becomes active). The user can still restore afterwards via the toggle. */
   fullscreenSignal?: number;
+  /** Escape does not close it: for long forms where closing by accident loses what was typed. */
+  disableEscapeClose?: boolean;
 }
 
 export function ResizableSheet({
@@ -32,6 +34,7 @@ export function ResizableSheet({
   side = 'right',
   defaultFullscreen = false,
   fullscreenSignal,
+  disableEscapeClose = false,
 }: ResizableSheetProps) {
   const [width, setWidth] = React.useState(defaultWidth);
   const [isResizing, setIsResizing] = React.useState(false);
@@ -128,6 +131,7 @@ export function ResizableSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={side}
+        onEscapeKeyDown={disableEscapeClose ? (e) => e.preventDefault() : undefined}
         className={cn(
           'flex flex-col p-0 gap-0 overflow-hidden transition-[width] duration-150',
           side === 'right' ? 'border-l' : 'border-r'

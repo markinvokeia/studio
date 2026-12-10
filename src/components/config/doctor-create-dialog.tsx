@@ -252,9 +252,11 @@ export interface DoctorCreateDialogProps {
   checkLicense?: boolean;
   /** El guardado tardó demasiado: el doctor puede existir igual, el host puede refrescar. */
   onTimeout?: () => void;
+  /** Sin el campo Sede por defecto (p. ej. al registrar el doctor derivante desde la orden). */
+  hideSede?: boolean;
 }
 
-export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreated, checkLicense = false, onTimeout }: DoctorCreateDialogProps) {
+export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreated, checkLicense = false, onTimeout, hideSede = false }: DoctorCreateDialogProps) {
   const t = useTranslations();
   const { toast } = useToast();
   const onInvalidSubmit = useInvalidSubmitToast();
@@ -429,6 +431,7 @@ export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreate
                     )}
                   />
                   {open && <CalendarField form={form} />}
+                  {!hideSede && (
                   <FormField
                     control={form.control}
                     name="active_sede_id"
@@ -447,6 +450,7 @@ export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreate
                       </FormItem>
                     )}
                   />
+                  )}
                   <FormField
                     control={form.control}
                     name="is_active"
