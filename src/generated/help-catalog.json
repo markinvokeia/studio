@@ -1,5 +1,5 @@
 {
- "version": "0c5443ff765e409a",
+ "version": "08e08c911d5db574",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -20244,14 +20244,14 @@
      "source": "knowledge/screens/system.whatsapp-agent.json"
     },
     {
-     "description": "Un único mensaje para retomar lo pendiente. Encendido por defecto.",
+     "description": "Un único mensaje para retomar lo pendiente. Sale entre las 9 y las 20, con el agente encendido. Encendido por defecto.",
      "id": "system.whatsapp-agent.field.followup-enabled",
      "kind": "field",
      "label": "Enviar un recordatorio si el paciente no responde",
      "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
     },
     {
-     "description": "Horas sin respuesta del paciente (1 a 168).",
+     "description": "Horas sin respuesta del paciente (1 a 23).",
      "id": "system.whatsapp-agent.field.followup-hours",
      "kind": "field",
      "label": "Enviar el recordatorio después de",
@@ -20276,6 +20276,26 @@
      "kind": "field",
      "label": "Aplicar horario",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "id": "system.whatsapp-agent.field.instructions-0",
+     "kind": "field",
+     "label": "{count}/{max}",
+     "source": "src/components/whatsapp-agent/agent-instructions-section.tsx"
+    },
+    {
+     "description": "Opcional. Tono, qué explicar en detalle, qué responder ante cada pregunta y qué hacer con cada campaña o promoción. Una regla por línea, hasta 4.000 caracteres.",
+     "id": "system.whatsapp-agent.field.instructions-do",
+     "kind": "field",
+     "label": "Qué debe hacer",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Opcional. Lo que nunca debe hacer, permitir ni informar; manda sobre «Qué debe hacer». Para ocultar precios o desactivar funciones conviene usar sus opciones.",
+     "id": "system.whatsapp-agent.field.instructions-dont",
+     "kind": "field",
+     "label": "Qué no debe hacer",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
     },
     {
      "description": "Solo en desarrollo: los números fuera de la lista los atiende el asistente del sitio web.",
@@ -20382,6 +20402,13 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "description": "Reglas propias de la clínica que el agente sigue en cada mensaje. Solo aparecen con el agente encendido y rigen desde el próximo mensaje después de guardar.",
+     "id": "system.whatsapp-agent.section.instructions",
+     "kind": "section",
+     "label": "Instrucciones del agente",
+     "source": "src/components/whatsapp-agent/agent-instructions-section.tsx"
+    },
+    {
      "id": "system.whatsapp-agent.section.messages",
      "kind": "section",
      "label": "Citas y plantillas",
@@ -20408,7 +20435,7 @@
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
-   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp y configura todo lo que usa: horario de atención, precios, quién hace cada función, transcripción de audios, modo de prueba, cuánto se calla cuando atiende una persona, el recordatorio de seguimiento, el color de sus citas, el envío de plantillas y sus tiempos internos.",
+   "purpose": "Activa el agente que atiende a los pacientes por WhatsApp y configura todo lo que usa: horario de atención, precios, quién hace cada función, instrucciones propias de la clínica, transcripción de audios, modo de prueba, cuánto se calla cuando atiende una persona, el recordatorio de seguimiento, el color de sus citas, el envío de plantillas y sus tiempos internos.",
    "route": "/system/whatsapp-agent",
    "status": "draft",
    "summary": "Agente de WhatsApp.",
@@ -50855,6 +50882,14 @@
      "skipIfMissing": true,
      "target": "system.whatsapp-agent.field.hide-prices",
      "title": "Ocultar precios de los servicios"
+    },
+    {
+     "action": "highlight",
+     "details": "Escribí qué debe y qué no debe hacer el agente: tono, respuestas a preguntas frecuentes, promociones. Se aplica desde el próximo mensaje después de guardar.",
+     "id": "instructions",
+     "skipIfMissing": true,
+     "target": "system.whatsapp-agent.section.instructions",
+     "title": "Instrucciones del agente"
     },
     {
      "action": "highlight",

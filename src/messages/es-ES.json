@@ -6952,6 +6952,22 @@
       "offReplyPlaceholder": "Eso no lo podemos gestionar por este medio. Para eso, ponte en contacto con la clínica.",
       "offReplyHelp": "Opcional. El agente usa este texto como base y lo adapta a la conversación sin cambiar su sentido. Si lo dejas vacío, usa un texto por defecto. Conviene incluir un teléfono o un horario de contacto."
     },
+    "instructions": {
+      "title": "Instrucciones del agente",
+      "description": "Reglas propias de la clínica que el agente sigue al atender por WhatsApp. Se aplican desde el siguiente mensaje después de guardar.",
+      "do": {
+        "label": "Qué debe hacer",
+        "placeholder": "- Saluda con calidez y trata a los pacientes de usted.\n- Si preguntan por ortodoncia, explica en detalle las opciones que ofrecemos.\n- Si el mensaje menciona la promoción de blanqueamiento, cuenta en qué consiste y ofrece reservar cita.",
+        "help": "Cómo comunicarse, qué explicar en detalle, qué responder ante cada pregunta y cómo actuar con cada campaña o promoción. Una regla por línea."
+      },
+      "dont": {
+        "label": "Qué no debe hacer",
+        "placeholder": "- No hables de otras clínicas ni te compares con ellas.\n- No des el móvil personal de los doctores.\n- No prometas resultados ni descuentos.",
+        "help": "Lo que nunca debe hacer, permitir ni informar. Si contradice a «Qué debe hacer», prevalece esta."
+      },
+      "counter": "{count}/{max}",
+      "note": "Estas reglas no cambian las opciones de esta pantalla: si los precios están ocultos o una función no la hace el agente, sigue siendo así. Para ocultar precios o desactivar una función, usa esas opciones en lugar de escribirlo aquí."
+    },
     "hours": {
       "title": "Horario de atención",
       "description": "El agente sólo responde consultas dentro de los rangos definidos. Fuera de ellos no hace nada.",
@@ -7023,7 +7039,7 @@
       },
       "followupHours": {
         "label": "Enviar el recordatorio después de",
-        "help": "Horas sin respuesta del paciente."
+        "help": "Horas sin respuesta del paciente. Hasta 23: pasadas 24 horas desde su último mensaje, WhatsApp no permite escribirle."
       },
       "debounceSeconds": {
         "label": "Espera para juntar mensajes",
@@ -7043,7 +7059,7 @@
       "title": "Seguimiento",
       "description": "Qué hace el agente cuando el paciente deja una conversación sin terminar.",
       "enable": "Enviar un recordatorio si el paciente no responde",
-      "enableDescription": "Si el paciente deja de contestar mientras el agente espera un dato, le envía un único mensaje para retomar lo que quedó pendiente."
+      "enableDescription": "Si el paciente deja de contestar mientras el agente espera un dato, le envía un único mensaje para retomar lo que quedó pendiente. Sale entre las 9 y las 20 y solo con el agente activado."
     },
     "messages": {
       "title": "Citas y plantillas",

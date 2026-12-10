@@ -17,6 +17,14 @@ import {
     serializeExtra,
     validateExtraSettings,
 } from '@/components/whatsapp-agent/agent-extra-settings';
+import {
+    type AgentInstructions,
+    DEFAULT_INSTRUCTIONS,
+    INSTRUCTIONS_KEY,
+    parseInstructions,
+    serializeInstructions,
+} from '@/components/whatsapp-agent/agent-instructions';
+import { AgentInstructionsSection } from '@/components/whatsapp-agent/agent-instructions-section';
 import { SYSTEM_PERMISSIONS } from '@/constants/permissions';
 import { API_ROUTES } from '@/constants/routes';
 import { useAsyncAction } from '@/hooks/use-async-action';
@@ -208,6 +216,7 @@ type AgentConfigIds = {
     businessHours?: string;
     hidePrices?: string;
     features?: string;
+    instructions?: string;
     extra: Partial<Record<AgentExtraField, string>>;
 };
 
@@ -221,6 +230,7 @@ function extractIds(configs: SystemConfiguration[]): AgentConfigIds {
         businessHours: idOf(BUSINESS_HOURS_KEY),
         hidePrices: idOf(HIDE_PRICES_KEY),
         features: idOf(FEATURES_KEY),
+        instructions: idOf(INSTRUCTIONS_KEY),
         extra: parseExtraSettings(configs).ids,
     };
 }
@@ -280,7 +290,7 @@ function parseAgentConfig(configs: SystemConfiguration[]) {
         businessHours,
         prices: parsePriceSettings(configs.find((c) => c.key === HIDE_PRICES_KEY)?.value),
         features: parseFeatures(configs.find((c) => c.key === FEATURES_KEY)?.value),
-        // Igual que el flujo: sin la clave, las órdenes por WhatsApp están apagadas.
+        instructions: parseInstructions(configs),
         ...(({ settings, landingAvailable }) => ({ extra: settings, landingAvailable }))(parseExtraSettings(configs)),
     };
 }
@@ -314,6 +324,7 @@ export default function WhatsAppAgentConfigPage() {
     const [businessHours, setBusinessHours] = React.useState<BusinessHours>(DEFAULT_BUSINESS_HOURS);
     const [prices, setPrices] = React.useState<PriceSettings>(DEFAULT_PRICE_SETTINGS);
     const [features, setFeatures] = React.useState<AgentFeatures>(DEFAULT_FEATURES);
+    const [instructions, setInstructions] = React.useState<AgentInstructions>(DEFAULT_INSTRUCTIONS);
     const [extra, setExtra] = React.useState<AgentExtraSettings>(() => parseExtraSettings([]).settings);
     // Se muestran los errores de los campos recién después del primer intento de guardar.
     const [showExtraErrors, setShowExtraErrors] = React.useState(false);
@@ -338,6 +349,7 @@ export default function WhatsAppAgentConfigPage() {
             businessHours: DEFAULT_BUSINESS_HOURS,
             prices: DEFAULT_PRICE_SETTINGS,
             features: DEFAULT_FEATURES,
+            instructions: DEFAULT_INSTRUCTIONS,
             extra: parseExtraSettings([]).settings,
             landingAvailable: false,
             calendars: [] as AgentCalendarOption[],
@@ -350,6 +362,7 @@ export default function WhatsAppAgentConfigPage() {
         setBusinessHours(loaded.businessHours);
         setPrices(loaded.prices);
         setFeatures(loaded.features);
+        setInstructions(loaded.instructions);
         loadedExtraRef.current = loaded.extra;
         setExtra(loaded.extra);
         setShowExtraErrors(false);
@@ -423,7 +436,7 @@ export default function WhatsAppAgentConfigPage() {
 
     // All upserts run under one lock; if a later one fails, the message says part was already saved.
     const save = useAsyncAction(
-        async (values: { agentEnabled: boolean; hours: BusinessHours; prices: PriceSettings; features: AgentFeatures; extra: AgentExtraSettings }) => {
+        async (values: { agentEnabled: boolean; hours: BusinessHours; prices: PriceSettings; features: AgentFeatures; instructions: AgentInstructions; extra: AgentExtraSettings }) => {
             if (Object.keys(validateExtraSettings(values.extra)).length > 0) {
                 setShowExtraErrors(true);
                 toast({ variant: 'destructive', title: t('toast.errorTitle'), description: t('toast.extraValidationError') });
@@ -467,6 +480,14 @@ export default function WhatsAppAgentConfigPage() {
                     value: JSON.stringify({ ...parsedFeatures.data.modes, off_reply: parsedFeatures.data.offReply }),
                     data_type: 'json',
                     description: 'Quién hace cada función del agente de WhatsApp: agent (el agente), human (deriva a una persona) u off (responde off_reply).',
+                    is_public: false,
+                });
+                if (serializeInstructions(values.instructions) !== serializeInstructions(loaded.instructions)) await upsertConfig({
+                    id: idsRef.current.instructions,
+                    key: INSTRUCTIONS_KEY,
+                    value: serializeInstructions(values.instructions),
+                    data_type: 'json',
+                    description: 'Reglas de la clínica para el agente de WhatsApp: do (qué debe hacer) y dont (qué no debe hacer). Se agregan al prompt en cada mensaje.',
                     is_public: false,
                 });
                 // Solo las claves que cambiaron: sin la clave el flujo usa su valor por defecto,
@@ -648,7 +669,6 @@ export default function WhatsAppAgentConfigPage() {
                                 )}
                             </div>
 
-
                             <div className="flex items-center justify-between rounded-lg border p-4" data-help-id="system.whatsapp-agent.field.audio-transcription">
                                 <div className="space-y-0.5">
                                     <Label htmlFor="audio-transcription">{t('audio.enable')}</Label>
@@ -665,6 +685,15 @@ export default function WhatsAppAgentConfigPage() {
                     )}
                 </CardContent>
             </Card>
+
+            {/* Solo tienen efecto con el agente encendido. Apagarlo no borra lo escrito. */}
+            {agentEnabled && (
+                <AgentInstructionsSection
+                    value={instructions}
+                    onChange={(patch) => setInstructions((prev) => ({ ...prev, ...patch }))}
+                    canUpdate={canUpdate}
+                />
+            )}
 
             <Card data-help-id="system.whatsapp-agent.section.hours">
                 <CardHeader>
@@ -849,7 +878,7 @@ export default function WhatsAppAgentConfigPage() {
 
             <div className="flex justify-end">
                 {canUpdate && (
-                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours, prices, features, extra })} loading={save.isPending}>
+                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours, prices, features, instructions, extra })} loading={save.isPending}>
                         {t('saveChanges')}
                     </Button>
                 )}

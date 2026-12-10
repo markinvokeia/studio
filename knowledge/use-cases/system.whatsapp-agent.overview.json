@@ -60,6 +60,14 @@
       "skipIfMissing": true
     },
     {
+      "id": "instructions",
+      "action": "highlight",
+      "target": "system.whatsapp-agent.section.instructions",
+      "title": "Instrucciones del agente",
+      "details": "Escribí qué debe y qué no debe hacer el agente: tono, respuestas a preguntas frecuentes, promociones. Se aplica desde el próximo mensaje después de guardar.",
+      "skipIfMissing": true
+    },
+    {
       "id": "features",
       "action": "highlight",
       "target": "system.whatsapp-agent.section.features",

@@ -40,6 +40,11 @@
       "details": "When on, the agent doesn't share catalog prices: it replies with your message and offers to book a consultation."
     },
     {
+      "id": "instructions",
+      "title": "Agent instructions",
+      "details": "Write what the agent should and should not do: tone, answers to common questions, promotions. It applies from the next message after you save."
+    },
+    {
       "id": "features",
       "title": "Agent functions",
       "details": "For each task you choose whether the agent does it, hands it off to a team member or it is not available on WhatsApp."

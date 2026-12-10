@@ -6952,6 +6952,22 @@
       "offReplyPlaceholder": "We can't handle that through this channel. Please contact the clinic.",
       "offReplyHelp": "Optional. The agent uses this text as a base and adapts it to the conversation without changing its meaning. If left empty, it uses a default text. Consider including a phone number or contact hours."
     },
+    "instructions": {
+      "title": "Agent instructions",
+      "description": "Your clinic’s own rules for the agent to follow on WhatsApp. They apply from the next message after you save.",
+      "do": {
+        "label": "What it should do",
+        "placeholder": "- Greet patients warmly and formally.\n- If they ask about orthodontics, explain in detail the options we offer.\n- If the message mentions the whitening promotion, explain what it includes and offer to book.",
+        "help": "How to communicate, what to explain in detail, what to answer to each question and how to handle each campaign or promotion. One rule per line."
+      },
+      "dont": {
+        "label": "What it should not do",
+        "placeholder": "- Don’t talk about other clinics or compare yourself to them.\n- Don’t give out doctors’ personal phone numbers.\n- Don’t promise results or discounts.",
+        "help": "What it must never do, allow or share. If it contradicts “What it should do”, this one wins."
+      },
+      "counter": "{count}/{max}",
+      "note": "These rules don’t change the options on this screen: if prices are hidden or the agent doesn’t handle a function, that stays the same. To hide prices or turn off a function, use those options instead of writing it here."
+    },
     "hours": {
       "title": "Service hours",
       "description": "The agent only answers queries within the defined ranges. Outside them it does nothing.",
@@ -7023,7 +7039,7 @@
       },
       "followupHours": {
         "label": "Send the reminder after",
-        "help": "Hours without a reply from the patient."
+        "help": "Hours without a reply from the patient. Up to 23: WhatsApp doesn’t allow writing to them more than 24 hours after their last message."
       },
       "debounceSeconds": {
         "label": "Wait to group messages",
@@ -7043,7 +7059,7 @@
       "title": "Follow-up",
       "description": "What the agent does when a patient leaves a conversation unfinished.",
       "enable": "Send a reminder if the patient doesn’t reply",
-      "enableDescription": "If the patient stops replying while the agent is waiting for information, it sends a single message to pick up where they left off."
+      "enableDescription": "If the patient stops replying while the agent is waiting for information, it sends a single message to pick up where they left off. It goes out between 9 am and 8 pm, only while the agent is on."
     },
     "messages": {
       "title": "Appointments and templates",

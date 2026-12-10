@@ -1,5 +1,5 @@
 {
- "version": "d8e7e1d2f4e99804",
+ "version": "34a20ceafa7f04b0",
  "locale": "en",
  "journey": [
   {
@@ -20155,14 +20155,14 @@
      "source": "knowledge/screens/system.whatsapp-agent.json"
     },
     {
-     "description": "A single message to pick up what was pending. On by default.",
+     "description": "A single message to pick up what was pending. Goes out between 9 am and 8 pm, with the agent on. On by default.",
      "id": "system.whatsapp-agent.field.followup-enabled",
      "kind": "field",
      "label": "Send a reminder if the patient doesn’t reply",
      "source": "src/components/whatsapp-agent/agent-extra-sections.tsx"
     },
     {
-     "description": "Hours without a reply from the patient (1 to 168).",
+     "description": "Hours without a reply from the patient (1 to 23).",
      "id": "system.whatsapp-agent.field.followup-hours",
      "kind": "field",
      "label": "Send the reminder after",
@@ -20187,6 +20187,26 @@
      "kind": "field",
      "label": "Apply schedule",
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
+    },
+    {
+     "id": "system.whatsapp-agent.field.instructions-0",
+     "kind": "field",
+     "label": "{count}/{max}",
+     "source": "src/components/whatsapp-agent/agent-instructions-section.tsx"
+    },
+    {
+     "description": "Optional. Tone, what to explain in detail, what to answer to each question and how to handle each campaign or promotion. One rule per line, up to 4,000 characters.",
+     "id": "system.whatsapp-agent.field.instructions-do",
+     "kind": "field",
+     "label": "What it should do",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
+    },
+    {
+     "description": "Optional. What it must never do, allow or share; it wins over “What it should do”. To hide prices or turn off functions, use those options instead.",
+     "id": "system.whatsapp-agent.field.instructions-dont",
+     "kind": "field",
+     "label": "What it should not do",
+     "source": "knowledge/screens/system.whatsapp-agent.json"
     },
     {
      "description": "Development only: numbers not on the list are handled by the website assistant.",
@@ -20293,6 +20313,13 @@
      "source": "src/app/[locale]/system/whatsapp-agent/page.tsx"
     },
     {
+     "description": "Your clinic’s own rules, followed by the agent on every message. They only appear with the agent on and apply from the next message after you save.",
+     "id": "system.whatsapp-agent.section.instructions",
+     "kind": "section",
+     "label": "Agent instructions",
+     "source": "src/components/whatsapp-agent/agent-instructions-section.tsx"
+    },
+    {
      "id": "system.whatsapp-agent.section.messages",
      "kind": "section",
      "label": "Appointments and templates",
@@ -20319,7 +20346,7 @@
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
-   "purpose": "Turns on the agent that serves patients over WhatsApp and sets up everything it uses: office hours, prices, who handles each function, voice message transcription, test mode, how long it stays quiet when a person takes over, the follow-up reminder, the color of its appointments, sending templates and its internal timings.",
+   "purpose": "Turns on the agent that serves patients over WhatsApp and sets up everything it uses: office hours, prices, who handles each function, your clinic’s own instructions, voice message transcription, test mode, how long it stays quiet when a person takes over, the follow-up reminder, the color of its appointments, sending templates and its internal timings.",
    "route": "/system/whatsapp-agent",
    "status": "draft",
    "summary": "WhatsApp agent.",
@@ -50778,6 +50805,14 @@
      "skipIfMissing": true,
      "target": "system.whatsapp-agent.field.hide-prices",
      "title": "Hide service prices"
+    },
+    {
+     "action": "highlight",
+     "details": "Write what the agent should and should not do: tone, answers to common questions, promotions. It applies from the next message after you save.",
+     "id": "instructions",
+     "skipIfMissing": true,
+     "target": "system.whatsapp-agent.section.instructions",
+     "title": "Agent instructions"
     },
     {
      "action": "highlight",

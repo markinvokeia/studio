@@ -1,7 +1,7 @@
 {
   "id": "system.whatsapp-agent",
   "summary": "WhatsApp agent.",
-  "purpose": "Turns on the agent that serves patients over WhatsApp and sets up everything it uses: office hours, prices, who handles each function, voice message transcription, test mode, how long it stays quiet when a person takes over, the follow-up reminder, the color of its appointments, sending templates and its internal timings.",
+  "purpose": "Turns on the agent that serves patients over WhatsApp and sets up everything it uses: office hours, prices, who handles each function, your clinic’s own instructions, voice message transcription, test mode, how long it stays quiet when a person takes over, the follow-up reminder, the color of its appointments, sending templates and its internal timings.",
   "tips": [
     "The Invoke team connects the number; here you turn it on and set it up.",
     "Below “Agent enabled”, with the agent on, is “Hide service prices”: the agent never says how much anything in the catalog costs, replies with the message you enter and offers to book a consultation. It still shares the patient's own balance and invoices.",
@@ -57,6 +57,18 @@
       "label": "Transcribe voice messages",
       "description": "When on, patients’ voice messages are transcribed and the agent answers them; if they can’t be understood, it asks the patient to type. The team’s are transcribed for the history. It has an OpenAI cost. Off by default."
     },
+    "system.whatsapp-agent.section.instructions": {
+      "label": "Agent instructions",
+      "description": "Your clinic’s own rules, followed by the agent on every message. They only appear with the agent on and apply from the next message after you save."
+    },
+    "system.whatsapp-agent.field.instructions-do": {
+      "label": "What it should do",
+      "description": "Optional. Tone, what to explain in detail, what to answer to each question and how to handle each campaign or promotion. One rule per line, up to 4,000 characters."
+    },
+    "system.whatsapp-agent.field.instructions-dont": {
+      "label": "What it should not do",
+      "description": "Optional. What it must never do, allow or share; it wins over “What it should do”. To hide prices or turn off functions, use those options instead."
+    },
     "system.whatsapp-agent.section.test-mode": {
       "label": "Test mode",
       "description": "To try out the agent without it serving real patients."
@@ -99,11 +111,11 @@
     },
     "system.whatsapp-agent.field.followup-enabled": {
       "label": "Send a reminder if the patient doesn’t reply",
-      "description": "A single message to pick up what was pending. On by default."
+      "description": "A single message to pick up what was pending. Goes out between 9 am and 8 pm, with the agent on. On by default."
     },
     "system.whatsapp-agent.field.followup-hours": {
       "label": "Send the reminder after",
-      "description": "Hours without a reply from the patient (1 to 168)."
+      "description": "Hours without a reply from the patient (1 to 23)."
     },
     "system.whatsapp-agent.section.messages": {
       "label": "Appointments and templates"

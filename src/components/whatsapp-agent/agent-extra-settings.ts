@@ -67,7 +67,8 @@ const integerString = (value: string) => String(Number(value.trim()));
 export const NUMBER_RANGES = {
     handoffMinutes: { min: 5, max: 1440 },
     takeoverMinutes: { min: 5, max: 1440 },
-    followupHours: { min: 1, max: 168 },
+    // WhatsApp no deja escribir libremente pasadas 24 h del último mensaje del paciente (el workflow topa en 23).
+    followupHours: { min: 1, max: 23 },
     debounceSeconds: { min: 0, max: 120 },
     lockTimeoutSeconds: { min: 30, max: 600 },
 } as const satisfies Partial<Record<AgentExtraField, { min: number; max: number }>>;
