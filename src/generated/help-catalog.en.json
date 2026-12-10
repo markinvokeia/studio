@@ -1,5 +1,5 @@
 {
- "version": "73a89232a92e0b14",
+ "version": "9834a2b4a92ab97f",
  "locale": "en",
  "journey": [
   {
@@ -913,6 +913,10 @@
    "description": "Data Import"
   },
   {
+   "code": "LAB_CATALOG_MANAGE",
+   "constant": "LAB_REQUESTS_PERMISSIONS.CATALOG_MANAGE"
+  },
+  {
    "code": "LAB_ORDERS_CHANGE_STAGE",
    "constant": "LAB_ORDERS_PERMISSIONS.CHANGE_STAGE",
    "description": "Mover órdenes entre etapas (arrastre en el tablero y menú \"Mover a…\")."
@@ -936,6 +940,28 @@
   {
    "code": "LAB_ORDERS_VIEW_MENU",
    "constant": "LAB_ORDERS_PERMISSIONS.VIEW_MENU"
+  },
+  {
+   "code": "LAB_REQUESTS_CANCEL",
+   "constant": "LAB_REQUESTS_PERMISSIONS.CANCEL"
+  },
+  {
+   "code": "LAB_REQUESTS_CREATE",
+   "constant": "LAB_REQUESTS_PERMISSIONS.CREATE"
+  },
+  {
+   "code": "LAB_REQUESTS_UPDATE",
+   "constant": "LAB_REQUESTS_PERMISSIONS.UPDATE",
+   "description": "Editar, adjuntar archivos y pedir aclaración."
+  },
+  {
+   "code": "LAB_REQUESTS_VALIDATE",
+   "constant": "LAB_REQUESTS_PERMISSIONS.VALIDATE",
+   "description": "Validar y reabrir una validada."
+  },
+  {
+   "code": "LAB_REQUESTS_VIEW_MENU",
+   "constant": "LAB_REQUESTS_PERMISSIONS.VIEW_MENU"
   },
   {
    "code": "LAB_STAGES_CONFIG",
@@ -2529,6 +2555,11 @@
      "id": "nav.lab-orders",
      "kind": "nav",
      "label": "Lab Orders"
+    },
+    {
+     "id": "nav.lab-requests",
+     "kind": "nav",
+     "label": "Lab Requests"
     },
     {
      "id": "nav.patients",
@@ -9236,6 +9267,293 @@
     "lab-orders.edit",
     "lab-orders.delete"
    ]
+  },
+  {
+   "elements": [
+    {
+     "description": "Files that apply to every work.",
+     "id": "lab-requests.btn.add-file",
+     "kind": "btn",
+     "label": "Order files",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Adds another work to the request.",
+     "id": "lab-requests.btn.add-item",
+     "kind": "btn",
+     "label": "Add work",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "STL, photos or PDF for that work.",
+     "id": "lab-requests.btn.add-item-file",
+     "kind": "btn",
+     "label": "Work files",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Cancels it; a reason is required. Cannot be undone.",
+     "id": "lab-requests.btn.cancel",
+     "kind": "btn",
+     "label": "Cancel request",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Puts the request on hold, with a reason and details.",
+     "id": "lab-requests.btn.clarify",
+     "kind": "btn",
+     "label": "Request clarification",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Opens the form. Only in Received or In clarification.",
+     "id": "lab-requests.btn.edit",
+     "kind": "btn",
+     "label": "Edit",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Receiving branch, channel, dentist and received dates.",
+     "id": "lab-requests.btn.filters",
+     "kind": "btn",
+     "label": "Filters",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Opens the new request form.",
+     "id": "lab-requests.btn.new",
+     "kind": "btn",
+     "label": "New request",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "id": "lab-requests.btn.refresh",
+     "kind": "btn",
+     "label": "Refresh",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Returns a validated request to Received.",
+     "id": "lab-requests.btn.reopen",
+     "kind": "btn",
+     "label": "Reopen",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Returns it to Received.",
+     "id": "lab-requests.btn.resolve",
+     "kind": "btn",
+     "label": "Clarification resolved",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Saves the request even if incomplete.",
+     "id": "lab-requests.btn.save",
+     "kind": "btn",
+     "label": "Save",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Saves, uploads the files and validates it.",
+     "id": "lab-requests.btn.save-validate",
+     "kind": "btn",
+     "label": "Save and validate",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.btn.submit",
+     "kind": "btn",
+     "label": "Save",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Uploads files to a saved request.",
+     "id": "lab-requests.btn.upload-file",
+     "kind": "btn",
+     "label": "Add files (details)",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Marks the request as complete. Disabled while something is missing.",
+     "id": "lab-requests.btn.validate",
+     "kind": "btn",
+     "label": "Validate",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "id": "lab-requests.field.agreement_id",
+     "kind": "field",
+     "label": "Agreement",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.channel",
+     "kind": "field",
+     "label": "Channel",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.doctor_id",
+     "kind": "field",
+     "label": "Dentist",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.external_links.label",
+     "kind": "field",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.external_links.url",
+     "kind": "field",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.internal_notes",
+     "kind": "field",
+     "label": "Internal notes",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.patient_document",
+     "kind": "field",
+     "label": "ID",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.patient_id",
+     "kind": "field",
+     "label": "Patient",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.patient_name",
+     "kind": "field",
+     "label": "Patient name",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Which work is requested, from the lab catalog.",
+     "id": "lab-requests.field.product",
+     "kind": "field",
+     "label": "Product",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "id": "lab-requests.field.required_date",
+     "kind": "field",
+     "label": "Required date",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.sede",
+     "kind": "field",
+     "label": "Receiving branch",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.study_order_id",
+     "kind": "field",
+     "label": "Clínica Imagen order",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Searches by number, dentist, patient or ID.",
+     "id": "lab-requests.filter.search",
+     "kind": "filter",
+     "label": "Search",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Newest, oldest or due soonest.",
+     "id": "lab-requests.filter.sort",
+     "kind": "filter",
+     "label": "Sort by",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Status selector, with how many requests each one has; more than one can be checked. “Show pending only” goes back to Received and In clarification.",
+     "id": "lab-requests.filter.status",
+     "kind": "filter",
+     "label": "Status",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "FacturApp articles suggested by the catalog; they can be corrected.",
+     "id": "lab-requests.section.articles",
+     "kind": "section",
+     "label": "Billed as",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Panel with details, works, files and history.",
+     "id": "lab-requests.section.detail",
+     "kind": "section",
+     "label": "Request details",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Each work with specifications, teeth, instructions, billed articles and files.",
+     "id": "lab-requests.section.detail-items",
+     "kind": "section",
+     "label": "Request works",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Search, statuses, sorting and more filters (branch, channel, dentist, dates).",
+     "id": "lab-requests.section.filters",
+     "kind": "section",
+     "label": "Filters",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "One work in the form; it can be duplicated or removed.",
+     "id": "lab-requests.section.item",
+     "kind": "section",
+     "label": "Work",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "What remains to be completed before validating.",
+     "id": "lab-requests.section.missing",
+     "kind": "section",
+     "label": "What is missing",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "The options of the chosen product (material, color…).",
+     "id": "lab-requests.section.specifications",
+     "kind": "section",
+     "label": "Specifications",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Current status, what is missing to validate and the available actions.",
+     "id": "lab-requests.section.status",
+     "kind": "section",
+     "label": "Status and actions",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    }
+   ],
+   "id": "lab-requests",
+   "inMenu": true,
+   "permissions": [
+    "LAB_REQUESTS_VIEW_MENU"
+   ],
+   "purpose": "Sales records here what dentists ask the lab for (direct orders and Clínica Imagen referrals): dentist, patient, works with instructions, date and files. Each request is validated once complete.",
+   "route": "/lab-requests",
+   "status": "draft",
+   "summary": "Imagen Lab order request inbox.",
+   "tips": [
+    "On opening you see pending requests: Received and In clarification. In the “Status” selector, check one or more statuses to also see Validated or Cancelled.",
+    "A request can be saved incomplete; only the dentist is required. The box in the form says what is missing, and it can be validated only when nothing is.",
+    "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
+    "Without a required date, each work takes its product's standard turnaround.",
+    "In clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
+    "To correct a validated request, reopen it first. A cancelled one cannot be reopened.",
+    "It is different from the lab orders under Patients, where the clinic tracks works sent to external labs."
+   ],
+   "title": "Lab Requests"
   },
   {
    "elements": [],

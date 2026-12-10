@@ -149,7 +149,7 @@ erDiagram
 | `standard_turnaround_hours` | integer | Plazo estándar. Se usa si la NP no trae fecha requerida. |
 | `turnaround_business_hours` | boolean | `true` = horas hábiles (DOE: 72 h hábiles) |
 | `file_requirements` | jsonb | `[{"kind":"stl","required":true},{"kind":"photo","required":false}]`. Tipos: `stl`, `photo`, `pdf`, `dicom`, `link`. |
-| `allows_teeth` | boolean | La línea admite piezas (odontograma FDI) |
+| `allows_teeth`, `teeth_required` | boolean | La línea admite piezas (odontograma FDI), y si son obligatorias para validar |
 | `sort_order`, `is_active` | | |
 
 ### `lab_attributes` y `lab_attribute_options`
@@ -196,7 +196,7 @@ Así se arma la cascada que se acordó el 27/11 (familia → producto → especi
 | `priority` | smallint | Si cumplen varias, gana la de prioridad más alta y, después, la condición más específica |
 | `extra_mode` | varchar | Solo en `extra`: `suggested` (se propone marcado), `optional` (se ofrece) o `required` |
 | `choice_group` | varchar | Solo en `extra`: los extras con el mismo grupo son alternativas y se elige uno (por ejemplo, los pilares de un sistema de implante) |
-| `default_quantity` | numeric | Solo en `extra` |
+| `default_quantity` | numeric | Unidades del artículo por cada unidad de la línea. En `main`, 2 cuando se cobra por maxilar y el trabajo es bimaxilar. |
 
 Ejemplos:
 
@@ -210,7 +210,7 @@ Ejemplos:
 | DOE | extra (sugerido) | — | E1 Estuche para DOE |
 | Planificación de alineadores | main | maxilar = bimaxilar | A3 |
 | Planificación de alineadores | main | maxilar ∈ {superior, inferior} | 31324144 Monomaxilar |
-| Guía (agregado de piezas) | main | cantidad de piezas entre 4 y 6 | AGRE4A6 |
+| Agregado de piezas a prótesis | main | cantidad de piezas entre 4 y 6 | AGRE4A6 |
 | Corona sobre implante | extra (requerido) | sistema de implante = Neodent GM | Pilares Neodent GM (a elegir) |
 
 ### 4.1 Condiciones
@@ -263,7 +263,8 @@ erDiagram
 | `doctor_id` | uuid FK `users` | **Obligatorio.** Odontólogo del maestro: los de FacturApp tienen el rol `derivante` (migración 191). Si no existe, se da de alta en el momento. |
 | `patient_id` | uuid FK `users` | Obligatorio para validar. Se puede guardar sin ficha mientras está en aclaración. |
 | `patient_name`, `patient_document` | | Copia de los datos tal como llegaron, como en `study_orders` |
-| `sede_id` | integer FK `sedes` | **Sede que recibe:** Laboratorio o una sede de CI |
+| `received_at_lab` | boolean | **Sede que recibe:** `true` = el laboratorio. No es una fila de `sedes`, porque aparecería en la agenda y en el portal. |
+| `sede_id` | integer FK `sedes` | **Sede que recibe:** una sede de CI. `NULL` si la recibe el laboratorio. |
 | `channel` | varchar | **Canal:** `whatsapp`, `phone`, `email`, `in_person`, `ci_referral` (formulario de derivación de CI). Más adelante, `portal`. |
 | `study_order_id` | uuid FK `study_orders` | Orden de CI de origen (opcional) |
 | `agreement_id` | FK `lab_agreements` | Convenio (opcional) |
@@ -277,7 +278,7 @@ erDiagram
 | `validated_at/by`, `cancelled_at/by`, `cancellation_reason` | | |
 | `created_at/by`, `updated_at/by` | | |
 
-La **sede** y el **canal** son dos datos distintos, como pide la tarea. Un pedido directo por WhatsApp lleva sede Laboratorio y canal `whatsapp`. Una derivación lleva la sede de CI y canal `ci_referral`.
+La **sede** y el **canal** son dos datos distintos, como pide la tarea. Un pedido directo por WhatsApp lleva `received_at_lab` (la pantalla muestra «Laboratorio») y canal `whatsapp`. Una derivación lleva la sede de CI y canal `ci_referral`.
 
 ### `lab_request_items`
 
@@ -294,12 +295,12 @@ La **sede** y el **canal** son dos datos distintos, como pide la tarea. Un pedid
 | `teeth` | text[] | Piezas FDI (si el producto lo admite) |
 | `indications` | text | Indicaciones del odontólogo para producción |
 | `due_date` | date | Calculada: `required_date` de la NP o `received_at` + plazo estándar. Se puede corregir. |
-| `status` | varchar | `pending`, `clarification`, `ready`, `released`, `cancelled`. Prepara la aprobación por línea de GAP-03. |
+| `due_date_manual`, `articles_manual` | boolean | El operador corrigió la fecha o los artículos: no se recalculan |
 | `sort_order` | | |
 
 ### `lab_request_item_articles`
 
-`item_id`, `service_id`, `role` (`main` o `extra`), `quantity`, `is_manual` (lo cambió el operador) y `service_name` (copia). El sistema la completa con la regla de §4 y el operador la puede corregir. **No guarda precio:** el precio sale del artículo al facturar, en la etapa de FacturApp.
+`item_id`, `service_id`, `role` (`main` o `extra`), `quantity` y `service_name` (copia). Si el operador los cambió, la línea queda con `articles_manual`. El sistema la completa con la regla de §4 y el operador la puede corregir. **No guarda precio:** el precio sale del artículo al facturar, en la etapa de FacturApp.
 
 ### Adjuntos
 
@@ -316,7 +317,7 @@ Se reutiliza `attachments` con el subflujo de Drive, igual que `lab_orders`:
 
 ### `lab_request_events`
 
-Historial con quién y cuándo, como `study_order_events`. Tipos: `created`, `updated`, `item_added`, `item_removed`, `clarification_requested`, `clarification_resolved`, `validated`, `cancelled` y `attachment_added`.
+Historial con quién y cuándo, como `study_order_events`. Tipos: `created`, `updated`, `item_added`, `item_removed`, `clarification_requested`, `clarification_resolved`, `validated`, `reopened`, `cancelled`, `attachment_added`, `attachment_removed` e `item_updated`.
 
 ---
 
@@ -330,6 +331,7 @@ stateDiagram-v2
     received --> validated: no falta nada
     received --> cancelled
     clarification --> cancelled
+    validated --> received: reabrir para corregir
     validated --> [*]: después pasa a OT (otra tarea)
 ```
 
@@ -354,7 +356,9 @@ stateDiagram-v2
 - **Búsqueda** por número, paciente, cédula u odontólogo.
 - **Detalle** en un panel lateral, siguiendo el patrón de órdenes de estudio: datos, líneas con sus especificaciones y artículos, adjuntos, historial y faltantes.
 
-### Alta y edición (asistente)
+### Alta y edición
+
+Es **una sola pantalla** (no un asistente de pasos): estas secciones en orden y, al costado, siempre a la vista, lo que falta para validar. Así se puede cargar en el orden en que llegan los datos y guardar incompleta en cualquier momento. Código en `src/components/lab-requests/`.
 
 1. **Odontólogo.** Combo del maestro con su segmento, y alta en el momento si no existe.
 2. **Paciente.** Búsqueda por nombre, cédula o teléfono, alta en el momento y reutilización de la ficha existente si coincide.
@@ -387,19 +391,19 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
 
 ## 8. Backend
 
-- **Migraciones** (la siguiente libre es la 192), en este orden:
-  1. **Migración 192** (`192_20261209_lab-product-catalog.sql`): esquema del catálogo, `facturapp_classifications`, funciones de condición, `lab_resolve_articles`, `lab_catalog_tree`, triggers de validación, auditoría y el permiso `LAB_CATALOG_MANAGE`.
-  2. Seed **borrador** del diccionario, armado a partir de la planilla y de los artículos de Imagen Labs, para que el Lab lo valide.
-  3. Esquema de la NP, sus funciones y los permisos.
+- **Migraciones**, en este orden:
+  1. **Migración 194** (`194_20261210_lab-product-catalog.sql`): esquema del catálogo, `facturapp_classifications`, funciones de condición, `lab_resolve_articles`, `lab_catalog_tree`, triggers de validación, auditoría y el permiso `LAB_CATALOG_MANAGE`.
+  2. **Migración 195** (`195_20261210_lab-product-dictionary-draft.sql`): **borrador** del diccionario, armado a partir de la planilla y de los artículos de Imagen Labs. El Lab lo valida en `docs/imagenlab-diccionario-borrador.xlsx`.
+  3. **Migración 196** (`196_20261210_lab-requests.sql`): esquema de la NP, sus funciones y los permisos.
 - **Funciones SQL:**
   - `lab_catalog_tree()`: familias → productos → especificaciones → opciones → reglas, para la cascada.
-  - `lab_request_save(jsonb)`: alta y edición; reescribe las líneas solo si cambiaron.
+  - `lab_request_save(jsonb, actor)`: alta y edición; reescribe las líneas solo si cambiaron.
   - `lab_request_search(jsonb)` y `lab_request_detail(id)`.
   - `lab_request_missing(id)`.
-  - `lab_request_change_status(id, status, reason, note)`.
+  - `lab_request_change_status(id, status, reason, note, actor)`.
   - `lab_resolve_articles(item jsonb)`.
   - `lab_condition_matches(condition, line)`.
-- **Workflows de n8n** «Lab Requests» y «Lab Catalog», creados con `pnpm n8n:dev`. Los errores llevan `error_code` (`LAB_REQUEST_INCOMPLETE`, `LAB_REQUEST_INVALID_OPTION`, `LAB_REQUEST_INVALID_STATUS`…), con su texto en `ApiErrors.*` de todos los locales.
+- **Workflows de n8n** «Lab Requests» y «Lab Catalog», generados por `scripts/n8n/generate-lab-workflows.mjs` (no se editan a mano; todavía sin subir a n8n). Los errores llevan `error_code` (`LAB_REQUEST_INCOMPLETE`, `LAB_REQUEST_INVALID_OPTION`, `LAB_REQUEST_INVALID_STATUS`…), con su texto en `ApiErrors.*` de todos los locales. Adjuntos: hasta 10 archivos de 100 MB por envío (STL, PLY, OBJ, DICOM, ZIP, PDF o imágenes); la pantalla tiene que avisar de los archivos vacíos, porque n8n los rechaza antes de llegar al flujo.
 - **Adjuntos:** endpoints de subida, borrado y descarga con el subflujo «Attachements CRUD», igual que Lab Orders.
 
 ---
@@ -450,7 +454,7 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
 | P5 | Convenios: ¿dependen del odontólogo, del paciente o del pedido? | Administración (GAP-08) | Un campo de la NP que elige Ventas |
 | P6 | Especificaciones y archivos obligatorios por producto | Taller (GAP-01) | Borrador para DOE, alineadores, contención, modelo de trabajo y DAM, a partir de L01.1 |
 | P7 | Plazo estándar por producto | Producción | Los de la tabla de la v4 (DOE 72 h hábiles, etc.), editables |
-| P8 | ¿Existe la sede «Laboratorio»? ¿Una sede que no agenda afecta al calendario? | Técnico | Verificar en la base. Si hay que crearla, que no admita reservas. |
+| P8 | ¿Existe la sede «Laboratorio»? ¿Una sede que no agenda afecta al calendario? | Técnico | Resuelto: no se crea la sede; la NP lleva `received_at_lab`. |
 | P9 | Tamaño máximo de un STL y cuándo se usa un link de Imagen Cloud | Lab y técnico | Subir el límite para STL; por encima de ese límite, link |
 | P10 | Artículos del ramo Imagen con grupo «Imagen/Lab» (G1, GQM, modelos SETIF, escaneos ES5 y ES6): ¿son de la clínica o están mal clasificados? | Administración | Tratarlos como de la clínica (D3) hasta que se confirme |
 | P11 | ¿Quién valida la NP? ¿Hay un suplente? | Ventas y producción (GAP-03) | Permiso `LAB_REQUESTS_VALIDATE`, que se asigna a los dos puestos |

@@ -5577,3 +5577,280 @@ export interface VoiceAiResult {
   draft_edit: VoiceAiDraftEdit | null;
   confidence: number;
 }
+
+// ---------------------------------------------------------------------------
+// Imagen Lab: catálogo de productos y solicitudes de pedido (scripts 194 y 196)
+// ---------------------------------------------------------------------------
+
+/** Condición de una regla del catálogo; `{}` = siempre. Ver lab_condition_matches (194). */
+export interface LabCondition {
+  all?: LabCondition[];
+  any?: LabCondition[];
+  attr?: string;
+  field?: string;
+  eq?: string | number;
+  in?: (string | number)[];
+  between?: [number, number];
+  present?: boolean;
+}
+
+export type LabSpecValue = string | number | string[];
+export type LabSpecifications = Record<string, LabSpecValue>;
+
+export interface LabCatalogOption {
+  id: number;
+  code: string;
+  label: string;
+}
+
+export interface LabCatalogAttribute {
+  id: number;
+  code: string;
+  label: string;
+  input_type: 'select' | 'multiselect' | 'number' | 'text' | 'date';
+  unit: string | null;
+  min_value: number | null;
+  max_value: number | null;
+  options: LabCatalogOption[];
+}
+
+/** Una especificación dentro de un producto. */
+export interface LabProductAttribute {
+  id: number;
+  code: string;
+  is_required: boolean;
+  allowed_option_codes: string[] | null;
+  visible_when: LabCondition;
+  option_rules: { when: LabCondition; allowed: string[] }[];
+  help_text: string | null;
+}
+
+export type LabFileKind = 'stl' | 'photo' | 'pdf' | 'dicom' | 'link';
+
+export interface LabProduct {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  standard_turnaround_hours: number | null;
+  turnaround_business_hours: boolean;
+  file_requirements: { kind: LabFileKind; required: boolean; label?: string }[];
+  allows_teeth: boolean;
+  teeth_required: boolean;
+  attributes: LabProductAttribute[];
+}
+
+export interface LabProductFamily {
+  id: number;
+  code: string;
+  name: string;
+  products: LabProduct[];
+}
+
+export interface LabAgreement {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface LabCatalog {
+  families: LabProductFamily[];
+  attributes: LabCatalogAttribute[];
+  agreements: LabAgreement[];
+}
+
+/** Artículo de FacturApp que propone una regla del catálogo. */
+export interface LabProposedArticle {
+  rule_id: number;
+  service_id: number;
+  code: string;
+  name: string;
+  priority: number;
+  extra_mode: 'suggested' | 'optional' | 'required' | null;
+  choice_group: string | null;
+  default_quantity: number;
+}
+
+export interface LabArticleProposal {
+  main: LabProposedArticle | null;
+  ambiguous: boolean;
+  candidates: LabProposedArticle[];
+  extras: LabProposedArticle[];
+}
+
+/** Artículo del catálogo de FacturApp, para elegirlo a mano. */
+export interface LabArticleOption {
+  id: number;
+  code: string;
+  name: string;
+  is_lab: boolean;
+}
+
+export interface LabRequestArticle {
+  service_id: number;
+  code: string;
+  name: string;
+  role: 'main' | 'extra';
+  quantity: number;
+}
+
+export type LabRequestStatus = 'received' | 'clarification' | 'validated' | 'cancelled';
+export type LabRequestChannel = 'whatsapp' | 'phone' | 'email' | 'in_person' | 'ci_referral';
+export type LabRequestOrigin = 'new' | 'repeat' | 'reprint';
+export type LabClarificationReason = 'missing_scan' | 'missing_indications' | 'missing_data' | 'missing_payer' | 'other';
+export type LabCustomerSegment = 'vip' | 'preferred_high' | 'preferred' | 'active' | 'occasional';
+export type LabRequestSort = 'received_desc' | 'received_asc' | 'due_asc';
+
+/** Algo que falta para validar una solicitud (lab_request_missing). */
+export interface LabRequestMissing {
+  code: 'doctor' | 'patient' | 'patient_document' | 'sede' | 'channel' | 'items' | 'specification' | 'teeth' | 'file' | 'indications';
+  item_id?: string;
+  product?: string;
+  label?: string;
+  kind?: LabFileKind;
+  problem?: 'missing' | 'invalid' | 'unknown';
+}
+
+export interface LabRequestAttachment {
+  id: number;
+  file_name: string;
+  mime_type: string | null;
+  /** ISO UTC. */
+  created_at: string;
+}
+
+export interface LabRequestLink {
+  url: string;
+  label?: string;
+  item_id?: string;
+}
+
+export interface LabRequestItem {
+  id: string;
+  product_id: number;
+  product_name: string;
+  family_name: string;
+  specifications: LabSpecifications;
+  specifications_text: string | null;
+  origin: LabRequestOrigin;
+  quantity: number;
+  teeth: string[];
+  indications: string | null;
+  due_date: string | null;
+  due_date_manual: boolean;
+  articles_manual: boolean;
+  articles: LabRequestArticle[];
+  attachments: LabRequestAttachment[];
+}
+
+export interface LabRequestEvent {
+  id: number;
+  type: string;
+  actor_name: string | null;
+  metadata: Record<string, unknown>;
+  /** ISO UTC. */
+  created_at: string;
+}
+
+export interface LabRequestDetail {
+  id: string;
+  request_number: string;
+  version: number;
+  status: LabRequestStatus;
+  doctor_id: string;
+  doctor: { id: string; name: string; phone: string | null; email: string | null; segment: LabCustomerSegment | null };
+  patient_id: string | null;
+  patient_name: string | null;
+  patient_document: string | null;
+  patient: { id: string; name: string; document: string | null } | null;
+  received_at_lab: boolean;
+  sede_id: number | null;
+  sede_name: string | null;
+  channel: LabRequestChannel | null;
+  study_order_id: string | null;
+  study_order_number: string | null;
+  agreement: LabAgreement | null;
+  required_date: string | null;
+  received_at: string;
+  clarification_reason: LabClarificationReason | null;
+  clarification_note: string | null;
+  clarification_since: string | null;
+  cancellation_reason: string | null;
+  internal_notes: string | null;
+  external_links: LabRequestLink[];
+  items: LabRequestItem[];
+  attachments: LabRequestAttachment[];
+  events: LabRequestEvent[];
+  missing: LabRequestMissing[];
+}
+
+/** Fila de la bandeja. */
+export interface LabRequestListItem {
+  id: string;
+  request_number: string;
+  status: LabRequestStatus;
+  received_at: string;
+  required_date: string | null;
+  next_due_date: string | null;
+  doctor_name: string;
+  doctor_segment: LabCustomerSegment | null;
+  patient_name: string | null;
+  patient_document: string | null;
+  received_at_lab: boolean;
+  sede_name: string | null;
+  channel: LabRequestChannel | null;
+  clarification_reason: LabClarificationReason | null;
+  clarification_days: number | null;
+  items: { id: string; product: string; specifications: string | null; origin: LabRequestOrigin; quantity: number }[];
+  attachments_count: number;
+}
+
+export interface LabRequestFilters {
+  status?: LabRequestStatus[];
+  channel?: LabRequestChannel[];
+  sede_id?: number[];
+  received_at_lab?: boolean;
+  doctor_id?: string;
+  from?: string;
+  to?: string;
+  search?: string;
+  sort?: LabRequestSort;
+  page?: number;
+  limit?: number;
+}
+
+export interface LabRequestSearchResult {
+  total: number;
+  status_counts: Partial<Record<LabRequestStatus, number>>;
+  items: LabRequestListItem[];
+}
+
+export interface LabRequestSavePayload {
+  id: string;
+  /** Sólo al editar: si otro la guardó mientras tanto, el servidor responde LAB_REQUEST_CONFLICT. */
+  version?: number;
+  doctor_id: string;
+  patient_id: string | null;
+  patient_name: string | null;
+  patient_document: string | null;
+  received_at_lab: boolean;
+  sede_id: number | null;
+  channel: LabRequestChannel | null;
+  study_order_id: string | null;
+  agreement_id: number | null;
+  required_date: string | null;
+  internal_notes: string | null;
+  external_links: LabRequestLink[];
+  items: {
+    id: string;
+    product_id: number;
+    specifications: LabSpecifications;
+    origin: LabRequestOrigin;
+    quantity: number;
+    teeth: string[];
+    indications: string | null;
+    due_date: string | null;
+    /** null = los que propone el catálogo. */
+    articles: { service_id: number; role: 'main' | 'extra'; quantity: number }[] | null;
+  }[];
+}

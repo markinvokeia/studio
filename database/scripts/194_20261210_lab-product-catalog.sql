@@ -274,6 +274,7 @@ CREATE TABLE IF NOT EXISTS public.lab_products (
     turnaround_business_hours boolean      NOT NULL DEFAULT false,
     file_requirements         jsonb        NOT NULL DEFAULT '[]'::jsonb,
     allows_teeth              boolean      NOT NULL DEFAULT false,
+    teeth_required            boolean      NOT NULL DEFAULT false,
     sort_order                smallint     NOT NULL DEFAULT 0,
     is_active                 boolean      NOT NULL DEFAULT true,
     created_at                timestamptz  NOT NULL DEFAULT now(),
@@ -283,6 +284,7 @@ CREATE TABLE IF NOT EXISTS public.lab_products (
     CONSTRAINT lab_products_code_key UNIQUE (code),
     CONSTRAINT chk_lab_products_code CHECK (public.lab_code_is_valid(code)),
     CONSTRAINT chk_lab_products_turnaround CHECK (standard_turnaround_hours IS NULL OR standard_turnaround_hours > 0),
+    CONSTRAINT chk_lab_products_teeth CHECK (allows_teeth OR NOT teeth_required),
     CONSTRAINT chk_lab_products_files CHECK (public.lab_file_requirements_valid(file_requirements))
 );
 
@@ -296,6 +298,8 @@ COMMENT ON COLUMN public.lab_products.turnaround_business_hours IS
     'true = el plazo se cuenta en horas hábiles (p. ej. DOE 72 h hábiles).';
 COMMENT ON COLUMN public.lab_products.file_requirements IS
     'Archivos que pide el producto: [{"kind":"stl|photo|pdf|dicom|link","required":bool,"label":"…"}].';
+COMMENT ON COLUMN public.lab_products.teeth_required IS
+    'Sin piezas no se puede validar la solicitud (requiere allows_teeth).';
 COMMENT ON COLUMN public.lab_products.allows_teeth IS
     'La línea admite piezas dentarias (FDI). Habilita teeth_count en las condiciones.';
 
@@ -871,6 +875,7 @@ AS $$
                                       'turnaround_business_hours', p.turnaround_business_hours,
                                       'file_requirements', p.file_requirements,
                                       'allows_teeth', p.allows_teeth,
+                                      'teeth_required', p.teeth_required,
                                       'sort_order', p.sort_order, 'is_active', p.is_active,
                                       'attributes', COALESCE((
                                           SELECT jsonb_agg(jsonb_build_object(
@@ -1073,7 +1078,7 @@ ON CONFLICT (role_id, permission_id) DO NOTHING;
 -- ---------------------------------------------------------------------
 INSERT INTO public.db_migrations (script_name, version_tag, notes)
 VALUES (
-    '192_20261209_lab-product-catalog.sql',
+    '194_20261210_lab-product-catalog.sql',
     'v1',
     'Imagen Lab: catálogo de productos (familias, productos, especificaciones y opciones, matriz producto × especificación, convenios, producto → artículo de FacturApp con condiciones), lab_condition_matches/lab_resolve_articles/lab_catalog_tree, facturapp_classifications, permiso LAB_CATALOG_MANAGE'
 )

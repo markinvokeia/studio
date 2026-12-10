@@ -843,6 +843,20 @@ export const LAB_ORDERS_PERMISSIONS = {
 
 export type LabOrdersPermission = (typeof LAB_ORDERS_PERMISSIONS)[keyof typeof LAB_ORDERS_PERMISSIONS];
 
+/** Imagen Lab: solicitudes de pedido y catálogo de productos (scripts 194 y 196). */
+export const LAB_REQUESTS_PERMISSIONS = {
+  VIEW_MENU:      'LAB_REQUESTS_VIEW_MENU',
+  CREATE:         'LAB_REQUESTS_CREATE',
+  /** Editar, adjuntar archivos y pedir aclaración. */
+  UPDATE:         'LAB_REQUESTS_UPDATE',
+  /** Validar y reabrir una validada. */
+  VALIDATE:       'LAB_REQUESTS_VALIDATE',
+  CANCEL:         'LAB_REQUESTS_CANCEL',
+  CATALOG_MANAGE: 'LAB_CATALOG_MANAGE',
+} as const;
+
+export type LabRequestsPermission = (typeof LAB_REQUESTS_PERMISSIONS)[keyof typeof LAB_REQUESTS_PERMISSIONS];
+
 export const PATIENT_PORTAL_PERMISSIONS = {
   ACCESS:              'PATIENT_PORTAL_ACCESS',
   VIEW_INFO:           'PATIENT_PORTAL_VIEW_INFO',

@@ -1,0 +1,120 @@
+{
+  "id": "lab-requests",
+  "summary": "Imagen Lab order request inbox.",
+  "purpose": "Sales records here what dentists ask the lab for (direct orders and Clínica Imagen referrals): dentist, patient, works with instructions, date and files. Each request is validated once complete.",
+  "tips": [
+    "On opening you see pending requests: Received and In clarification. In the “Status” selector, check one or more statuses to also see Validated or Cancelled.",
+    "A request can be saved incomplete; only the dentist is required. The box in the form says what is missing, and it can be validated only when nothing is.",
+    "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
+    "Without a required date, each work takes its product's standard turnaround.",
+    "In clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
+    "To correct a validated request, reopen it first. A cancelled one cannot be reopened.",
+    "It is different from the lab orders under Patients, where the clinic tracks works sent to external labs."
+  ],
+  "elements": {
+    "lab-requests.btn.new": {
+      "label": "New request",
+      "description": "Opens the new request form."
+    },
+    "lab-requests.section.filters": {
+      "label": "Filters",
+      "description": "Search, statuses, sorting and more filters (branch, channel, dentist, dates)."
+    },
+    "lab-requests.filter.search": {
+      "label": "Search",
+      "description": "Searches by number, dentist, patient or ID."
+    },
+    "lab-requests.filter.status": {
+      "label": "Status",
+      "description": "Status selector, with how many requests each one has; more than one can be checked. “Show pending only” goes back to Received and In clarification."
+    },
+    "lab-requests.filter.sort": {
+      "label": "Sort by",
+      "description": "Newest, oldest or due soonest."
+    },
+    "lab-requests.btn.filters": {
+      "label": "Filters",
+      "description": "Receiving branch, channel, dentist and received dates."
+    },
+    "lab-requests.section.detail": {
+      "label": "Request details",
+      "description": "Panel with details, works, files and history."
+    },
+    "lab-requests.section.status": {
+      "label": "Status and actions",
+      "description": "Current status, what is missing to validate and the available actions."
+    },
+    "lab-requests.section.detail-items": {
+      "label": "Request works",
+      "description": "Each work with specifications, teeth, instructions, billed articles and files."
+    },
+    "lab-requests.btn.edit": {
+      "label": "Edit",
+      "description": "Opens the form. Only in Received or In clarification."
+    },
+    "lab-requests.btn.validate": {
+      "label": "Validate",
+      "description": "Marks the request as complete. Disabled while something is missing."
+    },
+    "lab-requests.btn.clarify": {
+      "label": "Request clarification",
+      "description": "Puts the request on hold, with a reason and details."
+    },
+    "lab-requests.btn.resolve": {
+      "label": "Clarification resolved",
+      "description": "Returns it to Received."
+    },
+    "lab-requests.btn.reopen": {
+      "label": "Reopen",
+      "description": "Returns a validated request to Received."
+    },
+    "lab-requests.btn.cancel": {
+      "label": "Cancel request",
+      "description": "Cancels it; a reason is required. Cannot be undone."
+    },
+    "lab-requests.btn.upload-file": {
+      "label": "Add files (details)",
+      "description": "Uploads files to a saved request."
+    },
+    "lab-requests.section.item": {
+      "label": "Work",
+      "description": "One work in the form; it can be duplicated or removed."
+    },
+    "lab-requests.field.product": {
+      "label": "Product",
+      "description": "Which work is requested, from the lab catalog."
+    },
+    "lab-requests.section.specifications": {
+      "label": "Specifications",
+      "description": "The options of the chosen product (material, color…)."
+    },
+    "lab-requests.section.articles": {
+      "label": "Billed as",
+      "description": "FacturApp articles suggested by the catalog; they can be corrected."
+    },
+    "lab-requests.btn.add-item": {
+      "label": "Add work",
+      "description": "Adds another work to the request."
+    },
+    "lab-requests.btn.add-item-file": {
+      "label": "Work files",
+      "description": "STL, photos or PDF for that work."
+    },
+    "lab-requests.btn.add-file": {
+      "label": "Order files",
+      "description": "Files that apply to every work."
+    },
+    "lab-requests.section.missing": {
+      "label": "What is missing",
+      "description": "What remains to be completed before validating."
+    },
+    "lab-requests.btn.save": {
+      "label": "Save",
+      "description": "Saves the request even if incomplete."
+    },
+    "lab-requests.btn.save-validate": {
+      "label": "Save and validate",
+      "description": "Saves, uploads the files and validates it."
+    }
+  }
+}

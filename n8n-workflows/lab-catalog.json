@@ -1,0 +1,289 @@
+{
+  "id": "AWmbyMZarr5dSmu8",
+  "name": "Lab Catalog",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Una sola respuesta para todas las ramas. La consulta deja { result: { ok, ... } };\n// cualquier otra cosa (error de Postgres, de Drive o de un nodo Code) es un 500.\nconst ERRORS = {\n  \"LAB_FORBIDDEN\": [\n    403,\n    \"No tenés permiso para hacer esto\"\n  ],\n  \"LAB_SERVER_ERROR\": [\n    500,\n    \"No se pudo completar la operación\"\n  ],\n  \"LAB_REQUEST_NOT_FOUND\": [\n    404,\n    \"La solicitud no existe\"\n  ],\n  \"LAB_REQUEST_NOT_EDITABLE\": [\n    409,\n    \"La solicitud {number} ya no se puede modificar\"\n  ],\n  \"LAB_REQUEST_CONFLICT\": [\n    409,\n    \"Otra persona modificó la solicitud. Volvé a abrirla\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_TAKEN\": [\n    409,\n    \"Esa orden ya tiene la solicitud {number}\"\n  ],\n  \"LAB_REQUEST_INVALID_STATUS\": [\n    409,\n    \"La solicitud {number} no admite ese cambio de estado\"\n  ],\n  \"LAB_REQUEST_INCOMPLETE\": [\n    422,\n    \"La solicitud no se puede validar: faltan datos ({count})\"\n  ],\n  \"LAB_REQUEST_REASON_REQUIRED\": [\n    400,\n    \"Indicá el motivo\"\n  ],\n  \"LAB_REQUEST_DOCTOR_REQUIRED\": [\n    400,\n    \"Elegí el odontólogo\"\n  ],\n  \"LAB_REQUEST_INVALID_PRODUCT\": [\n    400,\n    \"El producto del trabajo {line} no está disponible\"\n  ],\n  \"LAB_REQUEST_INVALID_OPTION\": [\n    400,\n    \"{product}: el valor de «{attribute}» no es válido para este producto\"\n  ],\n  \"LAB_REQUEST_INVALID_LINK\": [\n    400,\n    \"Los links tienen que empezar con http:// o https://\"\n  ],\n  \"LAB_REQUEST_INVALID_DATA\": [\n    400,\n    \"Hay un dato que no es válido\"\n  ],\n  \"LAB_REQUEST_FILE_REQUIRED\": [\n    400,\n    \"Elegí al menos un archivo\"\n  ],\n  \"LAB_REQUEST_TOO_MANY_FILES\": [\n    400,\n    \"Se pueden subir hasta {max} archivos a la vez\"\n  ],\n  \"LAB_REQUEST_FILE_FORMAT\": [\n    400,\n    \"Formato no admitido: {name}. Usá STL, PLY, OBJ, DICOM, ZIP, PDF o imágenes\"\n  ],\n  \"FILE_EMPTY_NAMED\": [\n    400,\n    \"El archivo {name} está vacío\"\n  ],\n  \"FILE_TOO_LARGE_NAMED\": [\n    400,\n    \"El archivo {name} supera los {max_mb} MB\"\n  ],\n  \"LAB_REQUEST_UPLOAD_FAILED\": [\n    502,\n    \"No se pudieron guardar {count} archivos. Probá de nuevo\"\n  ],\n  \"LAB_REQUEST_FILE_NOT_FOUND\": [\n    404,\n    \"El archivo no existe\"\n  ],\n  \"LAB_REQUEST_FILE_DELETE_FAILED\": [\n    502,\n    \"No se pudo borrar el archivo. Probá de nuevo\"\n  ]\n};\nconst r = $input.first()?.json?.result;\n\nif (r && r.ok === true) {\n  return [{ json: { status: 200, body: { code: 200, message: 'OK', data: r.data ?? r.request ?? null, error_code: null, params: null } } }];\n}\n\nconst code = r && ERRORS[r.error_code] ? r.error_code : 'LAB_SERVER_ERROR';\nconst params = (r && r.params) || {};\nconst [status, text] = ERRORS[code];\nconst message = text.replace(/\\{(\\w+)\\}/g, (_, k) => params[k] ?? '');\n// Al validar, el detalle de lo que falta va en data para poder mostrarlo.\nreturn [{ json: { status, body: { code: status, message, data: r && r.missing ? { missing: r.missing } : null, error_code: code, params } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        -200
+      ],
+      "id": "e5ffeafa-b451-4503-abb6-f63ab2f81538",
+      "name": "Armar respuesta"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.status }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2020,
+        -200
+      ],
+      "id": "9ec257b4-6c02-4db3-a8d5-a417da1a01e7",
+      "name": "Responder"
+    },
+    {
+      "parameters": {
+        "path": "lab-catalog/tree",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        220
+      ],
+      "id": "2ed460bf-7ae2-40ca-a8c9-c70774110e63",
+      "name": "GET /lab-catalog/tree",
+      "webhookId": "d4f4d224-8424-4823-aa52-dff0e4c5476a",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_VIEW_MENU', 'LAB_CATALOG_MANAGE'))\n       THEN jsonb_build_object('ok', true, 'data', public.lab_catalog_tree(\n                $2::text = 'true' AND EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_CATALOG_MANAGE'))))\n       ELSE jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb) END AS result;",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.query?.include_inactive ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        220
+      ],
+      "id": "0bf49c4e-7919-46b5-a943-77841e3676b0",
+      "name": "SQL lab-catalog/tree",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-catalog/resolve",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        440
+      ],
+      "id": "2e26c646-b1ba-4125-a2fb-536fcec2e108",
+      "name": "POST /lab-catalog/resolve",
+      "webhookId": "f9aa887f-0390-4996-a02f-b9dc0e81dbb6",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_VIEW_MENU', 'LAB_CATALOG_MANAGE'))\n       THEN jsonb_build_object('ok', true, 'data', public.lab_resolve_articles(\n                (b.body ->> 'product_id')::integer, COALESCE(b.body -> 'line', '{}'::jsonb)))\n       ELSE jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb) END AS result\n  FROM (SELECT $2::jsonb AS body) b;",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', JSON.stringify($json.body ?? {}) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        440
+      ],
+      "id": "0d4fb224-c0b0-4918-a1e1-8e9a038c8880",
+      "name": "SQL lab-catalog/resolve",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "path": "lab-catalog/articles",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        660
+      ],
+      "id": "e83fbaf2-cda7-4ae1-aee6-7699cc6321fa",
+      "name": "GET /lab-catalog/articles",
+      "webhookId": "7153e910-8ab7-4976-a6da-5cef156d69b3",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH q AS (\n    SELECT lower(public.unaccent(trim($2::text))) AS txt\n),\nfound AS (\n    SELECT s.id, s.code, s.name, s.price, s.currency,\n           (s.external_branch_id = '13') IS TRUE AS is_lab\n      FROM public.service_catalog s, q\n     WHERE s.is_active IS NOT FALSE\n       AND s.is_sales\n       AND s.external_id LIKE 'facturapp:art:%'\n       AND (q.txt = '' OR strpos(lower(s.code), q.txt) > 0 OR strpos(lower(public.unaccent(s.name)), q.txt) > 0)\n     ORDER BY is_lab DESC, lower(s.code) = q.txt DESC, s.name, s.id\n     LIMIT 30\n)\nSELECT CASE WHEN EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_CREATE', 'LAB_REQUESTS_UPDATE', 'LAB_CATALOG_MANAGE'))\n       THEN jsonb_build_object('ok', true, 'data', COALESCE(\n                (SELECT jsonb_agg(to_jsonb(f) ORDER BY f.is_lab DESC, lower(f.code) = q.txt DESC, f.name, f.id)\n                   FROM found f), '[]'::jsonb))\n       ELSE jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb) END AS result\n  FROM q;",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.query?.search ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        660
+      ],
+      "id": "b430b025-022f-4818-a3e8-c71c5474fa13",
+      "name": "SQL lab-catalog/articles",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "connections": {
+    "Armar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL lab-catalog/tree": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /lab-catalog/tree": {
+      "main": [
+        [
+          {
+            "node": "SQL lab-catalog/tree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL lab-catalog/resolve": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /lab-catalog/resolve": {
+      "main": [
+        [
+          {
+            "node": "SQL lab-catalog/resolve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL lab-catalog/articles": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /lab-catalog/articles": {
+      "main": [
+        [
+          {
+            "node": "SQL lab-catalog/articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "75d25362-5d09-4fb4-b308-1e99dd6a3023"
+}

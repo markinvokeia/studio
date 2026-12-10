@@ -1,0 +1,1234 @@
+{
+  "id": "YNbuUfWgPLt2E0fE",
+  "name": "Lab Requests",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Una sola respuesta para todas las ramas. La consulta deja { result: { ok, ... } };\n// cualquier otra cosa (error de Postgres, de Drive o de un nodo Code) es un 500.\nconst ERRORS = {\n  \"LAB_FORBIDDEN\": [\n    403,\n    \"No tenés permiso para hacer esto\"\n  ],\n  \"LAB_SERVER_ERROR\": [\n    500,\n    \"No se pudo completar la operación\"\n  ],\n  \"LAB_REQUEST_NOT_FOUND\": [\n    404,\n    \"La solicitud no existe\"\n  ],\n  \"LAB_REQUEST_NOT_EDITABLE\": [\n    409,\n    \"La solicitud {number} ya no se puede modificar\"\n  ],\n  \"LAB_REQUEST_CONFLICT\": [\n    409,\n    \"Otra persona modificó la solicitud. Volvé a abrirla\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_TAKEN\": [\n    409,\n    \"Esa orden ya tiene la solicitud {number}\"\n  ],\n  \"LAB_REQUEST_INVALID_STATUS\": [\n    409,\n    \"La solicitud {number} no admite ese cambio de estado\"\n  ],\n  \"LAB_REQUEST_INCOMPLETE\": [\n    422,\n    \"La solicitud no se puede validar: faltan datos ({count})\"\n  ],\n  \"LAB_REQUEST_REASON_REQUIRED\": [\n    400,\n    \"Indicá el motivo\"\n  ],\n  \"LAB_REQUEST_DOCTOR_REQUIRED\": [\n    400,\n    \"Elegí el odontólogo\"\n  ],\n  \"LAB_REQUEST_INVALID_PRODUCT\": [\n    400,\n    \"El producto del trabajo {line} no está disponible\"\n  ],\n  \"LAB_REQUEST_INVALID_OPTION\": [\n    400,\n    \"{product}: el valor de «{attribute}» no es válido para este producto\"\n  ],\n  \"LAB_REQUEST_INVALID_LINK\": [\n    400,\n    \"Los links tienen que empezar con http:// o https://\"\n  ],\n  \"LAB_REQUEST_INVALID_DATA\": [\n    400,\n    \"Hay un dato que no es válido\"\n  ],\n  \"LAB_REQUEST_FILE_REQUIRED\": [\n    400,\n    \"Elegí al menos un archivo\"\n  ],\n  \"LAB_REQUEST_TOO_MANY_FILES\": [\n    400,\n    \"Se pueden subir hasta {max} archivos a la vez\"\n  ],\n  \"LAB_REQUEST_FILE_FORMAT\": [\n    400,\n    \"Formato no admitido: {name}. Usá STL, PLY, OBJ, DICOM, ZIP, PDF o imágenes\"\n  ],\n  \"FILE_EMPTY_NAMED\": [\n    400,\n    \"El archivo {name} está vacío\"\n  ],\n  \"FILE_TOO_LARGE_NAMED\": [\n    400,\n    \"El archivo {name} supera los {max_mb} MB\"\n  ],\n  \"LAB_REQUEST_UPLOAD_FAILED\": [\n    502,\n    \"No se pudieron guardar {count} archivos. Probá de nuevo\"\n  ],\n  \"LAB_REQUEST_FILE_NOT_FOUND\": [\n    404,\n    \"El archivo no existe\"\n  ],\n  \"LAB_REQUEST_FILE_DELETE_FAILED\": [\n    502,\n    \"No se pudo borrar el archivo. Probá de nuevo\"\n  ]\n};\nconst r = $input.first()?.json?.result;\n\nif (r && r.ok === true) {\n  return [{ json: { status: 200, body: { code: 200, message: 'OK', data: r.data ?? r.request ?? null, error_code: null, params: null } } }];\n}\n\nconst code = r && ERRORS[r.error_code] ? r.error_code : 'LAB_SERVER_ERROR';\nconst params = (r && r.params) || {};\nconst [status, text] = ERRORS[code];\nconst message = text.replace(/\\{(\\w+)\\}/g, (_, k) => params[k] ?? '');\n// Al validar, el detalle de lo que falta va en data para poder mostrarlo.\nreturn [{ json: { status, body: { code: status, message, data: r && r.missing ? { missing: r.missing } : null, error_code: code, params } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        -200
+      ],
+      "id": "86a61957-daf2-4e07-a3d6-ac4cd2e1868c",
+      "name": "Armar respuesta"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.status }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2020,
+        -200
+      ],
+      "id": "69e1a749-a77d-44cc-a436-f90e1b9ec8d6",
+      "name": "Responder"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-requests/search",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        220
+      ],
+      "id": "fd4f8a89-3dab-4a45-a59b-a7b1ba84ebe2",
+      "name": "POST /lab-requests/search",
+      "webhookId": "4a66b53c-ba13-4a86-a5c3-f2a63ce6cc70",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_VIEW_MENU'))\n       THEN jsonb_build_object('ok', true, 'data', public.lab_request_search($2::jsonb))\n       ELSE jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb) END AS result;",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', JSON.stringify($json.body ?? {}) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        220
+      ],
+      "id": "5602864a-81be-49b1-ac57-587e79342ff1",
+      "name": "SQL lab-requests/search",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "path": "lab-requests/detail",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        440
+      ],
+      "id": "847cc3a6-8c43-4ee9-affd-1aa53cde9166",
+      "name": "GET /lab-requests/detail",
+      "webhookId": "2b8682e3-d547-40d1-ae17-26fb95a57755",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN NOT EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_VIEW_MENU')) THEN jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb)\n       WHEN r.id IS NULL THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_NOT_FOUND', 'params', '{}'::jsonb)\n       ELSE jsonb_build_object('ok', true, 'data', public.lab_request_detail(r.id)) END AS result\n  FROM (SELECT 1) one\n  LEFT JOIN public.lab_requests r ON r.id::text = lower($2::text);",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.query?.id ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        440
+      ],
+      "id": "a12ee215-5683-4a01-a89b-87a14b118beb",
+      "name": "SQL lab-requests/detail",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-requests/save",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        660
+      ],
+      "id": "c5cb5116-ffd8-40fb-a2a6-27c449b5b684",
+      "name": "POST /lab-requests/save",
+      "webhookId": "d8feff28-00e5-4351-a76d-e69d8998c7f5",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN r.id IS NOT NULL AND EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_UPDATE')) THEN public.lab_request_save(b.body, NULLIF($1::text, '')::uuid)\n       WHEN r.id IS NULL AND EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_CREATE')) THEN public.lab_request_save(b.body, NULLIF($1::text, '')::uuid)\n       ELSE jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb) END AS result\n  FROM (SELECT $2::jsonb AS body) b\n  LEFT JOIN public.lab_requests r ON r.id::text = lower(b.body ->> 'id');",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', JSON.stringify($json.body ?? {}) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        660
+      ],
+      "id": "4f8a45e0-3f47-4c69-ade1-2ba90d016704",
+      "name": "SQL lab-requests/save",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-requests/status",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        880
+      ],
+      "id": "670adacb-8459-4419-a28d-3bc9397133d5",
+      "name": "POST /lab-requests/status",
+      "webhookId": "7426a0bc-2520-4795-a5aa-48edef66d8da",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN NOT (CASE\n                WHEN b.body ->> 'status' = 'validated' OR r.status = 'validated' THEN EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_VALIDATE'))\n                WHEN b.body ->> 'status' = 'cancelled' THEN EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_CANCEL'))\n                ELSE EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_UPDATE')) END)\n            THEN jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb)\n       ELSE public.lab_request_change_status(r.id, b.body ->> 'status', b.body ->> 'reason',\n                                             b.body ->> 'note', NULLIF($1::text, '')::uuid) END AS result\n  FROM (SELECT $2::jsonb AS body) b\n  LEFT JOIN public.lab_requests r ON r.id::text = lower(b.body ->> 'id');",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', JSON.stringify($json.body ?? {}) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        880
+      ],
+      "id": "2df7021c-b92c-4074-a101-a86587e75ab1",
+      "name": "SQL lab-requests/status",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-requests/attachments/upload",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1100
+      ],
+      "id": "0c304cd1-5e48-46a8-a390-441a4b227f6c",
+      "name": "POST /lab-requests/attachments/upload",
+      "webhookId": "b217aac5-2cd6-42ff-a344-623d0e347e6c",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN NOT EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_CREATE', 'LAB_REQUESTS_UPDATE')) THEN jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb)\n       WHEN r.id IS NULL THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_NOT_FOUND', 'params', '{}'::jsonb)\n       WHEN r.status NOT IN ('received', 'clarification')\n            THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_NOT_EDITABLE', 'params', jsonb_build_object('number', r.request_number))\n       WHEN $3::text <> '' AND i.id IS NULL THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_INVALID_DATA', 'params', '{}'::jsonb)\n       ELSE jsonb_build_object('ok', true, 'request_id', r.id,\n                'source_name', CASE WHEN i.id IS NULL THEN 'lab_request' ELSE 'lab_request_item' END,\n                'source_id', COALESCE(i.id, r.id)) END AS result\n  FROM (SELECT 1) one\n  LEFT JOIN public.lab_requests r ON r.id::text = lower($2::text)\n  LEFT JOIN public.lab_request_items i ON i.request_id = r.id AND i.id::text = lower($3::text);",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.body?.request_id ?? ''), String($json.body?.item_id ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        1100
+      ],
+      "id": "67e3a52d-e070-40ff-a492-d0e7e137aba5",
+      "name": "Subir: permiso",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "770d769c-bb30-43ba-affd-53c2f20ef4ff",
+              "leftValue": "={{ $json.result?.ok === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1100
+      ],
+      "id": "e8c75537-65e3-4b9f-a147-53128a92cdd1",
+      "name": "Subir: ¿permitido?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un item por archivo, con el binario en \"data\" (lo que espera Attachements CRUD).\nconst gate = $('Subir: permiso').first().json.result;\nconst fail = (error_code, params = {}) => [{ json: { result: { ok: false, error_code, params } } }];\nconst files = Object.values($('POST /lab-requests/attachments/upload').first().binary ?? {}).filter(Boolean);\nif (files.length === 0) return fail('LAB_REQUEST_FILE_REQUIRED');\nif (files.length > 10) return fail('LAB_REQUEST_TOO_MANY_FILES', { max: 10 });\n\n// n8n informa el tamaño en bytes o, en versiones viejas, sólo como texto (\"1.2 MB\").\nconst UNITS = { b: 1, kb: 1e3, mb: 1e6, gb: 1e9 };\nconst sizeOf = (f) => {\n  if (Number.isFinite(f.bytes)) return f.bytes;\n  const m = String(f.fileSize ?? '').trim().match(/^([\\d.]+)\\s*([kmg]?b)?$/i);\n  return m ? Number(m[1]) * UNITS[(m[2] || 'b').toLowerCase()] : null;\n};\n\nconst out = [];\nfor (const f of files) {\n  const name = f.fileName || 'archivo';\n  if (!/\\.(stl|ply|obj|dcm|dicom|zip|pdf|jpe?g|png|webp|heic)$/i.test(name)) return fail('LAB_REQUEST_FILE_FORMAT', { name });\n  const size = sizeOf(f);\n  if (size === 0) return fail('FILE_EMPTY_NAMED', { name });\n  if (size > 100 * 1024 * 1024) return fail('FILE_TOO_LARGE_NAMED', { name, max_mb: 100 });\n  out.push({ json: { result: gate, file_name: name }, binary: { data: f } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        1100
+      ],
+      "id": "dfecd9fd-b0e3-42a2-ab96-9ebe11231b9a",
+      "name": "Separar archivos",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "760031d1-52c0-4a1f-a20e-e57fd590c421",
+              "leftValue": "={{ $json.result?.ok === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        1100
+      ],
+      "id": "85308b99-c531-4084-abf3-e40610079837",
+      "name": "¿Archivos válidos?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "TTwyLGp8Gg9qDKdn",
+          "mode": "list",
+          "cachedResultName": "Attachements CRUD"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "UPLOAD",
+            "source_name": "={{ $json.result.source_name }}",
+            "source_id": "={{ $json.result.source_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source_name",
+              "displayName": "source_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "attachment_id",
+              "displayName": "attachment_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        1100
+      ],
+      "id": "229f09f6-6fca-4c2a-aa96-9cd343054849",
+      "name": "Guardar en Drive",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Attachements CRUD no falla: devuelve { success } por archivo.\nconst names = $('Separar archivos').all().map((i) => i.json.file_name);\nconst saved = $input.all().filter((i) => i.json.success === true).map((i) => i.json.data?.file_name ?? '');\nreturn [{ json: {\n  request_id: $('Subir: permiso').first().json.result.request_id,\n  uploaded: saved,\n  failed: names.length - saved.length,\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        1100
+      ],
+      "id": "e6e2f99d-9899-4bb1-aed3-57e852620d19",
+      "name": "Contar guardados",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH b AS (\n    SELECT $2::jsonb AS body\n),\nlogged AS (\n    INSERT INTO public.lab_request_events (request_id, event_type, actor_id, metadata)\n    SELECT (b.body ->> 'request_id')::uuid, 'attachment_added', NULLIF($1::text, '')::uuid, jsonb_build_object('file_name', f.name)\n      FROM b, jsonb_array_elements_text(b.body -> 'uploaded') AS f(name)\n    RETURNING 1\n)\nSELECT CASE WHEN (b.body ->> 'failed')::integer > 0\n            THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_UPLOAD_FAILED', 'params', jsonb_build_object('count', (b.body ->> 'failed')::integer))\n       ELSE jsonb_build_object('ok', true, 'request_id', b.body ->> 'request_id') END AS result,\n       (SELECT count(*) FROM logged) AS logged\n  FROM b;",
+        "options": {
+          "queryReplacement": "={{ [ $('POST /lab-requests/attachments/upload').first().json.jwtPayload?.userId ?? '', JSON.stringify($json) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1580,
+        1100
+      ],
+      "id": "9cc98436-b038-45e9-aad0-1d2a2af1491e",
+      "name": "Subir: resultado",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN (x.r ->> 'ok')::boolean\n       THEN jsonb_build_object('ok', true, 'data', public.lab_request_detail((x.r ->> 'request_id')::uuid))\n       ELSE x.r END AS result\n  FROM (SELECT $1::jsonb AS r) x;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.result) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1800,
+        1100
+      ],
+      "id": "6bb2b03a-3b3d-462a-a4c3-dd52cbedfac7",
+      "name": "Solicitud actualizada",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-requests/attachments/delete",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1320
+      ],
+      "id": "c3ccea59-c38f-402f-af6b-6e5d0426a3de",
+      "name": "POST /lab-requests/attachments/delete",
+      "webhookId": "a9d50225-c61f-4fc6-afab-b1c26496e5f7",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN NOT EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_UPDATE')) THEN jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb)\n       WHEN a.id IS NULL THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_FILE_NOT_FOUND', 'params', '{}'::jsonb)\n       WHEN r.status NOT IN ('received', 'clarification')\n            THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_NOT_EDITABLE', 'params', jsonb_build_object('number', r.request_number))\n       ELSE jsonb_build_object('ok', true, 'request_id', r.id, 'attachment_id', a.id, 'file_name', a.file_name) END AS result\n\n  FROM (SELECT 1) one\n  LEFT JOIN public.lab_requests r ON r.id::text = lower($2::text)\n  LEFT JOIN public.attachments a\n         ON a.id::text = $3::text\n        AND ((a.source_name = 'lab_request' AND a.source_id = r.id::text)\n          OR (a.source_name = 'lab_request_item' AND a.source_id IN (\n                  SELECT i.id::text FROM public.lab_request_items i WHERE i.request_id = r.id)));",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.body?.request_id ?? ''), String($json.body?.id ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        1320
+      ],
+      "id": "4218412f-f993-40bd-aec2-75c2965f2d8e",
+      "name": "Borrar: permiso",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b6f56fbd-e840-47a9-a693-cbcebb8e17ea",
+              "leftValue": "={{ $json.result?.ok === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1320
+      ],
+      "id": "033c7d2b-bc66-4402-aaf3-dc0b8688667b",
+      "name": "Borrar: ¿permitido?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "TTwyLGp8Gg9qDKdn",
+          "mode": "list",
+          "cachedResultName": "Attachements CRUD"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "DELETE",
+            "attachment_id": "={{ String($json.result.attachment_id) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source_name",
+              "displayName": "source_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "attachment_id",
+              "displayName": "attachment_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        1320
+      ],
+      "id": "03f16b0b-d041-42ee-aa2f-863e3d16cc7c",
+      "name": "Borrar de Drive",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH b AS (\n    SELECT $2::jsonb AS body\n),\ngone AS (\n    SELECT NOT EXISTS (SELECT 1 FROM public.attachments a, b WHERE a.id = (b.body ->> 'attachment_id')::integer) AS ok\n),\nlogged AS (\n    INSERT INTO public.lab_request_events (request_id, event_type, actor_id, metadata)\n    SELECT (b.body ->> 'request_id')::uuid, 'attachment_removed', NULLIF($1::text, '')::uuid,\n           jsonb_build_object('file_name', b.body ->> 'file_name')\n      FROM b, gone\n     WHERE gone.ok\n    RETURNING 1\n)\nSELECT CASE WHEN NOT gone.ok THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_FILE_DELETE_FAILED', 'params', '{}'::jsonb)\n       ELSE jsonb_build_object('ok', true, 'request_id', b.body ->> 'request_id') END AS result,\n       (SELECT count(*) FROM logged) AS logged\n  FROM b, gone;",
+        "options": {
+          "queryReplacement": "={{ [ $('POST /lab-requests/attachments/delete').first().json.jwtPayload?.userId ?? '', JSON.stringify($('Borrar: permiso').first().json.result) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1580,
+        1320
+      ],
+      "id": "d2599e10-d998-4f45-ae2b-3b80a3764c9a",
+      "name": "Borrar: resultado",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "path": "lab-requests/attachment",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1540
+      ],
+      "id": "892b8944-afc8-4017-a964-3346652fee49",
+      "name": "GET /lab-requests/attachment",
+      "webhookId": "ca4f150c-1092-41d9-aa61-220dacd77fcd",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN NOT EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_VIEW_MENU')) THEN jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb)\n       WHEN a.id IS NULL THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_FILE_NOT_FOUND', 'params', '{}'::jsonb)\n       ELSE jsonb_build_object('ok', true, 'drive_file_id', a.drive_file_id) END AS result\n\n  FROM (SELECT 1) one\n  LEFT JOIN public.lab_requests r ON r.id::text = lower($2::text)\n  LEFT JOIN public.attachments a\n         ON a.id::text = $3::text\n        AND ((a.source_name = 'lab_request' AND a.source_id = r.id::text)\n          OR (a.source_name = 'lab_request_item' AND a.source_id IN (\n                  SELECT i.id::text FROM public.lab_request_items i WHERE i.request_id = r.id)));",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.query?.request_id ?? ''), String($json.query?.id ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        1540
+      ],
+      "id": "6c2c8549-5b0d-4064-a2b3-6f587be58f07",
+      "name": "Archivo: permiso",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "efd0465b-27ac-47cb-a6ca-d34d30cff0de",
+              "leftValue": "={{ $json.result?.ok === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1540
+      ],
+      "id": "fb673729-f5ba-402e-a81f-36313178f123",
+      "name": "Archivo: ¿permitido?"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.result.drive_file_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        700,
+        1540
+      ],
+      "id": "4aee7124-30b2-440a-a4ba-ab5c358d64ed",
+      "name": "Descargar de Drive",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "k3vQaAkau21se8nC",
+          "name": "Google Drive account 2"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        920,
+        1540
+      ],
+      "id": "ac16fd8f-fc41-49fe-a53c-be0774252932",
+      "name": "Responder archivo"
+    }
+  ],
+  "connections": {
+    "Armar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL lab-requests/search": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /lab-requests/search": {
+      "main": [
+        [
+          {
+            "node": "SQL lab-requests/search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL lab-requests/detail": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /lab-requests/detail": {
+      "main": [
+        [
+          {
+            "node": "SQL lab-requests/detail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL lab-requests/save": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /lab-requests/save": {
+      "main": [
+        [
+          {
+            "node": "SQL lab-requests/save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL lab-requests/status": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /lab-requests/status": {
+      "main": [
+        [
+          {
+            "node": "SQL lab-requests/status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir: permiso": {
+      "main": [
+        [
+          {
+            "node": "Subir: ¿permitido?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir: ¿permitido?": {
+      "main": [
+        [
+          {
+            "node": "Separar archivos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar archivos": {
+      "main": [
+        [
+          {
+            "node": "¿Archivos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Archivos válidos?": {
+      "main": [
+        [
+          {
+            "node": "Guardar en Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contar guardados": {
+      "main": [
+        [
+          {
+            "node": "Subir: resultado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir: resultado": {
+      "main": [
+        [
+          {
+            "node": "Solicitud actualizada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solicitud actualizada": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /lab-requests/attachments/upload": {
+      "main": [
+        [
+          {
+            "node": "Subir: permiso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en Drive": {
+      "main": [
+        [
+          {
+            "node": "Contar guardados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrar: permiso": {
+      "main": [
+        [
+          {
+            "node": "Borrar: ¿permitido?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrar: ¿permitido?": {
+      "main": [
+        [
+          {
+            "node": "Borrar de Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrar: resultado": {
+      "main": [
+        [
+          {
+            "node": "Solicitud actualizada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /lab-requests/attachments/delete": {
+      "main": [
+        [
+          {
+            "node": "Borrar: permiso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrar de Drive": {
+      "main": [
+        [
+          {
+            "node": "Borrar: resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archivo: permiso": {
+      "main": [
+        [
+          {
+            "node": "Archivo: ¿permitido?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archivo: ¿permitido?": {
+      "main": [
+        [
+          {
+            "node": "Descargar de Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /lab-requests/attachment": {
+      "main": [
+        [
+          {
+            "node": "Archivo: permiso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar de Drive": {
+      "main": [
+        [
+          {
+            "node": "Responder archivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "240af87b-13b4-4c2c-95b3-fd783d88d25b"
+}

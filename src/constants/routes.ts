@@ -298,6 +298,30 @@ export const API_ROUTES = {
         /** GET ?order_id=&id= → el archivo (binario). */
         ATTACHMENT: '/lab-orders/attachment',
     },
+    /** Imagen Lab: catálogo de productos (flujo n8n "Lab Catalog", script 194). */
+    LAB_CATALOG: {
+        /** GET ?include_inactive=true */
+        TREE: '/lab-catalog/tree',
+        /** POST { product_id, line } → los artículos que se proponen. */
+        RESOLVE: '/lab-catalog/resolve',
+        /** GET ?search= */
+        ARTICLES: '/lab-catalog/articles',
+    },
+    /** Imagen Lab: solicitudes de pedido (flujo n8n "Lab Requests", script 196). */
+    LAB_REQUESTS: {
+        SEARCH: '/lab-requests/search',
+        /** GET ?id= */
+        DETAIL: '/lab-requests/detail',
+        SAVE: '/lab-requests/save',
+        /** POST { id, status, reason?, note? } */
+        STATUS: '/lab-requests/status',
+        /** POST multipart request_id, item_id? + archivos → la solicitud. */
+        ATTACHMENTS_UPLOAD: '/lab-requests/attachments/upload',
+        /** POST { request_id, id } → la solicitud. */
+        ATTACHMENTS_DELETE: '/lab-requests/attachments/delete',
+        /** GET ?request_id=&id= → el archivo (binario). */
+        ATTACHMENT: '/lab-requests/attachment',
+    },
     LAB_STAGES: {
         LIST: '/lab-stages',
         SAVE: '/lab-stages/save',

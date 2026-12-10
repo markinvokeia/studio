@@ -1,0 +1,121 @@
+{
+  "id": "lab-requests",
+  "status": "draft",
+  "summary": "Bandeja de solicitudes de pedido de Imagen Lab.",
+  "purpose": "Ventas registra acá lo que los odontólogos le piden al laboratorio (pedidos directos y derivaciones de Clínica Imagen): odontólogo, paciente, trabajos con sus indicaciones, fecha y archivos. Cada solicitud se valida cuando está completa.",
+  "tips": [
+    "Al entrar se ven las solicitudes pendientes: Recibidas y En aclaración. En el selector «Estado» se marcan uno o varios estados para ver también Validadas o Canceladas.",
+    "Una solicitud se puede guardar incompleta; lo único obligatorio es el odontólogo. El recuadro del formulario dice qué falta, y solo se puede validar cuando no falta nada.",
+    "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
+    "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
+    "En aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
+    "Para corregir una solicitud validada primero hay que reabrirla. Una cancelada no se puede reabrir.",
+    "Es distinto de «Laboratorio» (Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos."
+  ],
+  "elements": {
+    "lab-requests.btn.new": {
+      "label": "Nueva solicitud",
+      "description": "Abre el formulario de alta."
+    },
+    "lab-requests.section.filters": {
+      "label": "Filtros",
+      "description": "Búsqueda, estados, orden y más filtros (sede, canal, odontólogo, fechas)."
+    },
+    "lab-requests.filter.search": {
+      "label": "Buscar",
+      "description": "Busca por número, odontólogo, paciente o cédula."
+    },
+    "lab-requests.filter.status": {
+      "label": "Estado",
+      "description": "Selector de estados, con cuántas solicitudes hay en cada uno; se puede marcar más de uno. «Ver solo pendientes» vuelve a Recibida y En aclaración."
+    },
+    "lab-requests.filter.sort": {
+      "label": "Ordenar por",
+      "description": "Más recientes, más antiguas o entrega más próxima."
+    },
+    "lab-requests.btn.filters": {
+      "label": "Filtros",
+      "description": "Sede que recibe, canal, odontólogo y fechas de recepción."
+    },
+    "lab-requests.section.detail": {
+      "label": "Detalle de la solicitud",
+      "description": "Panel con los datos, trabajos, archivos e historial."
+    },
+    "lab-requests.section.status": {
+      "label": "Estado y acciones",
+      "description": "Estado actual, qué falta para validar y las acciones posibles."
+    },
+    "lab-requests.section.detail-items": {
+      "label": "Trabajos de la solicitud",
+      "description": "Cada trabajo con especificaciones, piezas, indicaciones, artículos que se facturan y archivos."
+    },
+    "lab-requests.btn.edit": {
+      "label": "Editar",
+      "description": "Abre el formulario. Solo en Recibida o En aclaración."
+    },
+    "lab-requests.btn.validate": {
+      "label": "Validar",
+      "description": "Marca la solicitud como completa. Deshabilitado mientras falte algo."
+    },
+    "lab-requests.btn.clarify": {
+      "label": "Pedir aclaración",
+      "description": "Deja la solicitud en espera, con motivo y detalle."
+    },
+    "lab-requests.btn.resolve": {
+      "label": "Aclaración resuelta",
+      "description": "La devuelve a Recibida."
+    },
+    "lab-requests.btn.reopen": {
+      "label": "Reabrir",
+      "description": "Devuelve a Recibida una solicitud validada."
+    },
+    "lab-requests.btn.cancel": {
+      "label": "Cancelar solicitud",
+      "description": "La cancela, con motivo obligatorio. No se puede deshacer."
+    },
+    "lab-requests.btn.upload-file": {
+      "label": "Agregar archivos (detalle)",
+      "description": "Sube archivos a una solicitud ya guardada."
+    },
+    "lab-requests.section.item": {
+      "label": "Trabajo",
+      "description": "Un trabajo del formulario; se puede duplicar o quitar."
+    },
+    "lab-requests.field.product": {
+      "label": "Producto",
+      "description": "Qué trabajo se pide, del catálogo del laboratorio."
+    },
+    "lab-requests.section.specifications": {
+      "label": "Especificaciones",
+      "description": "Las opciones propias del producto elegido (material, color…)."
+    },
+    "lab-requests.section.articles": {
+      "label": "Se factura como",
+      "description": "Artículos de FacturApp que propone el catálogo; se pueden corregir."
+    },
+    "lab-requests.btn.add-item": {
+      "label": "Agregar trabajo",
+      "description": "Suma otro trabajo a la solicitud."
+    },
+    "lab-requests.btn.add-item-file": {
+      "label": "Archivos del trabajo",
+      "description": "STL, fotos o PDF de ese trabajo."
+    },
+    "lab-requests.btn.add-file": {
+      "label": "Archivos del pedido",
+      "description": "Archivos que valen para todos los trabajos."
+    },
+    "lab-requests.section.missing": {
+      "label": "Qué falta",
+      "description": "Lo que falta completar para poder validar."
+    },
+    "lab-requests.btn.save": {
+      "label": "Guardar",
+      "description": "Guarda la solicitud aunque esté incompleta."
+    },
+    "lab-requests.btn.save-validate": {
+      "label": "Guardar y validar",
+      "description": "Guarda, sube los archivos y la valida."
+    }
+  }
+}

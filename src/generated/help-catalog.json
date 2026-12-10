@@ -1,5 +1,5 @@
 {
- "version": "0205a20a5b9b6f23",
+ "version": "bd3942796eb7a3f0",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -912,6 +912,10 @@
    "description": "Data Import"
   },
   {
+   "code": "LAB_CATALOG_MANAGE",
+   "constant": "LAB_REQUESTS_PERMISSIONS.CATALOG_MANAGE"
+  },
+  {
    "code": "LAB_ORDERS_CHANGE_STAGE",
    "constant": "LAB_ORDERS_PERMISSIONS.CHANGE_STAGE",
    "description": "Mover órdenes entre etapas (arrastre en el tablero y menú \"Mover a…\")."
@@ -935,6 +939,28 @@
   {
    "code": "LAB_ORDERS_VIEW_MENU",
    "constant": "LAB_ORDERS_PERMISSIONS.VIEW_MENU"
+  },
+  {
+   "code": "LAB_REQUESTS_CANCEL",
+   "constant": "LAB_REQUESTS_PERMISSIONS.CANCEL"
+  },
+  {
+   "code": "LAB_REQUESTS_CREATE",
+   "constant": "LAB_REQUESTS_PERMISSIONS.CREATE"
+  },
+  {
+   "code": "LAB_REQUESTS_UPDATE",
+   "constant": "LAB_REQUESTS_PERMISSIONS.UPDATE",
+   "description": "Editar, adjuntar archivos y pedir aclaración."
+  },
+  {
+   "code": "LAB_REQUESTS_VALIDATE",
+   "constant": "LAB_REQUESTS_PERMISSIONS.VALIDATE",
+   "description": "Validar y reabrir una validada."
+  },
+  {
+   "code": "LAB_REQUESTS_VIEW_MENU",
+   "constant": "LAB_REQUESTS_PERMISSIONS.VIEW_MENU"
   },
   {
    "code": "LAB_STAGES_CONFIG",
@@ -2563,6 +2589,12 @@
      "id": "nav.lab-orders",
      "kind": "nav",
      "label": "Órdenes de Laboratorio"
+    },
+    {
+     "description": "/lab-requests",
+     "id": "nav.lab-requests",
+     "kind": "nav",
+     "label": "Solicitudes del Laboratorio"
     },
     {
      "description": "/patients",
@@ -9329,6 +9361,293 @@
     "lab-orders.edit",
     "lab-orders.delete"
    ]
+  },
+  {
+   "elements": [
+    {
+     "description": "Archivos que valen para todos los trabajos.",
+     "id": "lab-requests.btn.add-file",
+     "kind": "btn",
+     "label": "Archivos del pedido",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Suma otro trabajo a la solicitud.",
+     "id": "lab-requests.btn.add-item",
+     "kind": "btn",
+     "label": "Agregar trabajo",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "STL, fotos o PDF de ese trabajo.",
+     "id": "lab-requests.btn.add-item-file",
+     "kind": "btn",
+     "label": "Archivos del trabajo",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "La cancela, con motivo obligatorio. No se puede deshacer.",
+     "id": "lab-requests.btn.cancel",
+     "kind": "btn",
+     "label": "Cancelar solicitud",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Deja la solicitud en espera, con motivo y detalle.",
+     "id": "lab-requests.btn.clarify",
+     "kind": "btn",
+     "label": "Pedir aclaración",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Abre el formulario. Solo en Recibida o En aclaración.",
+     "id": "lab-requests.btn.edit",
+     "kind": "btn",
+     "label": "Editar",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Sede que recibe, canal, odontólogo y fechas de recepción.",
+     "id": "lab-requests.btn.filters",
+     "kind": "btn",
+     "label": "Filtros",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Abre el formulario de alta.",
+     "id": "lab-requests.btn.new",
+     "kind": "btn",
+     "label": "Nueva solicitud",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "id": "lab-requests.btn.refresh",
+     "kind": "btn",
+     "label": "Refrescar",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Devuelve a Recibida una solicitud validada.",
+     "id": "lab-requests.btn.reopen",
+     "kind": "btn",
+     "label": "Reabrir",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "La devuelve a Recibida.",
+     "id": "lab-requests.btn.resolve",
+     "kind": "btn",
+     "label": "Aclaración resuelta",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Guarda la solicitud aunque esté incompleta.",
+     "id": "lab-requests.btn.save",
+     "kind": "btn",
+     "label": "Guardar",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Guarda, sube los archivos y la valida.",
+     "id": "lab-requests.btn.save-validate",
+     "kind": "btn",
+     "label": "Guardar y validar",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.btn.submit",
+     "kind": "btn",
+     "label": "Guardar",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Sube archivos a una solicitud ya guardada.",
+     "id": "lab-requests.btn.upload-file",
+     "kind": "btn",
+     "label": "Agregar archivos (detalle)",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Marca la solicitud como completa. Deshabilitado mientras falte algo.",
+     "id": "lab-requests.btn.validate",
+     "kind": "btn",
+     "label": "Validar",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "id": "lab-requests.field.agreement_id",
+     "kind": "field",
+     "label": "Convenio",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.channel",
+     "kind": "field",
+     "label": "Canal",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.doctor_id",
+     "kind": "field",
+     "label": "Odontólogo",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.external_links.label",
+     "kind": "field",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.external_links.url",
+     "kind": "field",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.internal_notes",
+     "kind": "field",
+     "label": "Notas internas",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.patient_document",
+     "kind": "field",
+     "label": "Cédula",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.patient_id",
+     "kind": "field",
+     "label": "Paciente",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.patient_name",
+     "kind": "field",
+     "label": "Nombre del paciente",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Qué trabajo se pide, del catálogo del laboratorio.",
+     "id": "lab-requests.field.product",
+     "kind": "field",
+     "label": "Producto",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "id": "lab-requests.field.required_date",
+     "kind": "field",
+     "label": "Fecha requerida",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.sede",
+     "kind": "field",
+     "label": "Sede que recibe",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "id": "lab-requests.field.study_order_id",
+     "kind": "field",
+     "label": "Orden de Clínica Imagen",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Busca por número, odontólogo, paciente o cédula.",
+     "id": "lab-requests.filter.search",
+     "kind": "filter",
+     "label": "Buscar",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Más recientes, más antiguas o entrega más próxima.",
+     "id": "lab-requests.filter.sort",
+     "kind": "filter",
+     "label": "Ordenar por",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Selector de estados, con cuántas solicitudes hay en cada uno; se puede marcar más de uno. «Ver solo pendientes» vuelve a Recibida y En aclaración.",
+     "id": "lab-requests.filter.status",
+     "kind": "filter",
+     "label": "Estado",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Artículos de FacturApp que propone el catálogo; se pueden corregir.",
+     "id": "lab-requests.section.articles",
+     "kind": "section",
+     "label": "Se factura como",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Panel con los datos, trabajos, archivos e historial.",
+     "id": "lab-requests.section.detail",
+     "kind": "section",
+     "label": "Detalle de la solicitud",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Cada trabajo con especificaciones, piezas, indicaciones, artículos que se facturan y archivos.",
+     "id": "lab-requests.section.detail-items",
+     "kind": "section",
+     "label": "Trabajos de la solicitud",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Búsqueda, estados, orden y más filtros (sede, canal, odontólogo, fechas).",
+     "id": "lab-requests.section.filters",
+     "kind": "section",
+     "label": "Filtros",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Un trabajo del formulario; se puede duplicar o quitar.",
+     "id": "lab-requests.section.item",
+     "kind": "section",
+     "label": "Trabajo",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Lo que falta completar para poder validar.",
+     "id": "lab-requests.section.missing",
+     "kind": "section",
+     "label": "Qué falta",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Las opciones propias del producto elegido (material, color…).",
+     "id": "lab-requests.section.specifications",
+     "kind": "section",
+     "label": "Especificaciones",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Estado actual, qué falta para validar y las acciones posibles.",
+     "id": "lab-requests.section.status",
+     "kind": "section",
+     "label": "Estado y acciones",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    }
+   ],
+   "id": "lab-requests",
+   "inMenu": true,
+   "permissions": [
+    "LAB_REQUESTS_VIEW_MENU"
+   ],
+   "purpose": "Ventas registra acá lo que los odontólogos le piden al laboratorio (pedidos directos y derivaciones de Clínica Imagen): odontólogo, paciente, trabajos con sus indicaciones, fecha y archivos. Cada solicitud se valida cuando está completa.",
+   "route": "/lab-requests",
+   "status": "draft",
+   "summary": "Bandeja de solicitudes de pedido de Imagen Lab.",
+   "tips": [
+    "Al entrar se ven las solicitudes pendientes: Recibidas y En aclaración. En el selector «Estado» se marcan uno o varios estados para ver también Validadas o Canceladas.",
+    "Una solicitud se puede guardar incompleta; lo único obligatorio es el odontólogo. El recuadro del formulario dice qué falta, y solo se puede validar cuando no falta nada.",
+    "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
+    "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
+    "En aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
+    "Para corregir una solicitud validada primero hay que reabrirla. Una cancelada no se puede reabrir.",
+    "Es distinto de «Laboratorio» (Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos."
+   ],
+   "title": "Solicitudes del Laboratorio"
   },
   {
    "elements": [],
