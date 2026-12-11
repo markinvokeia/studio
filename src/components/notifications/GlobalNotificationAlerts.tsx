@@ -406,44 +406,53 @@ export function GlobalNotificationAlerts({ items, onDismissAll }: GlobalNotifica
       `}</style>
 
       <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onDismissAll(); }}>
-        <DialogContent maxWidth="sm" className="text-center">
+        {/* Sin DialogHeader la X (accent-foreground) quedaría blanca sobre blanco: se redefinen los tokens. */}
+        <DialogContent
+          maxWidth="sm"
+          className="text-center [--accent-foreground:var(--foreground)] [--accent:var(--muted)]"
+        >
           <DialogTitle className="sr-only">{accessibleTitle()}</DialogTitle>
 
-          <div className="px-6 pb-6">
-            {/* Pagination indicator */}
-            {total > 1 && (
-              <div className="flex items-center justify-center gap-3 pb-1">
-                <button
-                  type="button"
-                  onClick={() => setIndex((i) => Math.max(0, i - 1))}
-                  disabled={isFirst}
-                  className="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
-                  aria-label={tN('previousNotification')}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
+          <div className="flex min-h-0 flex-col">
+            {/* Top strip: keeps the scrolled text from going under the close button */}
+            <div className="flex h-11 shrink-0 items-end justify-center">
+              {/* Pagination indicator */}
+              {total > 1 && (
+                <div className="flex items-center justify-center gap-3 pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setIndex((i) => Math.max(0, i - 1))}
+                    disabled={isFirst}
+                    className="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
+                    aria-label={tN('previousNotification')}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
 
-                <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                  {index + 1} / {total}
-                </span>
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                    {index + 1} / {total}
+                  </span>
 
-                <button
-                  type="button"
-                  onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
-                  disabled={isLast}
-                  className="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
-                  aria-label={tN('nextNotification')}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
+                  <button
+                    type="button"
+                    onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
+                    disabled={isLast}
+                    className="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
+                    aria-label={tN('nextNotification')}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </div>
 
-            {/* Notification body */}
-            {current && <NotificationBody item={current} />}
+            {/* Notification body: long messages scroll here so the actions stay visible */}
+            <div key={current?.id} className="min-h-0 overflow-y-auto px-6 [overflow-wrap:anywhere]">
+              {current && <NotificationBody item={current} />}
+            </div>
 
             {/* Actions */}
-            <div className="mt-2 flex flex-col gap-2">
+            <div className="flex shrink-0 flex-col gap-2 px-6 pb-6 pt-2">
               {total > 1 && !isLast && (
                 <Button variant="outline" onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}>
                   {tN('nextNotification')}
