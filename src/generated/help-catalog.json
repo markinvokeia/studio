@@ -1,5 +1,5 @@
 {
- "version": "bd3942796eb7a3f0",
+ "version": "44a0eeab266443bc",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -6767,6 +6767,12 @@
      "source": "src/app/[locale]/config/doctors/page.tsx"
     },
     {
+     "id": "lab-requests.field.segment",
+     "kind": "field",
+     "label": "Segmento",
+     "source": "src/components/lab-requests/lab-doctor-segment.tsx"
+    },
+    {
      "id": "patients.btn.adopt-dependents",
      "kind": "btn",
      "source": "src/components/patients/duplicate-contact-dialog.tsx"
@@ -9546,6 +9552,13 @@
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
+     "description": "Segmento comercial del odontólogo elegido. Se guarda al cambiarlo; hace falta permiso para editar doctores.",
+     "id": "lab-requests.field.segment",
+     "kind": "field",
+     "label": "Segmento del odontólogo",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "id": "lab-requests.field.study_order_id",
      "kind": "field",
      "label": "Orden de Clínica Imagen",
@@ -9645,7 +9658,8 @@
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
     "En aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
     "Para corregir una solicitud validada primero hay que reabrirla. Una cancelada no se puede reabrir.",
-    "Es distinto de «Laboratorio» (Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos."
+    "Es distinto de «Laboratorio» (Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos.",
+    "Las derivaciones de Clínica Imagen se crean desde la orden de estudio confirmada, con «Derivar al laboratorio»."
    ],
    "title": "Solicitudes del Laboratorio"
   },

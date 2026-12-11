@@ -9,7 +9,8 @@
     "Without a required date, each work takes its product's standard turnaround.",
     "In clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
     "To correct a validated request, reopen it first. A cancelled one cannot be reopened.",
-    "It is different from the lab orders under Patients, where the clinic tracks works sent to external labs."
+    "It is different from the lab orders under Patients, where the clinic tracks works sent to external labs.",
+    "Clínica Imagen referrals are created from the confirmed study order, with “Refer to laboratory”."
   ],
   "elements": {
     "lab-requests.btn.new": {
@@ -115,6 +116,10 @@
     "lab-requests.btn.save-validate": {
       "label": "Save and validate",
       "description": "Saves, uploads the files and validates it."
+    },
+    "lab-requests.field.segment": {
+      "label": "Dentist segment",
+      "description": "Commercial segment of the chosen dentist. Saved as soon as it changes; requires permission to edit doctors."
     }
   }
 }

@@ -12523,6 +12523,14 @@
           "hint": "Try again or choose the file."
         }
       }
+    },
+    "labReferral": {
+      "title": "This order includes laboratory works",
+      "action": "Refer to laboratory",
+      "referred": "Referred to the laboratory",
+      "open": "View request",
+      "loadError": "The laboratory referral could not be checked.",
+      "retry": "Retry"
     }
   },
   "StudyOrderBooking": {
@@ -15260,7 +15268,11 @@
       "preferred_high": "High preferred",
       "preferred": "Preferred",
       "active": "Active",
-      "occasional": "Occasional"
+      "occasional": "Occasional",
+      "label": "Segment",
+      "none": "No segment",
+      "saved": "Segment saved",
+      "loadError": "The segment could not be loaded."
     },
     "origin": {
       "new": "New",
@@ -15413,7 +15425,9 @@
       "discardTitle": "Leave without saving?",
       "discardDescription": "What you entered and did not save will be lost.",
       "discardCancel": "Keep editing",
-      "discardConfirm": "Leave"
+      "discardConfirm": "Leave",
+      "titleReferral": "Refer order {number} to the laboratory",
+      "descriptionReferral": "Check the works taken from the order and fill in what is missing."
     },
     "detail": {
       "loading": "Loading…",
@@ -15549,6 +15563,10 @@
     "STUDY_ORDER_TRANSITION_AUTOMATIC": "Moving to {to} isn't done by hand: it comes from its own action or from the appointment.",
     "STUDY_ORDER_TRANSITION_FORBIDDEN": "You don't have permission to move the order to {to}.",
     "STUDY_ORDER_TRANSITION_NOT_ALLOWED": "Status change not allowed: {from} → {to}.",
-    "TECHNICIAN_CANNOT_ASSIGN": "Couldn't assign: the appointment is cancelled, the person isn't an operator, or you don't have permission."
+    "TECHNICIAN_CANNOT_ASSIGN": "Couldn't assign: the appointment is cancelled, the person isn't an operator, or you don't have permission.",
+    "LAB_REQUEST_STUDY_ORDER_INVALID": "Order {number} is not confirmed or was cancelled",
+    "LAB_REQUEST_STUDY_ORDER_MISMATCH": "The dentist and patient must be the ones on order {number}",
+    "LAB_REQUEST_STUDY_ORDER_NOT_FOUND": "The study order does not exist",
+    "LAB_DOCTOR_NOT_FOUND": "The dentist does not exist"
   }
 }

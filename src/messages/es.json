@@ -12523,6 +12523,14 @@
           "hint": "Volvé a intentar o elegí el archivo."
         }
       }
+    },
+    "labReferral": {
+      "title": "Esta orden incluye trabajos de laboratorio",
+      "action": "Derivar al laboratorio",
+      "referred": "Derivada al laboratorio",
+      "open": "Ver solicitud",
+      "loadError": "No se pudo consultar la derivación al laboratorio.",
+      "retry": "Reintentar"
     }
   },
   "StudyOrderBooking": {
@@ -15260,7 +15268,11 @@
       "preferred_high": "Preferente alto",
       "preferred": "Preferente",
       "active": "Activo",
-      "occasional": "Ocasional"
+      "occasional": "Ocasional",
+      "label": "Segmento",
+      "none": "Sin segmento",
+      "saved": "Segmento guardado",
+      "loadError": "No se pudo cargar el segmento."
     },
     "origin": {
       "new": "Nuevo",
@@ -15413,7 +15425,9 @@
       "discardTitle": "¿Salir sin guardar?",
       "discardDescription": "Se pierde lo que cargaste y no guardaste.",
       "discardCancel": "Seguir editando",
-      "discardConfirm": "Salir sin guardar"
+      "discardConfirm": "Salir sin guardar",
+      "titleReferral": "Derivar la orden {number} al laboratorio",
+      "descriptionReferral": "Revisá los trabajos que vienen de la orden y completá lo que falte."
     },
     "detail": {
       "loading": "Cargando…",
@@ -15549,6 +15563,10 @@
     "STUDY_ORDER_TRANSITION_AUTOMATIC": "El paso a {to} no se hace a mano: lo produce su propia acción o la cita.",
     "STUDY_ORDER_TRANSITION_FORBIDDEN": "No tenés permiso para pasar la orden a {to}.",
     "STUDY_ORDER_TRANSITION_NOT_ALLOWED": "Cambio de estado no permitido: {from} → {to}.",
-    "TECHNICIAN_CANNOT_ASSIGN": "No se pudo asignar: la cita está cancelada, el destinatario no es un operador, o no tenés permiso."
+    "TECHNICIAN_CANNOT_ASSIGN": "No se pudo asignar: la cita está cancelada, el destinatario no es un operador, o no tenés permiso.",
+    "LAB_REQUEST_STUDY_ORDER_INVALID": "La orden {number} no está confirmada o fue anulada",
+    "LAB_REQUEST_STUDY_ORDER_MISMATCH": "El odontólogo y el paciente tienen que ser los de la orden {number}",
+    "LAB_REQUEST_STUDY_ORDER_NOT_FOUND": "La orden de estudio no existe",
+    "LAB_DOCTOR_NOT_FOUND": "El odontólogo no existe"
   }
 }

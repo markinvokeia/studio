@@ -5741,6 +5741,36 @@ export interface LabRequestItem {
   articles_manual: boolean;
   articles: LabRequestArticle[];
   attachments: LabRequestAttachment[];
+  /** Línea de la orden de Clínica Imagen de la que sale. */
+  study_order_item_id: string | null;
+}
+
+/** Orden de estudio y su derivación al laboratorio (lab_study_order_referral). */
+export interface LabStudyOrderReferral {
+  order: {
+    id: string;
+    order_number: string;
+    doctor_id: string | null;
+    doctor_name: string | null;
+    doctor_segment: LabCustomerSegment | null;
+    patient_id: string | null;
+    patient_name: string | null;
+    patient_document: string | null;
+    sede_id: number | null;
+  };
+  /** La solicitud vigente, si ya se derivó. */
+  request: { id: string; request_number: string; status: LabRequestStatus } | null;
+  /** Confirmada, con trabajos de laboratorio y sin derivar. */
+  can_refer: boolean;
+  items: {
+    study_order_item_id: string;
+    service_name: string;
+    product_id: number;
+    product_name: string;
+    specifications: LabSpecifications;
+    quantity: number;
+    indications: string | null;
+  }[];
 }
 
 export interface LabRequestEvent {
@@ -5850,6 +5880,7 @@ export interface LabRequestSavePayload {
     teeth: string[];
     indications: string | null;
     due_date: string | null;
+    study_order_item_id: string | null;
     /** null = los que propone el catálogo. */
     articles: { service_id: number; role: 'main' | 'extra'; quantity: number }[] | null;
   }[];

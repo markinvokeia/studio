@@ -17,6 +17,7 @@ import { StudyOrderPatientTab } from './study-order-patient-tab';
 import { isStudyOrderAssignable } from './study-order-assign-dialog';
 import { StudyOrderBookingLinkTab } from './study-order-booking-link-tab';
 import { StudyOrderChatter } from './study-order-chatter';
+import { StudyOrderLabReferral } from './study-order-lab-referral';
 import { StudyOrderImages } from './study-order-images';
 import { StudyOrderPeople } from './study-order-people';
 import { StudyOrderReferralLine } from './study-order-referral-line';
@@ -515,6 +516,9 @@ export function StudyOrderDetailPanel({
                                 </button>
                             )}
                             <StudyOrderStepper order={order} />
+                            {scope === 'clinic' && order.status !== 'draft' && (
+                                <StudyOrderLabReferral orderId={order.id} refreshKey={refreshKey + reloadKey} readOnly={readOnly} />
+                            )}
                             <OrderTab order={order} />
                             <StudyOrderImages orderId={order.id} images={order.images ?? NO_IMAGES} />
                         </>

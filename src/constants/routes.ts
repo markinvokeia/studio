@@ -321,6 +321,12 @@ export const API_ROUTES = {
         ATTACHMENTS_DELETE: '/lab-requests/attachments/delete',
         /** GET ?request_id=&id= → el archivo (binario). */
         ATTACHMENT: '/lab-requests/attachment',
+        /** GET ?study_order_id= → la derivación de una orden de estudio (script 197). */
+        REFERRAL: '/lab-requests/referral',
+        /** GET ?doctor_id= */
+        DOCTOR_SEGMENT: '/lab-requests/doctor-segment',
+        /** POST { doctor_id, segment | null } */
+        DOCTOR_SEGMENT_SAVE: '/lab-requests/doctor-segment/save',
     },
     LAB_STAGES: {
         LIST: '/lab-stages',

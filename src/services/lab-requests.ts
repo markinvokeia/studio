@@ -1,7 +1,8 @@
 import { API_ROUTES } from '@/constants/routes';
 import type {
-  LabArticleOption, LabArticleProposal, LabCatalog, LabRequestArticle, LabRequestAttachment, LabRequestDetail, LabRequestFilters,
+  LabArticleOption, LabArticleProposal, LabCatalog, LabCustomerSegment, LabRequestArticle, LabRequestAttachment, LabRequestDetail, LabRequestFilters,
   LabRequestItem, LabRequestMissing, LabRequestSavePayload, LabRequestSearchResult, LabRequestStatus, LabSpecifications,
+  LabStudyOrderReferral,
 } from '@/lib/types';
 import { api, type ApiRequestOptions } from '@/services/api';
 
@@ -62,6 +63,7 @@ function toItem(raw: any): LabRequestItem {
     articles_manual: raw.articles_manual === true,
     articles: list(raw.articles).map(toArticle),
     attachments: list(raw.attachments).map(toAttachment),
+    study_order_item_id: raw.study_order_item_id ?? null,
   };
 }
 
@@ -142,6 +144,28 @@ export async function changeLabRequestStatus(
   options?: ApiRequestOptions,
 ): Promise<LabRequestDetail> {
   return toDetail(dataOf(await api.post(API_ROUTES.LAB_REQUESTS.STATUS, { id, status, ...extra }, undefined, undefined, options)));
+}
+
+/** Qué se derivó (o se puede derivar) al laboratorio de una orden de estudio. */
+export async function fetchLabReferral(studyOrderId: string, options?: ApiRequestOptions): Promise<LabStudyOrderReferral> {
+  const data = dataOf(await api.get(API_ROUTES.LAB_REQUESTS.REFERRAL, { study_order_id: studyOrderId }, undefined, options));
+  if (!data?.order?.id) throw new Error('Lab referral: empty response');
+  return {
+    order: data.order,
+    request: data.request ?? null,
+    can_refer: data.can_refer === true,
+    items: list(data.items).map((i) => ({ ...i, product_id: Number(i.product_id), quantity: Number(i.quantity) || 1, specifications: i.specifications ?? {} })),
+  };
+}
+
+export async function fetchLabDoctorSegment(doctorId: string, options?: ApiRequestOptions): Promise<LabCustomerSegment | null> {
+  const data = dataOf(await api.get(API_ROUTES.LAB_REQUESTS.DOCTOR_SEGMENT, { doctor_id: doctorId }, undefined, options));
+  return data?.segment ?? null;
+}
+
+export async function saveLabDoctorSegment(doctorId: string, segment: LabCustomerSegment | null, options?: ApiRequestOptions): Promise<LabCustomerSegment | null> {
+  const data = dataOf(await api.post(API_ROUTES.LAB_REQUESTS.DOCTOR_SEGMENT_SAVE, { doctor_id: doctorId, segment }, undefined, undefined, options));
+  return data?.segment ?? null;
 }
 
 /** Si el error es LAB_REQUEST_INCOMPLETE, qué falta. */

@@ -1,5 +1,5 @@
 {
- "version": "9834a2b4a92ab97f",
+ "version": "305beacb8f897a57",
  "locale": "en",
  "journey": [
   {
@@ -6673,6 +6673,12 @@
      "source": "src/app/[locale]/config/doctors/page.tsx"
     },
     {
+     "id": "lab-requests.field.segment",
+     "kind": "field",
+     "label": "Segment",
+     "source": "src/components/lab-requests/lab-doctor-segment.tsx"
+    },
+    {
      "id": "patients.btn.adopt-dependents",
      "kind": "btn",
      "source": "src/components/patients/duplicate-contact-dialog.tsx"
@@ -9452,6 +9458,13 @@
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
+     "description": "Commercial segment of the chosen dentist. Saved as soon as it changes; requires permission to edit doctors.",
+     "id": "lab-requests.field.segment",
+     "kind": "field",
+     "label": "Dentist segment",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "id": "lab-requests.field.study_order_id",
      "kind": "field",
      "label": "Clínica Imagen order",
@@ -9551,7 +9564,8 @@
     "Without a required date, each work takes its product's standard turnaround.",
     "In clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
     "To correct a validated request, reopen it first. A cancelled one cannot be reopened.",
-    "It is different from the lab orders under Patients, where the clinic tracks works sent to external labs."
+    "It is different from the lab orders under Patients, where the clinic tracks works sent to external labs.",
+    "Clínica Imagen referrals are created from the confirmed study order, with “Refer to laboratory”."
    ],
    "title": "Lab Requests"
   },

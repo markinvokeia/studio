@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { newLabId } from '@/lib/lab-requests';
 
-import type { LabRequestDetail, LabRequestSavePayload, LabSpecifications } from '@/lib/types';
+import type { LabRequestDetail, LabRequestSavePayload, LabSpecifications, LabStudyOrderReferral } from '@/lib/types';
 
 /** Sede que recibe = el laboratorio (no es una sede de la clínica). */
 export const LAB_SEDE = 'lab';
@@ -47,6 +47,8 @@ export function labRequestSchema(t: (key: string) => string) {
       due_date: z.string(),
       /** null = los que propone el catálogo. */
       articles: z.array(articleSchema).nullable(),
+      /** Línea de la orden de estudio de la que sale; '' = ninguna. */
+      study_order_item_id: z.string(),
     })),
   });
 }
@@ -57,11 +59,39 @@ export type LabRequestFormItem = LabRequestFormValues['items'][number];
 export function emptyLabItem(): LabRequestFormItem {
   return {
     id: newLabId(), product_id: null, product_name: '', specifications: {}, origin: 'new', quantity: 1, teeth: [],
-    indications: '', due_date: '', articles: null,
+    indications: '', due_date: '', articles: null, study_order_item_id: '',
   };
 }
 
-export function labRequestFormValues(detail: LabRequestDetail | null): LabRequestFormValues {
+/** Solicitud nueva con los datos de la orden de estudio que se deriva. */
+function labReferralFormValues({ order, items }: LabStudyOrderReferral): LabRequestFormValues {
+  return {
+    doctor_id: order.doctor_id ?? '',
+    doctor_name: order.doctor_name ?? '',
+    patient_id: order.patient_id ?? '',
+    patient_name: order.patient_name ?? '',
+    patient_document: order.patient_document ?? '',
+    sede: order.sede_id != null ? String(order.sede_id) : '',
+    channel: 'ci_referral',
+    agreement_id: '',
+    required_date: '',
+    study_order_id: order.id,
+    internal_notes: '',
+    external_links: [],
+    items: items.map((i) => ({
+      ...emptyLabItem(),
+      product_id: i.product_id,
+      product_name: i.product_name,
+      specifications: i.specifications,
+      quantity: i.quantity,
+      indications: i.indications ?? '',
+      study_order_item_id: i.study_order_item_id,
+    })),
+  };
+}
+
+export function labRequestFormValues(detail: LabRequestDetail | null, referral?: LabStudyOrderReferral | null): LabRequestFormValues {
+  if (!detail && referral) return labReferralFormValues(referral);
   if (!detail) {
     return {
       doctor_id: '', doctor_name: '', patient_id: '', patient_name: '', patient_document: '', sede: LAB_SEDE, channel: '',
@@ -92,6 +122,7 @@ export function labRequestFormValues(detail: LabRequestDetail | null): LabReques
       indications: i.indications ?? '',
       due_date: i.due_date_manual ? i.due_date ?? '' : '',
       articles: i.articles_manual ? i.articles.map((a) => ({ ...a })) : null,
+      study_order_item_id: i.study_order_item_id ?? '',
     })),
   };
 }
@@ -129,6 +160,7 @@ export function labRequestPayload(id: string, version: number | null, values: La
       teeth: i.teeth,
       indications: text(i.indications),
       due_date: i.due_date || null,
+      study_order_item_id: i.study_order_item_id || null,
       articles: i.articles?.map(({ service_id, role, quantity }) => ({ service_id, role, quantity })) ?? null,
     })),
   };

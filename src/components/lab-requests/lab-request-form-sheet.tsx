@@ -27,7 +27,8 @@ import { LabRequestItemEditor } from './lab-request-item-editor';
 import {
   emptyLabItem, LAB_SEDE, labRequestFormValues, labRequestPayload, labRequestSchema, type LabRequestFormValues,
 } from './lab-request-schema';
-import { LabMissingList, LabSegmentBadge } from './lab-request-shared';
+import { LabDoctorSegment } from './lab-doctor-segment';
+import { LabMissingList } from './lab-request-shared';
 
 import { useAuth } from '@/context/AuthContext';
 import { useAsyncAction } from '@/hooks/use-async-action';
@@ -43,7 +44,7 @@ import {
 import { getStudyOrders } from '@/services/study-orders';
 
 import { BUSINESS_CONFIG_PERMISSIONS, LAB_REQUESTS_PERMISSIONS, PATIENTS_PERMISSIONS } from '@/constants/permissions';
-import type { LabCatalog, LabRequestDetail, LabRequestMissing, LabSpecifications, StudyOrderListItem, User } from '@/lib/types';
+import type { LabCatalog, LabRequestDetail, LabRequestMissing, LabSpecifications, LabStudyOrderReferral, StudyOrderListItem, User } from '@/lib/types';
 
 const CHANNELS = ['whatsapp', 'phone', 'email', 'in_person', 'ci_referral'] as const;
 const NONE = '__none__';
@@ -57,6 +58,8 @@ export interface LabRequestFormSheetProps {
   onOpenChange: (open: boolean) => void;
   /** null = alta. */
   request: LabRequestDetail | null;
+  /** Alta que deriva una orden de estudio: llega con los datos de la orden. */
+  referral?: LabStudyOrderReferral | null;
   /** La solicitud quedó guardada (aunque falle algo después: la bandeja se refresca igual). */
   onSaved: (detail: LabRequestDetail) => void;
 }
@@ -72,7 +75,7 @@ export function LabRequestFormSheet(props: LabRequestFormSheetProps) {
   return <LabRequestForm {...props} />;
 }
 
-function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetProps) {
+function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequestFormSheetProps) {
   const t = useTranslations('LabRequestsPage.form');
   const tValidation = useTranslations('LabRequestsPage.validation');
   const tChannel = useTranslations('LabRequestsPage.channel');
@@ -97,7 +100,7 @@ function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetP
 
   const form = useForm<LabRequestFormValues>({
     resolver: zodResolver(labRequestSchema(tValidation)),
-    defaultValues: labRequestFormValues(request),
+    defaultValues: labRequestFormValues(request, referral),
   });
   // keyName: useFieldArray pisaría el id del trabajo con uno propio.
   const items = useFieldArray({ control: form.control, name: 'items', keyName: 'key' });
@@ -131,7 +134,8 @@ function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetP
     form.setValue('patient_id', id, { shouldDirty: true });
     form.setValue('patient_name', user?.name ?? '');
     form.setValue('patient_document', user?.identity_document ?? '');
-    form.setValue('study_order_id', '');
+    // Otra persona, otra orden. Al derivar, la orden ya está elegida.
+    if (!referral) form.setValue('study_order_id', '');
   };
 
   // Órdenes de Clínica Imagen del paciente, para vincular la derivación.
@@ -141,11 +145,13 @@ function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetP
     setOrders([]);
     if (!patientId) return;
     let cancelled = false;
-    void getStudyOrders({ scope: 'clinic', patientId, limit: 50 }).then((result) => { if (!cancelled) setOrders(result.items); });
+    void getStudyOrders({ scope: 'clinic', patientId, limit: 50 }).then((result) => { if (!cancelled) setOrders(result.items.filter((o) => o.status !== 'draft' && o.status !== 'cancelled')); });
     return () => { cancelled = true; };
   }, [patientId]);
-  const linkedOrder = saved?.study_order_id && saved.study_order_id === values.study_order_id && !orders.some((o) => o.id === values.study_order_id)
-    ? { id: saved.study_order_id, number: saved.study_order_number ?? '' } : null;
+  const knownOrder = saved?.study_order_id
+    ? { id: saved.study_order_id, number: saved.study_order_number ?? '' }
+    : referral ? { id: referral.order.id, number: referral.order.order_number } : null;
+  const linkedOrder = knownOrder && knownOrder.id === values.study_order_id && !orders.some((o) => o.id === knownOrder.id) ? knownOrder : null;
 
   // --- Qué falta para validar ------------------------------------------------
   const agreementCode = (catalog?.agreements.find((a) => String(a.id) === values.agreement_id) ?? (
@@ -259,7 +265,6 @@ function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetP
     return () => window.removeEventListener('beforeunload', warn);
   }, [isDirty, busy]);
 
-  const segment = saved?.doctor.id === values.doctor_id ? saved.doctor.segment : null;
   const canValidate = hasPermission(LAB_REQUESTS_PERMISSIONS.VALIDATE);
 
   return (
@@ -280,9 +285,9 @@ function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetP
           </span>
           <div className="min-w-0 flex-1">
             <SheetTitle className="truncate text-base font-semibold text-foreground">
-              {saved ? t('titleEdit', { number: saved.request_number }) : t('titleNew')}
+              {saved ? t('titleEdit', { number: saved.request_number }) : referral ? t('titleReferral', { number: referral.order.order_number }) : t('titleNew')}
             </SheetTitle>
-            <SheetDescription className="truncate text-sm text-muted-foreground">{t('description')}</SheetDescription>
+            <SheetDescription className="truncate text-sm text-muted-foreground">{t(!saved && referral ? 'descriptionReferral' : 'description')}</SheetDescription>
           </div>
         </div>
 
@@ -312,7 +317,7 @@ function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetP
                         name="doctor_id"
                         render={({ field }) => (
                           <FormItem className="mb-0">
-                            <FormLabel>{t('doctor')} <LabSegmentBadge segment={segment} /></FormLabel>
+                            <FormLabel>{t('doctor')}</FormLabel>
                             <FormControl>
                               <DoctorSelector
                                 includeReferrers
@@ -323,9 +328,11 @@ function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetP
                                 placeholder={t('doctorSearch')}
                                 triggerText={t('doctorPick')}
                                 className="w-full"
-                                disabled={busy}
+                                // El de la orden: el servidor no admite otro.
+                                disabled={busy || !!referral?.order.doctor_id}
                               />
                             </FormControl>
+                            {field.value && <LabDoctorSegment doctorId={field.value} disabled={busy} />}
                             <FormMessage />
                           </FormItem>
                         )}
@@ -347,7 +354,7 @@ function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetP
                                 placeholder={t('patientSearch')}
                                 triggerText={t('patientPick')}
                                 className="w-full"
-                                disabled={busy}
+                                disabled={busy || !!referral?.order.patient_id}
                               />
                             </FormControl>
                             {!field.value && <FormDescription className="text-xs">{t('patientHint')}</FormDescription>}
@@ -493,7 +500,7 @@ function LabRequestForm({ onOpenChange, request, onSaved }: LabRequestFormSheetP
                                   field.onChange(v === NONE ? '' : v);
                                   if (v !== NONE && !form.getValues('channel')) form.setValue('channel', 'ci_referral', { shouldDirty: true });
                                 }}
-                                disabled={busy}
+                                disabled={busy || !!referral}
                               >
                                 <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                                 <SelectContent>

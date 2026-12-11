@@ -15,8 +15,11 @@
  *     POST /lab-requests/attachments/upload            multipart: request_id, item_id?, archivos
  *     POST /lab-requests/attachments/delete            { request_id, id }
  *     GET  /lab-requests/attachment?request_id=&id=    el archivo
+ *     GET  /lab-requests/referral?study_order_id=      derivación de una orden de estudio (lab_study_order_referral)
+ *     GET  /lab-requests/doctor-segment?doctor_id=     segmento del odontólogo
+ *     POST /lab-requests/doctor-segment/save           { doctor_id, segment | null }
  *
- * La lógica está en las funciones de las migraciones 194 y 196. Acá sólo se comprueba el permiso
+ * La lógica está en las funciones de las migraciones 194, 196 y 197. Acá sólo se comprueba el permiso
  * (en el mismo SQL, con el userId del token) y se arma la respuesta:
  *   { code, message, data, error_code, params }
  *
@@ -51,6 +54,10 @@ const ERRORS = [
     { errorCode: 'LAB_REQUEST_NOT_EDITABLE', http: 409, message: 'La solicitud {number} ya no se puede modificar' },
     { errorCode: 'LAB_REQUEST_CONFLICT', http: 409, message: 'Otra persona modificó la solicitud. Volvé a abrirla' },
     { errorCode: 'LAB_REQUEST_STUDY_ORDER_TAKEN', http: 409, message: 'Esa orden ya tiene la solicitud {number}' },
+    { errorCode: 'LAB_REQUEST_STUDY_ORDER_INVALID', http: 409, message: 'La orden {number} no está confirmada o fue anulada' },
+    { errorCode: 'LAB_REQUEST_STUDY_ORDER_MISMATCH', http: 409, message: 'El odontólogo y el paciente tienen que ser los de la orden {number}' },
+    { errorCode: 'LAB_REQUEST_STUDY_ORDER_NOT_FOUND', http: 404, message: 'La orden de estudio no existe' },
+    { errorCode: 'LAB_DOCTOR_NOT_FOUND', http: 404, message: 'El odontólogo no existe' },
     { errorCode: 'LAB_REQUEST_INVALID_STATUS', http: 409, message: 'La solicitud {number} no admite ese cambio de estado' },
     { errorCode: 'LAB_REQUEST_INCOMPLETE', http: 422, message: 'La solicitud no se puede validar: faltan datos ({count})' },
     { errorCode: 'LAB_REQUEST_REASON_REQUIRED', http: 400, message: 'Indicá el motivo' },
@@ -91,13 +98,13 @@ const UPDATE = 'LAB_REQUESTS_UPDATE';
 const MANAGE = 'LAB_CATALOG_MANAGE';
 
 const TREE_SQL = `
-SELECT CASE WHEN ${can(VIEW, MANAGE)}
+SELECT CASE WHEN ${can(VIEW, CREATE, MANAGE)}
        THEN jsonb_build_object('ok', true, 'data', public.lab_catalog_tree(
                 $2::text = 'true' AND ${can(MANAGE)}))
        ELSE ${FORBIDDEN} END AS result;`;
 
 const RESOLVE_SQL = `
-SELECT CASE WHEN ${can(VIEW, MANAGE)}
+SELECT CASE WHEN ${can(VIEW, CREATE, MANAGE)}
        THEN jsonb_build_object('ok', true, 'data', public.lab_resolve_articles(
                 (b.body ->> 'product_id')::integer, COALESCE(b.body -> 'line', '{}'::jsonb)))
        ELSE ${FORBIDDEN} END AS result
@@ -238,6 +245,46 @@ SELECT CASE WHEN NOT ${can(VIEW)} THEN ${FORBIDDEN}
        WHEN a.id IS NULL THEN ${fail('LAB_REQUEST_FILE_NOT_FOUND')}
        ELSE jsonb_build_object('ok', true, 'drive_file_id', a.drive_file_id) END AS result
 ${FILE_JOIN};`;
+
+// Quien mira la orden ve si ya se derivó, aunque no entre a la bandeja del laboratorio.
+const REFERRAL_SQL = `
+SELECT CASE WHEN NOT ${can('STUDY_ORDERS_VIEW_ALL')} THEN ${FORBIDDEN}
+       WHEN so.id IS NULL THEN ${fail('LAB_REQUEST_STUDY_ORDER_NOT_FOUND')}
+       ELSE jsonb_build_object('ok', true, 'data', public.lab_study_order_referral(so.id)) END AS result
+  FROM (SELECT 1) one
+  LEFT JOIN public.study_orders so ON so.id::text = lower($2::text);`;
+
+const SEGMENT_SQL = `
+SELECT CASE WHEN NOT ${can(VIEW, CREATE, 'DOCTORS_UPDATE')} THEN ${FORBIDDEN}
+       WHEN u.id IS NULL THEN ${fail('LAB_DOCTOR_NOT_FOUND')}
+       ELSE jsonb_build_object('ok', true, 'data', jsonb_build_object('segment', u.customer_segment)) END AS result
+  FROM (SELECT 1) one
+  LEFT JOIN public.users u ON u.id::text = lower($2::text);`;
+
+const SEGMENT_SAVE_SQL = `
+WITH b AS (
+    SELECT $2::jsonb AS body
+),
+allowed AS (
+    SELECT ${can('DOCTORS_UPDATE')} AS ok
+),
+valid AS (
+    SELECT (b.body ->> 'segment') IS NULL
+           OR (b.body ->> 'segment') IN ('vip', 'preferred_high', 'preferred', 'active', 'occasional') AS ok
+      FROM b
+),
+saved AS (
+    UPDATE public.users u
+       SET customer_segment = b.body ->> 'segment'
+      FROM b, allowed, valid
+     WHERE allowed.ok AND valid.ok AND u.id::text = lower(b.body ->> 'doctor_id')
+    RETURNING u.customer_segment
+)
+SELECT CASE WHEN NOT allowed.ok THEN ${FORBIDDEN}
+       WHEN NOT valid.ok THEN ${fail('LAB_REQUEST_INVALID_DATA')}
+       WHEN NOT EXISTS (SELECT 1 FROM saved) THEN ${fail('LAB_DOCTOR_NOT_FOUND')}
+       ELSE jsonb_build_object('ok', true, 'data', (SELECT jsonb_build_object('segment', customer_segment) FROM saved)) END AS result
+  FROM allowed, valid;`;
 
 // --- Nodos Code ------------------------------------------------------------
 
@@ -461,5 +508,8 @@ const query = (key) => `String($json.query?.${key} ?? '')`;
         }, [920, 220 * 7]);
         w.link(hook, check); w.link(check, ok); w.link(ok, drive); w.link(drive, file); w.link(drive, w.RESPONSE, 1);
     }
+    w.simple('GET', 'lab-requests/referral', REFERRAL_SQL, query('study_order_id'));
+    w.simple('GET', 'lab-requests/doctor-segment', SEGMENT_SQL, query('doctor_id'));
+    w.simple('POST', 'lab-requests/doctor-segment/save', SEGMENT_SAVE_SQL, BODY);
     w.save();
 }

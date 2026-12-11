@@ -34,7 +34,8 @@ import { DoctorAvailabilityExceptions } from '@/components/users/doctor-availabi
 import { UserServices } from '@/components/users/user-services';
 import { UserPreferencesTab } from '@/components/users/user-preferences-tab';
 import { SignatureUploader } from '@/components/users/signature-uploader';
-import { SYSTEM_PERMISSIONS, BUSINESS_CONFIG_PERMISSIONS, STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
+import { SYSTEM_PERMISSIONS, BUSINESS_CONFIG_PERMISSIONS, LAB_REQUESTS_PERMISSIONS, STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
+import { LabDoctorSegment } from '@/components/lab-requests/lab-doctor-segment';
 import { DoctorCalendarsTab } from '@/components/calendar/doctor-calendars-tab';
 import { RelatedStudyOrders } from '@/components/study-orders/related-study-orders';
 import { useAuth } from '@/context/AuthContext';
@@ -550,6 +551,9 @@ export default function DoctorsPage() {
                 />
                 <HelpScopeProvider scope="config.doctors.detail">
                 <div className="flex-1 overflow-auto px-4 py-4">
+                  {activeTab === 'details' && hasPermission(LAB_REQUESTS_PERMISSIONS.VIEW_MENU) && (
+                    <div className="mb-4"><LabDoctorSegment key={selectedUser.id} doctorId={selectedUser.id} /></div>
+                  )}
                   {activeTab === 'details' && (
                     <Form {...detailForm}>
                       <form onSubmit={detailForm.handleSubmit(saveDetail.run, onInvalidSubmit)} className="space-y-4">

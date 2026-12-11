@@ -10,7 +10,8 @@
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
     "En aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
     "Para corregir una solicitud validada primero hay que reabrirla. Una cancelada no se puede reabrir.",
-    "Es distinto de «Laboratorio» (Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos."
+    "Es distinto de «Laboratorio» (Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos.",
+    "Las derivaciones de Clínica Imagen se crean desde la orden de estudio confirmada, con «Derivar al laboratorio»."
   ],
   "elements": {
     "lab-requests.btn.new": {
@@ -116,6 +117,10 @@
     "lab-requests.btn.save-validate": {
       "label": "Guardar y validar",
       "description": "Guarda, sube los archivos y la valida."
+    },
+    "lab-requests.field.segment": {
+      "label": "Segmento del odontólogo",
+      "description": "Segmento comercial del odontólogo elegido. Se guarda al cambiarlo; hace falta permiso para editar doctores."
     }
   }
 }
