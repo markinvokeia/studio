@@ -1,5 +1,6 @@
 import { differenceInCalendarISOWeeks, format, parseISO } from 'date-fns';
 
+import { exceptionAppliesToSede } from '@/lib/clinic-exceptions';
 import type { ClinicSchedule, ClinicException } from '@/lib/types';
 import type { CalendarEvent } from './calendar-types';
 import { filterEventsByDay } from './calendar-utils';
@@ -384,8 +385,8 @@ function baseIntervalsFor(
 }
 
 /**
- * Exceptions that apply to a branch: rows with no `sede_id` are clinic-wide and
- * always apply; rows with one apply only to that branch.
+ * Exceptions that apply to a branch: rows with no `sede_ids` are clinic-wide and
+ * always apply; rows with some apply only to those branches.
  *
  * With no sede context (a timeline mixing branches) only the clinic-wide rows
  * apply — a branch-specific holiday must not grey out a column that is also
@@ -395,8 +396,8 @@ export function filterExceptionsForSede(
   exceptions: ClinicException[],
   sedeId?: string,
 ): ClinicException[] {
-  if (sedeId) return exceptions.filter((e) => !e.sede_id || String(e.sede_id) === String(sedeId));
-  return exceptions.filter((e) => !e.sede_id);
+  if (sedeId) return exceptions.filter((e) => exceptionAppliesToSede(e, sedeId));
+  return exceptions.filter((e) => !e.sede_ids?.length);
 }
 
 /**
@@ -511,6 +512,8 @@ export interface ClosureChange {
   closedOutsideHours: boolean;
   /** Other dates the closure keeps covering (0 = it only covered this day). */
   otherDates: number;
+  /** Other branches where the closure stays as it was. */
+  otherSedes: number;
 }
 
 /** A write against `clinic_exceptions`; `create` rows carry an empty `id`. */
@@ -538,6 +541,8 @@ interface CarvedRow {
   kept: Interval[];
   /** Other dates the row keeps covering (0 = it only covered this day). */
   otherDates: number;
+  /** Other branches of the row, which keep it as it was (0 = it only covered this one). */
+  otherSedes: number;
   creates: ExceptionWrite[];
   updates: ExceptionWrite[];
   deletes: ExceptionWrite[];
@@ -548,8 +553,25 @@ interface CarvedRow {
  * date and what is left that day becomes its own single-date row; otherwise the
  * row is deleted, shrunk, or split (the second piece is created BEFORE the
  * original shrinks to the first).
+ *
+ * With `sedeId`, a row that lists several branches leaves this one: what this
+ * branch keeps is created as its own rows BEFORE the original loses the branch.
  */
-function carveRowForDay(e: ClinicException, window: Interval, cut: Interval, dayKey: string): CarvedRow {
+function carveRowForDay(e: ClinicException, window: Interval, cut: Interval, dayKey: string, sedeId?: string): CarvedRow {
+  const otherSedeIds = sedeId ? (e.sede_ids ?? []).filter((id) => id !== String(sedeId)) : [];
+  if (sedeId && otherSedeIds.length > 0) {
+    const own: ClinicException = { ...e, id: '', sede_ids: [String(sedeId)] };
+    const carved = carveRowForDay(own, window, cut, dayKey);
+    return {
+      ...carved,
+      otherSedes: otherSedeIds.length,
+      // `own` isn't saved yet: the rows it would be updated to are created.
+      creates: [...carved.creates, ...carved.updates.map((w): ExceptionWrite => ({ ...w, type: 'create' }))],
+      updates: [{ type: 'update', exception: { ...e, sede_ids: otherSedeIds } }],
+      deletes: [],
+    };
+  }
+
   const singleDateCopy = (w: Interval): ClinicException => ({
     ...e,
     id: '',
@@ -563,7 +585,7 @@ function carveRowForDay(e: ClinicException, window: Interval, cut: Interval, day
   const otherDates = Array.from(new Set((e.dates?.length ? e.dates : [e.date]).map(normalizeDateKey)))
     .filter((d) => d && d !== dayKey)
     .sort();
-  const carved: CarvedRow = { kept, otherDates: otherDates.length, creates: [], updates: [], deletes: [] };
+  const carved: CarvedRow = { kept, otherDates: otherDates.length, otherSedes: 0, creates: [], updates: [], deletes: [] };
 
   if (otherDates.length > 0) {
     for (const w of kept) carved.creates.push({ type: 'create', exception: singleDateCopy(w) });
@@ -603,6 +625,7 @@ export interface PlanSlotEnableOptions {
  *   what stays closed that day becomes its own single-date closure. What stays
  *   closed is saved up to 00:00/24:00, NOT clipped to the day's hours: "closed
  *   except 10–12" must still hold if the weekday schedule changes later.
+ * - A one-off closure that lists this branch among others only loses this branch.
  * - Recurring closures, and closures of another scope (a clinic-wide row seen
  *   from one branch), aren't touched: they'd change other dates or branches.
  *   They're reported as `locked` and keep blocking their window.
@@ -625,8 +648,8 @@ export function planSlotEnable(
   const openWindow = mergeIntervals([...base, added]);
 
   const isSameScope = (e: ClinicException) => {
-    if (sedeId) return String(e.sede_id ?? '') === String(sedeId) || (!e.sede_id && singleBranch);
-    return !e.sede_id;
+    if (!e.sede_ids?.length) return !sedeId || singleBranch;
+    return !!sedeId && e.sede_ids.includes(String(sedeId));
   };
 
   const creates: ExceptionWrite[] = [];
@@ -647,7 +670,7 @@ export function planSlotEnable(
       locked.push({ exception: e, reason: 'otherScope' });
       continue;
     }
-    const carved = carveRowForDay(e, window, added, dayKey);
+    const carved = carveRowForDay(e, window, added, dayKey, sedeId);
     // Saved as is; only the display is clipped to the day's (new) hours.
     const remaining = carved.kept.flatMap((r) => intersectWith(r, openWindow));
     closureChanges.push({
@@ -655,6 +678,7 @@ export function planSlotEnable(
       remaining,
       closedOutsideHours: carved.kept.length > 0 && remaining.length === 0,
       otherDates: carved.otherDates,
+      otherSedes: carved.otherSedes,
     });
     creates.push(...carved.creates);
     updates.push(...carved.updates);
@@ -667,7 +691,8 @@ export function planSlotEnable(
     ...dayExceptions.filter((e) => !touched.has(e.id)),
     ...updates.map((w) => w.exception),
     ...creates.map((w) => w.exception),
-  ]);
+    // A row this branch just left only covers other branches now.
+  ].filter((e) => !sedeId || exceptionAppliesToSede(e, sedeId)));
 
   const extendsHours = JSON.stringify(openWindow) !== JSON.stringify(base);
   const openingWindows = extendsHours
@@ -686,7 +711,7 @@ export function planSlotEnable(
       is_open: true,
       start_time: minutesToTimeString(w.startMin),
       end_time: minutesToTimeString(w.endMin),
-      sede_id: sedeId || undefined,
+      sede_ids: sedeId ? [sedeId] : undefined,
       notes: openingNotes,
     },
   }));
@@ -749,6 +774,8 @@ export interface OpeningChange {
   remaining: Interval[];
   /** Other dates the opening keeps covering (0 = it only covered this day). */
   otherDates: number;
+  /** Other branches where the opening stays as it was. */
+  otherSedes: number;
 }
 
 export interface SlotBlockPlan {
@@ -810,17 +837,17 @@ export function planSlotBlock(
     const window = openingWindow(e);
     if (!window || window.endMin <= blocked.startMin || window.startMin >= blocked.endMin) continue;
     // Another branch's opening doesn't apply to this branch's closure.
-    if (sedeId && e.sede_id && String(e.sede_id) !== String(sedeId)) continue;
+    if (sedeId && !exceptionAppliesToSede(e, sedeId)) continue;
     if ((e.recurrence ?? 'once') !== 'once') {
       locked.push({ exception: e, reason: 'recurring' });
       continue;
     }
-    if (sedeId && !e.sede_id && !singleBranch) {
+    if (sedeId && !e.sede_ids?.length && !singleBranch) {
       locked.push({ exception: e, reason: 'otherScope' });
       continue;
     }
-    const carved = carveRowForDay(e, window, blocked, dayKey);
-    openingChanges.push({ exception: e, remaining: carved.kept, otherDates: carved.otherDates });
+    const carved = carveRowForDay(e, window, blocked, dayKey, sedeId);
+    openingChanges.push({ exception: e, remaining: carved.kept, otherDates: carved.otherDates, otherSedes: carved.otherSedes });
     creates.push(...carved.creates);
     updates.push(...carved.updates);
     deletes.push(...carved.deletes);
@@ -834,7 +861,7 @@ export function planSlotBlock(
     is_open: false,
     start_time: minutesToTimeString(blocked.startMin),
     end_time: minutesToTimeString(blocked.endMin),
-    sede_id: sedeId || undefined,
+    sede_ids: sedeId ? [sedeId] : undefined,
     notes,
   };
 

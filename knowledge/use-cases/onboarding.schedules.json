@@ -31,7 +31,7 @@
       "target": "config.schedules.filter.search",
       "title": "Elegí la sede arriba",
       "description": "Los horarios son por sede: arriba de la lista está la pestaña de cada sede. Asegurate de estar en la correcta.",
-      "details": "Cada sede tiene su propio horario. Si tenés varias, repetí esta guía en cada una."
+      "details": "Cada sede tiene su propio horario. Si varias comparten el mismo, las marcás juntas al crearlo."
     },
     {
       "id": "new",
@@ -39,6 +39,14 @@
       "target": "config.schedules.btn.new",
       "title": "Nuevo horario",
       "details": "Abre el formulario de horario nuevo."
+    },
+    {
+      "id": "sede_ids",
+      "action": "highlight",
+      "target": "config.schedules.field.sede_ids",
+      "title": "Sedes",
+      "details": "Marcá todas las sedes con el mismo horario; viene marcada la que tenés abierta.",
+      "skipIfMissing": true
     },
     {
       "id": "days",

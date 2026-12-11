@@ -307,7 +307,10 @@ export function BlockSlotDialog({ target, permissions, onOpenChange, onBlocked, 
                                     <p className="font-medium">{t('changes.title')}</p>
                                     <ul className="list-disc space-y-0.5 pl-5">
                                         {plan.openingChanges.map((change) => (
-                                            <li key={change.exception.id}>{describeChange(change)}</li>
+                                            <li key={change.exception.id}>
+                                                {describeChange(change)}
+                                                {change.otherSedes > 0 && ` ${t('changes.otherSedes', { count: change.otherSedes })}`}
+                                            </li>
                                         ))}
                                     </ul>
                                 </div>

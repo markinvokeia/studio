@@ -75,9 +75,9 @@
     {
       "id": "sede_id",
       "action": "highlight",
-      "target": "config.holidays.field.sede_id",
-      "title": "Sede",
-      "details": "Dejá «Todas las sedes» para aplicarla a toda la clínica.",
+      "target": "config.holidays.field.sede_ids",
+      "title": "Sedes",
+      "details": "Vienen todas marcadas; abrí el selector y dejá sólo las sedes a las que se aplica.",
       "skipIfMissing": true
     },
     {

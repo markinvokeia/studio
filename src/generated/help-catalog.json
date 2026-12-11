@@ -1,5 +1,5 @@
 {
- "version": "08e08c911d5db574",
+ "version": "e27ea479aeb6b0e4",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -6817,10 +6817,10 @@
      "source": "src/components/holidays/exception-form-fields.tsx"
     },
     {
-     "description": "Dejá «Todas las sedes» para aplicarla a toda la clínica.",
-     "id": "config.holidays.field.sede_id",
+     "description": "Vienen todas marcadas; abrí el selector y dejá sólo las sedes a las que se aplica.",
+     "id": "config.holidays.field.sede_ids",
      "kind": "field",
-     "label": "Sede",
+     "label": "Sedes",
      "source": "src/components/holidays/exception-form-fields.tsx"
     },
     {
@@ -7875,6 +7875,13 @@
      "source": "src/app/[locale]/config/schedules/page.tsx"
     },
     {
+     "description": "Sedes con el mismo horario (sólo al crear y con más de una sede).",
+     "id": "config.schedules.field.sede_ids",
+     "kind": "field",
+     "label": "Sedes",
+     "source": "src/app/[locale]/config/schedules/page.tsx"
+    },
+    {
      "description": "Hora de apertura.",
      "id": "config.schedules.field.start_time",
      "kind": "field",
@@ -7920,7 +7927,7 @@
    "status": "draft",
    "summary": "Horario de atención de cada sede.",
    "tips": [
-    "Al crear se pueden marcar varios días a la vez: se guarda una franja por día.",
+    "Al crear se pueden marcar varias sedes y varios días a la vez: se guarda una franja por sede y día.",
     "Para cortar al mediodía, cargá dos franjas el mismo día."
    ],
    "title": "Horarios",
@@ -27635,11 +27642,11 @@
     },
     {
      "action": "highlight",
-     "details": "Dejá «Todas las sedes» para aplicarla a toda la clínica.",
+     "details": "Vienen todas marcadas; abrí el selector y dejá sólo las sedes a las que se aplica.",
      "id": "sede_id",
      "skipIfMissing": true,
-     "target": "config.holidays.field.sede_id",
-     "title": "Sede"
+     "target": "config.holidays.field.sede_ids",
+     "title": "Sedes"
     },
     {
      "action": "highlight",
@@ -27825,11 +27832,11 @@
     },
     {
      "action": "highlight",
-     "details": "Dejá «Todas las sedes» para aplicarla a toda la clínica.",
+     "details": "Vienen todas marcadas; abrí el selector y dejá sólo las sedes a las que se aplica.",
      "id": "sede_id",
      "skipIfMissing": true,
-     "target": "config.holidays.field.sede_id",
-     "title": "Sede"
+     "target": "config.holidays.field.sede_ids",
+     "title": "Sedes"
     },
     {
      "action": "highlight",
@@ -29779,6 +29786,14 @@
      "target": "config.schedules.btn.new",
      "title": "Crear",
      "until": "config.schedules.field.days_of_week"
+    },
+    {
+     "action": "highlight",
+     "details": "Marcá todas las sedes con el mismo horario; viene marcada la que tenés abierta.",
+     "id": "sede_ids",
+     "skipIfMissing": true,
+     "target": "config.schedules.field.sede_ids",
+     "title": "Sedes"
     },
     {
      "action": "fill",
@@ -34270,7 +34285,7 @@
     {
      "action": "highlight",
      "description": "Los horarios son por sede: arriba de la lista está la pestaña de cada sede. Asegurate de estar en la correcta.",
-     "details": "Cada sede tiene su propio horario. Si tenés varias, repetí esta guía en cada una.",
+     "details": "Cada sede tiene su propio horario. Si varias comparten el mismo, las marcás juntas al crearlo.",
      "id": "sede",
      "target": "config.schedules.filter.search",
      "title": "Elegí la sede arriba"
@@ -34281,6 +34296,14 @@
      "id": "new",
      "target": "config.schedules.btn.new",
      "title": "Nuevo horario"
+    },
+    {
+     "action": "highlight",
+     "details": "Marcá todas las sedes con el mismo horario; viene marcada la que tenés abierta.",
+     "id": "sede_ids",
+     "skipIfMissing": true,
+     "target": "config.schedules.field.sede_ids",
+     "title": "Sedes"
     },
     {
      "action": "fill",

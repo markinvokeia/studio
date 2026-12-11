@@ -47,8 +47,8 @@
     },
     {
       "id": "sede_id",
-      "title": "Branch",
-      "details": "Leave «All branches» to apply it to the whole clinic."
+      "title": "Branches",
+      "details": "All of them are checked by default; open the selector and leave only the branches it applies to."
     },
     {
       "id": "is_open",

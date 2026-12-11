@@ -3,10 +3,13 @@
   "summary": "Each branch's office hours.",
   "purpose": "Limits on which days and times appointments can be given at the branch. It's combined with each doctor's availability.",
   "tips": [
-    "When creating you can mark several days at once: one time range is saved per day.",
+    "When creating you can mark several branches and days at once: one time range is saved per branch and day.",
     "To break at midday, enter two time ranges on the same day."
   ],
   "elements": {
+    "config.schedules.field.sede_ids": {
+      "description": "Branches with the same hours (only when creating, with more than one branch)."
+    },
     "config.schedules.field.days_of_week": {
       "description": "Days with the same hours (Sunday=0 … Saturday=6)."
     },

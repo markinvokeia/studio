@@ -282,7 +282,10 @@ export function EnableSlotDialog({ target, permissions, onOpenChange, onEnabled,
                                     <p className="font-medium">{t('changes.title')}</p>
                                     <ul className="list-disc space-y-0.5 pl-5">
                                         {plan.closureChanges.map((change) => (
-                                            <li key={change.exception.id}>{describeChange(change)}</li>
+                                            <li key={change.exception.id}>
+                                                {describeChange(change)}
+                                                {change.otherSedes > 0 && ` ${t('changes.otherSedes', { count: change.otherSedes })}`}
+                                            </li>
                                         ))}
                                         {plan.extendsHours && <li>{t('changes.extendHours')}</li>}
                                     </ul>

@@ -38,9 +38,9 @@
       "label": "Dates",
       "description": "For a one-off exception, you can mark several days."
     },
-    "config.holidays.field.sede_id": {
-      "label": "Branch",
-      "description": "Leave «All branches» to apply it to the whole clinic."
+    "config.holidays.field.sede_ids": {
+      "label": "Branches",
+      "description": "All of them are checked by default; open the selector and leave only the branches it applies to."
     },
     "config.holidays.field.is_open": {
       "label": "Is it open?",

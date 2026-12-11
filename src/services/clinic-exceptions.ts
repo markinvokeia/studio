@@ -22,6 +22,7 @@ export async function upsertClinicException(exception: ClinicException, options?
   const isOnce = recurrence === 'once';
   const isWeekly = recurrence === 'weekly' || recurrence === 'biweekly';
   const dates = isOnce ? [...(exception.dates?.length ? exception.dates : [exception.date])].sort() : null;
+  const sedeIds = (exception.sede_ids ?? []).map(Number);
   const payload = {
     ...(exception.id ? { id: exception.id } : {}),
     // 'once': la fila se ordena por su primera fecha.
@@ -32,8 +33,10 @@ export async function upsertClinicException(exception: ClinicException, options?
     // NULL y no '': un cierre sin horas cierra el día completo.
     start_time: exception.start_time || null,
     end_time: exception.end_time || null,
-    // Vacío = todas las sedes -> NULL en la columna.
-    sede_id: exception.sede_id ? Number(exception.sede_id) : null,
+    // Vacío = todas las sedes -> NULL en la columna. `sede_id` sólo lleva la sede
+    // cuando es una.
+    sede_ids: sedeIds.length > 0 ? sedeIds : null,
+    sede_id: sedeIds.length === 1 ? sedeIds[0] : null,
     notes: exception.notes ?? '',
     days_of_week: isWeekly ? exception.days_of_week ?? [] : null,
     days_of_month: recurrence === 'monthly' ? exception.days_of_month ?? [] : null,

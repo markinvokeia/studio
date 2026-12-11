@@ -26,7 +26,8 @@ import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
 import { parseClinicExceptions } from '@/lib/clinic-exceptions';
 import { getErrorMessage } from '@/lib/error-utils';
 import { ClinicException } from '@/lib/types';
-import api, { isTimeoutError, REQUEST_TIMEOUT_MS } from '@/services/api';
+import api, { isTimeoutError } from '@/services/api';
+import { deleteClinicException, upsertClinicException } from '@/services/clinic-exceptions';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ColumnDef, RowSelectionState } from '@tanstack/react-table';
 import { AlertTriangle, CalendarOff, Pencil, Trash2 } from 'lucide-react';
@@ -48,7 +49,7 @@ function mapHolidayToFormValues(holiday: ClinicException): ExceptionFormValues {
         is_open: holiday.is_open,
         start_time: holiday.start_time ?? '',
         end_time: holiday.end_time ?? '',
-        sede_id: holiday.sede_id ?? '',
+        sede_ids: holiday.sede_ids ?? null,
         notes: holiday.notes ?? '',
         recurrence: holiday.recurrence ?? 'once',
         days_of_week: holiday.days_of_week ?? [],
@@ -58,47 +59,14 @@ function mapHolidayToFormValues(holiday: ClinicException): ExceptionFormValues {
     };
 }
 
-async function upsertHoliday(holidayData: ExceptionFormValues) {
-    const isOnce = holidayData.recurrence === 'once';
-    const isWeekly = holidayData.recurrence === 'weekly' || holidayData.recurrence === 'biweekly';
-    const dates = [...holidayData.dates].sort();
-    const payload = {
-        ...holidayData,
-        // 'once': la fila se ordena por su primera fecha.
-        date: isOnce ? dates[0] : holidayData.date,
-        // Sólo viaja la lista de la recurrencia elegida; las demás van en NULL.
-        dates: isOnce ? dates : null,
-        days_of_week: isWeekly ? holidayData.days_of_week : null,
-        days_of_month: holidayData.recurrence === 'monthly' ? holidayData.days_of_month : null,
-        // '' = todas las sedes -> NULL en la columna. Number('') es 0, que sería
-        // una FK inválida, de ahí el branch explícito.
-        sede_id: holidayData.sede_id ? Number(holidayData.sede_id) : null,
-        // NULL y no '': una hora vacía tiene que limpiar la columna en vez de
-        // fallar el cast a `time`. Un cierre sin horas cierra el día completo.
-        start_time: holidayData.start_time || null,
-        end_time: holidayData.end_time || null,
-        biweekly_reference_date: holidayData.biweekly_reference_date || null,
-        end_date: holidayData.end_date || null,
-    };
-    const responseData = await api.post(API_ROUTES.HOLIDAYS_UPSERT, payload, undefined, undefined, { timeoutMs: REQUEST_TIMEOUT_MS.mutation });
-    if (responseData && typeof responseData === 'object' && responseData.error === true) {
-        throw new Error(responseData.message || 'Failed to save holiday');
-    }
-    if (Array.isArray(responseData) && responseData[0]?.code >= 400) {
-        throw new Error(responseData[0]?.message || 'Failed to save holiday');
-    }
-    return responseData;
-}
-
-async function deleteHoliday(id: string) {
-    const responseData = await api.delete(API_ROUTES.HOLIDAYS_DELETE, { id }, undefined, undefined, { timeoutMs: REQUEST_TIMEOUT_MS.mutation });
-    if (responseData && typeof responseData === 'object' && responseData.error === true) {
-        throw new Error(responseData.message || 'Failed to delete holiday');
-    }
-    if (Array.isArray(responseData) && responseData[0]?.code >= 400) {
-        throw new Error(responseData[0]?.message || 'Failed to delete holiday');
-    }
-    return responseData;
+async function saveHoliday(values: ExceptionFormValues) {
+    await upsertClinicException({
+        ...values,
+        id: values.id ?? '',
+        date: values.date ?? '',
+        notes: values.notes ?? '',
+        sede_ids: values.sede_ids ?? undefined,
+    });
 }
 
 /** Fecha de la regla para lista y títulos: 'once' con varias fechas muestra la primera y cuántas más. */
@@ -188,7 +156,7 @@ export default function HolidaysPage() {
     const save = useAsyncAction(
         async (values: ExceptionFormValues) => {
             setSubmissionError(null);
-            await upsertHoliday(values);
+            await saveHoliday(values);
             return values;
         },
         {
@@ -218,7 +186,7 @@ export default function HolidaysPage() {
     );
 
     const remove = useAsyncAction(
-        (holiday: ClinicException) => deleteHoliday(holiday.id),
+        (holiday: ClinicException) => deleteClinicException(holiday.id),
         {
             onSuccess: async () => {
                 toast({ title: t('toast.deleteSuccessTitle'), description: t('toast.deleteSuccessDescription') });
@@ -232,10 +200,10 @@ export default function HolidaysPage() {
         }
     );
 
-    // Nombre de la sede de una excepción; sin sede aplica a toda la clínica.
-    const sedeLabel = React.useCallback((sedeId?: string, sedeName?: string) => {
-        if (!sedeId) return t('createDialog.allSedes');
-        return sedeName || sedes.find((s) => String(s.id) === String(sedeId))?.name || sedeId;
+    // Nombres de las sedes de una excepción; sin sedes aplica a toda la clínica.
+    const sedesLabel = React.useCallback((sedeIds?: string[]) => {
+        if (!sedeIds?.length) return t('createDialog.allSedes');
+        return sedeIds.map((id) => sedes.find((s) => String(s.id) === id)?.name ?? id).join(', ');
     }, [sedes, t]);
 
     const columnTranslations = {
@@ -245,7 +213,7 @@ export default function HolidaysPage() {
         is_open: t('columns.status'),
         start_time: t('columns.startTime'),
         end_time: t('columns.endTime'),
-        sede_id: t('columns.sede'),
+        sede_ids: t('columns.sede'),
         notes: t('columns.notes'),
     };
 
@@ -275,11 +243,11 @@ export default function HolidaysPage() {
             cell: ({ row }) => <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${row.original.is_open ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>{row.original.is_open ? 'Abierto' : 'Cerrado'}</span>,
         },
         {
-            accessorKey: 'sede_id',
+            accessorKey: 'sede_ids',
             header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.sede')} />,
             cell: ({ row }) => (
-                <span className={row.original.sede_id ? undefined : 'text-muted-foreground'}>
-                    {sedeLabel(row.original.sede_id, row.original.sede_name)}
+                <span className={row.original.sede_ids?.length ? undefined : 'text-muted-foreground'}>
+                    {sedesLabel(row.original.sede_ids)}
                 </span>
             ),
         },
@@ -329,7 +297,7 @@ export default function HolidaysPage() {
                     renderCard={(row: ClinicException, _isSelected: boolean) => (
                         <DataCard isSelected={_isSelected}
                             title={holidayDateLabel(row)}
-                            subtitle={[recurrenceLabel(row), row.notes || (row.is_open ? `${row.start_time} – ${row.end_time}` : ''), sedeLabel(row.sede_id, row.sede_name)].filter(Boolean).join(' · ')}
+                            subtitle={[recurrenceLabel(row), row.notes || (row.is_open ? `${row.start_time} – ${row.end_time}` : ''), sedesLabel(row.sede_ids)].filter(Boolean).join(' · ')}
                             badge={<span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${row.is_open ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>{row.is_open ? 'Abierto' : 'Cerrado'}</span>}
                             showArrow
                         />

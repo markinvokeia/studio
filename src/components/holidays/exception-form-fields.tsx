@@ -10,15 +10,13 @@ import { DatePickerInput } from '@/components/ui/date-picker';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SedeMultiSelector } from '@/components/ui/sede-multi-selector';
 import { Textarea } from '@/components/ui/textarea';
 import { MonthDayGrid, MultiDatePicker, WeekdayToggleGroup } from '@/components/schedules/day-pickers';
 
 import { formatHolidayDate } from '@/lib/utils';
 
 import type { Sede } from '@/lib/types';
-
-/** Radix Select no admite value=""; este centinela representa "todas las sedes". */
-const ALL_SEDES_VALUE = '__all__';
 
 export const exceptionFormSchema = (t: (key: string) => string) => z.object({
     id: z.string().optional(),
@@ -28,14 +26,17 @@ export const exceptionFormSchema = (t: (key: string) => string) => z.object({
     is_open: z.boolean().default(false),
     start_time: z.string().optional(),
     end_time: z.string().optional(),
-    // '' = la excepción aplica a todas las sedes.
-    sede_id: z.string().optional(),
+    // null = la excepción aplica a todas las sedes; [] = todavía no marcó ninguna.
+    sede_ids: z.array(z.string()).nullable().default(null),
     notes: z.string().optional(),
     recurrence: z.enum(['once', 'weekly', 'biweekly', 'monthly']).default('once'),
     days_of_week: z.array(z.number().int().min(1).max(7)).default([]),
     days_of_month: z.array(z.number().int().min(1).max(31)).default([]),
     biweekly_reference_date: z.string().optional(),
     end_date: z.string().optional(),
+}).refine(data => data.sede_ids === null || data.sede_ids.length > 0, {
+    message: t('sedesRequired'),
+    path: ['sede_ids'],
 }).refine(data => data.recurrence !== 'once' || data.dates.length > 0, {
     message: t('datesRequired'),
     path: ['dates'],
@@ -56,7 +57,7 @@ export const exceptionFormSchema = (t: (key: string) => string) => z.object({
 export type ExceptionFormValues = z.infer<ReturnType<typeof exceptionFormSchema>>;
 
 export const EMPTY_EXCEPTION_FORM: ExceptionFormValues = {
-    date: '', dates: [], is_open: false, start_time: '', end_time: '', sede_id: '', notes: '',
+    date: '', dates: [], is_open: false, start_time: '', end_time: '', sede_ids: null, notes: '',
     recurrence: 'once', days_of_week: [], days_of_month: [], biweekly_reference_date: '', end_date: '',
 };
 
@@ -182,23 +183,20 @@ export function ExceptionFormFields({ form, readOnly = false, sedes }: Exception
             )} />
 
             {sedes.length > 0 && (
-                <FormField control={form.control} name="sede_id" render={({ field }) => (
+                <FormField control={form.control} name="sede_ids" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>{t('createDialog.sede')}</FormLabel>
-                        <Select
-                            value={field.value ? field.value : ALL_SEDES_VALUE}
-                            onValueChange={(val) => field.onChange(val === ALL_SEDES_VALUE ? '' : val)}
-                            disabled={readOnly}
-                        >
-                            <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                            <SelectContent>
-                                <SelectItem value={ALL_SEDES_VALUE}>{t('createDialog.allSedes')}</SelectItem>
-                                {sedes.map((sede) => (
-                                    <SelectItem key={sede.id} value={String(sede.id)}>{sede.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <FormDescription>{t('createDialog.sedeHelp')}</FormDescription>
+                        <FormLabel>{t('createDialog.sedes')}</FormLabel>
+                        <FormControl>
+                            <SedeMultiSelector
+                                sedes={sedes}
+                                values={field.value ?? sedes.map((sede) => sede.id)}
+                                // Todas marcadas = null: alcanza también a las sedes que se agreguen después.
+                                onValuesChange={(ids) => field.onChange(sedes.every((sede) => ids.includes(sede.id)) ? null : ids)}
+                                withSelectAll
+                                disabled={readOnly}
+                            />
+                        </FormControl>
+                        {!readOnly && <FormDescription>{t('createDialog.sedeHelp')}</FormDescription>}
                         <FormMessage />
                     </FormItem>
                 )} />

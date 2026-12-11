@@ -48,9 +48,9 @@
       "label": "Fechas",
       "description": "Para una excepción que no se repite, se pueden marcar varios días."
     },
-    "config.holidays.field.sede_id": {
-      "label": "Sede",
-      "description": "Dejá «Todas las sedes» para aplicarla a toda la clínica."
+    "config.holidays.field.sede_ids": {
+      "label": "Sedes",
+      "description": "Vienen todas marcadas; abrí el selector y dejá sólo las sedes a las que se aplica."
     },
     "config.holidays.field.is_open": {
       "label": "¿Está abierto?",

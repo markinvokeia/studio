@@ -1404,7 +1404,8 @@
         "removeDatePartial": "Se quita este día del cierre «{name}» (sigue en {count, plural, one {# fecha más} other {# fechas más}}); hoy queda cerrado {hours}.",
         "extendHours": "Se amplía el horario de atención del día.",
         "closedOutsideHours": "El cierre «{name}» queda solo fuera del horario de atención.",
-        "removeDateOutsideHours": "Se quita este día del cierre «{name}» (sigue en {count, plural, one {# fecha más} other {# fechas más}}); hoy queda cerrado solo fuera del horario de atención."
+        "removeDateOutsideHours": "Se quita este día del cierre «{name}» (sigue en {count, plural, one {# fecha más} other {# fechas más}}); hoy queda cerrado solo fuera del horario de atención.",
+        "otherSedes": "En {count, plural, one {# sede más} other {# sedes más}} queda como estaba."
       },
       "locked": {
         "title": "Estos cierres no se pueden cambiar desde el calendario:",
@@ -1446,7 +1447,8 @@
         "liftOpening": "Se quita la apertura «{name}».",
         "trimOpening": "La apertura «{name}» queda solo en {hours}.",
         "removeDate": "Se quita este día de la apertura «{name}» (sigue en {count, plural, one {# fecha más} other {# fechas más}}).",
-        "removeDatePartial": "Se quita este día de la apertura «{name}» (sigue en {count, plural, one {# fecha más} other {# fechas más}}); hoy queda abierta {hours}."
+        "removeDatePartial": "Se quita este día de la apertura «{name}» (sigue en {count, plural, one {# fecha más} other {# fechas más}}); hoy queda abierta {hours}.",
+        "otherSedes": "En {count, plural, one {# sede más} other {# sedes más}} queda como estaba."
       },
       "appointments": {
         "checking": "Revisando las citas de ese día…",
@@ -4312,6 +4314,13 @@
     "secondaryCurrencyNone": "Sin moneda secundaria",
     "secondaryCurrencyHelp": "Configúrala solo si la clínica también opera en una segunda moneda. Vacía ⇒ se trabaja en moneda única y se oculta el tipo de cambio."
   },
+  "SedeMultiSelector": {
+    "trigger": "Seleccionar sedes",
+    "search": "Buscar sede...",
+    "empty": "No hay resultados.",
+    "all": "Todas las sedes",
+    "selectedCount": "{count, plural, one {# sede seleccionada} other {# sedes seleccionadas}}"
+  },
   "SchedulesPage": {
     "title": "Horarios",
     "description": "Todos los horarios para la clínica",
@@ -4347,7 +4356,9 @@
       "editDescription": "Editar el horario para la clínica",
       "editSave": "Guardar Cambios",
       "daysOfWeek": "Días de la Semana",
-      "daysOfWeekHelp": "Se crea un horario por cada día elegido, con el mismo rango."
+      "daysOfWeekHelp": "Se crea un horario por cada día elegido, con el mismo rango.",
+      "sedes": "Sedes",
+      "sedesHelp": "Se crea el mismo horario en cada sede marcada."
     },
     "validation": {
       "dayRequired": "Seleccioná al menos un día.",
@@ -4355,7 +4366,8 @@
       "endRequired": "La hora de fin es obligatoria.",
       "dayOfWeekRequired": "El día de la semana es obligatorio.",
       "startTimeRequired": "La hora de inicio es obligatoria.",
-      "endTimeRequired": "La hora de fin es obligatoria."
+      "endTimeRequired": "La hora de fin es obligatoria.",
+      "sedesRequired": "Seleccioná al menos una sede."
     },
     "deleteDialog": {
       "title": "Eliminar Horario",
@@ -4416,9 +4428,8 @@
       "isOpen": "¿Está Abierto?",
       "startTime": "Hora de Inicio",
       "endTime": "Hora de Fin",
-      "sede": "Sede",
       "allSedes": "Todas las sedes",
-      "sedeHelp": "Dejá \"Todas las sedes\" para aplicar la excepción a toda la clínica.",
+      "sedeHelp": "Marcá las sedes a las que se aplica. \"Todas las sedes\" incluye también las que se agreguen después.",
       "timesHelp": "Dejá ambas horas vacías para cerrar todo el día; indicá un rango para cerrar solo esas horas.",
       "notes": "Notas",
       "notesPlaceholder": "Ingrese notas aquí...",
@@ -4431,14 +4442,16 @@
       "dates": "Fechas",
       "startDate": "Fecha de Inicio",
       "daysOfWeek": "Días de la Semana",
-      "daysOfMonth": "Días del Mes"
+      "daysOfMonth": "Días del Mes",
+      "sedes": "Sedes"
     },
     "validation": {
       "dateRequired": "La fecha de inicio es obligatoria.",
       "dayOfWeekRequired": "Seleccioná al menos un día de la semana para recurrencia semanal o quincenal.",
       "dayOfMonthRequired": "Seleccioná al menos un día del mes para recurrencia mensual.",
       "biweeklyReferenceDateRequired": "La fecha de referencia es obligatoria para recurrencia quincenal.",
-      "datesRequired": "Seleccioná al menos una fecha."
+      "datesRequired": "Seleccioná al menos una fecha.",
+      "sedesRequired": "Seleccioná al menos una sede."
     },
     "deleteDialog": {
       "title": "Eliminar Horario de Excepción",

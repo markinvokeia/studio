@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { TwoPanelLayout } from '@/components/layout/two-panel-layout';
 import { WeekdayToggleGroup } from '@/components/schedules/day-pickers';
+import { SedeMultiSelector } from '@/components/ui/sede-multi-selector';
 import { BUSINESS_CONFIG_PERMISSIONS } from '@/constants/permissions';
 import { API_ROUTES } from '@/constants/routes';
 import { useAsyncAction } from '@/hooks/use-async-action';
@@ -41,7 +42,13 @@ const scheduleFormSchema = (t: (key: string) => string) => z.object({
     days_of_week: z.array(z.number().int().min(0).max(6)).default([]),
     start_time: z.string().min(1, t('startRequired')),
     end_time: z.string().min(1, t('endRequired')),
+    /** Edición: la sede de esa fila. */
     sede_id: z.string().optional(),
+    /** Alta: sedes que comparten el horario; se crea una fila por sede y día. */
+    sede_ids: z.array(z.string()).default([]),
+}).refine(data => !!data.id || data.sede_ids.length > 0, {
+    message: t('sedesRequired'),
+    path: ['sede_ids'],
 }).refine(data => (data.id ? !!data.day_of_week : data.days_of_week.length > 0), {
     message: t('dayRequired'),
     path: ['days_of_week'],
@@ -50,7 +57,7 @@ const scheduleFormSchema = (t: (key: string) => string) => z.object({
     path: ['day_of_week'],
 });
 
-const EMPTY_SCHEDULE_FORM = { day_of_week: '', days_of_week: [] as number[], start_time: '', end_time: '', sede_id: '' };
+const EMPTY_SCHEDULE_FORM = { day_of_week: '', days_of_week: [] as number[], start_time: '', end_time: '', sede_id: '', sede_ids: [] as string[] };
 
 type ScheduleFormValues = z.infer<ReturnType<typeof scheduleFormSchema>>;
 
@@ -80,12 +87,14 @@ async function getSchedules(sedeId?: string, signal?: AbortSignal): Promise<Clin
 }
 
 async function upsertSchedule(scheduleData: ScheduleFormValues) {
+    const { sede_ids: sedeIds, ...values } = scheduleData;
     const payload: any = {
-        ...scheduleData,
-        // Alta: una fila por día elegido (clinicschedules/upsert); edición: la fila misma.
+        ...values,
+        // Alta: una fila por sede y día elegidos (clinicschedules/upsert); edición: la fila misma.
         day_of_week: scheduleData.id ? Number(scheduleData.day_of_week) : null,
         days_of_week: scheduleData.id ? null : scheduleData.days_of_week,
-        sede_id: Number(scheduleData.sede_id),
+        sede_id: Number(scheduleData.id ? scheduleData.sede_id : sedeIds[0]),
+        sede_ids: scheduleData.id ? null : sedeIds.map(Number),
     };
     const responseData = await api.post(API_ROUTES.CLINIC_SCHEDULES_UPSERT, payload, undefined, undefined, { timeoutMs: REQUEST_TIMEOUT_MS.mutation });
     if (Array.isArray(responseData) && responseData[0]?.code >= 400) {
@@ -175,7 +184,7 @@ export default function SchedulesPage() {
         setSubmissionError(null);
         if (schedule) {
             setIsEditing(false);
-            form.reset({ ...schedule, day_of_week: String(schedule.day_of_week), days_of_week: [], sede_id: schedule.sede_id || '' });
+            form.reset({ ...schedule, day_of_week: String(schedule.day_of_week), days_of_week: [], sede_id: schedule.sede_id || '', sede_ids: [] });
         }
     };
 
@@ -184,7 +193,7 @@ export default function SchedulesPage() {
         setRowSelection({});
         setIsEditing(true);
         setSubmissionError(null);
-        form.reset({ ...EMPTY_SCHEDULE_FORM, sede_id: activeSede });
+        form.reset({ ...EMPTY_SCHEDULE_FORM, sede_ids: [activeSede] });
         setIsCreateDialogOpen(true);
     };
 
@@ -199,7 +208,7 @@ export default function SchedulesPage() {
         if (isEditing && form.formState.isDirty && !window.confirm(tCommon('unsavedChangesConfirm'))) return;
         if (isEditing && selectedSchedule) {
             setIsEditing(false);
-            form.reset({ ...selectedSchedule, day_of_week: String(selectedSchedule.day_of_week), days_of_week: [], sede_id: selectedSchedule.sede_id || '' });
+            form.reset({ ...selectedSchedule, day_of_week: String(selectedSchedule.day_of_week), days_of_week: [], sede_id: selectedSchedule.sede_id || '', sede_ids: [] });
         } else {
             handleClose();
         }
@@ -225,12 +234,14 @@ export default function SchedulesPage() {
                 if (!values.id) {
                     setIsCreateDialogOpen(false);
                     handleClose();
+                    // Show a branch that got the schedule if the open one didn't.
+                    if (!values.sede_ids.includes(activeSede)) setActiveSede(values.sede_ids[0]);
                     return;
                 }
                 const updated = fresh?.find((s) => s.id === values.id);
                 if (updated) {
                     setSelectedSchedule(updated);
-                    form.reset({ ...updated, day_of_week: String(updated.day_of_week), days_of_week: [], sede_id: updated.sede_id || '' });
+                    form.reset({ ...updated, day_of_week: String(updated.day_of_week), days_of_week: [], sede_id: updated.sede_id || '', sede_ids: [] });
                 }
             },
             onError: (error) => {
@@ -277,6 +288,24 @@ export default function SchedulesPage() {
     // Creating picks several days at once (one row per day); editing is one row.
     const scheduleFields = (disabled: boolean, isCreate = false) => (
         <>
+            {isCreate && sedes.length > 1 && (
+                <FormField control={form.control} name="sede_ids" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>{t('createDialog.sedes')}</FormLabel>
+                        <FormControl>
+                            <SedeMultiSelector
+                                sedes={sedes}
+                                values={field.value}
+                                onValuesChange={(ids) => field.onChange(ids)}
+                                withSelectAll
+                                disabled={disabled}
+                            />
+                        </FormControl>
+                        <FormDescription>{t('createDialog.sedesHelp')}</FormDescription>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+            )}
             {isCreate ? (
                 <FormField control={form.control} name="days_of_week" render={({ field }) => (
                     <FormItem>
@@ -457,7 +486,7 @@ export default function SchedulesPage() {
                         {scheduleFields(!isEditing || save.isPending)}
                         {isEditing && (
                             <div className="flex gap-2 pt-2">
-                                <Button type="button" variant="outline" onClick={() => { setIsEditing(false); setSubmissionError(null); if (selectedSchedule) form.reset({ ...selectedSchedule, day_of_week: String(selectedSchedule.day_of_week), days_of_week: [], sede_id: selectedSchedule.sede_id || '' }); else handleClose(); }} disabled={save.isPending}>
+                                <Button type="button" variant="outline" onClick={() => { setIsEditing(false); setSubmissionError(null); if (selectedSchedule) form.reset({ ...selectedSchedule, day_of_week: String(selectedSchedule.day_of_week), days_of_week: [], sede_id: selectedSchedule.sede_id || '', sede_ids: [] }); else handleClose(); }} disabled={save.isPending}>
                                     {t('createDialog.cancel')}
                                 </Button>
                                 <Button type="submit" loading={save.isPending}>
@@ -509,7 +538,7 @@ export default function SchedulesPage() {
                     <DialogHeader>
                         <DialogTitle>
                             {t('createDialog.title')}
-                            {sedes.length > 0 && (
+                            {sedes.length === 1 && (
                                 <span className="text-sm font-normal text-muted-foreground ml-2">
                                     — {sedeTabLabel}
                                 </span>

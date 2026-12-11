@@ -33,6 +33,14 @@
       "until": "config.schedules.field.days_of_week"
     },
     {
+      "id": "sede_ids",
+      "action": "highlight",
+      "target": "config.schedules.field.sede_ids",
+      "title": "Sedes",
+      "details": "Marcá todas las sedes con el mismo horario; viene marcada la que tenés abierta.",
+      "skipIfMissing": true
+    },
+    {
       "id": "days_of_week",
       "action": "fill",
       "target": "config.schedules.field.days_of_week",

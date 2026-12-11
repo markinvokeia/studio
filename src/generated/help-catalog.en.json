@@ -1,5 +1,5 @@
 {
- "version": "34a20ceafa7f04b0",
+ "version": "6ffaf598c9f8c87a",
  "locale": "en",
  "journey": [
   {
@@ -6728,10 +6728,10 @@
      "source": "src/components/holidays/exception-form-fields.tsx"
     },
     {
-     "description": "Leave «All branches» to apply it to the whole clinic.",
-     "id": "config.holidays.field.sede_id",
+     "description": "All of them are checked by default; open the selector and leave only the branches it applies to.",
+     "id": "config.holidays.field.sede_ids",
      "kind": "field",
-     "label": "Branch",
+     "label": "Branches",
      "source": "src/components/holidays/exception-form-fields.tsx"
     },
     {
@@ -7786,6 +7786,13 @@
      "source": "src/app/[locale]/config/schedules/page.tsx"
     },
     {
+     "description": "Branches with the same hours (only when creating, with more than one branch).",
+     "id": "config.schedules.field.sede_ids",
+     "kind": "field",
+     "label": "Branches",
+     "source": "src/app/[locale]/config/schedules/page.tsx"
+    },
+    {
      "description": "Opening time.",
      "id": "config.schedules.field.start_time",
      "kind": "field",
@@ -7831,7 +7838,7 @@
    "status": "draft",
    "summary": "Each branch's office hours.",
    "tips": [
-    "When creating you can mark several days at once: one time range is saved per day.",
+    "When creating you can mark several branches and days at once: one time range is saved per branch and day.",
     "To break at midday, enter two time ranges on the same day."
    ],
    "title": "Schedules",
@@ -27546,11 +27553,11 @@
     },
     {
      "action": "highlight",
-     "details": "Leave «All branches» to apply it to the whole clinic.",
+     "details": "All of them are checked by default; open the selector and leave only the branches it applies to.",
      "id": "sede_id",
      "skipIfMissing": true,
-     "target": "config.holidays.field.sede_id",
-     "title": "Branch"
+     "target": "config.holidays.field.sede_ids",
+     "title": "Branches"
     },
     {
      "action": "highlight",
@@ -27736,11 +27743,11 @@
     },
     {
      "action": "highlight",
-     "details": "Leave «All branches» to apply it to the whole clinic.",
+     "details": "All of them are checked by default; open the selector and leave only the branches it applies to.",
      "id": "sede_id",
      "skipIfMissing": true,
-     "target": "config.holidays.field.sede_id",
-     "title": "Branch"
+     "target": "config.holidays.field.sede_ids",
+     "title": "Branches"
     },
     {
      "action": "highlight",
@@ -29692,6 +29699,14 @@
      "target": "config.schedules.btn.new",
      "title": "Create",
      "until": "config.schedules.field.days_of_week"
+    },
+    {
+     "action": "highlight",
+     "details": "Check all the branches with the same hours; the open one is already checked.",
+     "id": "sede_ids",
+     "skipIfMissing": true,
+     "target": "config.schedules.field.sede_ids",
+     "title": "Branches"
     },
     {
      "action": "fill",
@@ -34186,7 +34201,7 @@
     {
      "action": "highlight",
      "description": "Hours are per branch: above the list there's a tab for each branch. Make sure you're on the right one.",
-     "details": "Each branch has its own hours. If you have several, repeat this guide for each one.",
+     "details": "Each branch has its own hours. If several share the same ones, check them together when creating it.",
      "id": "sede",
      "target": "config.schedules.filter.search",
      "title": "Choose the branch at the top"
@@ -34197,6 +34212,14 @@
      "id": "new",
      "target": "config.schedules.btn.new",
      "title": "New schedule"
+    },
+    {
+     "action": "highlight",
+     "details": "Check all the branches with the same hours; the open one is already checked.",
+     "id": "sede_ids",
+     "skipIfMissing": true,
+     "target": "config.schedules.field.sede_ids",
+     "title": "Branches"
     },
     {
      "action": "fill",

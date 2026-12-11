@@ -23,13 +23,18 @@
     {
       "id": "sede",
       "title": "Choose the branch at the top",
-      "details": "Each branch has its own hours. If you have several, repeat this guide for each one.",
+      "details": "Each branch has its own hours. If several share the same ones, check them together when creating it.",
       "description": "Hours are per branch: above the list there's a tab for each branch. Make sure you're on the right one."
     },
     {
       "id": "new",
       "title": "New schedule",
       "details": "Opens the new schedule form."
+    },
+    {
+      "id": "sede_ids",
+      "title": "Branches",
+      "details": "Check all the branches with the same hours; the open one is already checked."
     },
     {
       "id": "days",

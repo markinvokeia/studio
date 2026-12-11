@@ -566,10 +566,8 @@ export type ClinicException = {
   start_time?: string;
   end_time?: string;
   notes: string;
-  /** Sede a la que aplica. Vacío/undefined = aplica a todas las sedes. */
-  sede_id?: string;
-  /** Nombre de la sede, cuando la API lo devuelve resuelto. */
-  sede_name?: string;
+  /** Sedes a las que aplica. Vacío/undefined = aplica a todas las sedes. */
+  sede_ids?: string[];
   /** Patrón de repetición. 'once' (default) = fechas sueltas (`dates`). */
   recurrence?: ClinicExceptionRecurrence;
   /** Fechas `yyyy-MM-dd` para 'once', ordenadas. */

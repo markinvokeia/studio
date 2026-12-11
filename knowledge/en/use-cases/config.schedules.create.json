@@ -25,6 +25,11 @@
       "title": "Create"
     },
     {
+      "id": "sede_ids",
+      "title": "Branches",
+      "details": "Check all the branches with the same hours; the open one is already checked."
+    },
+    {
       "id": "days_of_week",
       "title": "Days",
       "details": "Required: check all the days with the same hours; one time range is created per day."

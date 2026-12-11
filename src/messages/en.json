@@ -1404,7 +1404,8 @@
         "removeDatePartial": "This day is removed from the closure “{name}” (it stays on {count, plural, one {# other date} other {# other dates}}); {hours} stays closed today.",
         "extendHours": "The day's hours are extended.",
         "closedOutsideHours": "The closure “{name}” now only covers time outside the day's hours.",
-        "removeDateOutsideHours": "This day is removed from the closure “{name}” (it stays on {count, plural, one {# other date} other {# other dates}}); today it only stays closed outside the day's hours."
+        "removeDateOutsideHours": "This day is removed from the closure “{name}” (it stays on {count, plural, one {# other date} other {# other dates}}); today it only stays closed outside the day's hours.",
+        "otherSedes": "It stays as it was in {count, plural, one {# other branch} other {# other branches}}."
       },
       "locked": {
         "title": "These closures can't be changed from the calendar:",
@@ -1446,7 +1447,8 @@
         "liftOpening": "The opening “{name}” is removed.",
         "trimOpening": "The opening “{name}” stays only at {hours}.",
         "removeDate": "This day is removed from the opening “{name}” (it stays on {count, plural, one {# more date} other {# more dates}}).",
-        "removeDatePartial": "This day is removed from the opening “{name}” (it stays on {count, plural, one {# more date} other {# more dates}}); today it stays open at {hours}."
+        "removeDatePartial": "This day is removed from the opening “{name}” (it stays on {count, plural, one {# more date} other {# more dates}}); today it stays open at {hours}.",
+        "otherSedes": "It stays as it was in {count, plural, one {# other branch} other {# other branches}}."
       },
       "appointments": {
         "checking": "Checking that day's appointments…",
@@ -4312,6 +4314,13 @@
     "secondaryCurrencyNone": "No secondary currency",
     "secondaryCurrencyHelp": "Set it only if the clinic also operates in a second currency. Leave it empty to work in a single currency and hide exchange rates."
   },
+  "SedeMultiSelector": {
+    "trigger": "Select branches",
+    "search": "Search branch...",
+    "empty": "No results.",
+    "all": "All branches",
+    "selectedCount": "{count, plural, one {# branch selected} other {# branches selected}}"
+  },
   "SchedulesPage": {
     "title": "Schedules",
     "description": "All schedules for the clinic",
@@ -4347,7 +4356,9 @@
       "editDescription": "Edit the schedule for the clinic",
       "editSave": "Save Changes",
       "daysOfWeek": "Days of the Week",
-      "daysOfWeekHelp": "One schedule is created for each selected day, with the same hours."
+      "daysOfWeekHelp": "One schedule is created for each selected day, with the same hours.",
+      "sedes": "Branches",
+      "sedesHelp": "The same schedule is created in each checked branch."
     },
     "validation": {
       "dayRequired": "Select at least one day.",
@@ -4355,7 +4366,8 @@
       "endRequired": "End time is required.",
       "dayOfWeekRequired": "Day of week is required.",
       "startTimeRequired": "Start time is required.",
-      "endTimeRequired": "End time is required."
+      "endTimeRequired": "End time is required.",
+      "sedesRequired": "Select at least one branch."
     },
     "deleteDialog": {
       "title": "Delete Schedule",
@@ -4416,9 +4428,8 @@
       "isOpen": "Is Open?",
       "startTime": "Start Time",
       "endTime": "End Time",
-      "sede": "Branch",
       "allSedes": "All branches",
-      "sedeHelp": "Leave it on \"All branches\" to apply the exception clinic-wide.",
+      "sedeHelp": "Check the branches it applies to. \"All branches\" also includes those added later.",
       "timesHelp": "Leave both times empty to close the whole day; set a range to close only those hours.",
       "notes": "Notes",
       "notesPlaceholder": "Enter notes here...",
@@ -4431,14 +4442,16 @@
       "dates": "Dates",
       "startDate": "Start Date",
       "daysOfWeek": "Days of the Week",
-      "daysOfMonth": "Days of the Month"
+      "daysOfMonth": "Days of the Month",
+      "sedes": "Branches"
     },
     "validation": {
       "dateRequired": "The start date is required.",
       "dayOfWeekRequired": "Select at least one day of the week for weekly or biweekly recurrence.",
       "dayOfMonthRequired": "Select at least one day of the month for monthly recurrence.",
       "biweeklyReferenceDateRequired": "Reference date is required for biweekly recurrence.",
-      "datesRequired": "Select at least one date."
+      "datesRequired": "Select at least one date.",
+      "sedesRequired": "Select at least one branch."
     },
     "deleteDialog": {
       "title": "Delete Exception Schedule",
@@ -9444,7 +9457,7 @@
     "all_doctors": "All doctors",
     "all_groups": "All groups",
     "no_group": "No group",
-    "all_sedes": "All locations",
+    "all_sedes": "All branches",
     "all_currencies": "All",
     "doc_type_all": "All",
     "doc_type_producido": "Produced",
