@@ -12,6 +12,7 @@ import {
 } from '@/components/patients/patient-detail-sheet-main-content';
 import { PatientInfoTab } from '@/components/patients/patient-info-tab';
 import { PatientDependentsTab } from '@/components/patients/patient-dependents-tab';
+import { PatientWhatsappTab } from '@/components/patients/patient-whatsapp-tab';
 import { PatientQuickActions } from '@/components/patients/patient-quick-actions';
 
 import { InlineAppointmentDraftHost } from '@/components/appointments/inline-appointment-draft-host';
@@ -154,6 +155,7 @@ export function PatientDetailSheet({
   // same thing here as in the Patients module. `mode="doctor"` keeps forcing the
   // clinical-only layout regardless.
   const canViewInfoTab = hasPermission(PATIENTS_PERMISSIONS.VIEW_DETAIL_INFO);
+  const canViewWhatsappConversation = hasPermission(PATIENTS_PERMISSIONS.VIEW_WHATSAPP_CONVERSATION);
   const canCreateAesthetic = hasPermission(AESTHETIC_RECORD_PERMISSIONS.VIEW) && hasPermission(AESTHETIC_RECORD_PERMISSIONS.REGISTER_SESSION);
   const canCreatePerio = hasPermission(PERIO_RECORD_PERMISSIONS.VIEW) && hasPermission(PERIO_RECORD_PERMISSIONS.REGISTER_SESSION);
   const canViewFinancialTab = hasAnyPermission([...PATIENT_FINANCIAL_VIEW_PERMISSIONS]);
@@ -527,6 +529,9 @@ export function PatientDetailSheet({
                 ? { id: responsibleContactId, name: responsibleContactName || '' }
                 : null}
             />
+          ) : undefined}
+          whatsappContent={showInfoTab && canViewWhatsappConversation ? (
+            <PatientWhatsappTab key={userId} patientId={userId} isDependent={!!dependencyPatient?.is_dependent} />
           ) : undefined}
           anamnesisContent={<AnamnesisViewer userId={userId} readOnly={isReadOnly} />}
           clinicalHistoryContent={<ClinicHistoryViewer userId={userId} userName={userName} deepLinkView={clinicalHistoryDefaultView} isDoctorMode={isDoctorMode} createSessionTrigger={createSessionTrigger} createOdontogramTrigger={createOdontogramTrigger} createAestheticTrigger={createAestheticTrigger} onAestheticTriggerConsumed={() => setCreateAestheticTrigger(0)} createPerioTrigger={createPerioTrigger} onPerioTriggerConsumed={() => setCreatePerioTrigger(0)} refreshAppointmentsTrigger={apptRefreshTrigger} onEditAppointment={canManageAppointments ? setEditingAppointment : undefined} readOnly={isReadOnly} />}

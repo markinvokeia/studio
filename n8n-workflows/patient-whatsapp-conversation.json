@@ -1,0 +1,221 @@
+{
+  "id": "UOSrJbbjySlycMEI",
+  "name": "Patient WhatsApp Conversation",
+  "active": false,
+  "versionId": "7952f422-1f93-4b21-822e-596582c30776",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "patients/whatsapp-conversation",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e965b670-6017-4bc2-a73e-a7b63b909f85",
+      "name": "GET /patients/whatsapp-conversation",
+      "webhookId": "25884b9d-c2e2-40c4-950a-02efb0852fb2",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Conversación de WhatsApp de un paciente (ficha → Información → WhatsApp).\n-- Parámetros: paciente, usuario que pide (JWT), id del mensaje más viejo ya mostrado\n-- (vacío = los más recientes) y cuántos traer.\n-- Devuelve SIEMPRE una fila (un Postgres con 0 filas deja al webhook sin respuesta).\n--\n-- Se busca por el teléfono del propio paciente, normalizado con la misma regla que\n-- \"Resolve Patient Identity\" del workflow \"Whats App\" (0XXXXXXXX y fijos de 8 dígitos =\n-- Uruguay). Sin celular propio no hay conversación: un dependiente no muestra la del\n-- responsable (esa se ve en la ficha del responsable). El fijo (alternative_phone)\n-- nunca es WhatsApp.\n-- Los mensajes se filtran por igualdad contra las dos formas en que se guarda el\n-- teléfono para usar el índice (phone, created_at).\n-- Las horas salen en UTC con Z (la sesión de la base está en UTC).\nWITH perm AS (\n    SELECT EXISTS (\n        SELECT 1\n          FROM public.users u\n          JOIN public.user_roles ur ON ur.user_id = u.id AND ur.is_active = true\n          JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n          JOIN public.permissions p ON p.id = rp.permission_id\n         WHERE u.id = NULLIF($2, '')::uuid\n           AND u.is_active = true\n           AND p.code = 'PATIENTS_VIEW_WHATSAPP_CONVERSATION'\n    ) AS allowed\n),\npat AS (\n    SELECT CASE WHEN d ~ '^0[0-9]{8}$'     THEN '598' || substr(d, 2)\n                WHEN d ~ '^[2-9][0-9]{7}$' THEN '598' || d\n                ELSE d END AS n\n      FROM public.users u,\n           LATERAL (SELECT regexp_replace(coalesce(u.phone_number, ''), '[^0-9]', '', 'g') AS d) s\n     WHERE u.id = $1::uuid\n),\nk AS (\n    SELECT pat.n\n      FROM pat, perm\n     WHERE perm.allowed\n       AND length(pat.n) BETWEEN 10 AND 15\n),\npage AS (\n    SELECT m.id, m.sender, m.message_text,\n           to_jsonb(m) ->> 'media_kind' AS media_kind,  -- la columna no existe en todas las bases\n           m.created_at\n      FROM public.whatsapp_conversation_messages m, k\n     WHERE m.phone IN ('+' || k.n, k.n)\n       AND (NULLIF($3, '') IS NULL OR m.id < NULLIF($3, '')::bigint)\n     ORDER BY m.id DESC\n     LIMIT $4::int + 1\n),\nshared AS (\n    SELECT count(*)::int AS c\n      FROM public.users u2, k,\n           LATERAL (SELECT regexp_replace(coalesce(u2.phone_number, ''), '[^0-9]', '', 'g') AS d) s\n     WHERE u2.id <> $1::uuid\n       AND COALESCE(u2.is_active, true)\n       AND CASE WHEN d ~ '^0[0-9]{8}$'     THEN '598' || substr(d, 2)\n                WHEN d ~ '^[2-9][0-9]{7}$' THEN '598' || d\n                ELSE d END = k.n\n),\nst AS (\n    SELECT a.agent_paused, a.paused_reason, a.paused_at, a.last_message_at\n      FROM public.whatsapp_conversation_activity a, k\n     WHERE regexp_replace(a.phone, '[^0-9]', '', 'g') = k.n\n     ORDER BY a.last_message_at DESC NULLS LAST\n     LIMIT 1\n)\nSELECT perm.allowed,\n       (SELECT '+' || n FROM k) AS phone,\n       COALESCE((SELECT c FROM shared), 0) AS shared_with_count,\n       (SELECT json_build_object(\n                   'agent_paused', COALESCE(st.agent_paused, false),\n                   'paused_reason', st.paused_reason,\n                   'paused_at', to_char(st.paused_at::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),\n                   'last_message_at', to_char(st.last_message_at::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'))\n          FROM st) AS status,\n       COALESCE((\n           SELECT json_agg(json_build_object(\n                      'id', p.id,\n                      'sender', p.sender,\n                      'text', p.message_text,\n                      'media_kind', p.media_kind,\n                      'created_at', to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')\n                  ) ORDER BY p.id)\n             FROM (SELECT * FROM page ORDER BY id DESC LIMIT $4::int) p\n       ), '[]'::json) AS messages,\n       (SELECT count(*) FROM page) > $4::int AS has_more\n  FROM perm;",
+        "options": {
+          "queryReplacement": "={{ [ $json.query.patient_id ?? '', $json.jwtPayload?.userId ?? '', String($json.query.before_id ?? ''), Math.min(Math.max(parseInt($json.query.limit, 10) || 50, 1), 100) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ],
+      "id": "c61ae50b-22e3-42f9-8476-7e42563d55ff",
+      "name": "Select conversation",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "676c8037-9101-47ff-ad5d-3909434195e7",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        -80
+      ],
+      "id": "c4b9d581-431a-41dd-920c-264371225abb",
+      "name": "Allowed?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, data: { phone: $json.phone, shared_with_count: $json.shared_with_count, status: $json.status, messages: $json.messages, has_more: $json.has_more } }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        -160
+      ],
+      "id": "ccb9e4ef-d29d-4ea4-81f3-fab2ec7e8ae3",
+      "name": "OK: conversation"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"FORBIDDEN\", error_code: \"PATIENT_WHATSAPP_FORBIDDEN\", message: \"No tenés permiso para ver la conversación de WhatsApp del paciente.\" }) }}",
+        "options": {
+          "responseCode": 403,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        0
+      ],
+      "id": "bbedfcff-ca8a-4e23-9a38-0ac37dcc199b",
+      "name": "Forbidden"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"BAD_REQUEST\", error_code: \"PATIENT_WHATSAPP_LOAD_FAILED\", message: \"No se pudo leer la conversación de WhatsApp: \" + ($json.message || \"error desconocido\") }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        160
+      ],
+      "id": "9d79410f-c7d0-4073-8ed6-6dfda2f6e475",
+      "name": "Error: query failed"
+    }
+  ],
+  "connections": {
+    "GET /patients/whatsapp-conversation": {
+      "main": [
+        [
+          {
+            "node": "Select conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select conversation": {
+      "main": [
+        [
+          {
+            "node": "Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: query failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed?": {
+      "main": [
+        [
+          {
+            "node": "OK: conversation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Forbidden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

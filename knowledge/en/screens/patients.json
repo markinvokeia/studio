@@ -219,6 +219,22 @@
     "patients.tab.preferences": {
       "label": "Preferences"
     },
+    "patients.tab.whatsapp": {
+      "label": "WhatsApp",
+      "description": "WhatsApp conversation of the patient's mobile number: their messages, the AI agent's replies and the staff's, read-only. Only for administration and reception."
+    },
+    "patients.section.whatsapp-conversation": {
+      "label": "Conversation",
+      "description": "Messages by day: the patient on the left; on the right the AI agent and Staff (whoever replied from WhatsApp Business). Transcribed audios show a microphone. Automatic reminders and templates are not included."
+    },
+    "patients.btn.whatsapp-refresh": {
+      "label": "Refresh",
+      "description": "Reads the conversation again to show new messages."
+    },
+    "patients.btn.whatsapp-load-older": {
+      "label": "Show earlier messages",
+      "description": "Loads the 50 messages before the first one shown."
+    },
     "patients.tab.anamnesis": {
       "label": "Medical history"
     },

@@ -94,6 +94,8 @@ export const PATIENTS_PERMISSIONS = {
   VIEW_DETAIL_NOTES: 'PATIENTS_VIEW_DETAIL_NOTES',
   // Communication
   SEND_WHATSAPP_TEMPLATE: 'PATIENTS_SEND_WHATSAPP_TEMPLATE',
+  /** WhatsApp sub-tab in the patient file: messages from the patient and replies from the agent and the staff. */
+  VIEW_WHATSAPP_CONVERSATION: 'PATIENTS_VIEW_WHATSAPP_CONVERSATION',
   // Notes
   CREATE_NOTE: 'PATIENTS_CREATE_NOTE',
   UPDATE_NOTE: 'PATIENTS_UPDATE_NOTE',

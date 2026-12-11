@@ -267,6 +267,22 @@
     "patients.tab.preferences": {
       "label": "Preferencias"
     },
+    "patients.tab.whatsapp": {
+      "label": "WhatsApp",
+      "description": "Conversación de WhatsApp del celular del paciente: sus mensajes, las respuestas del agente IA y las del equipo, de solo lectura. Solo para administración y recepción."
+    },
+    "patients.section.whatsapp-conversation": {
+      "label": "Conversación",
+      "description": "Mensajes por día: el paciente a la izquierda; a la derecha el Agente IA y el Equipo (quien respondió desde WhatsApp Business). Los audios transcritos llevan un micrófono. No incluye recordatorios ni plantillas automáticas."
+    },
+    "patients.btn.whatsapp-refresh": {
+      "label": "Actualizar",
+      "description": "Vuelve a leer la conversación para ver los mensajes nuevos."
+    },
+    "patients.btn.whatsapp-load-older": {
+      "label": "Ver mensajes anteriores",
+      "description": "Trae los 50 mensajes anteriores al primero que se ve."
+    },
     "patients.tab.anamnesis": {
       "label": "Anamnesis"
     },

@@ -1,5 +1,5 @@
 {
- "version": "6ffaf598c9f8c87a",
+ "version": "8cc3275317fb4776",
  "locale": "en",
  "journey": [
   {
@@ -1225,6 +1225,11 @@
    "code": "PATIENTS_VIEW_MENU",
    "constant": "PATIENTS_PERMISSIONS.VIEW_MENU",
    "description": "Menu"
+  },
+  {
+   "code": "PATIENTS_VIEW_WHATSAPP_CONVERSATION",
+   "constant": "PATIENTS_PERMISSIONS.VIEW_WHATSAPP_CONVERSATION",
+   "description": "WhatsApp sub-tab in the patient file: messages from the patient and replies from the agent and the staff."
   },
   {
    "code": "PAYMENT_METHODS_CREATE",
@@ -10121,10 +10126,24 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "description": "Loads the 50 messages before the first one shown.",
+     "id": "patients.btn.whatsapp-load-older",
+     "kind": "btn",
+     "label": "Show earlier messages",
+     "source": "src/components/patients/patient-whatsapp-tab.tsx"
+    },
+    {
      "id": "patients.btn.whatsapp-open",
      "kind": "btn",
      "label": "Open WhatsApp",
      "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Reads the conversation again to show new messages.",
+     "id": "patients.btn.whatsapp-refresh",
+     "kind": "btn",
+     "label": "Refresh",
+     "source": "src/components/patients/patient-whatsapp-tab.tsx"
     },
     {
      "description": "Approved WhatsApp template.",
@@ -11039,6 +11058,13 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "description": "Messages by day: the patient on the left; on the right the AI agent and Staff (whoever replied from WhatsApp Business). Transcribed audios show a microphone. Automatic reminders and templates are not included.",
+     "id": "patients.section.whatsapp-conversation",
+     "kind": "section",
+     "label": "Conversation",
+     "source": "src/components/patients/patient-whatsapp-tab.tsx"
+    },
+    {
      "id": "patients.tab.anamnesis",
      "kind": "tab",
      "label": "Medical history",
@@ -11141,6 +11167,13 @@
      "id": "patients.tab.treatment-plans",
      "kind": "tab",
      "label": "Treatment plans",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "WhatsApp conversation of the patient's mobile number: their messages, the AI agent's replies and the staff's, read-only. Only for administration and reception.",
+     "id": "patients.tab.whatsapp",
+     "kind": "tab",
+     "label": "WhatsApp",
      "source": "knowledge/screens/patients.json"
     },
     {

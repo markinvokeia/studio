@@ -9,7 +9,7 @@ import { VerticalTabStrip } from '@/components/ui/vertical-tab-strip'
 import type { VerticalTab } from '@/components/ui/vertical-tab-strip'
 
 export type PatientSheetMacroTab = 'info' | 'clinical' | 'financial'
-export type PatientSheetInfoSubTab = 'details' | 'dependents'
+export type PatientSheetInfoSubTab = 'details' | 'dependents' | 'whatsapp'
 export type PatientSheetClinicalSubTab = 'anamnesis' | 'clinical-history' | 'treatment-plans' | 'lab-orders' | 'medical-instructions' | 'documents'
 
 interface PatientDetailSheetMainContentProps {
@@ -26,6 +26,8 @@ interface PatientDetailSheetMainContentProps {
   /** Label of the dependents sub-tab inside "info"; omit to hide it (and the sub-tab nav). */
   dependentsLabel?: string
   dependentsContent?: React.ReactNode
+  /** WhatsApp conversation of the patient; omit to hide the sub-tab (permission-driven by the caller). */
+  whatsappContent?: React.ReactNode
   anamnesisContent: React.ReactNode
   clinicalHistoryContent: React.ReactNode
   treatmentPlansContent: React.ReactNode
@@ -47,6 +49,7 @@ export function PatientDetailSheetMainContent({
   infoContent,
   dependentsLabel,
   dependentsContent,
+  whatsappContent,
   anamnesisContent,
   clinicalHistoryContent,
   treatmentPlansContent,
@@ -66,6 +69,13 @@ export function PatientDetailSheetMainContent({
     ]
   }, [showFinancial, infoContent, t])
 
+  // The sub-tab nav only shows when "info" has more than "Detalles".
+  const infoSubTabs = React.useMemo(() => [
+    { id: 'details', label: t('tabs.details') },
+    ...(dependentsLabel ? [{ id: 'dependents', label: dependentsLabel }] : []),
+    ...(whatsappContent ? [{ id: 'whatsapp', label: t('tabs.whatsapp') }] : []),
+  ], [dependentsLabel, whatsappContent, t])
+
   return (
     <div className="flex flex-col flex-1 overflow-hidden min-h-0">
       <VerticalTabStrip
@@ -74,18 +84,16 @@ export function PatientDetailSheetMainContent({
         onTabClick={(tab) => onActiveTabChange(tab.id as PatientSheetMacroTab)}
       />
       <div className="flex-1 overflow-auto min-h-0 p-3">
-        {activeTab === 'info' && (dependentsLabel ? (
+        {activeTab === 'info' && (infoSubTabs.length > 1 ? (
           <>
             <PatientSubTabNav
-              tabs={[
-                { id: 'details', label: t('tabs.details') },
-                { id: 'dependents', label: dependentsLabel },
-              ]}
+              tabs={infoSubTabs}
               activeTab={activeInfoSubTab}
               onChange={(id) => onInfoSubTabChange(id as PatientSheetInfoSubTab)}
             />
             {activeInfoSubTab === 'details' && infoContent}
-            {activeInfoSubTab === 'dependents' && dependentsContent}
+            {activeInfoSubTab === 'dependents' && dependentsLabel && dependentsContent}
+            {activeInfoSubTab === 'whatsapp' && whatsappContent}
           </>
         ) : infoContent)}
 

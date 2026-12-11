@@ -35,12 +35,23 @@ export function formatDateTime(date: string | Date | null | undefined): string {
  * displays the raw UTC clock value as if it were already local, showing times
  * ahead by the local UTC offset (e.g. 3 hours in GMT-3).
  */
+/**
+ * Parses a genuinely UTC timestamp (see `formatUtcDateTime`) into a `Date` in the
+ * viewer's local time, for callers that need their own layout (time only, day
+ * grouping). Returns null when the value is empty or invalid.
+ */
+export function parseUtcInstant(date: string | Date | null | undefined): Date | null {
+  if (!date) return null;
+  const d = typeof date === 'string' ? parseISO(date.endsWith('Z') ? date : `${date}Z`) : date;
+  return isNaN(d.getTime()) ? null : d;
+}
+
 export function formatUtcDateTime(date: string | Date | null | undefined): string {
   if (!date) return 'N/A';
 
   try {
-    const d = typeof date === 'string' ? parseISO(date.endsWith('Z') ? date : `${date}Z`) : date;
-    if (isNaN(d.getTime())) return 'Invalid Date';
+    const d = parseUtcInstant(date);
+    if (!d) return 'Invalid Date';
     return format(d, 'dd/MM/yyyy HH:mm');
   } catch (error) {
     console.error('Error formatting UTC date:', error);

@@ -605,6 +605,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     'REPORTS_EXPORT_EXCEL',
     // Licencia - aviso de vencimiento
     'LICENSING_VIEW_EXPIRATION_NOTICE',
+    // Pacientes - conversación de WhatsApp en la ficha
+    'PATIENTS_VIEW_WHATSAPP_CONVERSATION',
     // Global + Sticky Notes
     ...GLOBAL_BASIC,
     ...STICKY_NOTES_ALL,
@@ -756,6 +758,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     'TV_DISPLAY_VIEW_SCREEN',
     // Licencia - aviso de vencimiento
     'LICENSING_VIEW_EXPIRATION_NOTICE',
+    // Pacientes - conversación de WhatsApp en la ficha
+    'PATIENTS_VIEW_WHATSAPP_CONVERSATION',
     ...GLOBAL_BASIC,
     ...STICKY_NOTES_ALL,
   ],
@@ -850,6 +854,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     'REPORTS_EXPORT_PDF',
     // Licencia - aviso de vencimiento
     'LICENSING_VIEW_EXPIRATION_NOTICE',
+    // Pacientes - conversación de WhatsApp en la ficha
+    'PATIENTS_VIEW_WHATSAPP_CONVERSATION',
     ...GLOBAL_BASIC,
     ...STICKY_NOTES_ALL,
   ],

@@ -1,5 +1,5 @@
 {
- "version": "e27ea479aeb6b0e4",
+ "version": "cc96974e8afd7bb0",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -1224,6 +1224,11 @@
    "code": "PATIENTS_VIEW_MENU",
    "constant": "PATIENTS_PERMISSIONS.VIEW_MENU",
    "description": "Menu"
+  },
+  {
+   "code": "PATIENTS_VIEW_WHATSAPP_CONVERSATION",
+   "constant": "PATIENTS_PERMISSIONS.VIEW_WHATSAPP_CONVERSATION",
+   "description": "WhatsApp sub-tab in the patient file: messages from the patient and replies from the agent and the staff."
   },
   {
    "code": "PAYMENT_METHODS_CREATE",
@@ -10210,10 +10215,24 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "description": "Trae los 50 mensajes anteriores al primero que se ve.",
+     "id": "patients.btn.whatsapp-load-older",
+     "kind": "btn",
+     "label": "Ver mensajes anteriores",
+     "source": "src/components/patients/patient-whatsapp-tab.tsx"
+    },
+    {
      "id": "patients.btn.whatsapp-open",
      "kind": "btn",
      "label": "Abrir WhatsApp",
      "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Vuelve a leer la conversación para ver los mensajes nuevos.",
+     "id": "patients.btn.whatsapp-refresh",
+     "kind": "btn",
+     "label": "Actualizar",
+     "source": "src/components/patients/patient-whatsapp-tab.tsx"
     },
     {
      "description": "Plantilla de WhatsApp aprobada.",
@@ -11128,6 +11147,13 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "description": "Mensajes por día: el paciente a la izquierda; a la derecha el Agente IA y el Equipo (quien respondió desde WhatsApp Business). Los audios transcritos llevan un micrófono. No incluye recordatorios ni plantillas automáticas.",
+     "id": "patients.section.whatsapp-conversation",
+     "kind": "section",
+     "label": "Conversación",
+     "source": "src/components/patients/patient-whatsapp-tab.tsx"
+    },
+    {
      "id": "patients.tab.anamnesis",
      "kind": "tab",
      "label": "Anamnesis",
@@ -11230,6 +11256,13 @@
      "id": "patients.tab.treatment-plans",
      "kind": "tab",
      "label": "Planes de tratamiento",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Conversación de WhatsApp del celular del paciente: sus mensajes, las respuestas del agente IA y las del equipo, de solo lectura. Solo para administración y recepción.",
+     "id": "patients.tab.whatsapp",
+     "kind": "tab",
+     "label": "WhatsApp",
      "source": "knowledge/screens/patients.json"
     },
     {

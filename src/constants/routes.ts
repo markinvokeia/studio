@@ -160,6 +160,8 @@ export const API_ROUTES = {
     PATIENT_DISCHARGE_CANCEL: '/patient/discharge/cancel',
     /** Sends a YCloud WhatsApp template message (birthday, appointment_reminder, invoice_due) to a patient */
     PATIENTS_SEND_WHATSAPP_TEMPLATE: '/patients/send_whatsapp_template',
+    /** WhatsApp conversation of a patient (own phone), newest page first: ?patient_id&before_id&limit */
+    PATIENTS_WHATSAPP_CONVERSATION: '/patients/whatsapp-conversation',
     /** Batch-fetches current contact info (email, phone_number, alternative_phone) for one or more user ids */
     USER_CONTACT: '/user_contact',
     /** Lists WhatsApp templates as returned by YCloud (raw) — used to search/select a template's exact name + language when configuring a CommunicationTemplate */

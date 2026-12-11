@@ -10,7 +10,7 @@ import { PatientSubTabNav } from '@/components/patients/patient-subtab-nav'
 import { cn } from '@/lib/utils'
 
 export type PatientMacroTab = 'info' | 'clinical' | 'financial'
-export type InfoSubTab = 'details' | 'notes' | 'preferences' | 'dependents'
+export type InfoSubTab = 'details' | 'notes' | 'preferences' | 'dependents' | 'whatsapp'
 export type ClinicalSubTab = 'anamnesis' | 'clinical-history' | 'treatment-plans' | 'lab-orders' | 'medical-instructions' | 'documents'
 
 interface PatientDetailMainContentProps {
@@ -33,6 +33,8 @@ interface PatientDetailMainContentProps {
   notesContent: React.ReactNode
   preferencesContent: React.ReactNode
   dependentsContent?: React.ReactNode
+  /** WhatsApp conversation of the patient; omit to hide the sub-tab (permission-driven by the caller). */
+  whatsappContent?: React.ReactNode
   anamnesisContent: React.ReactNode
   clinicalHistoryContent: React.ReactNode
   treatmentPlansContent: React.ReactNode
@@ -61,6 +63,7 @@ export function PatientDetailMainContent({
   notesContent,
   preferencesContent,
   dependentsContent,
+  whatsappContent,
   anamnesisContent,
   clinicalHistoryContent,
   treatmentPlansContent,
@@ -81,8 +84,9 @@ export function PatientDetailMainContent({
     { id: 'details', label: t('tabs.details') },
     ...(showNotes ? [{ id: 'notes', label: t('tabs.notes') }] : []),
     ...(dependentsLabel ? [{ id: 'dependents', label: dependentsLabel }] : []),
+    ...(whatsappContent ? [{ id: 'whatsapp', label: t('tabs.whatsapp') }] : []),
     ...(showPreferences ? [{ id: 'preferences', label: t('tabs.preferences') }] : []),
-  ], [showNotes, showPreferences, dependentsLabel, t])
+  ], [showNotes, showPreferences, dependentsLabel, whatsappContent, t])
 
   const clinicalTabs = React.useMemo(() => [
     { id: 'anamnesis', label: t('tabs.anamnesis') },
@@ -122,6 +126,7 @@ export function PatientDetailMainContent({
             {activeInfoSubTab === 'notes' && notesContent}
             {activeInfoSubTab === 'preferences' && preferencesContent}
             {activeInfoSubTab === 'dependents' && dependentsLabel && dependentsContent}
+            {activeInfoSubTab === 'whatsapp' && whatsappContent}
           </div>
         )}
 

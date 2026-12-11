@@ -1145,6 +1145,41 @@ export interface PatientDependent {
   uses_responsible_phone: boolean;
 }
 
+/** Quién escribió un mensaje de WhatsApp: el paciente, el agente IA o alguien del equipo desde WhatsApp Business. */
+export type WhatsappMessageSender = 'patient' | 'bot' | 'human';
+
+/** Un mensaje de `whatsapp_conversation_messages`. `created_at` es un instante UTC (ISO con Z). */
+export interface WhatsappConversationMessage {
+  id: number;
+  sender: WhatsappMessageSender;
+  text: string;
+  /** 'audio' cuando el texto es la transcripción de un audio. */
+  media_kind: string | null;
+  created_at: string;
+}
+
+/** Estado del agente para ese teléfono (`whatsapp_conversation_activity`). Horas UTC con Z. */
+export interface WhatsappConversationStatus {
+  agent_paused: boolean;
+  /** 'patient_request' | 'staff_takeover' u otro motivo que guarde el workflow. */
+  paused_reason: string | null;
+  paused_at: string | null;
+  last_message_at: string | null;
+}
+
+/** Una página de la conversación de WhatsApp de un paciente (`/patients/whatsapp-conversation`). */
+export interface PatientWhatsappConversationPage {
+  /** Teléfono normalizado (+<dígitos>); null si el paciente no tiene celular propio válido. */
+  phone: string | null;
+  /** Otros pacientes activos con el mismo teléfono: la conversación es compartida. */
+  shared_with_count: number;
+  status: WhatsappConversationStatus | null;
+  /** De más viejo a más nuevo. */
+  messages: WhatsappConversationMessage[];
+  /** Hay mensajes más viejos que el primero de la página. */
+  has_more: boolean;
+}
+
 export type Appointment = {
   id: string; // appointmentId in backend
   patientId: string;

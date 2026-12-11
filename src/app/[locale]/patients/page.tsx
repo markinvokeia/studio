@@ -48,6 +48,7 @@ import {
 import { PatientDetailHeader } from '@/components/patients/patient-detail-header';
 import { PatientInfoTab, ResponsibleContactField } from '@/components/patients/patient-info-tab';
 import { PatientDependentsTab } from '@/components/patients/patient-dependents-tab';
+import { PatientWhatsappTab } from '@/components/patients/patient-whatsapp-tab';
 import { ResponsibleMatchHint } from '@/components/patients/responsible-match-hint';
 import { PatientActionsMenu } from '@/components/patients/patient-actions-menu';
 import { DuplicateContactDialog, UniqueConflictDialog } from '@/components/patients/duplicate-contact-dialog';
@@ -525,6 +526,7 @@ export default function UsersPage() {
   const canUpdateNote = hasPermission(PATIENTS_PERMISSIONS.UPDATE_NOTE);
   const canDeleteNote = hasPermission(PATIENTS_PERMISSIONS.DELETE_NOTE);
   const canSendWhatsAppTemplate = hasPermission(PATIENTS_PERMISSIONS.SEND_WHATSAPP_TEMPLATE);
+  const canViewWhatsappConversation = hasPermission(PATIENTS_PERMISSIONS.VIEW_WHATSAPP_CONVERSATION);
   const canUpdate = hasPermission(PATIENTS_PERMISSIONS.UPDATE);
 
   // Macro-tab visibility. Roles without these (e.g. médico) get a clinical-only
@@ -1625,6 +1627,9 @@ export default function UsersPage() {
                             onDependentsChanged={loadUsers}
                           />
                         }
+                        whatsappContent={canViewWhatsappConversation
+                          ? <PatientWhatsappTab key={selectedUser.id} patientId={selectedUser.id} isDependent={!!selectedUser.is_dependent} />
+                          : undefined}
                         anamnesisContent={
                           <AnamnesisViewer
                             userId={selectedUser.id}
