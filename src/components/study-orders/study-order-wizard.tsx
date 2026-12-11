@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Check, CircleAlert, CircleCheck, ClipboardList, ListChecks, Loader2, MessagesSquare, PanelLeft, PanelRightClose, ScanText, Send, TriangleAlert, UserPlus } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Check, CircleAlert, CircleCheck, ClipboardList, ListChecks, Loader2, MessagesSquare, PanelLeft, PanelRightClose, Pencil, ScanText, Search, Send, TriangleAlert, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -16,19 +16,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { UserSelector } from '@/components/ui/user-selector';
-import { DoctorCreateDialog } from '@/components/config/doctor-create-dialog';
-import { PatientCreateDialog } from '@/components/patients/patient-create-dialog';
+import { DoctorCreateForm } from '@/components/config/doctor-create-dialog';
+import { HelpScopeProvider } from '@/components/help/help-scope';
+import { PatientInfoTab } from '@/components/patients/patient-info-tab';
 
 import { OrderFilesPanel } from './order-files-panel';
 import type { OrderFile, OrderFileLoader } from './order-file-gallery';
 import { ReviewFlag } from './review-flag';
 import { localPhotoFiles, readMarksToReviewItems, REVIEW_TEXT_CLASSES, reviewFieldClass, reviewLevelOf } from './review-level';
 import { OriginalsSplit } from './originals-split';
-import { ReviewActionsProvider, ReviewLocateProvider, useOriginalFocus } from './review-locate';
+import { hasSource, ReviewActionsProvider, ReviewLocateProvider, useOriginalFocus } from './review-locate';
 import { ReviewFieldEditor, type ReviewFieldEditorProps } from './review-field-editor';
-import { PATIENT_STEP, resolveReviewTarget, resolveReviewTargets } from './review-targets';
+import { PATIENT_STEP, resolveReviewTarget, resolveReviewTargets, type ReviewPatientField } from './review-targets';
 import { StudyOrderChatter } from './study-order-chatter';
 import { StudyOrderImageFields, STUDY_ORDER_IMAGE_SIDES, type PendingOrderImages } from './study-order-images';
+import { StudyOrderPersonCard } from './study-order-person-card';
 import { StudyOrderReviewList, countPendingBlocking } from './study-order-review-list';
 import type { StudyOrderPhotoRead } from './study-order-import-dialog';
 import { useReviewItemActions, type ReviewItemActions } from './use-review-item-actions';
@@ -42,6 +44,7 @@ import { STUDY_ORDERS_FEATURES } from '@/constants/study-order-status';
 import { useStudyOrderChatterMode } from '@/hooks/use-study-order-chatter-source';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
+import { usePatientView } from '@/stores/patient-view-store';
 import { cn } from '@/lib/utils';
 import { fetchBookingSedes, type BookingSede } from '@/services/patient-booking';
 import {
@@ -131,11 +134,12 @@ const saveChatterPref = (open: boolean) => {
 
 /** Datos obligatorios cuyo faltante frena el guardado (claves de `validation.*`). */
 type MissingField = 'patientNameRequired' | 'patientRequired' | 'frontRequired'
-    | 'doctorRequired' | 'itemsRequired';
+    | 'doctorRequired' | 'itemsRequired' | 'patientUnfinished' | 'doctorUnfinished';
 
 /** Faltas que tienen un campo en el paso del paciente: el aviso va debajo de él y no al pie. */
 const FIELD_MISSING: ReadonlySet<MissingField> = new Set<MissingField>([
     'patientNameRequired', 'patientRequired', 'frontRequired', 'doctorRequired',
+    'patientUnfinished', 'doctorUnfinished',
 ]);
 
 interface SelectionState {
@@ -181,19 +185,40 @@ export function StudyOrderWizard({
     photoRead = null,
 }: StudyOrderWizardProps) {
     const t = useTranslations('StudyOrdersPage');
+    const tDiscard = useTranslations('ConfirmCloseDialog');
     const { toast } = useToast();
     const { hasPermission } = usePermissions();
     // Quien puede crear órdenes para otros (recepción, administración) elige el doctor derivador
     // o la deja sin doctor. Sin el permiso la orden es siempre de quien la crea (el doctor).
     const canChooseDoctor = hasPermission(STUDY_ORDERS_PERMISSIONS.CREATE_FOR_DOCTOR);
-    // Alta del paciente o del doctor sin salir de la orden: las mismas ventanas que en las citas
-    // y en Configuración → Doctores, con lo leído de la orden ya cargado.
+    // Alta del paciente o del doctor dentro de su tarjeta, con lo leído de la orden ya cargado y la
+    // foto a la vista.
     const canCreatePatient = hasPermission(PATIENTS_PERMISSIONS.CREATE);
     const canCreateDoctor = hasPermission(BUSINESS_CONFIG_PERMISSIONS.DOCTORS_CREATE);
     const [createPatient, setCreatePatient] = React.useState<{ open: boolean; name: string; document: string; phone: string; email: string }>(
         { open: false, name: '', document: '', phone: '', email: '' },
     );
     const [createDoctor, setCreateDoctor] = React.useState<{ open: boolean; name: string }>({ open: false, name: '' });
+    /** Se está buscando a alguien: la tarjeta muestra el buscador (también para cambiar al elegido). */
+    const [searchingPatient, setSearchingPatient] = React.useState(false);
+    const [searchingDoctor, setSearchingDoctor] = React.useState(false);
+    /** Los datos del paciente guardados en la orden, a la vista para corregirlos. */
+    const [editContact, setEditContact] = React.useState(false);
+    /** Paciente al que ya se le abrieron solos (por tener datos dudosos). */
+    const contactAutoOpenedRef = React.useRef('');
+    /** Cambios sin guardar y guardado en curso de cada alta. */
+    const patientFormRef = React.useRef({ dirty: false, saving: false });
+    const doctorFormRef = React.useRef({ dirty: false, saving: false });
+    const onPatientDirty = React.useCallback((dirty: boolean) => { patientFormRef.current.dirty = dirty; }, []);
+    const onPatientSaving = React.useCallback((saving: boolean) => { patientFormRef.current.saving = saving; }, []);
+    const onDoctorState = React.useCallback((state: { isDirty: boolean; isPending: boolean }) => {
+        doctorFormRef.current = { dirty: state.isDirty, saving: state.isPending };
+    }, []);
+    /** Alta que se quiere cancelar con datos escritos: pide confirmación. */
+    const [discardPrompt, setDiscardPrompt] = React.useState<'patient' | 'doctor' | null>(null);
+    const openPatientView = usePatientView((state) => state.open);
+    const patientFormBoxRef = React.useRef<HTMLDivElement>(null);
+    const doctorFormBoxRef = React.useRef<HTMLDivElement>(null);
     const isCreating = !orderId;
 
     const [options, setOptions] = React.useState<StudyOrderFormOptions | null>(null);
@@ -335,7 +360,7 @@ export function StudyOrderWizard({
 
     const blockingPending = countPendingBlocking(effectiveReviewItems);
     const {
-        focus: originalFocus, focusItem, locate: locateOriginal, clear: clearOriginalFocus,
+        focus: originalFocus, focusItem, locate: locateOriginal, locateQuietly, clear: clearOriginalFocus, clearQuiet,
         navigation: focusNavigation, focusNextPending,
     } = useOriginalFocus(effectiveReviewItems, openOriginals);
 
@@ -465,6 +490,8 @@ export function StudyOrderWizard({
         setSourceIntakeId(''); setOriginals(null); setShowOriginals(false); clearOriginalFocus();
         setReviewItems([]); setReplacesOrderNumber(null);
         setFromPhoto(false); setReadSnapshot(null); setDoubtfulPrompt(0); needsSnapshotRef.current = false;
+        setCreatePatient((prev) => ({ ...prev, open: false })); setCreateDoctor((prev) => ({ ...prev, open: false }));
+        setSearchingPatient(false); setSearchingDoctor(false); setEditContact(false); contactAutoOpenedRef.current = ''; setDiscardPrompt(null);
         setCreatedByDoctor(false);
         setImages([]); setPendingImages({}); setCreatedId(null); savedPartiallyRef.current = false;
     }, [clearOriginalFocus]);
@@ -983,7 +1010,9 @@ export function StudyOrderWizard({
             || (pendingImages.front !== 'remove' && images.some((image) => image.side === 'front')),
         doctorRequired: !!doctorId || withoutDoctor || !!referringDoctorName.trim(),
         itemsRequired: totalSelected > 0,
-    }), [patientName, patientId, pendingImages, images, doctorId, withoutDoctor, referringDoctorName, totalSelected]);
+        patientUnfinished: !createPatient.open,
+        doctorUnfinished: !createDoctor.open,
+    }), [createPatient.open, createDoctor.open, patientName, patientId, pendingImages, images, doctorId, withoutDoctor, referringDoctorName, totalSelected]);
 
     React.useEffect(() => {
         if (missing && missingFilled[missing]) {
@@ -1001,6 +1030,9 @@ export function StudyOrderWizard({
             setMissing(key);
             setErrorRevealTick((tick) => tick + 1);
         };
+        // Un alta a medio cargar no se guarda con la orden: se perdería sin avisar.
+        if (!missingFilled.patientUnfinished) return fail('patientUnfinished');
+        if (!missingFilled.doctorUnfinished) return fail('doctorUnfinished');
         if (!isClinicOrder && !missingFilled.patientNameRequired) return fail('patientNameRequired');
         if (isClinicOrder) {
             if (!missingFilled.patientRequired) return fail('patientRequired');
@@ -1092,7 +1124,7 @@ export function StudyOrderWizard({
 
     /** Mientras guarda no se cierra. Si la orden quedó creada sin todas sus imágenes, se abre igual. */
     const handleOpenChange = React.useCallback((next: boolean) => {
-        if (!next && savingRef.current) return;
+        if (!next && (savingRef.current || patientFormRef.current.saving || doctorFormRef.current.saving)) return;
         if (!next && createdId) onSaved?.({ id: createdId, patientName: patientName.trim() });
         else if (!next && orderId && savedPartiallyRef.current) onSaved?.();
         onOpenChange(next);
@@ -1139,7 +1171,9 @@ export function StudyOrderWizard({
      * Con un paciente elegido esos datos son de su ficha y no se copian a otra.
      */
     const openCreatePatient = (typed: string) => {
+        if (savingRef.current) return;
         const fromOrder = !patientId;
+        setSearchingPatient(false);
         setCreatePatient({
             open: true,
             name: typed || (fromOrder ? patientName.trim() : ''),
@@ -1149,12 +1183,70 @@ export function StudyOrderWizard({
         });
     };
     const openCreateDoctor = (typed: string) => {
+        if (savingRef.current) return;
+        setSearchingDoctor(false);
         setCreateDoctor({ open: true, name: typed || (!doctorId ? doctorOnOrder.trim() : '') });
+    };
+
+    const closePatientForm = () => { setCreatePatient((prev) => ({ ...prev, open: false })); clearQuiet(); };
+    const closeDoctorForm = () => { setCreateDoctor((prev) => ({ ...prev, open: false })); clearQuiet(); };
+    const cancelPatientForm = () => { if (patientFormRef.current.dirty) setDiscardPrompt('patient'); else closePatientForm(); };
+    const cancelDoctorForm = () => { if (doctorFormRef.current.dirty) setDiscardPrompt('doctor'); else closeDoctorForm(); };
+
+    /** El foco entra en el primer campo del alta (en pantallas táctiles no: taparía todo el teclado). */
+    const focusFirstField = (box: HTMLElement | null) => {
+        if (window.matchMedia('(pointer: coarse)').matches) return;
+        box?.querySelector<HTMLInputElement>('input:not([disabled])')?.focus();
+    };
+    const patientFormOpen = createPatient.open;
+    const doctorFormOpen = createDoctor.open;
+    React.useEffect(() => {
+        if (!patientFormOpen) return;
+        const frame = window.requestAnimationFrame(() => focusFirstField(patientFormBoxRef.current));
+        return () => window.cancelAnimationFrame(frame);
+    }, [patientFormOpen]);
+    React.useEffect(() => {
+        if (!doctorFormOpen) return;
+        const frame = window.requestAnimationFrame(() => focusFirstField(doctorFormBoxRef.current));
+        return () => window.cancelAnimationFrame(frame);
+    }, [doctorFormOpen]);
+
+    /** Al entrar en un campo del alta, la foto va al lugar donde se leyó ese dato. */
+    const followField = (fields: Record<string, ReviewPatientField>) => (event: React.FocusEvent<HTMLElement>) => {
+        if (!originals || !showOriginals) return;
+        const field = fields[(event.target as HTMLInputElement).name ?? ''];
+        const item = field && reviewTargets.patientFields.get(field)
+            ?.find((i) => hasSource(i) && !!i.source?.attachment_id);
+        if (item) locateQuietly(item);
+    };
+
+    /** El paciente recién registrado: lo que se revisó en el alta manda sobre lo leído de la orden. */
+    const handlePatientRegistered = (user: User) => {
+        closePatientForm();
+        setEditContact(false);
+        // Sin id no se lo puede elegir: el alta ya avisó que hay que buscarlo en la lista.
+        if (!user.id) { setSearchingPatient(true); return; }
+        setPatientId(user.id);
+        setPatientName(user.name);
+        if (user.identity_document) setPatientDocument(user.identity_document);
+        if (user.phone_number) setPatientPhone(user.phone_number);
+        if (user.email) setPatientEmail(user.email);
+        setAutoFilled({ document: !!user.identity_document, phone: !!user.phone_number, email: !!user.email });
+        // Registrarlo es haber revisado sus datos: las marcas de la lectura quedan resueltas.
+        if (fromPhoto) {
+            setReviewItems((prev) => prev.map((item) => (
+                item.status === 'pending' && ['patient.name', 'patient.document', 'patient.phone'].includes(item.field)
+                    ? { ...item, status: 'confirmed' as const }
+                    : item
+            )));
+        }
     };
 
     /** Elegir el paciente: desde el formulario o desde la tarjeta sobre el original. */
     const handlePatientChange = (id: string, user?: User) => {
         setPatientId(id);
+        setSearchingPatient(false);
+        setEditContact(false);
         if (!user) return;
         setPatientName(user.name);
 
@@ -1284,9 +1376,86 @@ export function StudyOrderWizard({
         }
     };
     const renderFocusEditor = (item: StudyOrderReviewItem, markEdited: () => void) => {
+        // Con el alta abierta, sus datos se corrigen ahí y no en los de la orden.
+        const { target } = resolveReviewTarget(item, options);
+        if (target?.kind === 'patient' && target.field !== 'delivery' && (createPatient.open || createDoctor.open)) return null;
         const props = editorPropsFor(item, markEdited);
         return props ? <ReviewFieldEditor {...props} /> : null;
     };
+
+    // ── Tarjetas de paciente y doctor ────────────────────────────────────────
+    const patientFlags = (field: ReviewPatientField) => reviewTargets.patientFields.get(field);
+    const contactNeedsReview = !!reviewLevelOf(patientFlags('document')) || !!reviewLevelOf(patientFlags('phone'));
+    // Lo dudoso de un paciente ya elegido se corrige en la orden: sus campos se abren y quedan
+    // abiertos (si se cerraran al corregir, desaparecerían mientras se escribe).
+    React.useEffect(() => {
+        if (!patientId || !contactNeedsReview || contactAutoOpenedRef.current === patientId) return;
+        // Una sola vez por paciente: si se cierra, no se vuelve a abrir solo.
+        contactAutoOpenedRef.current = patientId;
+        setEditContact(true);
+    }, [patientId, contactNeedsReview]);
+    /** Los datos como estaban al empezar a editarlos, para poder cancelar. */
+    const contactBeforeRef = React.useRef({ document: '', phone: '', email: '', auto: autoFilled });
+    React.useEffect(() => {
+        if (editContact) contactBeforeRef.current = { document: patientDocument, phone: patientPhone, email: patientEmail, auto: autoFilled };
+        // Solo al abrir: lo que se escribe después no cambia el punto de partida.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [editContact, patientId]);
+    const cancelEditContact = () => {
+        const before = contactBeforeRef.current;
+        setPatientDocument(before.document);
+        setPatientPhone(before.phone);
+        setPatientEmail(before.email);
+        setAutoFilled(before.auto);
+        setEditContact(false);
+    };
+    const hasPatientData = !!(patientName.trim() || patientDocument.trim() || patientPhone.trim());
+    const patientInvalid = isMissing('patientRequired', 'patientNameRequired');
+    const showPatientCard = createPatient.open || (!searchingPatient && hasPatientData);
+    // Sin paciente de la clínica, los datos se escriben directamente en la orden.
+    const showContact = !createPatient.open && (editContact || (!patientId && (!isClinicOrder || !canCreatePatient)));
+    const contactFields = (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-4">
+            <div className="space-y-1.5">
+                <Label htmlFor="so-doc" className="flex items-center gap-1.5">
+                    {t('form.patientDocument')}
+                    <ReviewFlag items={reviewTargets.patientFields.get('document')} />
+                </Label>
+                <Input id="so-doc" className={cn('h-10', reviewFieldClass(reviewTargets.patientFields.get('document')))} value={patientDocument} onChange={(e) => { setPatientDocument(e.target.value); markManual('document'); }} />
+            </div>
+            <div className="space-y-1.5">
+                <Label htmlFor="so-phone" className="flex items-center gap-1.5">
+                    {t('form.patientPhone')}
+                    <ReviewFlag items={reviewTargets.patientFields.get('phone')} />
+                </Label>
+                <Input id="so-phone" className={cn('h-10', reviewFieldClass(reviewTargets.patientFields.get('phone')))} value={patientPhone} onChange={(e) => { setPatientPhone(e.target.value); markManual('phone'); }} />
+            </div>
+            <div className="space-y-1.5">
+                <Label htmlFor="so-email" className="flex items-center gap-1.5">{t('form.patientEmail')}</Label>
+                <Input id="so-email" className="h-10" type="email" value={patientEmail} onChange={(e) => { setPatientEmail(e.target.value); markManual('email'); }} />
+            </div>
+        </div>
+    );
+    const patientMeta = (
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {([
+                ['document', t('form.patientDocument'), patientDocument],
+                ['phone', t('form.patientPhone'), patientPhone],
+            ] as const).filter(([field, , value]) => value.trim() || patientFlags(field)?.length).map(([field, label, value]) => (
+                <span key={field} className="inline-flex items-center gap-1" title={label}>
+                    {value.trim() && <span className="sr-only">{label}: </span>}
+                    <span className="tabular-nums">{value.trim() || `${label}: —`}</span>
+                    <ReviewFlag items={patientFlags(field)} />
+                </span>
+            ))}
+            {patientEmail.trim() && <span className="min-w-0 break-all">{patientEmail.trim()}</span>}
+        </span>
+    );
+    const unregisteredBadge = (
+        <Badge variant="outline" className="border-amber-500/50 px-1.5 py-0 text-[11px] font-normal text-amber-700 dark:text-amber-400">
+            {t('person.unregistered')}
+        </Badge>
+    );
 
     const title = orderId
         ? t('form.editTitle', { number: orderNumber || loadedNumber })
@@ -1625,54 +1794,105 @@ export function StudyOrderWizard({
                                                         {t('form.referringDoctor')}
                                                         {fromPhoto && <ReviewFlag items={reviewTargets.patientFields.get('doctor')} />}
                                                     </Label>
-                                                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                                                        <DoctorSelector
-                                                            value={doctorId}
-                                                            selectedDoctorName={doctorName}
-                                                            aria-invalid={isMissing('doctorRequired') || undefined}
-                                                                disabled={withoutDoctor}
-                                                            className={cn(
-                                                                'w-full sm:w-80',
-                                                                fromPhoto && reviewFieldClass(reviewTargets.patientFields.get('doctor')),
-                                                                isMissing('doctorRequired') && 'border-destructive',
+                                                    {createDoctor.open ? (
+                                                        <StudyOrderPersonCard tone="registering" name={t('person.newDoctor')} meta={t(originalFiles.length > 0 ? 'person.newHintPhoto' : 'person.newHint')}>
+                                                            <HelpScopeProvider scope="study-orders.new-doctor">
+                                                                <div ref={doctorFormBoxRef} onFocusCapture={followField({ name: 'doctor' })} data-missing-field="doctorUnfinished">
+                                                                    <DoctorCreateForm
+                                                                        variant="card"
+                                                                        initialValues={{ name: createDoctor.name }}
+                                                                        checkLicense
+                                                                        hideSede
+                                                                        submitLabel={t('photoRead.registerDoctor')}
+                                                                        nameMark={<ReviewFlag items={patientFlags('doctor')} />}
+                                                                        onStateChange={onDoctorState}
+                                                                        onCancel={cancelDoctorForm}
+                                                                        onClose={closeDoctorForm}
+                                                                        onCreated={(doctor) => {
+                                                                            // Sin id no se lo puede elegir: queda el buscador para encontrarlo.
+                                                                            if (!doctor) { setSearchingDoctor(true); return; }
+                                                                            setWithoutDoctor(false);
+                                                                            setDoctorId(doctor.id);
+                                                                            setDoctorName(doctor.name);
+                                                                        }}
+                                                                    />
+                                                                    <div className="px-4 pb-3 empty:hidden">{renderMissing('doctorUnfinished')}</div>
+                                                                </div>
+                                                            </HelpScopeProvider>
+                                                        </StudyOrderPersonCard>
+                                                    ) : !withoutDoctor && !searchingDoctor && (doctorId || doctorOnOrder) ? (
+                                                        <StudyOrderPersonCard
+                                                            tone={doctorId ? 'registered' : 'unregistered'}
+                                                            name={doctorId ? doctorName || t('form.referringDoctor') : doctorOnOrder}
+                                                            meta={doctorId ? undefined : t('person.onOrder')}
+                                                            badges={doctorId ? undefined : unregisteredBadge}
+                                                            invalid={isMissing('doctorRequired')}
+                                                            actions={(
+                                                                <>
+                                                                    {!doctorId && canCreateDoctor && (
+                                                                        <Button type="button" size="sm" onClick={() => openCreateDoctor('')}>
+                                                                            <UserPlus className="h-4 w-4" aria-hidden="true" />
+                                                                            {t('photoRead.registerDoctor')}
+                                                                        </Button>
+                                                                    )}
+                                                                    <Button type="button" size="sm" variant="ghost" onClick={() => setSearchingDoctor(true)}>
+                                                                        <Search className="h-4 w-4" aria-hidden="true" />
+                                                                        {doctorId ? t('person.change') : t('person.searchOther')}
+                                                                    </Button>
+                                                                </>
                                                             )}
-                                                            placeholder={t('form.doctorSearch')}
-                                                            triggerText={t('form.doctorPick')}
-                                                            onValueChange={(id, doctor) => {
-                                                                setDoctorId(id);
-                                                                setDoctorName(doctor?.name ?? '');
-                                                            }}
-                                                            onRequestCreate={canCreateDoctor ? openCreateDoctor : undefined}
-                                                            includeReferrers
                                                         />
-                                                        <div className="flex items-center gap-2">
-                                                            <Checkbox
-                                                                id="so-without-doctor"
-                                                                checked={withoutDoctor}
-                                                                onCheckedChange={(checked) => {
-                                                                    setWithoutDoctor(checked === true);
-                                                                    if (checked === true) { setDoctorId(''); setDoctorName(''); }
+                                                    ) : (
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <DoctorSelector
+                                                                key={searchingDoctor ? 'searching' : 'pick'}
+                                                                defaultOpen={searchingDoctor}
+                                                                value={doctorId}
+                                                                selectedDoctorName={doctorName}
+                                                                aria-invalid={isMissing('doctorRequired') || undefined}
+                                                                disabled={withoutDoctor}
+                                                                className={cn(
+                                                                    'w-full sm:w-80',
+                                                                    fromPhoto && reviewFieldClass(patientFlags('doctor')),
+                                                                    isMissing('doctorRequired') && 'border-destructive',
+                                                                )}
+                                                                placeholder={t('form.doctorSearch')}
+                                                                triggerText={t('form.doctorPick')}
+                                                                onValueChange={(id, doctor) => {
+                                                                    setDoctorId(id);
+                                                                    setDoctorName(doctor?.name ?? '');
+                                                                    setSearchingDoctor(false);
                                                                 }}
+                                                                onRequestCreate={canCreateDoctor ? openCreateDoctor : undefined}
+                                                                includeReferrers
                                                             />
-                                                            <Label htmlFor="so-without-doctor" className="cursor-pointer text-sm font-normal">
-                                                                {t('form.withoutDoctor')}
-                                                            </Label>
-                                                        </div>
-                                                    </div>
-                                                    {fromPhoto && !doctorId && !withoutDoctor && doctorOnOrder ? (
-                                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                                            <p className="text-xs text-muted-foreground">
-                                                                {t('photoRead.doctorOnOrder', { name: doctorOnOrder })}
-                                                            </p>
-                                                            {canCreateDoctor && (
-                                                                <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => openCreateDoctor('')}>
-                                                                    <UserPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                                            {searchingDoctor ? (
+                                                                <Button type="button" size="sm" variant="ghost" onClick={() => setSearchingDoctor(false)}>{t('person.cancel')}</Button>
+                                                            ) : canCreateDoctor && !withoutDoctor && (
+                                                                <Button type="button" variant="outline" onClick={() => openCreateDoctor('')}>
+                                                                    <UserPlus className="h-4 w-4" aria-hidden="true" />
                                                                     {t('photoRead.registerDoctor')}
                                                                 </Button>
                                                             )}
                                                         </div>
-                                                    ) : (
-                                                        <p className="text-xs text-muted-foreground">{t('form.referringDoctorHelp')}</p>
+                                                    )}
+                                                    {!createDoctor.open && !doctorId && (
+                                                        <>
+                                                            <div className="flex items-center gap-2">
+                                                                <Checkbox
+                                                                    id="so-without-doctor"
+                                                                    checked={withoutDoctor}
+                                                                    onCheckedChange={(checked) => {
+                                                                        setWithoutDoctor(checked === true);
+                                                                        if (checked === true) { setDoctorId(''); setDoctorName(''); setSearchingDoctor(false); }
+                                                                    }}
+                                                                />
+                                                                <Label htmlFor="so-without-doctor" className="cursor-pointer text-sm font-normal">
+                                                                    {t('form.withoutDoctor')}
+                                                                </Label>
+                                                            </div>
+                                                            <p className="text-xs text-muted-foreground">{t('form.referringDoctorHelp')}</p>
+                                                        </>
                                                     )}
                                                     {renderMissing('doctorRequired')}
                                                 </div>
@@ -1695,64 +1915,141 @@ export function StudyOrderWizard({
                                                 </div>
                                             )}
 
-                                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                                                <div
-                                                    className="space-y-1.5 sm:col-span-2"
-                                                    data-missing-field={isClinicOrder ? 'patientRequired' : 'patientNameRequired'}
-                                                >
-                                                    <Label className={cn('flex items-center gap-1.5', isMissing('patientRequired', 'patientNameRequired') && 'text-destructive')}>
-                                                        {t('form.patientName')}
-                                                        {isClinicOrder && <span className="text-destructive" aria-hidden="true">*</span>}
-                                                        <ReviewFlag items={reviewTargets.patientFields.get('name')} />
-                                                    </Label>
-                                                    <UserSelector
-                                                        filterType="PACIENTE"
-                                                        value={patientId}
-                                                        selectedUserName={patientName}
-                                                        showIdentityDocument
-                                                        aria-invalid={isMissing('patientRequired', 'patientNameRequired') || undefined}
-                                                        className={cn(
-                                                            reviewFieldClass(reviewTargets.patientFields.get('name')),
-                                                            isMissing('patientRequired', 'patientNameRequired') && 'border-destructive',
+                                            <div
+                                                className="space-y-2"
+                                                data-missing-field={isClinicOrder ? 'patientRequired' : 'patientNameRequired'}
+                                            >
+                                                <Label className={cn('flex items-center gap-1.5 text-sm font-semibold', patientInvalid && 'text-destructive')}>
+                                                    {t('person.patient')}
+                                                    {isClinicOrder && <span className="text-destructive" aria-hidden="true">*</span>}
+                                                    {!showPatientCard && <ReviewFlag items={patientFlags('name')} />}
+                                                </Label>
+                                                {createPatient.open ? (
+                                                    <StudyOrderPersonCard tone="registering" name={t('person.newPatient')} meta={t(originalFiles.length > 0 ? 'person.newHintPhoto' : 'person.newHint')}>
+                                                        <HelpScopeProvider scope="study-orders.new-patient">
+                                                            <div
+                                                                ref={patientFormBoxRef}
+                                                                onFocusCapture={followField({ name: 'name', identity_document: 'document', phone: 'phone' })}
+                                                                data-missing-field="patientUnfinished"
+                                                            >
+                                                                <PatientInfoTab
+                                                                    variant="card"
+                                                                    initialName={createPatient.name}
+                                                                    initialIdentityDocument={createPatient.document}
+                                                                    initialContact={{ phone: createPatient.phone, email: createPatient.email }}
+                                                                    submitLabel={t('photoRead.registerPatient')}
+                                                                    fieldMarks={{
+                                                                        name: patientFlags('name') && <ReviewFlag items={patientFlags('name')} />,
+                                                                        identity_document: patientFlags('document') && <ReviewFlag items={patientFlags('document')} />,
+                                                                        phone: patientFlags('phone') && <ReviewFlag items={patientFlags('phone')} />,
+                                                                    }}
+                                                                    onDirtyChange={onPatientDirty}
+                                                                    onSavingChange={onPatientSaving}
+                                                                    onCancel={cancelPatientForm}
+                                                                    onSaved={handlePatientRegistered}
+                                                                    onSelectExisting={(user) => { closePatientForm(); handlePatientChange(user.id, user); }}
+                                                                />
+                                                                <div className="px-4 pb-3 empty:hidden">{renderMissing('patientUnfinished')}</div>
+                                                            </div>
+                                                        </HelpScopeProvider>
+                                                    </StudyOrderPersonCard>
+                                                ) : showPatientCard ? (
+                                                    <StudyOrderPersonCard
+                                                        tone={patientId ? 'registered' : 'unregistered'}
+                                                        name={patientName.trim() || t('person.noName')}
+                                                        meta={showContact ? undefined : patientMeta}
+                                                        badges={(
+                                                            <>
+                                                                {!patientId && unregisteredBadge}
+                                                                <ReviewFlag items={patientFlags('name')} />
+                                                            </>
                                                         )}
-                                                        placeholder={t('filterPlaceholder')}
-                                                        triggerText={t('form.patientName')}
-                                                        onValueChange={handlePatientChange}
-                                                        onRequestCreate={canCreatePatient ? openCreatePatient : undefined}
-                                                    />
-                                                    {fromPhoto && !patientId && patientName.trim() && (
-                                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                                            <p className="text-xs text-muted-foreground">
-                                                                {t('photoRead.patientOnOrder', { name: patientName.trim() })}
-                                                            </p>
-                                                            {canCreatePatient && (
-                                                                <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => openCreatePatient('')}>
-                                                                    <UserPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                                                    {t('photoRead.registerPatient')}
+                                                        invalid={patientInvalid}
+                                                        actions={(
+                                                            <>
+                                                                {!patientId && canCreatePatient && (
+                                                                    <Button type="button" size="sm" onClick={() => openCreatePatient('')}>
+                                                                        <UserPlus className="h-4 w-4" aria-hidden="true" />
+                                                                        {t('photoRead.registerPatient')}
+                                                                    </Button>
+                                                                )}
+                                                                {patientId && !showContact && (
+                                                                    <Button type="button" size="sm" variant="ghost" onClick={() => setEditContact(true)} title={t('person.editContactHint')}>
+                                                                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                        {t('person.editContact')}
+                                                                    </Button>
+                                                                )}
+                                                                {patientId && hasPermission(PATIENTS_PERMISSIONS.VIEW_DETAIL) && (
+                                                                    <Button
+                                                                        type="button"
+                                                                        size="sm"
+                                                                        variant="ghost"
+                                                                        onClick={() => openPatientView({
+                                                                            userId: patientId,
+                                                                            userName: patientName,
+                                                                            userEmail: patientEmail || undefined,
+                                                                            userPhone: patientPhone || undefined,
+                                                                        })}
+                                                                    >
+                                                                        {t('patientTab.openRecord')}
+                                                                    </Button>
+                                                                )}
+                                                                <Button type="button" size="sm" variant="ghost" onClick={() => setSearchingPatient(true)}>
+                                                                    <Search className="h-4 w-4" aria-hidden="true" />
+                                                                    {patientId ? t('person.change') : t('person.searchOther')}
                                                                 </Button>
-                                                            )}
+                                                            </>
+                                                        )}
+                                                    >
+                                                        {showContact && (
+                                                            <div className="p-4">
+                                                                {contactFields}
+                                                                {editContact && (
+                                                                    <div className="mt-4 flex justify-end gap-2">
+                                                                        <Button type="button" variant="ghost" size="sm" onClick={cancelEditContact}>{t('person.cancel')}</Button>
+                                                                        <Button type="button" size="sm" onClick={() => setEditContact(false)}>{t('person.done')}</Button>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </StudyOrderPersonCard>
+                                                ) : (
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <div className="min-w-0 flex-1 basis-60">
+                                                            <UserSelector
+                                                                key={searchingPatient ? 'searching' : 'pick'}
+                                                                defaultOpen={searchingPatient}
+                                                                filterType="PACIENTE"
+                                                                value={patientId}
+                                                                selectedUserName={patientName}
+                                                                showIdentityDocument
+                                                                aria-invalid={patientInvalid || undefined}
+                                                                className={cn(
+                                                                    reviewFieldClass(patientFlags('name')),
+                                                                    patientInvalid && 'border-destructive',
+                                                                )}
+                                                                placeholder={t('filterPlaceholder')}
+                                                                triggerText={t('person.pickPatient')}
+                                                                onValueChange={handlePatientChange}
+                                                                onRequestCreate={canCreatePatient ? openCreatePatient : undefined}
+                                                            />
                                                         </div>
-                                                    )}
-                                                    {renderMissing('patientRequired', 'patientNameRequired')}
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <Label htmlFor="so-doc" className="flex items-center gap-1.5">
-                                                        {t('form.patientDocument')}
-                                                        <ReviewFlag items={reviewTargets.patientFields.get('document')} />
-                                                    </Label>
-                                                    <Input id="so-doc" className={cn('h-10', reviewFieldClass(reviewTargets.patientFields.get('document')))} value={patientDocument} onChange={(e) => { setPatientDocument(e.target.value); markManual('document'); }} />
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <Label htmlFor="so-phone" className="flex items-center gap-1.5">
-                                                        {t('form.patientPhone')}
-                                                        <ReviewFlag items={reviewTargets.patientFields.get('phone')} />
-                                                    </Label>
-                                                    <Input id="so-phone" className={cn('h-10', reviewFieldClass(reviewTargets.patientFields.get('phone')))} value={patientPhone} onChange={(e) => { setPatientPhone(e.target.value); markManual('phone'); }} />
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <Label htmlFor="so-email" className="flex items-center gap-1.5">{t('form.patientEmail')}</Label>
-                                                    <Input id="so-email" className="h-10" type="email" value={patientEmail} onChange={(e) => { setPatientEmail(e.target.value); markManual('email'); }} />
-                                                </div>
+                                                        {searchingPatient ? (
+                                                            <Button type="button" size="sm" variant="ghost" onClick={() => setSearchingPatient(false)}>{t('person.cancel')}</Button>
+                                                        ) : canCreatePatient && (
+                                                            <Button type="button" variant="outline" onClick={() => openCreatePatient('')}>
+                                                                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                                                                {t('photoRead.registerPatient')}
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {renderMissing('patientRequired', 'patientNameRequired')}
+                                            </div>
+
+                                            {showContact && !showPatientCard && contactFields}
+
+                                            <div className="sm:max-w-sm">
                                                 {/* Opcional: si todavía no se sabe, la orden toma la sede de la cita al agendarla. */}
                                                 <div className="space-y-1.5">
                                                     <Label className="flex items-center gap-1.5">{t('form.preferredSede')}</Label>
@@ -2008,29 +2305,27 @@ export function StudyOrderWizard({
                 </AlertDialogContent>
             </AlertDialog>
 
-            <PatientCreateDialog
-                open={createPatient.open}
-                onOpenChange={(next) => setCreatePatient((s) => ({ ...s, open: next }))}
-                initialName={createPatient.name}
-                initialIdentityDocument={createPatient.document}
-                initialContact={{ phone: createPatient.phone, email: createPatient.email }}
-                showCancelAction
-                onCreated={(user) => handlePatientChange(user.id, user)}
-                onSelectExisting={(user) => handlePatientChange(user.id, user)}
-            />
-            <DoctorCreateDialog
-                open={createDoctor.open}
-                onOpenChange={(next) => setCreateDoctor((s) => ({ ...s, open: next }))}
-                initialValues={{ name: createDoctor.name }}
-                checkLicense
-                hideSede
-                onCreated={(doctor) => {
-                    if (!doctor) return;
-                    setWithoutDoctor(false);
-                    setDoctorId(doctor.id);
-                    setDoctorName(doctor.name);
-                }}
-            />
+            <AlertDialog open={!!discardPrompt} onOpenChange={(o) => { if (!o) setDiscardPrompt(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{tDiscard('title')}</AlertDialogTitle>
+                        <AlertDialogDescription>{tDiscard('description')}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>{tDiscard('cancel')}</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            onClick={() => {
+                                if (discardPrompt === 'doctor') closeDoctorForm();
+                                else closePatientForm();
+                                setDiscardPrompt(null);
+                            }}
+                        >
+                            {tDiscard('confirm')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </ResizableSheet>
         </ReviewActionsProvider>
         </ReviewLocateProvider>

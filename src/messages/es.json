@@ -7663,6 +7663,7 @@
     }
   },
   "Common": {
+    "moreDetails": "Más datos",
     "accessDenied": "Acceso Denegado",
     "noPermission": "No tienes permisos para acceder a esta página.",
     "loading": "Cargando...",
@@ -11801,6 +11802,23 @@
       "original": "Original",
       "review": "Revisión"
     },
+    "person": {
+      "patient": "Paciente",
+      "newPatient": "Nuevo paciente",
+      "newDoctor": "Nuevo doctor",
+      "newHint": "Revisá los datos y completá lo que falte.",
+      "newHintPhoto": "Revisá los datos con la foto y completá lo que falte.",
+      "unregistered": "Sin registrar",
+      "onOrder": "Como figura en la orden",
+      "noName": "Paciente sin nombre",
+      "pickPatient": "Elegir paciente",
+      "searchOther": "Buscar otro",
+      "change": "Cambiar",
+      "cancel": "Cancelar",
+      "done": "Listo",
+      "editContact": "Editar datos",
+      "editContactHint": "Editar los datos guardados en esta orden"
+    },
     "form": {
       "title": "Nueva orden de estudio",
       "editTitle": "Editar orden {number}",
@@ -11901,6 +11919,8 @@
       "deliveredTitle": "Orden entregada"
     },
     "validation": {
+      "patientUnfinished": "Terminá de registrar al paciente o cancelá el registro antes de guardar.",
+      "doctorUnfinished": "Terminá de registrar al doctor o cancelá el registro antes de guardar.",
       "patientNameRequired": "El nombre del paciente es obligatorio",
       "itemsRequired": "Seleccioná al menos un estudio",
       "reasonRequired": "El motivo es obligatorio",

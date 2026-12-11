@@ -27,6 +27,8 @@ export interface OriginalFocus {
     label: string;
     /** Cambia en cada pedido: volver a tocar el mismo punto vuelve a centrarlo. */
     key: number;
+    /** Solo señala la zona, sin la tarjeta para marcarla (al entrar en un campo del registro). */
+    quiet?: boolean;
 }
 
 type LocateFn = (item: StudyOrderReviewItem) => void;
@@ -56,7 +58,7 @@ export function hasSource(item: StudyOrderReviewItem): boolean {
     return !!s && !!(s.attachment_id || s.box || s.zone || s.quote);
 }
 
-export function toOriginalFocus(item: StudyOrderReviewItem, key: number): OriginalFocus {
+export function toOriginalFocus(item: StudyOrderReviewItem, key: number, quiet = false): OriginalFocus {
     const s = item.source ?? {};
     const page = Number(s.page);
     return {
@@ -68,6 +70,7 @@ export function toOriginalFocus(item: StudyOrderReviewItem, key: number): Origin
         quote: s.quote ?? null,
         label: item.value_read ? `${item.label}: ${item.value_read}` : item.label,
         key,
+        quiet,
     };
 }
 
@@ -84,6 +87,11 @@ export function useOriginalFocus(items: StudyOrderReviewItem[], onLocate?: () =>
         setFocus(toOriginalFocus(item, Date.now()));
         onLocate?.();
     }, [onLocate]);
+    /** Señala el dato sin la tarjeta ni abrir los originales: para acompañar lo que se escribe. */
+    const locateQuietly = React.useCallback((item: StudyOrderReviewItem) => {
+        setFocus((prev) => (prev?.quiet && prev.itemId === item.id ? prev : toOriginalFocus(item, Date.now(), true)));
+    }, []);
+    const clearQuiet = React.useCallback(() => setFocus((prev) => (prev?.quiet ? null : prev)), []);
     const clear = React.useCallback(() => setFocus(null), []);
 
     /** El punto del foco con su estado actual (se relee después de marcarlo). */
@@ -123,5 +131,5 @@ export function useOriginalFocus(items: StudyOrderReviewItem[], onLocate?: () =>
         else setFocus(null);
     }, [items, locate]);
 
-    return { focus, focusItem, locate, clear, navigation, focusNextPending };
+    return { focus, focusItem, locate, locateQuietly, clear, clearQuiet, navigation, focusNextPending };
 }

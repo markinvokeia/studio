@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isValidPhoneNumber } from 'libphonenumber-js';
-import { AlertTriangle, Check, ChevronsUpDown } from 'lucide-react';
+import { AlertTriangle, Check, ChevronRight, ChevronsUpDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import * as z from 'zod';
@@ -256,7 +256,33 @@ export interface DoctorCreateDialogProps {
   hideSede?: boolean;
 }
 
-export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreated, checkLicense = false, onTimeout, hideSede = false }: DoctorCreateDialogProps) {
+/** Columnas de la tarjeta: se acomodan al ancho de la tarjeta, no al de la pantalla. */
+const CARD_GRID = 'grid gap-x-4 grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))]';
+
+interface DoctorFormState {
+  isDirty: boolean;
+  isPending: boolean;
+}
+
+export interface DoctorCreateFormProps extends Pick<DoctorCreateDialogProps, 'initialValues' | 'onCreated' | 'checkLicense' | 'onTimeout' | 'hideSede'> {
+  /** `dialog`: adentro de un diálogo. `card`: suelto en una pantalla, con lo esencial y el resto en "Más datos". */
+  variant?: 'dialog' | 'card';
+  /** El doctor quedó creado y `onCreated` terminó: cerrar. */
+  onClose: () => void;
+  /** Botón Cancelar de la tarjeta (en un diálogo cancela el diálogo). */
+  onCancel?: () => void;
+  submitLabel?: string;
+  /** Algo junto a la etiqueta del nombre (p. ej. la marca de lo leído en la orden). */
+  nameMark?: React.ReactNode;
+  /** Cambios sin guardar y guardado en curso. Tiene que ser estable. */
+  onStateChange?: (state: DoctorFormState) => void;
+}
+
+/** El formulario de alta, para mostrarlo en un diálogo o dentro de otra pantalla. */
+export function DoctorCreateForm({
+  initialValues, onCreated, checkLicense = false, onTimeout, hideSede = false,
+  variant = 'dialog', onClose, onCancel, submitLabel, nameMark, onStateChange,
+}: DoctorCreateFormProps) {
   const t = useTranslations();
   const { toast } = useToast();
   const onInvalidSubmit = useInvalidSubmitToast();
@@ -265,17 +291,9 @@ export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreate
 
   const form = useForm<DoctorFormValues>({
     resolver: zodResolver(doctorFormSchema(t)),
-    defaultValues: EMPTY_DOCTOR_FORM,
+    // Solo al abrir: si el host cambia los datos después, no pisa lo que se está escribiendo.
+    defaultValues: { ...EMPTY_DOCTOR_FORM, ...initialValues },
   });
-
-  // Cada apertura arranca limpia, con lo que traiga el host en ese momento (si después cambia,
-  // no pisa lo que se está escribiendo).
-  React.useEffect(() => {
-    if (!open) return;
-    form.reset({ ...EMPTY_DOCTOR_FORM, ...initialValues });
-    setSubmissionError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, form]);
 
   const create = useAsyncAction(
     async (data: DoctorFormValues) => {
@@ -315,7 +333,7 @@ export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreate
           toast({ variant: 'destructive', title: t('Common.errorTitle'), description: t('SystemUsersPage.initialPasswordPartialError') });
         }
         await onCreated?.(doctor);
-        onOpenChange(false);
+        onClose();
       },
       onError: (error: any) => {
         if (error?.licenseLimit) {
@@ -328,92 +346,110 @@ export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreate
     }
   );
 
+  const isPending = create.isPending;
+  const isDirty = form.formState.isDirty && !isPending;
+  React.useEffect(() => {
+    onStateChange?.({ isDirty, isPending });
+  }, [onStateChange, isDirty, isPending]);
+  React.useEffect(() => () => onStateChange?.({ isDirty: false, isPending: false }), [onStateChange]);
+
+  const isCard = variant === 'card';
+  const [showMore, setShowMore] = React.useState(false);
+  const showExtra = !isCard || showMore;
+
   return (
     <>
       <UniqueConflictDialog conflict={uniqueConflict} onClose={() => setUniqueConflict(null)} />
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (!next && create.isPending) return;
-          onOpenChange(next);
-        }}
-      >
-        <DialogContent confirmOnClose isDirty={form.formState.isDirty && !create.isPending}>
-          <DialogHeader>
-            <DialogTitle>{t('DoctorsPage.createDialog.createTitle')}</DialogTitle>
-            <DialogDescription>{t('DoctorsPage.createDialog.createDescription')}</DialogDescription>
-          </DialogHeader>
-          <Form {...form}>
-            <form
-              onSubmit={(e) => {
-                // Puede abrirse desde otro formulario (la orden): el submit no tiene que subir hasta él.
-                e.stopPropagation();
-                void form.handleSubmit(create.run, onInvalidSubmit)(e);
-              }}
-              className="flex flex-col flex-1 overflow-hidden"
-            >
-              <DialogBody className="space-y-4 px-6 py-4">
-                {submissionError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>{t('DoctorsPage.createDialog.validation.errorTitle')}</AlertTitle>
-                    <AlertDescription>{submissionError}</AlertDescription>
-                  </Alert>
+      <Form {...form}>
+        <form
+          onSubmit={(e) => {
+            // Puede abrirse desde otro formulario (la orden): el submit no tiene que subir hasta él.
+            e.stopPropagation();
+            void form.handleSubmit(create.run, (errors) => {
+              // Un error en un campo de "Más datos" tiene que verse.
+              if (errors.color || errors.calendar_source_id || errors.active_sede_id) setShowMore(true);
+              onInvalidSubmit(errors);
+            })(e);
+          }}
+          className={isCard ? undefined : 'flex flex-col flex-1 overflow-hidden'}
+        >
+          <DialogBody className={isCard ? 'max-h-none space-y-4 overflow-visible p-4' : 'space-y-4 px-6 py-4'}>
+            {submissionError && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>{t('DoctorsPage.createDialog.validation.errorTitle')}</AlertTitle>
+                <AlertDescription>{submissionError}</AlertDescription>
+              </Alert>
+            )}
+            {/* Native fieldset disables every control while the request is in flight */}
+            <fieldset disabled={create.isPending} className={cn('min-w-0', isCard ? cn(CARD_GRID, 'items-start') : 'space-y-4')}>
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem className={isCard ? 'col-span-full' : undefined}>
+                    <FormLabel className="inline-flex items-center gap-1.5">{t('DoctorsPage.createDialog.name')}{nameMark}</FormLabel>
+                    <FormControl>
+                      <Input placeholder={t('DoctorsPage.createDialog.namePlaceholder')} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
                 )}
-                {/* Native fieldset disables every control while the request is in flight */}
-                <fieldset disabled={create.isPending} className="min-w-0 space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('DoctorsPage.createDialog.name')}</FormLabel>
-                        <FormControl>
-                          <Input placeholder={t('DoctorsPage.createDialog.namePlaceholder')} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('DoctorsPage.createDialog.email')}</FormLabel>
-                        <FormControl>
-                          <Input type="email" placeholder={t('DoctorsPage.createDialog.emailPlaceholder')} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('DoctorsPage.createDialog.phone')}</FormLabel>
-                        <FormControl>
-                          <PhoneInput {...field} defaultCountry="UY" onChange={field.onChange} value={field.value} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="identity_document"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('DoctorsPage.createDialog.identity_document')}</FormLabel>
-                        <FormControl>
-                          <Input placeholder={t('DoctorsPage.createDialog.identity_document_placeholder')} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+              />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('DoctorsPage.createDialog.email')}</FormLabel>
+                    <FormControl>
+                      <Input type="email" placeholder={t('DoctorsPage.createDialog.emailPlaceholder')} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('DoctorsPage.createDialog.phone')}</FormLabel>
+                    <FormControl>
+                      <PhoneInput {...field} defaultCountry="UY" onChange={field.onChange} value={field.value} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="identity_document"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('DoctorsPage.createDialog.identity_document')}</FormLabel>
+                    <FormControl>
+                      <Input placeholder={t('DoctorsPage.createDialog.identity_document_placeholder')} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {isCard && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="col-span-full -ml-2 h-8 w-fit px-2 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
+                  aria-expanded={showMore}
+                  onClick={() => setShowMore((v) => !v)}
+                >
+                  <ChevronRight className={cn('mr-1 h-3.5 w-3.5 transition-transform', showMore && 'rotate-90')} aria-hidden="true" />
+                  {t('Common.moreDetails')}
+                </Button>
+              )}
+              {showExtra && (
+                <>
                   <FormField
                     control={form.control}
                     name="color"
@@ -430,7 +466,7 @@ export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreate
                       </FormItem>
                     )}
                   />
-                  {open && <CalendarField form={form} />}
+                  <CalendarField form={form} />
                   {!hideSede && (
                   <FormField
                     control={form.control}
@@ -463,17 +499,50 @@ export function DoctorCreateDialog({ open, onOpenChange, initialValues, onCreate
                       </FormItem>
                     )}
                   />
-                </fieldset>
-              </DialogBody>
-              <DialogFooter>
-                <Button type="submit" loading={create.isPending}>{t('DoctorsPage.createDialog.save')}</Button>
-                <DialogCancelButton disabled={create.isPending}>{t('DoctorsPage.createDialog.cancel')}</DialogCancelButton>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
+                </>
+              )}
+            </fieldset>
+          </DialogBody>
+          {isCard ? (
+            <div className="flex justify-end gap-2 px-4 pb-4">
+              <Button type="button" variant="ghost" size="sm" disabled={isPending} onClick={onCancel}>
+                {t('DoctorsPage.createDialog.cancel')}
+              </Button>
+              <Button type="submit" size="sm" loading={isPending}>{submitLabel ?? t('DoctorsPage.createDialog.save')}</Button>
+            </div>
+          ) : (
+            <DialogFooter>
+              <Button type="submit" loading={create.isPending}>{t('DoctorsPage.createDialog.save')}</Button>
+              <DialogCancelButton disabled={create.isPending}>{t('DoctorsPage.createDialog.cancel')}</DialogCancelButton>
+            </DialogFooter>
+          )}
+        </form>
+      </Form>
     </>
+  );
+}
+
+export function DoctorCreateDialog({ open, onOpenChange, ...formProps }: DoctorCreateDialogProps) {
+  const t = useTranslations();
+  const [state, setState] = React.useState<DoctorFormState>({ isDirty: false, isPending: false });
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && state.isPending) return;
+        onOpenChange(next);
+      }}
+    >
+      <DialogContent confirmOnClose isDirty={state.isDirty}>
+        <DialogHeader>
+          <DialogTitle>{t('DoctorsPage.createDialog.createTitle')}</DialogTitle>
+          <DialogDescription>{t('DoctorsPage.createDialog.createDescription')}</DialogDescription>
+        </DialogHeader>
+        {/* Se monta en cada apertura: siempre arranca limpio. */}
+        <DoctorCreateForm {...formProps} onClose={() => onOpenChange(false)} onStateChange={setState} />
+      </DialogContent>
+    </Dialog>
   );
 }
 

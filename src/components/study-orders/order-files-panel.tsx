@@ -91,7 +91,7 @@ export function OrderFilesPanel({ files, loadFile, focus = null, focusItem = nul
     // El visor de PDF del navegador abre en la página pedida con `#page=`; la zona no se puede marcar.
     const pdfUrl = url && focusHere && focus.page > 1 ? `${url}#page=${focus.page}` : url;
     // Con recuadro en una imagen la tarjeta va sobre el recuadro; si no, en la franja de arriba.
-    const floating = focusHere && kind === 'image' && !!focus.box && !!url;
+    const floating = focusHere && !focus.quiet && kind === 'image' && !!focus.box && !!url;
     const focusCard = (variant: 'floating' | 'inline', hint?: React.ReactNode) => focus && (
         <ReviewFocusCard
             key={focus.itemId}
@@ -162,7 +162,7 @@ export function OrderFilesPanel({ files, loadFile, focus = null, focusItem = nul
                 {headerActions}
             </div>
 
-            {focus && !floating && (
+            {focus && !focus.quiet && !floating && (
                 <div className="flex items-start gap-2 border-b border-amber-500/40 bg-amber-500/10 px-3 py-2">
                     <LocateFixed className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
                     {/* Sin recuadro (o en un PDF) solo se sabe el archivo y la página. */}

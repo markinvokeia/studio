@@ -25,6 +25,8 @@ interface DoctorSelectorSingleProps {
     emptyText?: string;
     loadingText?: string;
     className?: string;
+    /** Arranca con la lista abierta (el host lo muestra al tocar "Buscar"). */
+    defaultOpen?: boolean;
     disabled?: boolean;
     /** Marca el campo como inválido (borde rojo). `FormControl` lo pasa solo. */
     'aria-invalid'?: React.AriaAttributes['aria-invalid'];
@@ -42,6 +44,8 @@ interface DoctorSelectorMultipleProps {
     emptyText?: string;
     loadingText?: string;
     className?: string;
+    /** Arranca con la lista abierta (el host lo muestra al tocar "Buscar"). */
+    defaultOpen?: boolean;
     disabled?: boolean;
     /** Marca el campo como inválido (borde rojo). `FormControl` lo pasa solo. */
     'aria-invalid'?: React.AriaAttributes['aria-invalid'];
@@ -66,7 +70,7 @@ export function DoctorSelector(props: DoctorSelectorProps) {
     const selectedDoctorName = props.multiple ? undefined : props.selectedDoctorName;
     const values = props.multiple ? (props.values ?? []) : [];
 
-    const [open, setOpen] = React.useState(false);
+    const [open, setOpen] = React.useState(props.defaultOpen ?? false);
     const [searchQuery, setSearchQuery] = React.useState('');
     const [doctors, setDoctors] = React.useState<DoctorOption[]>([]);
     const [selectedDoctorCache, setSelectedDoctorCache] = React.useState<DoctorOption | null>(null);

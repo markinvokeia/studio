@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangle, Check, ChevronsUpDown, Loader2, UserCheck, UserPlus } from 'lucide-react';
+import { AlertTriangle, Check, ChevronRight, ChevronsUpDown, Loader2, UserCheck, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -319,9 +319,18 @@ interface PatientInfoTabProps {
    * De dónde cuelga el formulario, que es lo único que cambia entre hosts: el
    * padding. `tab` (default) es el panel de pestañas del paciente, que ya trae su
    * propio `p-3`; `dialog` es una ventana modal, donde los campos tienen que
-   * alinearse con el `px-6` de la cabecera en vez de pegarse al borde.
+   * alinearse con el `px-6` de la cabecera en vez de pegarse al borde; `card` es una
+   * tarjeta dentro de otra pantalla: lo esencial en columnas y el resto en "Más datos".
    */
-  variant?: 'tab' | 'dialog';
+  variant?: 'tab' | 'dialog' | 'card';
+  /** Botón Cancelar propio (sin diálogo alrededor). Lo usa `card`. */
+  onCancel?: () => void;
+  /** Texto del botón de guardar en el alta. */
+  submitLabel?: string;
+  /** Algo junto a la etiqueta de un campo (p. ej. la marca de lo leído en una orden). */
+  fieldMarks?: Partial<Record<'name' | 'identity_document' | 'phone', React.ReactNode>>;
+  /** Avisa mientras se guarda, para que el host no se cierre a mitad del pedido. Tiene que ser estable. */
+  onSavingChange?: (isSaving: boolean) => void;
   /**
    * Muestra la casilla "paciente dependiente" y, con ella, el picker de tutor.
    * Se apaga cuando el paciente que se está creando *es* el tutor de otro: un
@@ -376,6 +385,7 @@ interface PatientInfoTabProps {
 const VARIANT_PADDING = {
   tab: { body: 'p-2', footer: 'px-3 py-2' },
   dialog: { body: 'px-6 py-4', footer: 'px-6 py-3' },
+  card: { body: 'px-4 pt-4', footer: 'border-0 bg-transparent px-4 pb-4 pt-0' },
 } as const;
 
 /**
@@ -394,6 +404,10 @@ export function PatientInfoTab({
   allowEdit = false,
   onDirtyChange,
   variant = 'tab',
+  onCancel,
+  submitLabel,
+  fieldMarks,
+  onSavingChange,
   showDependentField = true,
   initialResponsible,
   initialContact,
@@ -407,6 +421,13 @@ export function PatientInfoTab({
   onContactMoved,
 }: PatientInfoTabProps) {
   const padding = VARIANT_PADDING[variant];
+  const isCard = variant === 'card';
+  // En la tarjeta, lo que no es esencial va en "Más datos", después de los demás campos.
+  const [showMore, setShowMore] = React.useState(false);
+  const extraClass = isCard ? (showMore ? 'order-2' : 'hidden') : undefined;
+  const fullClass = isCard ? 'col-span-full' : undefined;
+  /** Envuelve un bloque secundario (que no es un FormItem) solo en la tarjeta. */
+  const asExtra = (node: React.ReactNode) => (isCard && node ? <div className={cn('col-span-full', extraClass)}>{node}</div> : node);
   const isCreateMode = !userId && !userProp;
   // Portal del paciente. Con `allowEdit` el paciente sí puede actualizar sus
   // propios datos: sólo se bloquea el email.
@@ -419,8 +440,12 @@ export function PatientInfoTab({
   const { toast } = useToast();
   const [user, setUser] = React.useState<User | null>(userProp ?? null);
   const [mutualSocieties, setMutualSocieties] = React.useState<MutualSociety[]>(mutualSocietiesProp ?? []);
-  const [isLoading, setIsLoading] = React.useState(!userProp);
+  const [isLoading, setIsLoading] = React.useState(!userProp && !(isCard && !userId));
   const [isSaving, setIsSaving] = React.useState(false);
+  React.useEffect(() => {
+    onSavingChange?.(isSaving);
+    return () => onSavingChange?.(false);
+  }, [isSaving, onSavingChange]);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   // Alta desde "Dependientes": el vínculo con el tutor es el motivo del alta, así que
   // la casilla y el tutor quedan fijos (cambiarlos crearía un paciente suelto o colgado
@@ -724,6 +749,9 @@ export function PatientInfoTab({
       </Badge>
     ) : null;
 
+  const fieldMark = (field: 'name' | 'identity_document' | 'phone') =>
+    fieldMarks?.[field] ? <span className="ml-1.5 inline-flex align-middle">{fieldMarks[field]}</span> : null;
+
   // Coincidencias de cédula y teléfono juntas: la misma ficha aparece una sola vez.
   const existingMatchOwners = { identity_document: existingMatches.identity_document, phone: existingMatches.phone };
   const existingCandidates = groupCandidates(existingMatchOwners);
@@ -799,9 +827,13 @@ export function PatientInfoTab({
       <form
         onSubmit={(event) => {
           event.stopPropagation();
-          return infoForm.handleSubmit((data) => handleSave(data), onInvalidSubmit)(event);
+          return infoForm.handleSubmit((data) => handleSave(data), (errors) => {
+            // En la tarjeta, un error en un campo de "Más datos" tiene que verse.
+            if (Object.keys(errors).some((key) => !['name', 'identity_document', 'birth_date', 'phone', 'email'].includes(key))) setShowMore(true);
+            onInvalidSubmit(errors);
+          })(event);
         }}
-        className="flex max-h-full min-h-0 flex-col"
+        className={cn('flex min-h-0 flex-col', !isCard && 'max-h-full')}
       >
         {/* El scroll va en este div y no en el `fieldset`: Chrome no hace scrollable
             la caja de un fieldset —renderiza su contenido en una caja anónima—, así
@@ -809,13 +841,13 @@ export function PatientInfoTab({
             `scrollTop` se quedaba en 0 aunque `scrollHeight` superara al alto
             visible. Resultado: los campos de abajo quedaban recortados y sin forma
             de llegar a ellos. */}
-        <div ref={scrollRef} className={cn('min-h-0 overflow-y-auto', padding.body)}>
+        <div ref={scrollRef} className={cn('min-h-0', !isCard && 'overflow-y-auto', padding.body)}>
           {/* `fieldset disabled` desactiva de una sola vez todos los controles del
               portal del paciente. `min-w-0` neutraliza el `min-inline-size: min-content`
               que el navegador aplica a los fieldset y que rompería el flex. */}
-          <fieldset disabled={readOnly} className="min-w-0 space-y-4">
+          <fieldset disabled={readOnly || (isCard && isSaving)} className={cn('min-w-0', isCard ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] items-start gap-x-4' : 'space-y-4')}>
             {completing && (
-              <Alert className="border-sky-500/40 bg-sky-50 dark:bg-sky-950/30" data-help-id="appointments.section.completing-existing">
+              <Alert className={cn('border-sky-500/40 bg-sky-50 dark:bg-sky-950/30', fullClass, isCard && 'mb-4')} data-help-id="appointments.section.completing-existing">
                 <UserCheck className="h-4 w-4 !text-sky-600" />
                 <AlertTitle>{t('PatientMatch.completing.title', { name: completing.user.name })}</AlertTitle>
                 <AlertDescription className="space-y-2 text-sm">
@@ -873,20 +905,20 @@ export function PatientInfoTab({
               </Alert>
             )}
             {saveError && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" className={cn(fullClass, isCard && 'mb-4')}>
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>{saveError}</AlertDescription>
               </Alert>
             )}
             <FormField control={infoForm.control} name="name" render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('UsersPage.createDialog.name')}</FormLabel>
+              <FormItem className={fullClass}>
+                <FormLabel>{t('UsersPage.createDialog.name')}{fieldMark('name')}</FormLabel>
                 <FormControl><Input placeholder={t('UsersPage.createDialog.namePlaceholder')} {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={infoForm.control} name="identity_document_type" render={({ field }) => (
-              <FormItem>
+              <FormItem className={extraClass}>
                 <FormLabel>{t('UsersPage.createDialog.identity_document_type')}</FormLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
@@ -907,13 +939,13 @@ export function PatientInfoTab({
             )} />
             <FormField control={infoForm.control} name="identity_document" render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('UsersPage.createDialog.identity_document')}{addedMark('identity_document')}</FormLabel>
+                <FormLabel>{t('UsersPage.createDialog.identity_document')}{addedMark('identity_document')}{fieldMark('identity_document')}</FormLabel>
                 <FormControl><Input placeholder={t('UsersPage.createDialog.identity_document_placeholder')} {...field} /></FormControl>
                 <FormMessage />
-                {renderExistingMatchHint('identity_document')}
+                {!isCard && renderExistingMatchHint('identity_document')}
               </FormItem>
             )} />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className={isCard ? 'contents' : 'grid gap-4 sm:grid-cols-2'}>
               <FormField control={infoForm.control} name="birth_date" render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('UsersPage.createDialog.birth_date')}{addedMark('birth_date')}</FormLabel>
@@ -924,7 +956,7 @@ export function PatientInfoTab({
                 </FormItem>
               )} />
               <FormField control={infoForm.control} name="sex" render={({ field }) => (
-                <FormItem>
+                <FormItem className={extraClass}>
                   <FormLabel>{t('UsersPage.createDialog.sex')}{addedMark('sex')}</FormLabel>
                   <Select onValueChange={(value) => field.onChange(value === 'none' ? null : value)} value={field.value || 'none'}>
                     <FormControl>
@@ -942,16 +974,16 @@ export function PatientInfoTab({
             </div>
             <FormField control={infoForm.control} name="phone" render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('UsersPage.createDialog.phone')}{addedMark('phone')}</FormLabel>
+                <FormLabel>{t('UsersPage.createDialog.phone')}{addedMark('phone')}{fieldMark('phone')}</FormLabel>
                 <FormControl>
                   <PhoneInput {...field} defaultCountry="UY" onChange={field.onChange} value={field.value} />
                 </FormControl>
                 <FormMessage />
-                {renderExistingMatchHint('phone')}
+                {!isCard && renderExistingMatchHint('phone')}
               </FormItem>
             )} />
             <FormField control={infoForm.control} name="alternative_phone" render={({ field }) => (
-              <FormItem>
+              <FormItem className={extraClass}>
                 <FormLabel>{t('UsersPage.createDialog.landlinePhone')}{addedMark('alternative_phone')}</FormLabel>
                 <FormControl>
                   <PhoneInput {...field} defaultCountry="UY" onChange={field.onChange} value={field.value} />
@@ -972,8 +1004,12 @@ export function PatientInfoTab({
                 <FormMessage />
               </FormItem>
             )} />
+            {/* En la tarjeta el aviso va a todo el ancho: en una columna empujaría los demás campos. */}
+            {isCard && existingCandidates.length > 0 && (
+              <div className="col-span-full mb-4">{renderExistingMatchHint(existingMatchAnchor)}</div>
+            )}
             <FormField control={infoForm.control} name="address" render={({ field }) => (
-              <FormItem>
+              <FormItem className={extraClass}>
                 <FormLabel>{t('UsersPage.createDialog.address')}{addedMark('address')}</FormLabel>
                 <FormControl><Input placeholder={t('UsersPage.createDialog.addressPlaceholder')} {...field} /></FormControl>
                 <FormMessage />
@@ -981,11 +1017,11 @@ export function PatientInfoTab({
             )} />
             {/* Grupos, doctor asignado, dependencia y estado son campos de gestión
                 interna: el paciente no los ve ni los edita en su portal. */}
-            {!isPortal && (userId || completing
+            {!isPortal && asExtra(userId || completing
               ? <PatientGroupsField patientId={userId || completing!.user.id} onDirtyChange={setGroupsDirty} />
               : <PatientGroupsField value={pendingGroupIds} onChange={setPendingGroupIds} onDirtyChange={setGroupsDirty} />)}
             {!isPortal && <FormField control={infoForm.control} name="doctor_id" render={({ field }) => (
-              <FormItem>
+              <FormItem className={extraClass}>
                 <FormLabel>{t('UsersPage.createDialog.doctor')}{addedMark('doctor_id')}</FormLabel>
                 <FormControl>
                   <DoctorSelector
@@ -1008,7 +1044,7 @@ export function PatientInfoTab({
               </FormItem>
             )} />}
             <FormField control={infoForm.control} name="mutual_society_id" render={({ field }) => (
-              <FormItem>
+              <FormItem className={extraClass}>
                 <FormLabel>{t('UsersPage.mutualSociety.select')}{addedMark('mutual_society_id')}</FormLabel>
                 {/* Si el valor llega antes que su opción (la lista carga aparte), el Select dispara un
                     cambio con '' y guardar borraría la mutualista. Elegir "Sin asignar" manda 'none'. */}
@@ -1032,16 +1068,16 @@ export function PatientInfoTab({
             )} />
             {!isPortal && showDependentField && (
               <FormField control={infoForm.control} name="is_dependent" render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                <FormItem className={cn('flex flex-row items-center space-x-3 space-y-0', extraClass)}>
                   <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={!!presetResponsible || lockDependentCheckbox} /></FormControl>
                   <FormLabel>{t('UsersPage.createDialog.isDependent')}</FormLabel>
                 </FormItem>
               )} />
             )}
-            {!isPortal && showDependentField && lockDependentCheckbox && (
+            {!isPortal && showDependentField && lockDependentCheckbox && asExtra(
               <p className="text-xs text-muted-foreground">{t('UsersPage.dependents.draft.checkboxLocked')}</p>
             )}
-            {!isPortal && showDependentField && isDependent ? (
+            {!isPortal && showDependentField && isDependent ? asExtra(
               <ResponsibleContactField
                 form={infoForm}
                 currentUserId={user?.id ?? userId}
@@ -1052,13 +1088,13 @@ export function PatientInfoTab({
                 onContactMoved={onContactMoved}
               />
             ) : null}
-            {!isPortal && !isDependent && renderDependents?.({
+            {!isPortal && !isDependent && asExtra(renderDependents?.({
               patient: user,
               guardianName: normalizePersonName(infoForm.watch('name') ?? ''),
-            })}
+            }))}
             {showNotes && (
               <FormField control={infoForm.control} name="notes" render={({ field }) => (
-                <FormItem>
+                <FormItem className={extraClass}>
                   <FormLabel>{t('UsersPage.notes.title')}{addedMark('notes')}</FormLabel>
                   <FormControl>
                     <Textarea {...field} placeholder={t('UsersPage.notes.placeholder')} className="min-h-[100px] resize-none" />
@@ -1070,11 +1106,24 @@ export function PatientInfoTab({
             {/* Estado administrativo — no tiene sentido para el paciente en su propio portal */}
             {!isPortal && (
               <FormField control={infoForm.control} name="is_active" render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                <FormItem className={cn('flex flex-row items-center space-x-3 space-y-0', extraClass)}>
                   <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                   <FormLabel>{t('UsersPage.createDialog.isActive')}</FormLabel>
                 </FormItem>
               )} />
+            )}
+            {isCard && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="order-1 col-span-full -ml-2 mb-3 h-8 w-fit px-2 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
+                aria-expanded={showMore}
+                onClick={() => setShowMore((v) => !v)}
+              >
+                <ChevronRight className={cn('mr-1 h-3.5 w-3.5 transition-transform', showMore && 'rotate-90')} aria-hidden="true" />
+                {t('Common.moreDetails')}
+              </Button>
             )}
           </fieldset>
         </div>
@@ -1086,12 +1135,17 @@ export function PatientInfoTab({
                 {t('UsersPage.createDialog.cancel')}
               </DialogCancelButton>
             )}
+            {onCancel && (
+              <Button type="button" variant="ghost" size="sm" disabled={isSaving} onClick={onCancel}>
+                {t('UsersPage.createDialog.cancel')}
+              </Button>
+            )}
             <Button type="submit" size="sm" disabled={isSaving || (isPortal && !isDirty)}>
               {isSaving
                 ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t('UsersPage.notes.saving')}</>
                 : completing
                   ? t('PatientMatch.completing.saveAndUse')
-                  : draftDependent ? t('UsersPage.dependents.draft.submit') : t('UsersPage.notes.save')}
+                  : draftDependent ? t('UsersPage.dependents.draft.submit') : submitLabel ?? t('UsersPage.notes.save')}
             </Button>
           </div>
         )}

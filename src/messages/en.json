@@ -7663,6 +7663,7 @@
     }
   },
   "Common": {
+    "moreDetails": "More details",
     "accessDenied": "Access Denied",
     "noPermission": "You do not have permission to access this page.",
     "loading": "Loading...",
@@ -11801,6 +11802,23 @@
       "original": "Original",
       "review": "Review"
     },
+    "person": {
+      "patient": "Patient",
+      "newPatient": "New patient",
+      "newDoctor": "New doctor",
+      "newHint": "Check the details and add what is missing.",
+      "newHintPhoto": "Check the details against the photo and add what is missing.",
+      "unregistered": "Not registered",
+      "onOrder": "As written on the order",
+      "noName": "Unnamed patient",
+      "pickPatient": "Choose patient",
+      "searchOther": "Search for another",
+      "change": "Change",
+      "cancel": "Cancel",
+      "done": "Done",
+      "editContact": "Edit details",
+      "editContactHint": "Edit the details saved on this order"
+    },
     "form": {
       "title": "New study order",
       "editTitle": "Edit order {number}",
@@ -11901,6 +11919,8 @@
       "deliveredTitle": "Order delivered"
     },
     "validation": {
+      "patientUnfinished": "Finish registering the patient, or cancel it, before saving.",
+      "doctorUnfinished": "Finish registering the doctor, or cancel it, before saving.",
       "patientNameRequired": "Patient name is required",
       "itemsRequired": "Select at least one study",
       "reasonRequired": "A reason is required",

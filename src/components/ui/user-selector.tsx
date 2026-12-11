@@ -43,6 +43,8 @@ interface UserSelectorProps {
      *  the existing call sites keep the same three fields. Used by the study-order
      *  form, where the referring dentist identifies the patient by CI. */
     showIdentityDocument?: boolean;
+    /** Arranca con la lista abierta (el host lo muestra al tocar "Buscar"). */
+    defaultOpen?: boolean;
 }
 
 export function UserSelector({
@@ -59,6 +61,7 @@ export function UserSelector({
     openCreateToken,
     onRequestCreate,
     showIdentityDocument = false,
+    defaultOpen = false,
 }: UserSelectorProps) {
     const t = useTranslations();
     const placeholder = placeholderProp ?? t('EntitySelectors.searchPlaceholder');
@@ -67,7 +70,7 @@ export function UserSelector({
     const { hasPermission } = usePermissions();
     // Poner a otra ficha a cargo del paciente nuevo la modifica; proveedores no aplica.
     const canAdoptDependents = filterType === 'PACIENTE' && hasPermission(PATIENTS_PERMISSIONS.UPDATE);
-    const [open, setOpen] = React.useState(false);
+    const [open, setOpen] = React.useState(defaultOpen);
     const [searchQuery, setSearchQuery] = React.useState('');
     const [users, setUsers] = React.useState<User[]>([]);
     const [selectedUserCache, setSelectedUserCache] = React.useState<User | null>(null);
