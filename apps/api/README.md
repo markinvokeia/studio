@@ -26,14 +26,16 @@ servidor, creado el 14/12/2026:
 - `DATABASE_URL` apunta a `dev-migration`: ahí van las revisiones de Alembic, los tests contra base
   (`devdb`), el registro de ejecución (`exec_runs`/`exec_steps`) y el outbox.
 - `DEV_DATABASE_URL` apunta a DEV, **solo para leer**: clonarla y comparar. Nunca se migra ni se escribe.
-- DEV sigue en la revisión `0003` (solo `alembic_version`, `outbox`, `exec_runs` y `exec_steps`, de antes
-  del clon); todo lo posterior se aplica solo en `dev-migration`.
-- Las dos bases se separan con el uso: n8n de DEV escribe en DEV y lo migrado escribe en el clon. Para
-  traer los datos de DEV de nuevo, `pnpm api:db:clone --confirm` borra `dev-migration`, la vuelve a copiar
-  de DEV y le aplica las revisiones pendientes (sin `--confirm` solo simula). Lo que se haya escrito en el
-  clon se pierde.
-- La paridad compara n8n de DEV (que lee DEV) con el backend local (que lee el clon): los casos que leen
-  datos que cambiaron desde el último clon pueden diferir por eso; volver a clonar antes de una corrida.
+- DEV no tiene ningún objeto de la migración (ni `alembic_version`, ni `outbox`, ni `exec_*`): queda tal
+  cual la usa n8n. El clon se marca en `0001` (= el esquema de DEV) y recibe las revisiones.
+- **Mismos datos, distinta estructura.** n8n (sobre DEV) y el backend nuevo (sobre el clon) se prueban
+  con el mismo juego de datos: la estructura del clon avanza con las revisiones, pero la lógica y los flujos
+  tienen que responder igual que en DEV. Por eso:
+  - `pnpm test:migration` arranca recreando el clon (`sync`: `pnpm api:db:clone --confirm`, unos 2 min;
+    `--skip sync` para no hacerlo). Lo que se haya escrito en el clon se pierde.
+  - Toda revisión de Alembic tiene que aplicarse sobre una copia fresca de DEV **conservando los datos**
+    (las columnas nuevas llevan valor por defecto o se rellenan desde lo que ya hay).
+  - Los casos de paridad que escriben corren el mismo caso en las dos bases y limpian en las dos.
 
 ### Primera vez
 

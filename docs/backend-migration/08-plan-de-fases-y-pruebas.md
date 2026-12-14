@@ -27,7 +27,7 @@ En paralelo y desde ya: las correcciones de seguridad urgentes (U1–U8 de [03](
 | Correcciones U1–U8 | En n8n, verificadas en cada instancia | Pendiente |
 | **Next 16 + React 19** | Commit propio, con la suite E2E antes y después (D14) | Pendiente |
 | **Alembic** | Baseline = esquema de DEV (solo lectura para generarla); `alembic stamp` en DEV; `database/` queda como historia | Hecho (etapa 04 = `f0-feat0.4`) |
-| **Base `dev-migration`** | Clon de DEV para el backend nuevo (D18); `pnpm api:db:clone`; DEV queda en la `0003` | Hecho (`f0-feat0.7`) |
+| **Base `dev-migration`** | Clon de DEV para el backend nuevo (D18); `pnpm api:db:clone`; DEV sin objetos de la migración; la suite reclona antes de probar (mismos datos) | Hecho (`f0-feat0.7`) |
 | Diff de esquema por cliente | Cada cliente contra la baseline, solo lectura | Pendiente |
 | **Redis + Taskiq + outbox** | Redis local, worker y scheduler de Taskiq, tabla `outbox` (revisión `0002`, aplicada en DEV), despacho con préstamo, reintentos y barrido | Hecho (`f0-feat0.5`) |
 | Núcleo | `RequestContext` con tenant, `UnitOfWork` con `SET LOCAL`, RFC 9457, registro de ejecución (`exec_runs`/`exec_steps`, revisión `0003`), `/health/live` y `/health/ready`, límite de tamaño, Ruff `S608`/`DTZ` | Hecho (`f0-feat0.6`); el usuario del contexto llega con la ola 1 (auth) |

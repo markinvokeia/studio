@@ -51,7 +51,7 @@ En DEV conviven las dos cosas mientras dura la migración. **En producción no h
 
 ## 4. Paridad por resultado de negocio
 
-Para cada operación migrada se ejecuta el **mismo caso de negocio** por los dos caminos contra la base de DEV y se compara el efecto:
+Para cada operación migrada se ejecuta el **mismo caso de negocio** por los dos caminos y se compara el efecto: n8n de DEV sobre la base DEV, y `/v1` + adaptador sobre `dev-migration`. Las dos bases tienen **los mismos datos** (la suite recrea el clon desde DEV antes de probar, D18) aunque la estructura del clon ya haya avanzado: la lógica tiene que responder igual.
 
 | Se compara | Cómo |
 | --- | --- |
@@ -62,7 +62,7 @@ Para cada operación migrada se ejecuta el **mismo caso de negocio** por los dos
 | **Errores** | Los mismos casos inválidos se rechazan (código y motivo equivalentes) |
 
 - Los casos de **lectura** se comparan directamente (misma entrada → misma información).
-- Los de **escritura** crean sus datos de prueba, comparan el efecto y **limpian lo que crearon** (la base de DEV es compartida).
+- Los de **escritura** crean el mismo dato de prueba en las dos bases, comparan el efecto y **limpian lo que crearon en las dos** (DEV es compartida).
 - Las **diferencias a propósito** (correcciones de seguridad, transacciones que ahora rechazan lo que antes quedaba a medias, llamadas fusionadas) se declaran en el caso con su motivo.
 - Se corre con la suite (`pnpm test:migration`) y se carga en la planilla Tests-Backend.
 

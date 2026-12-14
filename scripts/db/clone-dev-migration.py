@@ -7,7 +7,12 @@ en el mismo servidor.
 Qué hace, en orden:
 1. Borra `dev-migration` (cerrando sus conexiones) y la crea vacía.
 2. Copia DEV con pg_dump | pg_restore (TEMPLATE no sirve: n8n siempre tiene conexiones abiertas a DEV).
-3. Aplica las revisiones de Alembic pendientes (`alembic upgrade head`) sobre el clon.
+3. La marca en la revisión 0001 (DEV no tiene `alembic_version`: no se migra) y le aplica las revisiones
+   pendientes (`alembic upgrade head`).
+
+Así el clon tiene siempre **los mismos datos que DEV** con la estructura nueva: n8n (sobre DEV) y el backend
+nuevo (sobre el clon) se prueban con el mismo juego de datos. Por eso cada revisión de Alembic tiene que
+poder aplicarse sobre una copia fresca de DEV conservando los datos.
 
 DEV solo se lee. Sin --confirm solo muestra lo que haría.
 
@@ -100,7 +105,11 @@ def main() -> None:
         dump = str(Path(tmp) / "dev.dump")
         run([pg_bin("pg_dump"), "-d", source, "-Fc", "-f", dump], src_env)
         run([pg_bin("pg_restore"), "-d", target, "--no-owner", "--exit-on-error", dump], dst_env)
-    print("Copia lista. Aplicando revisiones de Alembic…")
+    # DEV no tiene alembic_version (no se migra): la copia es el esquema inicial 0001 y se marca así.
+    print("Copia lista. Marcando la revisión 0001 y aplicando las pendientes…")
+    r = subprocess.run(["uv", "run", "alembic", "stamp", "0001"], cwd=API, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit("alembic stamp 0001 falló:\n" + r.stderr[-2000:])
     r = subprocess.run(["uv", "run", "alembic", "upgrade", "head"], cwd=API, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit("alembic upgrade head falló:\n" + r.stderr[-2000:])

@@ -2,6 +2,7 @@
 /**
  * Suite de pruebas de la migración n8n → backend Python. Corre todo, en orden, y deja un reporte por etapa:
  *
+ *   0. Mismos datos             recrea dev-migration desde DEV + revisiones (pnpm api:db:clone --confirm)
  *   1. Calidad del backend      ruff + mypy                              (pnpm api:check)
  *   2. Unitarias del backend    pytest, sin red                          (pnpm api:test)
  *   3. Paridad n8n ↔ local      mismo pedido a los dos, misma respuesta  (pnpm api:parity)
@@ -9,9 +10,12 @@
  *
  * Requisitos: backend local arriba (`pnpm api:dev`) para 3 y 4, y front local (`pnpm dev:local`) para 4.
  *
+ * El paso 0 hace que n8n (sobre DEV) y el backend nuevo (sobre dev-migration) partan del mismo juego de
+ * datos: la estructura de dev-migration avanza con las revisiones, pero la lógica tiene que responder igual.
+ *
  *   pnpm test:migration                       # todo, etiqueta 'latest'
  *   pnpm test:migration -- --label 03-docs-e2e
- *   pnpm test:migration -- --skip e2e         # saltear pasos: check, unit, parity, e2e (separados por coma)
+ *   pnpm test:migration -- --skip e2e         # saltear pasos: sync, check, unit, parity, e2e (separados por coma)
  *
  * Salida: apps/api/parity-reports/<etiqueta>-suite.{md,json} (+ <etiqueta>.{md,json} de la paridad y
  * <etiqueta>.playwright.json de Playwright). Esos JSON son los que se cargan en la planilla de seguimiento.
@@ -50,6 +54,9 @@ function run(name, cmd, argv, { cwd = ROOT, env = {} } = {}) {
 async function up(url) {
   try { const r = await fetch(url, { signal: AbortSignal.timeout(5000) }); return r.ok; } catch { return false; }
 }
+
+// 0: mismos datos en las dos bases
+run('sync', 'uv', ['run', 'python', '../../scripts/db/clone-dev-migration.py', '--confirm'], { cwd: API });
 
 // 1 y 2
 run('check', 'uv', ['run', 'ruff', 'check', '.'], { cwd: API });
