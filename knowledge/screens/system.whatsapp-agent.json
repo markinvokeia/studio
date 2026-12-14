@@ -8,7 +8,8 @@
     "Debajo de «Agente habilitado», con el agente encendido, está «Ocultar precios de los servicios»: el agente no dice cuánto cuesta nada del catálogo, responde con el mensaje que cargues y ofrece agendar una consulta. El saldo y las facturas del paciente los sigue informando.",
     "En «Funciones del agente» elegís, para agendar, reagendar, cancelar, registrar pacientes y estado de cuenta, si lo hace el agente, si deriva a una persona del equipo (pasa la conversación a recepción con los datos que dio el paciente) o si no está disponible por WhatsApp (responde con tu mensaje y no deriva).",
     "«Modo de prueba» sirve para probar el agente sin pacientes reales: solo responde a los números de la lista y agenda solo en el calendario de prueba. Las alertas automáticas por WhatsApp también van solo a esos números. Acordate de apagarlo al pasar a uso real.",
-    "En «Cuando atiende una persona» se define cuánto tiempo se calla el agente después de derivar o después del último mensaje que mande el equipo desde la app de WhatsApp Business (texto, audio o archivo)."
+    "En «Cuando atiende una persona» se define cuánto tiempo se calla el agente después de derivar o después del último mensaje que mande el equipo desde la app de WhatsApp Business (texto, audio o archivo).",
+    "«Probar agente» (arriba a la derecha) abre una conversación con el agente sin pasar por WhatsApp: elegís como qué paciente escribís (o un número sin registrar) y ves qué herramientas usó en cada respuesta. Es el agente real: lo que agenda, cancela o registra queda guardado. Si cambiaste algo en esta pantalla y no lo guardaste, la prueba usa esos cambios."
   ],
   "useCases": [
     "onboarding.whatsapp",
@@ -37,6 +38,10 @@
     "system.whatsapp-agent.field.feature-booking": {
       "label": "Agendar turnos",
       "description": "«La hace el agente»: busca horarios y agenda. «Derivar a una persona»: pasa la conversación a recepción para que agende. «No disponible por WhatsApp»: responde con el mensaje de no disponible."
+    },
+    "system.whatsapp-agent.field.booking-service": {
+      "label": "Servicio de los turnos",
+      "description": "Servicio con el que el agente agenda todos los turnos nuevos (define la duración); lo que cuenta el paciente queda en las notas. Sin elegir, usa el servicio llamado «Consulta general». Si el servicio no existe o está inactivo, la pantalla avisa en rojo y el agente deriva a una persona en lugar de agendar."
     },
     "system.whatsapp-agent.field.feature-reschedule": {
       "label": "Reagendar turnos",
@@ -120,7 +125,19 @@
     },
     "system.whatsapp-agent.field.followup-hours": {
       "label": "Enviar el recordatorio después de",
-      "description": "Horas sin respuesta del paciente (1 a 23)."
+      "description": "Horas sin respuesta del paciente, sin tope. Desde 24 horas el seguimiento siempre sale con la plantilla elegida abajo."
+    },
+    "system.whatsapp-agent.section.followup-templates": {
+      "label": "Plantilla para retomar después de 24 horas",
+      "description": "Si el paciente escribió hace menos de 24 horas el agente le manda su propio mensaje; si pasó más, WhatsApp solo permite una plantilla aprobada y se envía la elegida acá, con sus datos completados. Se pueden elegir las plantillas de WhatsApp activas de tipo «Seguimiento del agente» o «Paciente» sin botones de respuesta rápida; las demás (de cita, factura, con botones) aparecen deshabilitadas con el motivo. Si no se puede enviar, el sistema avisa a los administradores (como mucho una vez por día)."
+    },
+    "system.whatsapp-agent.field.followup-template": {
+      "label": "Plantilla para pacientes registrados",
+      "description": "Opcional con menos de 24 horas de espera; obligatoria con 24 o más (sin ella no se puede guardar). Muestra cómo le llega al paciente con datos de ejemplo y avisa si WhatsApp todavía no la aprobó."
+    },
+    "system.whatsapp-agent.field.followup-template-unregistered": {
+      "label": "Plantilla para números sin registrar",
+      "description": "Una plantilla que no use el nombre del paciente. Sin elegir, se usa la de pacientes registrados si no lleva el nombre; si lo lleva, a esos números no se les manda el seguimiento después de 24 horas."
     },
     "system.whatsapp-agent.section.messages": {
       "label": "Citas y plantillas"
@@ -152,6 +169,58 @@
     "system.whatsapp-agent.section.hours": {
       "label": "Horario",
       "description": "Fuera de horario responde con el mensaje de ausencia."
+    },
+    "system.whatsapp-agent.btn.sandbox-open": {
+      "label": "Probar agente",
+      "description": "Abre o cierra el panel para conversar con el agente como un paciente. Requiere el permiso «Probar agente de WhatsApp»."
+    },
+    "system.whatsapp-agent.section.sandbox": {
+      "label": "Probar agente",
+      "description": "Conversación de prueba con el mismo agente que atiende WhatsApp. Las citas, cancelaciones y altas que haga son reales."
+    },
+    "system.whatsapp-agent.section.sandbox-target": {
+      "label": "Como quién se escribe",
+      "description": "Un paciente (se lo busca por nombre, cédula o teléfono) o un número sin registrar. Un paciente sin celular se puede elegir, con aviso: por WhatsApp nunca podría escribir."
+    },
+    "system.whatsapp-agent.field.sandbox-patient-search": {
+      "label": "Buscar paciente",
+      "description": "El agente lo identifica por su celular, igual que en WhatsApp; si lo comparte con otros pacientes, no sabrá quién es y derivará."
+    },
+    "system.whatsapp-agent.field.sandbox-number": {
+      "label": "Número sin registrar",
+      "description": "Para probar a alguien que todavía no es paciente, por ejemplo el alta por WhatsApp. Si se registra, el paciente se crea de verdad."
+    },
+    "system.whatsapp-agent.btn.sandbox-use-number": {
+      "label": "Usar número",
+      "description": "Abre la conversación de prueba desde ese número."
+    },
+    "system.whatsapp-agent.btn.sandbox-change-target": {
+      "label": "Cambiar",
+      "description": "Elegir otro paciente o número; empieza una conversación nueva."
+    },
+    "system.whatsapp-agent.btn.sandbox-restart": {
+      "label": "Conversación nueva",
+      "description": "Empieza de cero con el mismo paciente: el agente no recuerda lo anterior."
+    },
+    "system.whatsapp-agent.field.sandbox-use-draft": {
+      "label": "Probar con los cambios sin guardar",
+      "description": "Solo aparece si hay cambios sin guardar en precios, funciones o instrucciones. Encendido, la prueba los usa; apagado, usa lo guardado. No cambia lo que reciben los pacientes."
+    },
+    "system.whatsapp-agent.section.sandbox-conversation": {
+      "label": "Conversación",
+      "description": "Tus mensajes como paciente a la derecha y los del agente a la izquierda. Debajo de cada respuesta, «herramientas usadas» muestra qué consultó o hizo el agente."
+    },
+    "system.whatsapp-agent.field.sandbox-message": {
+      "label": "Mensaje",
+      "description": "Lo que mandaría el paciente. Enter envía; Mayús+Enter hace un salto de línea."
+    },
+    "system.whatsapp-agent.btn.sandbox-send": {
+      "label": "Enviar",
+      "description": "Manda el mensaje y espera la respuesta del agente (puede tardar unos segundos)."
+    },
+    "system.whatsapp-agent.btn.sandbox-resume": {
+      "label": "Reanudar agente",
+      "description": "Después de que el agente derivó a una persona, vuelve a responder en esta prueba."
     },
     "system.whatsapp-agent.btn.save": {
       "label": "Guardar"

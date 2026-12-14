@@ -38,6 +38,8 @@ interface AgentExtraSectionsProps {
     canUpdate: boolean;
     calendars: AgentCalendarOption[];
     landingAvailable: boolean;
+    /** Plantillas del seguimiento (estado y guardado de la página): van debajo de las horas. */
+    followupTemplates?: React.ReactNode;
 }
 
 const DEFAULT_COLOR = '#8B5CF6';
@@ -54,6 +56,7 @@ export function AgentExtraSections({
     canUpdate,
     calendars,
     landingAvailable,
+    followupTemplates,
 }: AgentExtraSectionsProps) {
     const t = useTranslations('WhatsAppAgentConfigPage');
     const [newPhone, setNewPhone] = React.useState('');
@@ -106,7 +109,7 @@ export function AgentExtraSections({
                         type="number"
                         inputMode="numeric"
                         min={min}
-                        max={max}
+                        max={Number.isFinite(max) ? max : undefined}
                         step={1}
                         className="w-28"
                         value={settings[field]}
@@ -117,7 +120,9 @@ export function AgentExtraSections({
                     <span className="text-sm text-muted-foreground">{t(`units.${unit}`)}</span>
                 </div>
                 <p className={cn('text-sm', errors[field] ? 'text-destructive' : 'text-muted-foreground')}>
-                    {errors[field] ? t('errors.range', { min, max }) : t(`fields.${field}.help`)}
+                    {errors[field]
+                        ? Number.isFinite(max) ? t('errors.range', { min, max }) : t('errors.min', { min })
+                        : t(`fields.${field}.help`)}
                 </p>
             </div>
         );
@@ -278,8 +283,9 @@ export function AgentExtraSections({
                         />
                     </div>
                     {settings.followupEnabled && (
-                        <div className="ml-4 border-l-2 pl-4">
+                        <div className="ml-4 space-y-4 border-l-2 pl-4">
                             {numberField('followupHours', 'hours', 'system.whatsapp-agent.field.followup-hours')}
+                            {followupTemplates}
                         </div>
                     )}
                 </CardContent>

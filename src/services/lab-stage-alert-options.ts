@@ -42,7 +42,8 @@ export async function fetchLabStageAlertOptions(options?: ApiRequestOptions): Pr
       .map((tpl) => ({ id: Number(tpl.id), name: String(tpl.name ?? tpl.code ?? tpl.id) }))
       .sort(byName),
     whatsappTemplates: rowsOf(whatsappTemplates)
-      .filter((tpl) => tpl.id != null && String(tpl.type ?? 'WHATSAPP').toUpperCase() === 'WHATSAPP')
+      // Las del seguimiento del agente (whatsapp_followup) solo las completa el flujo "Whats App".
+      .filter((tpl) => tpl.id != null && String(tpl.type ?? 'WHATSAPP').toUpperCase() === 'WHATSAPP' && tpl.entity_type !== 'whatsapp_followup')
       .map((tpl) => ({ id: Number(tpl.id), name: String(tpl.name ?? tpl.code), code: String(tpl.code ?? ''), entity_type: tpl.entity_type ?? null }))
       .sort(byName),
   };

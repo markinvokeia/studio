@@ -26,6 +26,7 @@ import type {
   SessionCompletedNotification,
   UnifiedNotification,
   WhatsappHandoffRequestedNotification,
+  WhatsappFollowupFailedNotification,
   LabOrderAlertNotification,
 } from '@/lib/types';
 import { normalizeTratamiento } from '@/lib/utils';
@@ -88,6 +89,7 @@ interface BackendNotification {
     | 'appointment_reassigned'
     | 'appointment_updated'
     | 'whatsapp_handoff_requested'
+    | 'whatsapp_followup_failed'
     | 'lab_order_alert';
   reminder_id?: string | null;
   status: 'pending' | 'read' | 'dismissed';
@@ -238,6 +240,17 @@ function normalizeBackendNotification(n: BackendNotification): UnifiedNotificati
         lastMessage: m.last_message ?? m.message_text ?? '',
         reason: m.reason ?? '',
       } satisfies WhatsappHandoffRequestedNotification;
+
+    case 'whatsapp_followup_failed':
+      return {
+        ...base,
+        type: 'whatsapp_followup_failed',
+        reason: String(m.reason_code ?? ''),
+        templateCode: String(m.template_code ?? ''),
+        phone: String(m.phone ?? ''),
+        patientName: String(m.patient_name ?? ''),
+        detail: String(m.detail ?? ''),
+      } satisfies WhatsappFollowupFailedNotification;
 
     case 'lab_order_alert':
       return {

@@ -643,7 +643,22 @@
     "labOrderPastDueTitle": "Orden de laboratorio con entrega vencida",
     "labOrderDaysInStage": "{count, plural, one {# día} other {# días}} en la etapa",
     "labOrderDaysPastDue": "{count, plural, one {# día} other {# días}} de atraso en la entrega",
-    "actionViewLabOrder": "Ver orden"
+    "actionViewLabOrder": "Ver orden",
+    "followupFailedTitle": "Seguimiento de WhatsApp no enviado",
+    "followupFailedConversation": "Conversación",
+    "followupFailedHint": "Mientras no se corrija, los seguimientos de más de 24 horas no salen. Este aviso se repite como mucho una vez por día.",
+    "actionOpenAgentConfig": "Revisar el agente de WhatsApp",
+    "followupFailedReasons": {
+      "template_missing": "La plantilla configurada ya no está activa o se borró.",
+      "template_not_found": "La plantilla «{template}» no está en la cuenta de WhatsApp.",
+      "template_not_approved": "WhatsApp no aprobó la plantilla «{template}».",
+      "template_unsupported": "La plantilla «{template}» tiene botones o un encabezado que el seguimiento no puede completar.",
+      "variables_mismatch": "Las variables de «{template}» no coinciden con las de WhatsApp: revisala en Plantillas de comunicación.",
+      "empty_variable": "Falta un dato para completar la plantilla «{template}».",
+      "templates_unavailable": "No se pudieron consultar las plantillas de WhatsApp.",
+      "send_rejected": "WhatsApp rechazó el envío de la plantilla «{template}».",
+      "unknown": "No se pudo enviar el seguimiento con la plantilla «{template}»."
+    }
   },
   "Header": {
     "toggleLanguage": "Cambiar idioma",
@@ -6634,7 +6649,8 @@
           "patient": "Paciente",
           "appointment": "Cita",
           "invoice": "Factura",
-          "lab_order": "Orden de laboratorio (aviso al equipo)"
+          "lab_order": "Orden de laboratorio (aviso al equipo)",
+          "whatsapp_followup": "Seguimiento del agente (más de 24 h)"
         },
         "searchLabel": "Template de Meta/YCloud",
         "searchPlaceholder": "Buscar por nombre de template...",
@@ -6673,7 +6689,10 @@
           "labOrderDaysInStage": "Días en la etapa",
           "labOrderDoctor": "Doctor de la orden",
           "labOrderTeeth": "Piezas",
-          "labOrderDueDate": "Entrega estimada"
+          "labOrderDueDate": "Entrega estimada",
+          "patientFirstName": "Nombre de pila del paciente",
+          "followupTopic": "Lo que quedó pendiente (resumen breve)",
+          "followupLastContactDate": "Fecha del último mensaje"
         }
       }
     },
@@ -6954,6 +6973,17 @@
       "replyPlaceholder": "Los precios se informan en la consulta, según lo que necesite cada paciente.",
       "replyHelp": "Opcional. El agente usa este texto como base y lo adapta a la conversación sin cambiar su sentido. Si se deja vacío, usa el del ejemplo."
     },
+    "bookingService": {
+      "label": "Servicio de los turnos",
+      "description": "El agente agenda todos los turnos nuevos con este servicio, que define su duración. Lo que cuente el paciente queda en las notas de la cita.",
+      "defaultOption": "{name} (predeterminado)",
+      "useDefault": "Volver a «{name}»",
+      "unknownService": "Servicio no disponible",
+      "problems": {
+        "inactive": "«{name}» no está activo o se borró del catálogo: el agente no puede agendar y deriva a una persona. Elegí otro servicio.",
+        "noDefault": "No hay ningún servicio activo llamado «{name}»: el agente no puede agendar turnos y deriva a una persona. Elegí el servicio con el que agenda."
+      }
+    },
     "features": {
       "title": "Funciones del agente",
       "description": "Elegí quién hace cada tarea cuando un paciente la pide por WhatsApp. Lo demás (información de la clínica, servicios, sedes, horarios y las citas del paciente) lo sigue respondiendo el agente.",
@@ -7078,7 +7108,7 @@
       },
       "followupHours": {
         "label": "Enviar el recordatorio después de",
-        "help": "Horas sin respuesta del paciente. Hasta 23: pasadas 24 horas desde su último mensaje, WhatsApp no permite escribirle."
+        "help": "Horas sin respuesta del paciente. Si pasaron más de 24 horas desde su último mensaje, WhatsApp solo deja escribirle con una plantilla aprobada: elegila abajo."
       },
       "debounceSeconds": {
         "label": "Espera para juntar mensajes",
@@ -7117,7 +7147,8 @@
     },
     "errors": {
       "range": "Ingresá un número entero entre {min} y {max}.",
-      "calendarRequired": "Elegí el calendario de prueba: sin él, el agente no puede buscar horarios ni agendar."
+      "calendarRequired": "Elegí el calendario de prueba: sin él, el agente no puede buscar horarios ni agendar.",
+      "min": "Ingresá un número entero desde {min}."
     },
     "toast": {
       "errorTitle": "Error",
@@ -7128,6 +7159,118 @@
       "validationError": "Revise los rangos horarios: la hora de inicio debe ser menor que la de fin.",
       "partialSaveError": "Se guardó una parte de la configuración del agente, pero no toda. Revise los cambios y vuelva a guardar.",
       "extraValidationError": "Revisá los campos marcados en rojo."
+    },
+    "sandbox": {
+      "open": "Probar agente"
+    },
+    "followupTemplates": {
+      "title": "Plantilla para retomar después de 24 horas",
+      "description": "Si el paciente escribió hace menos de 24 horas, el agente le manda un mensaje propio. Si pasó más tiempo, WhatsApp solo permite una plantilla aprobada: se envía la que elijas acá, con sus datos completados.",
+      "placeholder": "Elegí una plantilla",
+      "preview": "Así le llega (con datos de ejemplo)",
+      "noPreview": "No se pudo ver el texto de la plantilla en WhatsApp.",
+      "notApproved": "WhatsApp todavía no la aprobó (estado: {status}): hasta que la apruebe, el seguimiento no sale.",
+      "notFoundInWhatsApp": "No está en la cuenta de WhatsApp: revisá el nombre y el idioma en Plantillas de comunicación.",
+      "unknownTemplate": "Plantilla no disponible (#{id})",
+      "noTemplates": "No hay plantillas para el seguimiento. Creá una en Sistema → Plantillas de comunicación, de WhatsApp y con el tipo «Seguimiento del agente».",
+      "catalogError": "No se pudieron cargar las plantillas de WhatsApp. Lo elegido se guarda igual.",
+      "unregisteredNotSent": "La plantilla elegida usa el nombre del paciente: a los números sin registrar no se les va a mandar el seguimiento después de 24 horas. Elegí una plantilla para ellos.",
+      "registered": {
+        "label": "Plantilla para pacientes registrados",
+        "none": "Ninguna",
+        "help": "Opcional: sin plantilla, las conversaciones de más de 24 horas se cierran sin mensaje.",
+        "helpRequired": "Obligatoria: con una espera de 24 horas o más el seguimiento siempre sale con plantilla."
+      },
+      "unregistered": {
+        "label": "Plantilla para números sin registrar",
+        "none": "La misma (si no usa el nombre)",
+        "help": "Sin el nombre del paciente. Si no elegís ninguna, se usa la de arriba cuando no lleva el nombre."
+      },
+      "problems": {
+        "entity": {
+          "appointment": "usa datos de una cita que el seguimiento no tiene",
+          "invoice": "usa datos de una factura que el seguimiento no tiene",
+          "lab_order": "es un aviso de laboratorio al equipo",
+          "other": "es de un tipo que el seguimiento no completa"
+        },
+        "buttons": "tiene botones de respuesta rápida",
+        "header": "su encabezado lleva archivo o variables",
+        "mismatch": "sus variables no coinciden con WhatsApp",
+        "unmapped": "tiene variables sin un dato del seguimiento",
+        "usesPatient": "usa el nombre del paciente"
+      },
+      "errors": {
+        "required": "Elegí una plantilla: con 24 horas o más el seguimiento no puede salir sin ella.",
+        "unavailable": "Esta plantilla ya no está activa o se borró. Elegí otra.",
+        "unusable": "Esta plantilla no se puede usar para el seguimiento. Elegí otra."
+      },
+      "sample": {
+        "firstName": "Ana",
+        "name": "Ana Gómez",
+        "clinic": "tu clínica",
+        "topic": "la confirmación de tu turno del viernes",
+        "date": "12 de diciembre"
+      }
+    }
+  },
+  "WhatsAppAgentSandbox": {
+    "title": "Probar agente",
+    "subtitle": "Escribile al agente como si fueras el paciente, sin pasar por WhatsApp.",
+    "close": "Cerrar la prueba",
+    "realActionsNotice": "Es el agente real: las citas que agende, cancele o reagende y los pacientes que registre quedan guardados, y pueden generar recordatorios al paciente.",
+    "unknownTarget": "Número sin registrar",
+    "identityByRecord": "Sin celular: el agente lo identifica por su ficha.",
+    "identityByPhone": "El agente lo identifica por su celular {phone}, como en WhatsApp.",
+    "identityNewNumber": "Escribe desde {phone}, un número sin registrar.",
+    "changeTarget": "Cambiar",
+    "restart": "Empezar una conversación nueva con el mismo paciente",
+    "draftOn": "Se prueba con los cambios sin guardar de esta pantalla.",
+    "draftOff": "Se prueba con la configuración guardada (hay cambios sin guardar).",
+    "empty": "Todavía no hay mensajes",
+    "emptyHint": "Escribí lo que mandaría el paciente por WhatsApp, por ejemplo «Hola, quiero un turno para el jueves».",
+    "paused": "El agente derivó la conversación a una persona y no responde hasta que lo reanudes.",
+    "resume": "Reanudar agente",
+    "placeholder": "Escribí como el paciente…",
+    "send": "Enviar",
+    "thinking": "El agente está respondiendo…",
+    "senderPatient": "Paciente (vos)",
+    "senderBot": "Agente",
+    "senderError": "Error",
+    "agentFailed": "El agente no pudo responder. Por WhatsApp el paciente recibiría el mensaje de error y el equipo un aviso.",
+    "steps": "{count, plural, one {# herramienta usada} other {# herramientas usadas}}",
+    "stepInput": "Datos enviados",
+    "stepOutput": "Respuesta",
+    "toast": {
+      "resumed": "El agente vuelve a responder en esta conversación de prueba."
+    },
+    "errors": {
+      "WA_SANDBOX_FORBIDDEN": "No tenés permiso para probar el agente de WhatsApp.",
+      "WA_SANDBOX_INVALID_TARGET": "Elegí un paciente o escribí un número de celular válido.",
+      "WA_SANDBOX_SESSION_NOT_FOUND": "La conversación de prueba ya no existe. Empezá una nueva.",
+      "WA_SANDBOX_EMPTY_MESSAGE": "Escribí un mensaje.",
+      "WA_SANDBOX_LOAD_FAILED": "No se pudo completar la operación. Probá de nuevo."
+    },
+    "warnings": {
+      "no_phone": "Este paciente no tiene celular: por WhatsApp nunca podría escribir. En la prueba se lo identifica por su ficha.",
+      "shared_phone": "El celular lo comparten {count} pacientes: el agente no sabrá quién escribe (igual que en WhatsApp) y va a derivar a una persona.",
+      "resolves_to_other": "Con este celular el agente reconoce a {name}, no a este paciente (este está inactivo).",
+      "number_registered": "Ese número ya es de {name}: el agente lo va a reconocer.",
+      "inactive_patient": "El paciente está inactivo."
+    },
+    "picker": {
+      "title": "¿Como quién le escribís al agente?",
+      "tabPatient": "Paciente",
+      "tabNumber": "Número sin registrar",
+      "searchPlaceholder": "Buscar por nombre, cédula o teléfono…",
+      "searching": "Buscando…",
+      "noResults": "No se encontraron pacientes.",
+      "searchHint": "Buscá el paciente como el que querés escribir.",
+      "noPhone": "Sin celular",
+      "dependent": "Dependiente",
+      "inactive": "Inactivo",
+      "numberHint": "Para probar a alguien que todavía no es paciente (por ejemplo, el alta por WhatsApp). Si se registra, el paciente se crea de verdad.",
+      "numberLabel": "Número de celular",
+      "useNumber": "Usar número"
     }
   },
   "SequencesPage": {

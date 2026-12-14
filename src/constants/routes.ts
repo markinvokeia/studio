@@ -166,6 +166,17 @@ export const API_ROUTES = {
     USER_CONTACT: '/user_contact',
     /** Lists WhatsApp templates as returned by YCloud (raw) — used to search/select a template's exact name + language when configuring a CommunicationTemplate */
     WHATSAPP_TEMPLATES: '/whatsapp-templates',
+    /** Ambiente de prueba del agente de WhatsApp (workflow "WhatsApp Agent Sandbox"). */
+    WHATSAPP_AGENT_SANDBOX: {
+        /** POST { patient_id } | { phone }: abre una conversación de prueba */
+        SESSIONS: '/whatsapp-agent/sandbox/sessions',
+        /** GET ?session_id (vacío = la última del usuario): sesión + historial */
+        SESSION: '/whatsapp-agent/sandbox/session',
+        /** POST { session_id, text, config_override? }: el agente responde (síncrono) */
+        MESSAGE: '/whatsapp-agent/sandbox/message',
+        /** POST { session_id }: reanuda el agente después de un handoff */
+        RESUME: '/whatsapp-agent/sandbox/resume',
+    },
     CLINIC_UPDATE: '/clinic/update',
     AVAILABILITY_EXCEPTIONS_SEARCH: '/availability_exceptions/search',
     AVAILABILITY_EXCEPTIONS_UPSERT: '/availability_exceptions/upsert',

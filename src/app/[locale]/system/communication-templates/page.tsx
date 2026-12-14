@@ -46,6 +46,7 @@ import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { createDefaultPagination } from '@/lib/pagination';
+import { FOLLOWUP_TEMPLATE_FIELD_KEYS } from '@/components/whatsapp-agent/agent-followup-templates';
 
 const templateFormSchema = (t: (key: string) => string) => z.object({
     id: z.union([z.string(), z.number()]).nullish(),
@@ -58,7 +59,7 @@ const templateFormSchema = (t: (key: string) => string) => z.object({
     body_text: z.string().nullish(),
     variables_schema: z.any().nullish(),
     provider_language: z.string().nullish(),
-    entity_type: z.enum(['patient', 'appointment', 'invoice', 'lab_order']).nullish(),
+    entity_type: z.enum(['patient', 'appointment', 'invoice', 'lab_order', 'whatsapp_followup']).nullish(),
     default_sender: z.string().nullish(),
     attachments_config: z.any().nullish(),
     is_active: z.boolean().default(true),
@@ -78,12 +79,17 @@ const WHATSAPP_ENTITY_FIELD_KEYS: Record<WhatsAppTemplateEntityType, string[]> =
         'recipient.name', 'patient.name', 'clinic.name', 'lab_order.number', 'lab_order.work', 'lab_order.laboratory',
         'lab_order.stage', 'lab_order.days_in_stage', 'lab_order.doctor', 'lab_order.teeth', 'lab_order.due_date',
     ],
+    // Seguimiento del agente pasadas 24 h: los completa la rama del seguimiento del flujo "Whats App".
+    whatsapp_followup: [...FOLLOWUP_TEMPLATE_FIELD_KEYS],
 };
 
 // Resolver field key (dotted, used in variables_schema) -> i18n key under dialog.whatsapp.fieldLabels.
 // next-intl treats "." in message keys as nesting, so the translation keys can't contain the dot themselves.
 const WHATSAPP_FIELD_LABEL_KEYS: Record<string, string> = {
     'patient.name': 'patientName',
+    'patient.first_name': 'patientFirstName',
+    'followup.topic': 'followupTopic',
+    'followup.last_contact_date': 'followupLastContactDate',
     'clinic.name': 'clinicName',
     'appointment.date': 'appointmentDate',
     'appointment.hour': 'appointmentHour',
@@ -811,6 +817,7 @@ export default function CommunicationTemplatesPage() {
                                                     <SelectItem value="appointment">{t('dialog.whatsapp.entityTypes.appointment')}</SelectItem>
                                                     <SelectItem value="invoice">{t('dialog.whatsapp.entityTypes.invoice')}</SelectItem>
                                                     <SelectItem value="lab_order">{t('dialog.whatsapp.entityTypes.lab_order')}</SelectItem>
+                                                    <SelectItem value="whatsapp_followup">{t('dialog.whatsapp.entityTypes.whatsapp_followup')}</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                             <FormMessage />

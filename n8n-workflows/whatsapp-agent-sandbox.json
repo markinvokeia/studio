@@ -1,0 +1,1379 @@
+{
+  "id": "1fSHW02jAMQJZinD",
+  "name": "WhatsApp Agent Sandbox",
+  "active": false,
+  "versionId": "edd36f75-e087-4614-9550-56b4cdef3bda",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-agent/sandbox/sessions",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a64955ee-65bb-4ae6-b7dd-e7303484a016",
+      "name": "POST /whatsapp-agent/sandbox/sessions",
+      "webhookId": "a0315ff9-2861-452c-94de-33afe434a6a7",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Ambiente de prueba del agente de WhatsApp (/system/whatsapp-agent → Probar agente): abre una sesión.\n-- Parámetros: usuario (JWT), paciente elegido (vacío = número sin registrar) y número escrito (solo sin paciente).\n-- Devuelve SIEMPRE una fila (un Postgres con 0 filas deja al webhook sin respuesta).\n--\n-- El agente identifica al remitente igual que en WhatsApp: por el celular normalizado. Un paciente sin\n-- celular válido se identifica por su ficha (identity_mode 'patient'). Las advertencias quedan en la\n-- sesión para volver a mostrarlas al recargar.\nWITH perm AS (\n    SELECT EXISTS (\n        SELECT 1\n          FROM public.users u\n          JOIN public.user_roles ur ON ur.user_id = u.id AND ur.is_active = true\n          JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n          JOIN public.permissions p ON p.id = rp.permission_id\n         WHERE u.id = NULLIF($1, '')::uuid\n           AND u.is_active = true\n           AND p.code = 'WHATSAPP_AGENT_SANDBOX'\n    ) AS allowed\n),\npat AS (\n    SELECT u.id, u.name, COALESCE(u.is_active, true) AS active,\n           CASE WHEN d ~ '^0[0-9]{8}$'     THEN '598' || substr(d, 2)\n                WHEN d ~ '^[2-9][0-9]{7}$' THEN '598' || d\n                ELSE d END AS n\n      FROM public.users u,\n           LATERAL (SELECT regexp_replace(coalesce(u.phone_number, ''), '[^0-9]', '', 'g') AS d) s\n     WHERE u.id = NULLIF($2, '')::uuid\n),\ntyped AS (\n    SELECT CASE WHEN d ~ '^0[0-9]{8}$'     THEN '598' || substr(d, 2)\n                WHEN d ~ '^[2-9][0-9]{7}$' THEN '598' || d\n                ELSE d END AS n\n      FROM (SELECT regexp_replace(coalesce($3, ''), '[^0-9]', '', 'g') AS d) s\n),\nvalid AS (\n    SELECT t.n\n      FROM (SELECT CASE WHEN EXISTS (SELECT 1 FROM pat) THEN (SELECT n FROM pat) ELSE (SELECT n FROM typed) END AS n) t\n     WHERE length(t.n) BETWEEN 10 AND 15\n),\nm AS (\n    SELECT u.id, u.name, COALESCE(u.is_active, true) AS active\n      FROM public.users u, valid,\n           LATERAL (SELECT regexp_replace(coalesce(u.phone_number, ''), '[^0-9]', '', 'g') AS d) s\n     WHERE CASE WHEN d ~ '^0[0-9]{8}$'     THEN '598' || substr(d, 2)\n                WHEN d ~ '^[2-9][0-9]{7}$' THEN '598' || d\n                ELSE d END = valid.n\n),\nc AS (\n    SELECT * FROM m WHERE active OR NOT EXISTS (SELECT 1 FROM m WHERE active)\n),\nw AS (\n    SELECT COALESCE(jsonb_agg(x.warning) FILTER (WHERE x.warning IS NOT NULL), '[]'::jsonb) AS warnings\n      FROM (\n        -- Paciente sin celular: por WhatsApp no podría escribir; se lo identifica por la ficha.\n        SELECT CASE WHEN EXISTS (SELECT 1 FROM pat) AND NOT EXISTS (SELECT 1 FROM valid)\n                    THEN jsonb_build_object('code', 'no_phone') END AS warning\n        UNION ALL\n        -- Celular compartido: el agente no sabe quién es (igual que en WhatsApp) y deriva.\n        SELECT CASE WHEN (SELECT count(*) FROM c) > 1\n                    THEN jsonb_build_object('code', 'shared_phone', 'count', (SELECT count(*) FROM c)) END\n        UNION ALL\n        -- El celular lleva a otra ficha (p. ej. el paciente está inactivo y otro activo tiene ese número).\n        SELECT CASE WHEN EXISTS (SELECT 1 FROM pat) AND (SELECT count(*) FROM c) = 1\n                         AND (SELECT id FROM c) <> (SELECT id FROM pat)\n                    THEN jsonb_build_object('code', 'resolves_to_other', 'name', (SELECT name FROM c)) END\n        UNION ALL\n        -- Número escrito a mano que ya es de un paciente: el agente lo va a reconocer.\n        SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pat) AND (SELECT count(*) FROM c) = 1\n                    THEN jsonb_build_object('code', 'number_registered', 'name', (SELECT name FROM c)) END\n        UNION ALL\n        SELECT CASE WHEN EXISTS (SELECT 1 FROM pat) AND NOT (SELECT active FROM pat)\n                    THEN jsonb_build_object('code', 'inactive_patient') END\n      ) x\n),\nins AS (\n    INSERT INTO public.whatsapp_agent_sandbox_sessions (created_by, patient_id, phone, identity_mode, warnings)\n    SELECT NULLIF($1, '')::uuid, (SELECT id FROM pat), (SELECT '+' || n FROM valid),\n           CASE WHEN EXISTS (SELECT 1 FROM valid) THEN 'phone' ELSE 'patient' END,\n           (SELECT warnings FROM w)\n      FROM perm\n     WHERE perm.allowed\n       AND (EXISTS (SELECT 1 FROM pat) OR EXISTS (SELECT 1 FROM valid))\n    RETURNING *\n)\nSELECT perm.allowed,\n       (SELECT json_build_object(\n                   'id', ins.id,\n                   'patient_id', ins.patient_id,\n                   'patient_name', pu.name,\n                   'phone', ins.phone,\n                   'identity_mode', ins.identity_mode,\n                   'agent_paused', ins.agent_paused,\n                   'warnings', ins.warnings,\n                   'created_at', to_char(ins.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'))\n          FROM ins LEFT JOIN public.users pu ON pu.id = ins.patient_id) AS session\n  FROM perm;",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.body?.patient_id ?? ''), String($json.body?.phone ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ],
+      "id": "2d488604-496a-40d4-9326-70568efed81b",
+      "name": "Create Session",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2bd66910-ae62-4194-b68e-188e40ddcd4c",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        -80
+      ],
+      "id": "5e923f08-a791-4c5b-a2f1-d7f1802e5aa9",
+      "name": "Allowed? (Create)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "274fcbe2-1351-402a-b6f8-471acb621dfd",
+              "leftValue": "={{ !!$json.session }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        -160
+      ],
+      "id": "6b12e354-0634-4f82-9af5-931d65d16ecf",
+      "name": "Created?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, data: { session: $json.session, messages: [] } }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        -240
+      ],
+      "id": "b8e2952c-5ba1-48aa-b40e-42ff7465c932",
+      "name": "OK: session"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"BAD_REQUEST\", error_code: \"WA_SANDBOX_INVALID_TARGET\", message: \"Elegí un paciente o escribí un número de celular válido.\" }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        -80
+      ],
+      "id": "0940f218-37b0-433b-ac6c-934c40070649",
+      "name": "Invalid target"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"FORBIDDEN\", error_code: \"WA_SANDBOX_FORBIDDEN\", message: \"No tenés permiso para probar el agente de WhatsApp.\" }) }}",
+        "options": {
+          "responseCode": 403,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        0
+      ],
+      "id": "c8c23b3c-c67e-47dc-b31a-0bec6c28f1b9",
+      "name": "Forbidden (Create)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"BAD_REQUEST\", error_code: \"WA_SANDBOX_LOAD_FAILED\", message: \"No se pudo completar la operación del ambiente de prueba: \" + ($json.message || \"error desconocido\") }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        160
+      ],
+      "id": "3fa17306-f930-4298-94cd-0268149085c1",
+      "name": "Error (Create)"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-agent/sandbox/message",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        600
+      ],
+      "id": "1b94b15d-0cef-40cd-9ed5-a3694a140f17",
+      "name": "POST /whatsapp-agent/sandbox/message",
+      "webhookId": "0e083309-81e5-46a1-a8cb-20ea39de0847",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Ambiente de prueba del agente de WhatsApp (/system/whatsapp-agent → Probar agente): recibe un mensaje \"del paciente\".\n-- Parámetros: usuario (JWT), sesión, config sin guardar (JSON; vacío = la guardada) y texto.\n-- Devuelve SIEMPRE una fila (un Postgres con 0 filas deja al webhook sin respuesta).\n--\n-- Guarda la config de la sesión (la leen las herramientas por sandbox_session_id) y el mensaje en el\n-- historial de la sesión. Con el agente pausado (derivó a una persona) el mensaje va también a la\n-- memoria, como hace el canal: el agente no corre.\nWITH perm AS (\n    SELECT EXISTS (\n        SELECT 1\n          FROM public.users u\n          JOIN public.user_roles ur ON ur.user_id = u.id AND ur.is_active = true\n          JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n          JOIN public.permissions p ON p.id = rp.permission_id\n         WHERE u.id = NULLIF($1, '')::uuid\n           AND u.is_active = true\n           AND p.code = 'WHATSAPP_AGENT_SANDBOX'\n    ) AS allowed\n),\ns AS (\n    UPDATE public.whatsapp_agent_sandbox_sessions ss\n       SET config_override = NULLIF($3, '')::jsonb,\n           updated_at = NOW()\n      FROM perm\n     WHERE perm.allowed\n       AND ss.id::text = lower($2)\n       AND ss.created_by = NULLIF($1, '')::uuid\n    RETURNING ss.*\n),\nmsg AS (\n    INSERT INTO public.whatsapp_agent_sandbox_messages (session_id, sender, message_text)\n    SELECT s.id, 'patient', $4 FROM s WHERE $4 <> ''\n    RETURNING *\n),\nmem AS (\n    INSERT INTO public.whatsapp_agent_chat_memory (session_id, message)\n    SELECT 'sandbox:' || s.id::text,\n           jsonb_build_object('type', 'human', 'content', $4::text, 'additional_kwargs', '{}'::jsonb, 'response_metadata', '{}'::jsonb)\n      FROM s WHERE s.agent_paused AND $4 <> ''\n    RETURNING id\n)\nSELECT perm.allowed,\n       EXISTS (SELECT 1 FROM s) AS found,\n       ($4 <> '') AS has_text,\n       (SELECT id::text FROM s) AS session_id,\n       COALESCE((SELECT phone FROM s), '') AS phone,\n       COALESCE((SELECT patient_id::text FROM s), '') AS patient_id,\n       (SELECT identity_mode FROM s) AS identity_mode,\n       COALESCE((SELECT agent_paused FROM s), false) AS agent_paused,\n       COALESCE((SELECT config_override::text FROM s), '') AS config_override,\n       $4::text AS text,\n       (SELECT json_build_object(\n                   'id', msg.id,\n                   'sender', msg.sender,\n                   'text', msg.message_text,\n                   'steps', msg.steps,\n                   'error', msg.error,\n                   'created_at', to_char(msg.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')) FROM msg) AS patient_message,\n       (SELECT count(*) FROM mem)::int AS memory_rows\n  FROM perm;",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.body?.session_id ?? ''), ($json.body?.config_override && typeof $json.body.config_override === 'object' && !Array.isArray($json.body.config_override)) ? JSON.stringify($json.body.config_override) : '', String($json.body?.text ?? '').trim().slice(0, 4000) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        600
+      ],
+      "id": "c1eaa2f5-6598-4f1a-a4f4-8a9165a130fa",
+      "name": "Receive Message",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f470cc4e-c54b-4999-96d0-7e793c7c7706",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        520
+      ],
+      "id": "df52c7c1-b8c0-4a4a-bc8d-e3cd11fea7c2",
+      "name": "Allowed? (Message)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c8640ee1-081b-48f5-9cad-68f071774e7a",
+              "leftValue": "={{ $json.found && $json.has_text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        440
+      ],
+      "id": "e96af67d-0fb4-4e8b-838f-10f12275404e",
+      "name": "Valid Message?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6f3a2b1f-ee50-4280-97d5-87a03a95326c",
+              "leftValue": "={{ $json.agent_paused }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        360
+      ],
+      "id": "1f48f5b3-1d4e-43c9-b3eb-b6d98c666ff6",
+      "name": "Agent Paused? (Sandbox)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, data: { patient_message: $json.patient_message, message: null, agent_paused: true, pending: false } }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1100,
+        280
+      ],
+      "id": "ee839062-88dc-4dc2-9345-065d6aae8bd8",
+      "name": "OK: paused"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7QnUJAyLTayFFd7F",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7QnUJAyLTayFFd7F",
+          "cachedResultName": "WhatsApp Agent Core"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "channel": "sandbox",
+            "session_key": "={{ 'sandbox:' + $json.session_id }}",
+            "phone": "={{ $json.phone || '' }}",
+            "message_text": "={{ $json.text }}",
+            "patient_id_override": "={{ $json.identity_mode === 'patient' ? ($json.patient_id || '') : '' }}",
+            "config_override": "={{ $json.config_override || '' }}",
+            "sandbox_session_id": "={{ $json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_key",
+              "displayName": "session_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_text",
+              "displayName": "message_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "patient_id_override",
+              "displayName": "patient_id_override",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "config_override",
+              "displayName": "config_override",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "sandbox_session_id",
+              "displayName": "sandbox_session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "0d2bf6a9-9ae8-42b5-a66e-8e451293a740",
+      "name": "Run Agent Core",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        440
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Respuesta del Core (o su error) → lo que se guarda en el historial de la sesión y se devuelve.\nconst r = $input.first().json || {};\nconst received = $('Receive Message').first().json;\nconst ok = r.ok === true && typeof r.output === 'string' && r.output !== '';\nreturn [{\n  json: {\n    session_id: received.session_id,\n    sender: ok ? 'bot' : 'system',\n    text: ok ? String(r.formatted || r.output) : '',\n    steps: Array.isArray(r.steps) ? r.steps : [],\n    error: ok ? '' : String(r.error?.message || r.error || r.message || 'agent_failed').slice(0, 500),\n    pending: r.pending === true,\n    patient_text: received.text,\n  },\n  pairedItem: { item: 0 },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        440
+      ],
+      "id": "1c74f99f-0e3e-49e7-bac3-96edceb06c4e",
+      "name": "Build Sandbox Reply"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Ambiente de prueba del agente de WhatsApp (/system/whatsapp-agent → Probar agente): guarda la respuesta del agente.\n-- Parámetros: sesión, remitente (bot | system), texto, herramientas (JSON), error y el texto del paciente.\n-- Devuelve SIEMPRE una fila (un Postgres con 0 filas deja al webhook sin respuesta).\n--\n-- Si el agente falló ('system') la memoria de LangChain no guardó el turno: se agrega el mensaje del\n-- paciente, igual que el canal, para que al reintentar no vuelva a pedir lo que ya le dijeron.\n-- agent_paused se relee: un handoff en este turno pausó la sesión.\nWITH msg AS (\n    INSERT INTO public.whatsapp_agent_sandbox_messages (session_id, sender, message_text, steps, error)\n    VALUES ($1::uuid, $2, $3, NULLIF($4, '')::jsonb, NULLIF($5, ''))\n    RETURNING *\n),\nmem AS (\n    INSERT INTO public.whatsapp_agent_chat_memory (session_id, message)\n    SELECT 'sandbox:' || $1::text,\n           jsonb_build_object('type', 'human', 'content', $6::text, 'additional_kwargs', '{}'::jsonb, 'response_metadata', '{}'::jsonb)\n     WHERE $2 = 'system' AND $6 <> ''\n    RETURNING id\n)\nSELECT (SELECT json_build_object(\n                   'id', msg.id,\n                   'sender', msg.sender,\n                   'text', msg.message_text,\n                   'steps', msg.steps,\n                   'error', msg.error,\n                   'created_at', to_char(msg.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')) FROM msg) AS message,\n       COALESCE((SELECT agent_paused FROM public.whatsapp_agent_sandbox_sessions WHERE id = $1::uuid), false) AS agent_paused,\n       (SELECT count(*) FROM mem)::int AS memory_rows;",
+        "options": {
+          "queryReplacement": "={{ [ $json.session_id, $json.sender, $json.text, JSON.stringify($json.steps || []), $json.error || '', $json.patient_text || '' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1540,
+        440
+      ],
+      "id": "c1c7e16b-9e18-4966-8b0e-f33c855a41af",
+      "name": "Log Agent Reply",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, data: { patient_message: $('Receive Message').first().json.patient_message, message: $json.message, agent_paused: $json.agent_paused === true, pending: $('Build Sandbox Reply').first().json.pending } }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1760,
+        360
+      ],
+      "id": "04e18505-723e-4a92-b675-1086c80a9a6a",
+      "name": "OK: reply"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"BAD_REQUEST\", error_code: \"WA_SANDBOX_LOAD_FAILED\", message: \"No se pudo completar la operación del ambiente de prueba: \" + ($json.message || \"error desconocido\") }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1760,
+        520
+      ],
+      "id": "13684112-4dda-4553-9ad4-06c54f2dbe14",
+      "name": "Error (Reply)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: $json.found ? \"BAD_REQUEST\" : \"NOT_FOUND\", error_code: $json.found ? \"WA_SANDBOX_EMPTY_MESSAGE\" : \"WA_SANDBOX_SESSION_NOT_FOUND\", message: $json.found ? \"Escribí un mensaje.\" : \"La sesión de prueba no existe.\" }) }}",
+        "options": {
+          "responseCode": "={{ $json.found ? 400 : 404 }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        520
+      ],
+      "id": "3b072936-254b-49ce-bd3d-53cca3655e1c",
+      "name": "Invalid message"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"FORBIDDEN\", error_code: \"WA_SANDBOX_FORBIDDEN\", message: \"No tenés permiso para probar el agente de WhatsApp.\" }) }}",
+        "options": {
+          "responseCode": 403,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        600
+      ],
+      "id": "b61fa873-17b9-475b-abef-0374ec089ab0",
+      "name": "Forbidden (Message)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"BAD_REQUEST\", error_code: \"WA_SANDBOX_LOAD_FAILED\", message: \"No se pudo completar la operación del ambiente de prueba: \" + ($json.message || \"error desconocido\") }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        760
+      ],
+      "id": "91f83da8-ad14-494e-b18c-02b61340968b",
+      "name": "Error (Message)"
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "whatsapp-agent/sandbox/session",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1200
+      ],
+      "id": "1ae5152a-8164-4de7-9b82-dbb2beff99cb",
+      "name": "GET /whatsapp-agent/sandbox/session",
+      "webhookId": "cbe59f4b-5c05-4237-84ae-bbf41b7c47af",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Ambiente de prueba del agente de WhatsApp (/system/whatsapp-agent → Probar agente): devuelve una sesión con su historial.\n-- Parámetros: usuario (JWT) y sesión (vacío = la última del usuario).\n-- Devuelve SIEMPRE una fila (un Postgres con 0 filas deja al webhook sin respuesta).\n-- Solo las sesiones propias. Hasta 200 mensajes, de más viejo a más nuevo.\nWITH perm AS (\n    SELECT EXISTS (\n        SELECT 1\n          FROM public.users u\n          JOIN public.user_roles ur ON ur.user_id = u.id AND ur.is_active = true\n          JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n          JOIN public.permissions p ON p.id = rp.permission_id\n         WHERE u.id = NULLIF($1, '')::uuid\n           AND u.is_active = true\n           AND p.code = 'WHATSAPP_AGENT_SANDBOX'\n    ) AS allowed\n),\ns AS (\n    SELECT ss.*\n      FROM public.whatsapp_agent_sandbox_sessions ss, perm\n     WHERE perm.allowed\n       AND ss.created_by = NULLIF($1, '')::uuid\n       AND (NULLIF($2, '') IS NULL OR ss.id::text = lower($2))\n     ORDER BY ss.created_at DESC\n     LIMIT 1\n)\nSELECT perm.allowed,\n       (SELECT json_build_object(\n                   'id', s.id,\n                   'patient_id', s.patient_id,\n                   'patient_name', pu.name,\n                   'phone', s.phone,\n                   'identity_mode', s.identity_mode,\n                   'agent_paused', s.agent_paused,\n                   'warnings', s.warnings,\n                   'created_at', to_char(s.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'))\n          FROM s LEFT JOIN public.users pu ON pu.id = s.patient_id) AS session,\n       COALESCE((SELECT json_agg(json_build_object(\n                   'id', m.id,\n                   'sender', m.sender,\n                   'text', m.message_text,\n                   'steps', m.steps,\n                   'error', m.error,\n                   'created_at', to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')) ORDER BY m.id)\n                   FROM (SELECT * FROM public.whatsapp_agent_sandbox_messages\n                          WHERE session_id = (SELECT id FROM s)\n                          ORDER BY id DESC LIMIT 200) m), '[]'::json) AS messages\n  FROM perm;",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.query?.session_id ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        1200
+      ],
+      "id": "b882c893-33e7-4398-a880-b41d0b2b49d6",
+      "name": "Select Session",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "166a00a6-8912-4d38-b403-949e80d4c0f2",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        1120
+      ],
+      "id": "72bccd04-803e-4203-b3d3-d25004f40653",
+      "name": "Allowed? (Session)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, data: { session: $json.session, messages: $json.messages } }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        1040
+      ],
+      "id": "9ab53dc9-0a21-474e-b2e5-e28557389b70",
+      "name": "OK: session history"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"FORBIDDEN\", error_code: \"WA_SANDBOX_FORBIDDEN\", message: \"No tenés permiso para probar el agente de WhatsApp.\" }) }}",
+        "options": {
+          "responseCode": 403,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        1200
+      ],
+      "id": "ed046288-e5b1-4cc0-803f-19d69262ca01",
+      "name": "Forbidden (Session)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"BAD_REQUEST\", error_code: \"WA_SANDBOX_LOAD_FAILED\", message: \"No se pudo completar la operación del ambiente de prueba: \" + ($json.message || \"error desconocido\") }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        1360
+      ],
+      "id": "73e965c8-5dee-490a-b518-1c19ba32f3a1",
+      "name": "Error (Session)"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-agent/sandbox/resume",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1700
+      ],
+      "id": "0fd1b8a1-2342-44c0-98b1-5bdf44638ece",
+      "name": "POST /whatsapp-agent/sandbox/resume",
+      "webhookId": "fad997ac-dd8b-43a4-a2fa-4a2f3b75b45a",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Ambiente de prueba del agente de WhatsApp (/system/whatsapp-agent → Probar agente): reanuda el agente después de un handoff.\n-- Parámetros: usuario (JWT) y sesión.\n-- Devuelve SIEMPRE una fila (un Postgres con 0 filas deja al webhook sin respuesta).\nWITH perm AS (\n    SELECT EXISTS (\n        SELECT 1\n          FROM public.users u\n          JOIN public.user_roles ur ON ur.user_id = u.id AND ur.is_active = true\n          JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n          JOIN public.permissions p ON p.id = rp.permission_id\n         WHERE u.id = NULLIF($1, '')::uuid\n           AND u.is_active = true\n           AND p.code = 'WHATSAPP_AGENT_SANDBOX'\n    ) AS allowed\n),\ns AS (\n    UPDATE public.whatsapp_agent_sandbox_sessions ss\n       SET agent_paused = false,\n           paused_at = NULL,\n           updated_at = NOW()\n      FROM perm\n     WHERE perm.allowed\n       AND ss.id::text = lower($2)\n       AND ss.created_by = NULLIF($1, '')::uuid\n    RETURNING ss.*\n)\nSELECT perm.allowed,\n       (SELECT json_build_object(\n                   'id', s.id,\n                   'patient_id', s.patient_id,\n                   'patient_name', pu.name,\n                   'phone', s.phone,\n                   'identity_mode', s.identity_mode,\n                   'agent_paused', s.agent_paused,\n                   'warnings', s.warnings,\n                   'created_at', to_char(s.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'))\n          FROM s LEFT JOIN public.users pu ON pu.id = s.patient_id) AS session\n  FROM perm;",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.body?.session_id ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        1700
+      ],
+      "id": "01c8a3bb-8a82-4539-89df-dcccdc097c1e",
+      "name": "Resume Session",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c556cb61-d10f-4d4a-95cf-e717bff3306e",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        1620
+      ],
+      "id": "c48a9a67-9b74-4b08-bd5a-4067c1ecf9ff",
+      "name": "Allowed? (Resume)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "820cb3d2-f4f2-4f88-b447-4d84554832db",
+              "leftValue": "={{ !!$json.session }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        1540
+      ],
+      "id": "e8867d7e-ecb8-447e-9fdf-7cbbb886e0a5",
+      "name": "Resumed?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, data: { session: $json.session } }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        1460
+      ],
+      "id": "7224ba80-c0c0-46f3-aa20-171d7e8382a9",
+      "name": "OK: resumed"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"NOT_FOUND\", error_code: \"WA_SANDBOX_SESSION_NOT_FOUND\", message: \"La sesión de prueba no existe.\" }) }}",
+        "options": {
+          "responseCode": 404,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        1620
+      ],
+      "id": "e58c990e-9b8f-45bd-964f-ccdbc63a7af8",
+      "name": "Not found (Resume)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"FORBIDDEN\", error_code: \"WA_SANDBOX_FORBIDDEN\", message: \"No tenés permiso para probar el agente de WhatsApp.\" }) }}",
+        "options": {
+          "responseCode": 403,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        1700
+      ],
+      "id": "7b94534b-06fd-425a-9d93-ced5d248ebcd",
+      "name": "Forbidden (Resume)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, code: \"BAD_REQUEST\", error_code: \"WA_SANDBOX_LOAD_FAILED\", message: \"No se pudo completar la operación del ambiente de prueba: \" + ($json.message || \"error desconocido\") }) }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        1860
+      ],
+      "id": "f10fa87c-beb3-4106-b7a7-60d516fd49fc",
+      "name": "Error (Resume)"
+    },
+    {
+      "parameters": {
+        "content": "## WhatsApp Agent Sandbox\nAmbiente de prueba del agente (/system/whatsapp-agent → Probar agente). Permiso WHATSAPP_AGENT_SANDBOX (migración 193).\n\nEl agente corre en \"WhatsApp Agent Core\" con channel=sandbox: no pasa por YCloud, ni por horario, whitelist, debounce o lock. Memoria aparte (sandbox:<sesión>).\n\n**Las herramientas escriben de verdad** (citas, cancelaciones, altas). El handoff pausa la sesión de prueba y avisa al equipo marcado [Prueba].",
+        "height": 300,
+        "width": 520
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -560
+      ],
+      "id": "b7aa472f-1bdf-449d-9a69-ab0f52cded97",
+      "name": "Nota: Sandbox"
+    }
+  ],
+  "connections": {
+    "POST /whatsapp-agent/sandbox/sessions": {
+      "main": [
+        [
+          {
+            "node": "Create Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Session": {
+      "main": [
+        [
+          {
+            "node": "Allowed? (Create)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error (Create)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed? (Create)": {
+      "main": [
+        [
+          {
+            "node": "Created?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Forbidden (Create)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Created?": {
+      "main": [
+        [
+          {
+            "node": "OK: session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /whatsapp-agent/sandbox/message": {
+      "main": [
+        [
+          {
+            "node": "Receive Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive Message": {
+      "main": [
+        [
+          {
+            "node": "Allowed? (Message)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error (Message)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed? (Message)": {
+      "main": [
+        [
+          {
+            "node": "Valid Message?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Forbidden (Message)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Message?": {
+      "main": [
+        [
+          {
+            "node": "Agent Paused? (Sandbox)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Paused? (Sandbox)": {
+      "main": [
+        [
+          {
+            "node": "OK: paused",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Agent Core",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Agent Core": {
+      "main": [
+        [
+          {
+            "node": "Build Sandbox Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Sandbox Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Sandbox Reply": {
+      "main": [
+        [
+          {
+            "node": "Log Agent Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Agent Reply": {
+      "main": [
+        [
+          {
+            "node": "OK: reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error (Reply)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /whatsapp-agent/sandbox/session": {
+      "main": [
+        [
+          {
+            "node": "Select Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Session": {
+      "main": [
+        [
+          {
+            "node": "Allowed? (Session)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error (Session)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed? (Session)": {
+      "main": [
+        [
+          {
+            "node": "OK: session history",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Forbidden (Session)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /whatsapp-agent/sandbox/resume": {
+      "main": [
+        [
+          {
+            "node": "Resume Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume Session": {
+      "main": [
+        [
+          {
+            "node": "Allowed? (Resume)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error (Resume)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed? (Resume)": {
+      "main": [
+        [
+          {
+            "node": "Resumed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Forbidden (Resume)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumed?": {
+      "main": [
+        [
+          {
+            "node": "OK: resumed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not found (Resume)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

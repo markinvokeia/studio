@@ -155,7 +155,9 @@ async function getSmsTemplates(): Promise<any[]> {
 async function getWhatsAppTemplates(): Promise<any[]> {
     try {
         const response = await api.get(API_ROUTES.SYSTEM.COMMUNICATION_TEMPLATES, { search: '', page: '1', limit: '1000', is_active: 'true', type: 'whatsapp' });
-        return Array.isArray(response) ? response.filter((item: any) => Object.keys(item).length > 0) : (response.data || []);
+        const rows = Array.isArray(response) ? response.filter((item: any) => Object.keys(item).length > 0) : (response.data || []);
+        // Las del seguimiento del agente las completa solo el flujo "Whats App": una alerta no podría enviarlas.
+        return rows.filter((item: any) => item.entity_type !== 'whatsapp_followup');
     } catch (error) {
         console.error('Error fetching WhatsApp templates:', error);
         return [];

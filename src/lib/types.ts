@@ -1180,6 +1180,64 @@ export interface PatientWhatsappConversationPage {
   has_more: boolean;
 }
 
+// ── Ambiente de prueba del agente de WhatsApp (script 193, workflow "WhatsApp Agent Sandbox") ──
+
+/** patient = lo que escribe el usuario como paciente; bot = el agente; system = el agente falló. */
+export type WhatsappSandboxSender = 'patient' | 'bot' | 'system';
+
+/** Una herramienta que llamó el agente para responder. `output` viene recortado. */
+export interface WhatsappSandboxStep {
+  tool: string;
+  input: unknown;
+  output: string;
+}
+
+export interface WhatsappSandboxMessage {
+  id: number;
+  sender: WhatsappSandboxSender;
+  text: string;
+  steps: WhatsappSandboxStep[];
+  error: string | null;
+  /** Instante UTC (ISO con Z). */
+  created_at: string;
+}
+
+export type WhatsappSandboxWarningCode =
+  | 'no_phone'
+  | 'shared_phone'
+  | 'resolves_to_other'
+  | 'number_registered'
+  | 'inactive_patient';
+
+export interface WhatsappSandboxWarning {
+  code: WhatsappSandboxWarningCode;
+  count?: number;
+  name?: string;
+}
+
+export interface WhatsappSandboxSession {
+  id: string;
+  /** null = número sin registrar. */
+  patient_id: string | null;
+  patient_name: string | null;
+  /** Celular con el que el agente identifica al remitente; null = se lo identifica por la ficha. */
+  phone: string | null;
+  identity_mode: 'phone' | 'patient';
+  /** El agente derivó a una persona en esta sesión. */
+  agent_paused: boolean;
+  warnings: WhatsappSandboxWarning[];
+  created_at: string;
+}
+
+/** Config sin guardar que se prueba: pisa la de system_configurations solo en la sesión. */
+export interface WhatsappSandboxConfigOverride {
+  whatsapp_agent_hide_prices: { enabled: boolean; reply: string };
+  whatsapp_agent_features: Record<string, string>;
+  whatsapp_agent_instructions: { do: string; dont: string };
+  /** Servicio con el que agenda el agente; null = el llamado "Consulta general". */
+  whatsapp_agent_booking_service: { service_id: string | null };
+}
+
 export type Appointment = {
   id: string; // appointmentId in backend
   patientId: string;
@@ -1400,6 +1458,35 @@ export type WhatsappHandoffRequestedNotification = {
   reason: string;
 };
 
+/** Por qué no salió un seguimiento con plantilla (lo decide el flujo "Whats App"). */
+export type WhatsappFollowupFailureReason =
+  | 'template_missing'
+  | 'template_not_found'
+  | 'template_not_approved'
+  | 'template_unsupported'
+  | 'variables_mismatch'
+  | 'empty_variable'
+  | 'templates_unavailable'
+  | 'send_rejected';
+
+/**
+ * El seguimiento del agente no se pudo enviar con la plantilla configurada (notifications.type
+ * 'whatsapp_followup_failed', script 194). Sale como mucho uno por motivo y plantilla cada 24 h.
+ */
+export type WhatsappFollowupFailedNotification = {
+  id: string;
+  type: 'whatsapp_followup_failed';
+  createdAt: string;
+  seen?: boolean;
+  reason: WhatsappFollowupFailureReason | string;
+  /** Nombre de la plantilla en Meta/YCloud; vacío si no hay ninguna válida configurada. */
+  templateCode: string;
+  phone: string;
+  patientName: string;
+  /** Respuesta de WhatsApp/YCloud o detalle técnico, para soporte. */
+  detail: string;
+};
+
 /** Aviso de una alerta de etapa de laboratorio (notifications.type 'lab_order_alert', script 150). */
 export type LabOrderAlertNotification = {
   id: string;
@@ -1427,6 +1514,7 @@ export type UnifiedNotification =
   | AppointmentReassignedNotification
   | AppointmentUpdatedNotification
   | WhatsappHandoffRequestedNotification
+  | WhatsappFollowupFailedNotification
   | LabOrderAlertNotification;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2371,7 +2459,11 @@ export type AlertInstance = {
 
 /** Business entity a WHATSAPP template's variables are resolved from — see docs/whatsapp-templates-alerts-design.md */
 /** 'lab_order': avisos de etapas de laboratorio al equipo (script 150, flujo Lab Orders). */
-export type WhatsAppTemplateEntityType = 'patient' | 'appointment' | 'invoice' | 'lab_order';
+/**
+ * whatsapp_followup: plantilla del seguimiento del agente cuando ya pasaron 24 h del último mensaje del
+ * paciente (la completa el flujo "Whats App", no el envío de alertas ni el de la ficha). Script 194.
+ */
+export type WhatsAppTemplateEntityType = 'patient' | 'appointment' | 'invoice' | 'lab_order' | 'whatsapp_followup';
 
 /** Maps each variable name as it appears in the Meta/YCloud template to a resolver field key (e.g. "patient.name", "invoice.due_date_formatted") */
 export type WhatsAppVariablesSchema = Record<string, string>;

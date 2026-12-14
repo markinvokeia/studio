@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -25,15 +26,36 @@ import {
     serializeInstructions,
 } from '@/components/whatsapp-agent/agent-instructions';
 import { AgentInstructionsSection } from '@/components/whatsapp-agent/agent-instructions-section';
+import {
+    AgentBookingServiceField,
+    BOOKING_SERVICE_KEY,
+    type BookingServiceOption,
+    parseBookingService,
+    serializeBookingService,
+} from '@/components/whatsapp-agent/agent-booking-service-field';
+import {
+    AgentFollowupTemplatesField,
+    EMPTY_FOLLOWUP_TEMPLATES,
+    FOLLOWUP_TEMPLATES_KEY,
+    type FollowupTemplateOption,
+    type FollowupTemplatesValue,
+    getFollowupTemplateCatalog,
+    parseFollowupTemplates,
+    serializeFollowupTemplates,
+    validateFollowupTemplates,
+} from '@/components/whatsapp-agent/agent-followup-templates';
+import { AgentSandboxPanel } from '@/components/whatsapp-agent/agent-sandbox-panel';
+import { Can } from '@/components/auth/Can';
 import { SYSTEM_PERMISSIONS } from '@/constants/permissions';
 import { API_ROUTES } from '@/constants/routes';
 import { useAsyncAction } from '@/hooks/use-async-action';
 import { useDataLoader } from '@/hooks/use-data-loader';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
-import { SystemConfiguration } from '@/lib/types';
+import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
+import { SystemConfiguration, type WhatsappSandboxConfigOverride } from '@/lib/types';
 import api, { isTimeoutError, REQUEST_TIMEOUT_MS } from '@/services/api';
-import { AlertTriangle, BotMessageSquare, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertTriangle, BotMessageSquare, FlaskConical, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import * as z from 'zod';
@@ -211,12 +233,31 @@ async function getCalendarOptions(signal?: AbortSignal): Promise<AgentCalendarOp
     }
 }
 
+// Servicios activos (de venta o no: el flujo no filtra por is_sales) para avisar si el servicio de turnos del agente no existe. null = no se pudo cargar
+// (la pantalla sigue andando, sin avisos). getServices() se traga los errores, por eso se llama directo.
+async function getBookingServiceCatalog(signal?: AbortSignal): Promise<BookingServiceOption[] | null> {
+    try {
+        const data = await api.get(API_ROUTES.SERVICES, { is_active: 'true', limit: '1000' }, undefined, { signal });
+        const root = Array.isArray(data) ? data[0] : data;
+        const list = Array.isArray(root) ? root : (root?.items || root?.data || []);
+        if (!Array.isArray(list)) return null;
+        return (list as Array<Record<string, unknown>>)
+            .filter((s) => s?.id != null && s.is_active !== false)
+            .map((s) => ({ id: String(s.id), name: String(s.name ?? '') }));
+    } catch (error) {
+        if (signal?.aborted) throw error;
+        return null;
+    }
+}
+
 type AgentConfigIds = {
     agentEnabled?: string;
     businessHours?: string;
     hidePrices?: string;
     features?: string;
     instructions?: string;
+    bookingService?: string;
+    followupTemplates?: string;
     extra: Partial<Record<AgentExtraField, string>>;
 };
 
@@ -231,6 +272,8 @@ function extractIds(configs: SystemConfiguration[]): AgentConfigIds {
         hidePrices: idOf(HIDE_PRICES_KEY),
         features: idOf(FEATURES_KEY),
         instructions: idOf(INSTRUCTIONS_KEY),
+        bookingService: idOf(BOOKING_SERVICE_KEY),
+        followupTemplates: idOf(FOLLOWUP_TEMPLATES_KEY),
         extra: parseExtraSettings(configs).ids,
     };
 }
@@ -291,6 +334,8 @@ function parseAgentConfig(configs: SystemConfiguration[]) {
         prices: parsePriceSettings(configs.find((c) => c.key === HIDE_PRICES_KEY)?.value),
         features: parseFeatures(configs.find((c) => c.key === FEATURES_KEY)?.value),
         instructions: parseInstructions(configs),
+        bookingServiceId: parseBookingService(configs.find((c) => c.key === BOOKING_SERVICE_KEY)?.value),
+        followupTemplates: parseFollowupTemplates(configs.find((c) => c.key === FOLLOWUP_TEMPLATES_KEY)?.value),
         ...(({ settings, landingAvailable }) => ({ extra: settings, landingAvailable }))(parseExtraSettings(configs)),
     };
 }
@@ -313,18 +358,39 @@ async function upsertConfig(payload: {
     return response;
 }
 
+/** Lo que el agente lee de esta pantalla, en el formato que guarda `save`: es la config que se prueba. */
+function toSandboxConfig(
+    prices: PriceSettings,
+    features: AgentFeatures,
+    instructions: AgentInstructions,
+    bookingServiceId: string | null,
+): WhatsappSandboxConfigOverride {
+    return {
+        whatsapp_agent_hide_prices: { enabled: prices.enabled, reply: prices.reply.trim() },
+        whatsapp_agent_features: { ...features.modes, off_reply: features.offReply.trim() },
+        whatsapp_agent_instructions: JSON.parse(serializeInstructions(instructions)),
+        whatsapp_agent_booking_service: { service_id: bookingServiceId },
+    };
+}
+
 export default function WhatsAppAgentConfigPage() {
     const t = useTranslations('WhatsAppAgentConfigPage');
     const tCommon = useTranslations('Common');
     const { toast } = useToast();
     const { hasPermission } = usePermissions();
     const canUpdate = hasPermission(SYSTEM_PERMISSIONS.WHATSAPP_AGENT_CONFIG_UPDATE);
+    const canTest = hasPermission(SYSTEM_PERMISSIONS.WHATSAPP_AGENT_SANDBOX);
+    const [sandboxOpen, setSandboxOpen] = React.useState(false);
+    // Debajo de este ancho el panel de prueba se abre como hoja en vez de quedar al costado.
+    const sandboxAsSheet = useViewportNarrow(1280);
 
     const [agentEnabled, setAgentEnabled] = React.useState(true);
     const [businessHours, setBusinessHours] = React.useState<BusinessHours>(DEFAULT_BUSINESS_HOURS);
     const [prices, setPrices] = React.useState<PriceSettings>(DEFAULT_PRICE_SETTINGS);
     const [features, setFeatures] = React.useState<AgentFeatures>(DEFAULT_FEATURES);
     const [instructions, setInstructions] = React.useState<AgentInstructions>(DEFAULT_INSTRUCTIONS);
+    const [bookingServiceId, setBookingServiceId] = React.useState<string | null>(null);
+    const [followupTemplates, setFollowupTemplates] = React.useState<FollowupTemplatesValue>(EMPTY_FOLLOWUP_TEMPLATES);
     const [extra, setExtra] = React.useState<AgentExtraSettings>(() => parseExtraSettings([]).settings);
     // Se muestran los errores de los campos recién después del primer intento de guardar.
     const [showExtraErrors, setShowExtraErrors] = React.useState(false);
@@ -340,8 +406,13 @@ export default function WhatsAppAgentConfigPage() {
         reload: loadData,
     } = useDataLoader(
         async (signal) => {
-            const [configs, calendars] = await Promise.all([getConfigs(signal), getCalendarOptions(signal)]);
-            return { ...parseAgentConfig(configs), calendars };
+            const [configs, calendars, bookingServices, followupTemplateCatalog] = await Promise.all([
+                getConfigs(signal),
+                getCalendarOptions(signal),
+                getBookingServiceCatalog(signal),
+                getFollowupTemplateCatalog(signal),
+            ]);
+            return { ...parseAgentConfig(configs), calendars, bookingServices, followupTemplateCatalog };
         },
         {
             ids: { extra: {} } as AgentConfigIds,
@@ -350,9 +421,13 @@ export default function WhatsAppAgentConfigPage() {
             prices: DEFAULT_PRICE_SETTINGS,
             features: DEFAULT_FEATURES,
             instructions: DEFAULT_INSTRUCTIONS,
+            bookingServiceId: null as string | null,
             extra: parseExtraSettings([]).settings,
             landingAvailable: false,
             calendars: [] as AgentCalendarOption[],
+            bookingServices: null as BookingServiceOption[] | null,
+            followupTemplates: EMPTY_FOLLOWUP_TEMPLATES,
+            followupTemplateCatalog: null as FollowupTemplateOption[] | null,
         }
     );
 
@@ -363,13 +438,26 @@ export default function WhatsAppAgentConfigPage() {
         setPrices(loaded.prices);
         setFeatures(loaded.features);
         setInstructions(loaded.instructions);
+        setBookingServiceId(loaded.bookingServiceId);
+        setFollowupTemplates(loaded.followupTemplates);
         loadedExtraRef.current = loaded.extra;
         setExtra(loaded.extra);
         setShowExtraErrors(false);
     }, [loaded]);
 
+    // Config que se prueba en "Probar agente" y si difiere de la guardada.
+    const sandboxConfig = React.useMemo(
+        () => toSandboxConfig(prices, features, instructions, bookingServiceId),
+        [prices, features, instructions, bookingServiceId],
+    );
+    const sandboxHasUnsavedChanges = React.useMemo(
+        () => JSON.stringify(sandboxConfig) !== JSON.stringify(toSandboxConfig(loaded.prices, loaded.features, loaded.instructions, loaded.bookingServiceId)),
+        [sandboxConfig, loaded],
+    );
+
     const patchExtra = React.useCallback((patch: Partial<AgentExtraSettings>) => setExtra((prev) => ({ ...prev, ...patch })), []);
     const extraErrors = validateExtraSettings(extra);
+    const followupTemplateErrors = validateFollowupTemplates(extra.followupEnabled, extra.followupHours, followupTemplates, loaded.followupTemplateCatalog);
 
     const setFeatureMode = (key: AgentFeatureKey, mode: AgentFeatureMode) => {
         setFeatures((prev) => ({ ...prev, modes: { ...prev.modes, [key]: mode } }));
@@ -436,8 +524,18 @@ export default function WhatsAppAgentConfigPage() {
 
     // All upserts run under one lock; if a later one fails, the message says part was already saved.
     const save = useAsyncAction(
-        async (values: { agentEnabled: boolean; hours: BusinessHours; prices: PriceSettings; features: AgentFeatures; instructions: AgentInstructions; extra: AgentExtraSettings }) => {
-            if (Object.keys(validateExtraSettings(values.extra)).length > 0) {
+        async (values: {
+            agentEnabled: boolean;
+            hours: BusinessHours;
+            prices: PriceSettings;
+            features: AgentFeatures;
+            instructions: AgentInstructions;
+            bookingServiceId: string | null;
+            followupTemplates: FollowupTemplatesValue;
+            extra: AgentExtraSettings;
+        }) => {
+            const templateErrors = validateFollowupTemplates(values.extra.followupEnabled, values.extra.followupHours, values.followupTemplates, loaded.followupTemplateCatalog);
+            if (Object.keys(validateExtraSettings(values.extra)).length > 0 || Object.keys(templateErrors).length > 0) {
                 setShowExtraErrors(true);
                 toast({ variant: 'destructive', title: t('toast.errorTitle'), description: t('toast.extraValidationError') });
                 return false;
@@ -488,6 +586,24 @@ export default function WhatsAppAgentConfigPage() {
                     value: serializeInstructions(values.instructions),
                     data_type: 'json',
                     description: 'Reglas de la clínica para el agente de WhatsApp: do (qué debe hacer) y dont (qué no debe hacer). Se agregan al prompt en cada mensaje.',
+                    is_public: false,
+                });
+                // Sin la clave el flujo agenda con "Consulta general": solo se escribe si cambió.
+                if (values.bookingServiceId !== loaded.bookingServiceId) await upsertConfig({
+                    id: idsRef.current.bookingService,
+                    key: BOOKING_SERVICE_KEY,
+                    value: serializeBookingService(values.bookingServiceId),
+                    data_type: 'json',
+                    description: 'Servicio con el que el agente de WhatsApp agenda los turnos nuevos: {"service_id": id}. Nulo o sin la clave: el servicio llamado "Consulta general".',
+                    is_public: false,
+                });
+                // Sin la clave el seguimiento no usa plantillas (topa en 23 h): solo se escribe si cambió.
+                if (serializeFollowupTemplates(values.followupTemplates) !== serializeFollowupTemplates(loaded.followupTemplates)) await upsertConfig({
+                    id: idsRef.current.followupTemplates,
+                    key: FOLLOWUP_TEMPLATES_KEY,
+                    value: serializeFollowupTemplates(values.followupTemplates),
+                    data_type: 'json',
+                    description: 'Plantillas de WhatsApp del seguimiento del agente cuando pasaron más de 24 h del último mensaje del paciente: {"registered": id, "unregistered": id} (communication_templates). Sin plantilla la espera se topa en 23 h.',
                     is_public: false,
                 });
                 // Solo las claves que cambiaron: sin la clave el flujo usa su valor por defecto,
@@ -555,7 +671,17 @@ export default function WhatsAppAgentConfigPage() {
         );
     }
 
+    const sandboxPanel = canTest && sandboxOpen ? (
+        <AgentSandboxPanel
+            draftConfig={sandboxConfig}
+            hasUnsavedChanges={sandboxHasUnsavedChanges}
+            onClose={sandboxAsSheet ? undefined : () => setSandboxOpen(false)}
+            className={sandboxAsSheet ? 'h-full rounded-none border-0 shadow-none' : 'w-[420px] shrink-0'}
+        />
+    ) : null;
+
     return (
+        <div className="flex flex-1 min-h-0 gap-4">
         <fieldset disabled={save.isPending} className="flex-1 min-w-0 overflow-y-auto space-y-6 p-1">
             <Card className="shadow-sm border-0">
                 <CardHeader className="p-4">
@@ -563,10 +689,24 @@ export default function WhatsAppAgentConfigPage() {
                         <div className="header-icon-circle mt-0.5">
                             <BotMessageSquare className="h-5 w-5" />
                         </div>
-                        <div className="flex flex-col text-left">
+                        <div className="flex flex-1 flex-col text-left">
                             <CardTitle className="text-lg">{t('title')}</CardTitle>
                             <CardDescription className="text-xs">{t('description')}</CardDescription>
                         </div>
+                        <Can permission={SYSTEM_PERMISSIONS.WHATSAPP_AGENT_SANDBOX}>
+                            <Button
+                                type="button"
+                                variant={sandboxOpen ? 'secondary' : 'outline'}
+                                size="sm"
+                                className="shrink-0"
+                                onClick={() => setSandboxOpen((open) => !open)}
+                                aria-pressed={sandboxOpen}
+                                data-help-id="system.whatsapp-agent.btn.sandbox-open"
+                            >
+                                <FlaskConical className="mr-1.5 h-4 w-4" />
+                                {t('sandbox.open')}
+                            </Button>
+                        </Can>
                     </div>
                 </CardHeader>
             </Card>
@@ -647,6 +787,14 @@ export default function WhatsAppAgentConfigPage() {
                                     </div>
                                 ))}
                                 <p className="text-sm text-muted-foreground">{t('features.modesHelp')}</p>
+                                {features.modes.booking === 'agent' && (
+                                    <AgentBookingServiceField
+                                        value={bookingServiceId}
+                                        onChange={setBookingServiceId}
+                                        catalog={loaded.bookingServices}
+                                        canUpdate={canUpdate}
+                                    />
+                                )}
                                 {unregisteredCantBook && (
                                     <p className="text-sm text-amber-600 dark:text-amber-500">
                                         {t(features.modes.register_patients === 'human' ? 'features.unregisteredHuman' : 'features.unregisteredOff')}
@@ -874,15 +1022,35 @@ export default function WhatsAppAgentConfigPage() {
                 canUpdate={canUpdate}
                 calendars={loaded.calendars}
                 landingAvailable={loaded.landingAvailable}
+                followupTemplates={
+                    <AgentFollowupTemplatesField
+                        value={followupTemplates}
+                        onChange={setFollowupTemplates}
+                        hours={extra.followupHours}
+                        catalog={loaded.followupTemplateCatalog}
+                        errors={showExtraErrors ? followupTemplateErrors : {}}
+                        canUpdate={canUpdate}
+                    />
+                }
             />
 
             <div className="flex justify-end">
                 {canUpdate && (
-                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours, prices, features, instructions, extra })} loading={save.isPending}>
+                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours, prices, features, instructions, bookingServiceId, followupTemplates, extra })} loading={save.isPending}>
                         {t('saveChanges')}
                     </Button>
                 )}
             </div>
         </fieldset>
+        {sandboxPanel && !sandboxAsSheet && sandboxPanel}
+        {sandboxAsSheet && (
+            <Sheet open={canTest && sandboxOpen} onOpenChange={setSandboxOpen}>
+                <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-md">
+                    <SheetTitle className="sr-only">{t('sandbox.open')}</SheetTitle>
+                    {sandboxPanel}
+                </SheetContent>
+            </Sheet>
+        )}
+        </div>
     );
 }

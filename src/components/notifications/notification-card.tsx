@@ -13,6 +13,7 @@ import {
   Headset,
   ListChecks,
   Loader2,
+  MessageSquareWarning,
   Pencil,
   Stethoscope,
   UserCog,
@@ -51,6 +52,7 @@ import type {
   TreatmentDetail,
   UnifiedNotification,
   WhatsappHandoffRequestedNotification,
+  WhatsappFollowupFailedNotification,
   LabOrderAlertNotification,
 } from '@/lib/types';
 
@@ -908,6 +910,64 @@ function WhatsappHandoffCard({ notification }: { notification: WhatsappHandoffRe
   );
 }
 
+// ── WhatsApp follow-up not sent (template) ────────────────────────────────────
+
+const FOLLOWUP_FAILURE_REASONS = [
+  'template_missing',
+  'template_not_found',
+  'template_not_approved',
+  'template_unsupported',
+  'variables_mismatch',
+  'empty_variable',
+  'templates_unavailable',
+  'send_rejected',
+] as const;
+
+function WhatsappFollowupFailedCard({ notification }: { notification: WhatsappFollowupFailedNotification }) {
+  const { dismissNotification, closePanel } = useNotifications();
+  const t = useTranslations('Notifications');
+  const locale = useLocale();
+  const router = useRouter();
+  const { reason, templateCode, phone, patientName, detail, createdAt } = notification;
+  const reasonKey = (FOLLOWUP_FAILURE_REASONS as readonly string[]).includes(reason) ? reason : 'unknown';
+
+  const handleConfigure = () => {
+    closePanel();
+    router.push(`/${locale}/system/whatsapp-agent`);
+  };
+
+  return (
+    <CardWrapper onDismiss={() => dismissNotification(notification.id)} accent="border-l-[3px] border-l-amber-500/60">
+      <div className="flex items-start gap-3 pr-6">
+        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/10">
+          <MessageSquareWarning className="h-3.5 w-3.5 text-amber-600" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs font-semibold text-foreground truncate">{t('followupFailedTitle')}</span>
+            <RelativeTime iso={createdAt} />
+          </div>
+          <p className="mt-0.5 text-[11px] text-foreground">
+            {t(`followupFailedReasons.${reasonKey}`, { template: templateCode || '—' })}
+          </p>
+          {(patientName || phone) && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {t('followupFailedConversation')}:{' '}
+              <span className="font-medium text-foreground">{patientName || formatPhoneNumber(phone)}</span>
+            </p>
+          )}
+          <p className="mt-1 text-[11px] text-muted-foreground">{t('followupFailedHint')}</p>
+          {detail && <p className="mt-1 text-[10px] text-muted-foreground line-clamp-2 break-all">{detail}</p>}
+          <Button variant="outline" size="sm" className="mt-3 h-7 w-full justify-start gap-2 text-[11px]" onClick={handleConfigure}>
+            <ExternalLink className="h-3.5 w-3.5 text-amber-600" />
+            {t('actionOpenAgentConfig')}
+          </Button>
+        </div>
+      </div>
+    </CardWrapper>
+  );
+}
+
 function LabOrderAlertCard({ notification }: { notification: LabOrderAlertNotification }) {
   const { dismissNotification, closePanel } = useNotifications();
   const t = useTranslations('Notifications');
@@ -983,6 +1043,8 @@ export function NotificationCard({ notification }: { notification: UnifiedNotifi
       return <ReminderCard notification={notification} />;
     case 'whatsapp_handoff_requested':
       return <WhatsappHandoffCard notification={notification} />;
+    case 'whatsapp_followup_failed':
+      return <WhatsappFollowupFailedCard notification={notification} />;
     case 'lab_order_alert':
       return <LabOrderAlertCard notification={notification} />;
   }

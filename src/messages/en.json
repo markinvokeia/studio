@@ -643,7 +643,22 @@
     "labOrderPastDueTitle": "Lab order past its due date",
     "labOrderDaysInStage": "{count, plural, one {# day} other {# days}} in stage",
     "labOrderDaysPastDue": "{count, plural, one {# day} other {# days}} past the due date",
-    "actionViewLabOrder": "View order"
+    "actionViewLabOrder": "View order",
+    "followupFailedTitle": "WhatsApp follow-up not sent",
+    "followupFailedConversation": "Conversation",
+    "followupFailedHint": "Until this is fixed, follow-ups after 24 hours won’t go out. This notice repeats at most once a day.",
+    "actionOpenAgentConfig": "Review the WhatsApp agent",
+    "followupFailedReasons": {
+      "template_missing": "The configured template is no longer active or was deleted.",
+      "template_not_found": "The template \"{template}\" isn’t in the WhatsApp account.",
+      "template_not_approved": "WhatsApp hasn’t approved the template \"{template}\".",
+      "template_unsupported": "The template \"{template}\" has buttons or a header the follow-up can’t fill in.",
+      "variables_mismatch": "The variables of \"{template}\" don’t match WhatsApp’s: review it in Communication templates.",
+      "empty_variable": "Some data is missing to fill in the template \"{template}\".",
+      "templates_unavailable": "Couldn’t check the WhatsApp templates.",
+      "send_rejected": "WhatsApp rejected the template \"{template}\".",
+      "unknown": "Couldn’t send the follow-up with the template \"{template}\"."
+    }
   },
   "Header": {
     "toggleLanguage": "Toggle language",
@@ -6634,7 +6649,8 @@
           "patient": "Patient",
           "appointment": "Appointment",
           "invoice": "Invoice",
-          "lab_order": "Lab order (team alert)"
+          "lab_order": "Lab order (team alert)",
+          "whatsapp_followup": "Agent follow-up (after 24 h)"
         },
         "searchLabel": "Meta/YCloud template",
         "searchPlaceholder": "Search by template name...",
@@ -6673,7 +6689,10 @@
           "labOrderDaysInStage": "Days in stage",
           "labOrderDoctor": "Order doctor",
           "labOrderTeeth": "Teeth",
-          "labOrderDueDate": "Expected delivery"
+          "labOrderDueDate": "Expected delivery",
+          "patientFirstName": "Patient’s first name",
+          "followupTopic": "What was left pending (short summary)",
+          "followupLastContactDate": "Date of the last message"
         }
       }
     },
@@ -6954,6 +6973,17 @@
       "replyPlaceholder": "Prices are given at the consultation, depending on what each patient needs.",
       "replyHelp": "Optional. The agent uses this text as a base and adapts it to the conversation without changing its meaning. If left empty, it uses the one in the example."
     },
+    "bookingService": {
+      "label": "Appointment service",
+      "description": "The agent books every new appointment with this service, which sets its duration. Whatever the patient tells it goes in the appointment notes.",
+      "defaultOption": "{name} (default)",
+      "useDefault": "Back to \"{name}\"",
+      "unknownService": "Service unavailable",
+      "problems": {
+        "inactive": "\"{name}\" is inactive or was removed from the catalog: the agent can't book and hands off to a person. Choose another service.",
+        "noDefault": "There is no active service named \"{name}\": the agent can't book appointments and hands off to a person. Choose the service it books with."
+      }
+    },
     "features": {
       "title": "Agent functions",
       "description": "Choose who handles each task when a patient asks for it on WhatsApp. Everything else (clinic information, services, branches, hours and the patient's appointments) is still answered by the agent.",
@@ -7078,7 +7108,7 @@
       },
       "followupHours": {
         "label": "Send the reminder after",
-        "help": "Hours without a reply from the patient. Up to 23: WhatsApp doesn’t allow writing to them more than 24 hours after their last message."
+        "help": "Hours without a reply from the patient. More than 24 hours after their last message, WhatsApp only allows an approved template: choose it below."
       },
       "debounceSeconds": {
         "label": "Wait to group messages",
@@ -7117,7 +7147,8 @@
     },
     "errors": {
       "range": "Enter a whole number between {min} and {max}.",
-      "calendarRequired": "Choose the test calendar: without it the agent can’t search for slots or book."
+      "calendarRequired": "Choose the test calendar: without it the agent can’t search for slots or book.",
+      "min": "Enter a whole number of at least {min}."
     },
     "toast": {
       "errorTitle": "Error",
@@ -7128,6 +7159,118 @@
       "validationError": "Check the time ranges: the start time must be earlier than the end time.",
       "partialSaveError": "Part of the agent configuration was saved, but not all of it. Review your changes and save again.",
       "extraValidationError": "Check the fields marked in red."
+    },
+    "sandbox": {
+      "open": "Test agent"
+    },
+    "followupTemplates": {
+      "title": "Template to follow up after 24 hours",
+      "description": "If the patient wrote less than 24 hours ago, the agent sends its own message. After that, WhatsApp only allows an approved template: the one you choose here is sent with its data filled in.",
+      "placeholder": "Choose a template",
+      "preview": "What the patient receives (sample data)",
+      "noPreview": "Couldn’t load the template text from WhatsApp.",
+      "notApproved": "WhatsApp hasn’t approved it yet (status: {status}): the follow-up won’t go out until it does.",
+      "notFoundInWhatsApp": "It isn’t in the WhatsApp account: check its name and language in Communication templates.",
+      "unknownTemplate": "Template unavailable (#{id})",
+      "noTemplates": "There are no follow-up templates. Create a WhatsApp one in System → Communication templates with the type \"Agent follow-up\".",
+      "catalogError": "Couldn’t load the WhatsApp templates. Your choice is still saved.",
+      "unregisteredNotSent": "The chosen template uses the patient’s name: unregistered numbers won’t get the follow-up after 24 hours. Choose a template for them.",
+      "registered": {
+        "label": "Template for registered patients",
+        "none": "None",
+        "help": "Optional: without a template, conversations older than 24 hours are closed without a message.",
+        "helpRequired": "Required: with a wait of 24 hours or more the follow-up always goes out as a template."
+      },
+      "unregistered": {
+        "label": "Template for unregistered numbers",
+        "none": "The same one (if it doesn’t use the name)",
+        "help": "Without the patient’s name. If you don’t choose one, the one above is used when it doesn’t include the name."
+      },
+      "problems": {
+        "entity": {
+          "appointment": "uses appointment data the follow-up doesn’t have",
+          "invoice": "uses invoice data the follow-up doesn’t have",
+          "lab_order": "is a lab alert for the team",
+          "other": "is a type the follow-up can’t fill in"
+        },
+        "buttons": "has quick-reply buttons",
+        "header": "its header has a file or variables",
+        "mismatch": "its variables don’t match WhatsApp",
+        "unmapped": "has variables without follow-up data",
+        "usesPatient": "uses the patient’s name"
+      },
+      "errors": {
+        "required": "Choose a template: with 24 hours or more the follow-up can’t go out without one.",
+        "unavailable": "This template is no longer active or was deleted. Choose another one.",
+        "unusable": "This template can’t be used for the follow-up. Choose another one."
+      },
+      "sample": {
+        "firstName": "Ana",
+        "name": "Ana Gómez",
+        "clinic": "your clinic",
+        "topic": "confirming your Friday appointment",
+        "date": "December 12"
+      }
+    }
+  },
+  "WhatsAppAgentSandbox": {
+    "title": "Test agent",
+    "subtitle": "Message the agent as if you were the patient, without going through WhatsApp.",
+    "close": "Close test",
+    "realActionsNotice": "This is the real agent: appointments it books, cancels or reschedules and patients it registers are saved, and may trigger reminders to the patient.",
+    "unknownTarget": "Unregistered number",
+    "identityByRecord": "No mobile number: the agent identifies them by their record.",
+    "identityByPhone": "The agent identifies them by their mobile {phone}, as on WhatsApp.",
+    "identityNewNumber": "Writing from {phone}, an unregistered number.",
+    "changeTarget": "Change",
+    "restart": "Start a new conversation with the same patient",
+    "draftOn": "Testing with the unsaved changes on this screen.",
+    "draftOff": "Testing with the saved settings (there are unsaved changes).",
+    "empty": "No messages yet",
+    "emptyHint": "Type what the patient would send on WhatsApp, for example \"Hi, I want an appointment on Thursday\".",
+    "paused": "The agent handed the conversation off to a person and will not reply until you resume it.",
+    "resume": "Resume agent",
+    "placeholder": "Type as the patient…",
+    "send": "Send",
+    "thinking": "The agent is replying…",
+    "senderPatient": "Patient (you)",
+    "senderBot": "Agent",
+    "senderError": "Error",
+    "agentFailed": "The agent could not reply. On WhatsApp the patient would get the error message and the team an alert.",
+    "steps": "{count, plural, one {# tool used} other {# tools used}}",
+    "stepInput": "Input",
+    "stepOutput": "Response",
+    "toast": {
+      "resumed": "The agent replies again in this test conversation."
+    },
+    "errors": {
+      "WA_SANDBOX_FORBIDDEN": "You do not have permission to test the WhatsApp agent.",
+      "WA_SANDBOX_INVALID_TARGET": "Choose a patient or enter a valid mobile number.",
+      "WA_SANDBOX_SESSION_NOT_FOUND": "The test conversation no longer exists. Start a new one.",
+      "WA_SANDBOX_EMPTY_MESSAGE": "Type a message.",
+      "WA_SANDBOX_LOAD_FAILED": "The operation could not be completed. Please try again."
+    },
+    "warnings": {
+      "no_phone": "This patient has no mobile number: they could never write on WhatsApp. In the test they are identified by their record.",
+      "shared_phone": "{count} patients share this mobile number: the agent will not know who is writing (as on WhatsApp) and will hand off to a person.",
+      "resolves_to_other": "With this mobile number the agent recognizes {name}, not this patient (this one is inactive).",
+      "number_registered": "That number already belongs to {name}: the agent will recognize them.",
+      "inactive_patient": "The patient is inactive."
+    },
+    "picker": {
+      "title": "Who are you writing to the agent as?",
+      "tabPatient": "Patient",
+      "tabNumber": "Unregistered number",
+      "searchPlaceholder": "Search by name, ID or phone…",
+      "searching": "Searching…",
+      "noResults": "No patients found.",
+      "searchHint": "Search for the patient you want to write as.",
+      "noPhone": "No mobile",
+      "dependent": "Dependent",
+      "inactive": "Inactive",
+      "numberHint": "To test someone who is not a patient yet (for example, signing up on WhatsApp). If they register, the patient is really created.",
+      "numberLabel": "Mobile number",
+      "useNumber": "Use number"
     }
   },
   "SequencesPage": {
