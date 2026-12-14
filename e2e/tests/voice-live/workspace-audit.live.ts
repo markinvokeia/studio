@@ -1,4 +1,4 @@
-import { test, type Page } from '@playwright/test';
+import { test, type Page } from '../../fixtures/test.fixture';
 
 /**
  * Auditoría de las ventanas de Mi consultorio (`pnpm test:voice:live -g workspace-audit`): con la

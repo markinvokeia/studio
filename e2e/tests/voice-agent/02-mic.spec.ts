@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { FakeRecognition } from './sim/globals';
 import { configureVoiceTiming } from '@/lib/voice/session';

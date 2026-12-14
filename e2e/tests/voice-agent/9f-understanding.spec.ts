@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { openPopup, openWindow } from './sim/dom';
 import { createVoiceSim, type VoiceSim } from './sim/harness';

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../../fixtures/test.fixture';
 
 /**
  * La voz en la app real (Chrome + pnpm dev + la sesión del e2e). El reconocimiento de voz es

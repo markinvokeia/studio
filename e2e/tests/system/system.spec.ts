@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures/test.fixture';
 import { randomEmail, randomDoc } from '../../utils/helpers';
 
 // ── Usuarios del Sistema ──────────────────────────────────────────────────────

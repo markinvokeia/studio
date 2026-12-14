@@ -91,7 +91,14 @@ class Result:
         return not self.diffs
 
 
+def _env() -> dict[str, str]:
+    return {**_read_env_file(REPO_ROOT / ".env"), **_read_env_file(REPO_ROOT / ".env.local"), **os.environ}
+
+
 def _token(client: httpx.Client, base: str) -> str:
+    """E2E_TOKEN (.env.local) si está; si no, login con el usuario E2E contra n8n."""
+    if token := _env().get("E2E_TOKEN"):
+        return token
     user, pwd = e2e_credentials()
     r = client.post(f"{base}/webhook/api/auth/login", json={"email": user, "password": pwd})
     r.raise_for_status()

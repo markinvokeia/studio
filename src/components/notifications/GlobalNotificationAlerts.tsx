@@ -410,6 +410,7 @@ export function GlobalNotificationAlerts({ items, onDismissAll }: GlobalNotifica
         <DialogContent
           maxWidth="sm"
           className="text-center [--accent-foreground:var(--foreground)] [--accent:var(--muted)]"
+          data-testid="global-notification-alert"
         >
           <DialogTitle className="sr-only">{accessibleTitle()}</DialogTitle>
 
@@ -458,7 +459,7 @@ export function GlobalNotificationAlerts({ items, onDismissAll }: GlobalNotifica
                   {tN('nextNotification')}
                 </Button>
               )}
-              <Button onClick={onDismissAll}>
+              <Button onClick={onDismissAll} data-testid="global-notification-dismiss">
                 {total === 1 ? tN('dismiss') : tN('dismissAll')}
               </Button>
             </div>

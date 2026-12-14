@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { extractWake, isCancelPhrase, isResumePhrase } from '@/lib/voice/wake';
 

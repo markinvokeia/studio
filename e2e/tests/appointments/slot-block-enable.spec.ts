@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import { test, expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Locator, type Page } from '../../fixtures/test.fixture';
 
 /**
  * "Bloquear horario" y "Habilitar horario" desde el menú contextual del calendario,

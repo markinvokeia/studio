@@ -14,6 +14,7 @@
     "api:test": "cd apps/api && uv run pytest",
     "api:parity": "cd apps/api && uv run pytest -m parity tests/parity",
     "api:check": "cd apps/api && uv run ruff check . && uv run ruff format --check . && uv run mypy src",
+    "test:migration": "node scripts/migration/run-suite.mjs",
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
     "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
     "build": "next build",

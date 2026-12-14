@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from '../../fixtures/test.fixture';
 import { randomEmail, randomPhone, randomDoc } from '../../utils/helpers';
 
 async function getVisibleListContainer(page: Page) {

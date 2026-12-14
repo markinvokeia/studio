@@ -39,6 +39,20 @@ pnpm dev          # (alternativa) front apuntando directo a n8n de DEV, como sie
 **Vuelta atrás sin tocar código:** `GATEWAY_FORCE_N8N="POST /api/auth/login,GET /auth/me"` en `.env`
 manda esas rutas migradas de vuelta a n8n.
 
+## Documentación de la API (Swagger)
+
+Con el backend arriba (`pnpm api:dev`):
+
+| URL | Qué es |
+| --- | --- |
+| http://localhost:8000/_docs | **Swagger UI**: cada ruta migrada con su contrato, el workflow de n8n que reemplaza y el permiso que exige. Botón **Authorize** para pegar el Bearer y probarla desde ahí |
+| http://localhost:8000/_redoc | La misma documentación, en formato de lectura (ReDoc) |
+| http://localhost:8000/_openapi.json | El contrato OpenAPI (sirve para generar los tipos del front) |
+| http://localhost:8000/_gateway/routes | Qué rutas atiende Python y cuáles siguen en n8n |
+
+Solo aparecen las rutas **ya implementadas en Python**. En producción (`APP_ENV=production`) la
+documentación se apaga sola, para no publicar el mapa de la API.
+
 ## Pruebas
 
 | Comando | Qué prueba | Necesita |
@@ -47,6 +61,34 @@ manda esas rutas migradas de vuelta a n8n.
 | `pnpm api:parity` | **Paridad**: el mismo pedido a n8n de DEV y al backend local; misma respuesta (estado, tipo y cuerpo, o hash de los bytes) | `pnpm api:dev` levantado, red |
 | `pnpm test:e2e:local` | Los E2E de Playwright de siempre, con el front apuntando al backend local | `pnpm dev:local` y `pnpm api:dev` |
 | `pnpm api:check` | ruff (lint y formato) y mypy estricto | — |
+
+### La suite completa
+
+```bash
+pnpm test:migration -- --label <etapa>     # p. ej. 04-auth
+pnpm test:migration -- --skip e2e          # pasos: check, unit, parity, e2e
+```
+
+Corre en orden calidad (ruff, mypy), unitarias, paridad y los E2E de la migración en modo local, y deja
+`parity-reports/<etapa>-suite.md` (resumen), `<etapa>.md` (paridad caso por caso), `<etapa>.playwright.json`
+(Playwright, no se versiona) y `<etapa>.junit.xml` (JUnit, no se versiona). Falla si hay una diferencia de paridad, un unitario roto o un
+E2E que falla y **no** está en la lista de fallas conocidas.
+
+**Qué tests forman la suite** (todo versionado, se puede correr cuando se quiera):
+
+| Dónde | Qué |
+| --- | --- |
+| `apps/api/tests/unit/` | Unitarios del backend (sin red) |
+| `apps/api/tests/parity/cases.py` | Casos de paridad n8n ↔ local: uno por cada pedido probado |
+| `e2e/migration-suite.json` | Specs de Playwright de la suite y **fallas conocidas** (preexistentes, verificadas contra n8n, con su causa) |
+| `e2e/tests/backend/` | Specs propios de la migración (el front solo habla con el backend local) |
+
+Los resultados de cada etapa se cargan además en la planilla
+[Tests-Backend](https://docs.google.com/spreadsheets/d/1N4N2muSRVbI0JbD5tF-9d9p5Y-sSg7U15AzNt9QjNbE/edit)
+(pestañas Resumen, Paridad, E2E y Unitarios).
+
+**Credenciales de prueba:** `E2E_TOKEN` en `.env.local` de la raíz (no se versiona) hace que Playwright y la
+paridad usen ese token en vez de loguearse; si no está, usan `E2E_USER` / `E2E_PASS`.
 
 ### Paridad
 

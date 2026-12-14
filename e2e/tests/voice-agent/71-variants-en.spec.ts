@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 import { addDays, addMonths, format, startOfToday, startOfWeek } from 'date-fns';
 
 import { createVoiceSim, type VoiceSim } from './sim/harness';

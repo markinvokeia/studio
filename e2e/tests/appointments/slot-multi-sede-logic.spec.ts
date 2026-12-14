@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { filterExceptionsForSede, planSlotBlock, planSlotEnable, type ExceptionWrite } from '@/components/calendar/calendar-gaps';
 import { parseClinicException } from '@/lib/clinic-exceptions';

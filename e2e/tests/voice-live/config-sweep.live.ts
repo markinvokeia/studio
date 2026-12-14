@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../../fixtures/test.fixture';
 
 /**
  * Recorrido por voz de Configuración del negocio y Sistema en la app real: en cada pantalla

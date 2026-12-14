@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from '../../fixtures/test.fixture';
 
 /**
  * Barra de dictado del periodontograma con el núcleo de voz: las frases (escritas en la misma

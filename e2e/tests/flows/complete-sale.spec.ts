@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../../fixtures/test.fixture';
 
 import { ROW_OR_CARD, rowOrCardByText, waitForList } from '../../utils/helpers';
 

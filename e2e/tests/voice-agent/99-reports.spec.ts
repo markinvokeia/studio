@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 import { endOfMonth, format, startOfMonth, subMonths } from 'date-fns';
 
 import { clearSimReport, publishSimReport } from './sim/reports';

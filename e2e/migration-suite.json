@@ -1,0 +1,101 @@
+{
+  "$comment": "Specs de Playwright que forman la suite de la migración (pnpm test:migration). Se corren con el front apuntando al backend local. Agregar acá los specs de cada pantalla que se migra. 'conocidas': fallas preexistentes exactas (archivo:línea), verificadas contra n8n directo; no cuentan como regresión. Si se arregla el test, sacarlo de la lista.",
+  "specs": [
+    {
+      "path": "e2e/tests/backend",
+      "desde": "02-gateway",
+      "motivo": "El front habla solo con el backend local; X-Served-By en cada respuesta"
+    },
+    {
+      "path": "e2e/tests/auth",
+      "desde": "02-gateway",
+      "motivo": "Login, recuperación, protección de rutas, sesión y seguridad básica"
+    },
+    {
+      "path": "e2e/tests/alerts",
+      "desde": "02-gateway",
+      "motivo": "Centro de alertas"
+    },
+    {
+      "path": "e2e/tests/appointments/appointments.spec.ts",
+      "desde": "03-docs-e2e",
+      "motivo": "Agenda: vistas, navegación, creación, panel de detalle"
+    },
+    {
+      "path": "e2e/tests/cashier",
+      "desde": "03-docs-e2e",
+      "motivo": "Caja: panel, cajas registradoras, misceláneas, sesiones"
+    },
+    {
+      "path": "e2e/tests/clinic-catalog",
+      "desde": "03-docs-e2e",
+      "motivo": "Catálogos clínicos (CRUD con limpieza)"
+    }
+  ],
+  "conocidas": [
+    {
+      "test": "e2e/tests/auth/security.spec.ts:73",
+      "causa": "Preexistente (falla igual contra n8n): la página sigue en Loading… cuando el test mide"
+    },
+    {
+      "test": "e2e/tests/appointments/appointments.spec.ts:1482",
+      "causa": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front"
+    },
+    {
+      "test": "e2e/tests/appointments/appointments.spec.ts:1637",
+      "causa": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front"
+    },
+    {
+      "test": "e2e/tests/appointments/appointments.spec.ts:223",
+      "causa": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front"
+    },
+    {
+      "test": "e2e/tests/appointments/appointments.spec.ts:247",
+      "causa": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front"
+    },
+    {
+      "test": "e2e/tests/appointments/appointments.spec.ts:262",
+      "causa": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front"
+    },
+    {
+      "test": "e2e/tests/appointments/appointments.spec.ts:274",
+      "causa": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front"
+    },
+    {
+      "test": "e2e/tests/appointments/appointments.spec.ts:291",
+      "causa": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front"
+    },
+    {
+      "test": "e2e/tests/cashier/cashier.spec.ts:211",
+      "causa": "Preexistente (falla igual contra n8n): diálogo de caja registradora desactualizado"
+    },
+    {
+      "test": "e2e/tests/cashier/cashier.spec.ts:224",
+      "causa": "Preexistente (falla igual contra n8n): diálogo de caja registradora desactualizado"
+    },
+    {
+      "test": "e2e/tests/clinic-catalog/catalog.spec.ts:173",
+      "causa": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado"
+    },
+    {
+      "test": "e2e/tests/clinic-catalog/catalog.spec.ts:180",
+      "causa": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado"
+    },
+    {
+      "test": "e2e/tests/clinic-catalog/catalog.spec.ts:266",
+      "causa": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado"
+    },
+    {
+      "test": "e2e/tests/clinic-catalog/catalog.spec.ts:342",
+      "causa": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado"
+    },
+    {
+      "test": "e2e/tests/clinic-catalog/catalog.spec.ts:349",
+      "causa": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado"
+    },
+    {
+      "test": "e2e/tests/clinic-catalog/catalog.spec.ts:66",
+      "causa": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado"
+    }
+  ]
+}

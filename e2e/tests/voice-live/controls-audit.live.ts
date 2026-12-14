@@ -1,4 +1,4 @@
-import { test, type Page } from '@playwright/test';
+import { test, type Page } from '../../fixtures/test.fixture';
 
 /**
  * Auditoría de controles (`pnpm test:voice:live -g audit`): en cada pantalla de Configuración y

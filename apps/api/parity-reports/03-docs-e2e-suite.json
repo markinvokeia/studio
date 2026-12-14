@@ -1,0 +1,1234 @@
+{
+ "etapa": "03-docs-e2e",
+ "fecha": "2026-12-14 18:46 UTC",
+ "commit": "bf3f3a6e",
+ "pasos": [
+  {
+   "name": "check",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "All checks passed!"
+   ]
+  },
+  {
+   "name": "check-mypy",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "Success: no issues found in 12 source files"
+   ]
+  },
+  {
+   "name": "unit",
+   "status": "ok",
+   "seconds": 1,
+   "tail": [
+    "=============================== warnings summary ===============================",
+    ".venv/lib/python3.13/site-packages/fastapi/testclient.py:1",
+    "  /Users/markmolina/Dev/IIA/studio/apps/api/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.",
+    "    from starlette.testclient import TestClient as TestClient  # noqa",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "15 passed, 19 deselected, 1 warning in 0.50s"
+   ]
+  },
+  {
+   "name": "parity",
+   "status": "ok",
+   "seconds": 10,
+   "tail": [
+    "...................                                                      [100%]",
+    "19 passed in 9.92s"
+   ]
+  },
+  {
+   "name": "e2e",
+   "status": "reutilizado",
+   "tail": [
+    "apps/api/parity-reports/03-docs-e2e-e2e.json"
+   ]
+  }
+ ],
+ "paridad": {
+  "total": 19,
+  "iguales": 19
+ },
+ "e2e": {
+  "total": 146,
+  "ok": 117,
+  "falla": 16,
+  "omitido": 13,
+  "fallas_conocidas": 16,
+  "fallas_nuevas": 0,
+  "tests": [
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 41,
+    "test": "Centro de Alertas › Vista principal › carga la página sin errores ni redirección a login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 46,
+    "test": "Centro de Alertas › Vista principal › muestra KPIs de resumen en cabecera",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 52,
+    "test": "Centro de Alertas › Vista principal › muestra tabla o lista de alertas",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 64,
+    "test": "Centro de Alertas › Filtros de estado y prioridad › filtro Estado muestra opciones: Pendiente, Ignorado, etc.",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 74,
+    "test": "Centro de Alertas › Filtros de estado y prioridad › filtro Prioridad muestra opciones: Crítica, Alta, etc.",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 84,
+    "test": "Centro de Alertas › Filtros de estado y prioridad › seleccionar filtro Pendiente filtra sin errores",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 95,
+    "test": "Centro de Alertas › Filtros de estado y prioridad › seleccionar prioridad Crítica filtra sin errores",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 110,
+    "test": "Centro de Alertas › Paginación › botón siguiente página existe y funciona si hay más de una página",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 120,
+    "test": "Centro de Alertas › Paginación › botón primera página existe y funciona",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/alerts/alerts.spec.ts",
+    "line": 132,
+    "test": "Centro de Alertas › Acciones sobre alertas › alertas tienen opciones de acción al hacer clic en una fila",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 128,
+    "test": "Citas › Vista principal › carga la página sin errores ni redirección a login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 136,
+    "test": "Citas › Vista principal › botón \"Crear\" para nueva cita está visible",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 143,
+    "test": "Citas › Vista principal › controles de navegación temporal (Hoy, Esta Semana, Este Mes) están disponibles",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 152,
+    "test": "Citas › Vista principal › vista del calendario carga sin error",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 171,
+    "test": "Citas › Navegación de vistas › cambiar a Vista de Lista no produce error",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 180,
+    "test": "Citas › Navegación de vistas › navegar a Esta Semana no produce error",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 189,
+    "test": "Citas › Navegación de vistas › navegar a Este Mes no produce error",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 198,
+    "test": "Citas › Navegación de vistas › botón Hoy devuelve al día actual",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 211,
+    "test": "Citas › Crear cita › abre el formulario de creación \"Crear Nueva Cita\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 223,
+    "test": "Citas › Crear cita › Cancelar cierra el formulario sin crear cita",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front",
+    "error": "Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Cancelar' }) resolved to 2 elements:"
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 233,
+    "test": "Citas › Crear cita › guardar sin campos obligatorios muestra error de validación",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 247,
+    "test": "Citas › Crear cita › formulario muestra etiquetas de todos los campos requeridos",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front",
+    "error": "Error: expect(locator).toBeVisible() failed"
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 262,
+    "test": "Citas › Crear cita › formulario muestra selector de presupuesto deshabilitado hasta elegir paciente",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front",
+    "error": "Error: expect(locator).toBeDisabled() failed"
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 274,
+    "test": "Citas › Crear cita › selector de calendario inicia con \"Seleccionar Calendario\" y conserva esa opción",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front",
+    "error": "Error: expect(locator).toBeVisible() failed"
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 291,
+    "test": "Citas › CRUD de cita (con limpieza) › crear → verificar persistencia backend → limpiar",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front",
+    "error": "Error: expect(locator).toBeVisible() failed"
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 391,
+    "test": "Citas › Navegación temporal › botón siguiente cambia el período mostrado en el encabezado",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 410,
+    "test": "Citas › Navegación temporal › botón anterior cambia el período mostrado en el encabezado",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 428,
+    "test": "Citas › Navegación temporal › anterior → siguiente regresa al período original",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 450,
+    "test": "Citas › Vista de lista › tabla de lista muestra columnas de citas",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 463,
+    "test": "Citas › Vista de lista › citas muestran estados válidos (Completada, Confirmada, Pendiente, etc.)",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 484,
+    "test": "Citas › Panel de detalle › clic en evento del calendario abre panel con tab Información activo",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 495,
+    "test": "Citas › Filtros y toolbar › botón Refresh recarga citas sin producir error",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 505,
+    "test": "Citas › Filtros y toolbar › popover de Calendarios se abre y muestra opciones de filtrado",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 515,
+    "test": "Citas › Filtros y toolbar › popover de Doctores se abre en vista Esta Semana",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 531,
+    "test": "Citas › Filtros y toolbar › popover de Agrupación ofrece opciones Doctores y Consultorios",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 548,
+    "test": "Citas › Filtros y toolbar › en modo custom móvil no muestra el submenú Agrupar",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 584,
+    "test": "Citas › Creación desde calendario › clic en día vacío del calendario abre formulario de nueva cita",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 599,
+    "test": "Citas › Creación desde calendario › mobile day muestra guía horaria, cancela long press al deslizar y permite elegir fecha",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 696,
+    "test": "Citas › Creación desde calendario › mobile long press en horario bloqueado deshabilita solo Crear cita",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 761,
+    "test": "Citas › Creación desde calendario › mobile long press sobre una cita abre exclusivamente su menú",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 831,
+    "test": "Citas › Panel de detalle — tabs › tab Paciente muestra nombre y botón \"Ver ficha del paciente\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 844,
+    "test": "Citas › Panel de detalle — tabs › tab Doctor muestra nombre y botón \"Ver perfil del doctor\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 856,
+    "test": "Citas › Panel de detalle — tabs › tab Sesión Clínica muestra botón de crear o editar sesión",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 872,
+    "test": "Citas › Panel de detalle — tabs › tab Presupuesto muestra acceso al presupuesto enlazado cuando existe",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 883,
+    "test": "Citas › Panel de detalle — tabs › tab Facturas muestra documentos o el estado \"Sin facturar\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 898,
+    "test": "Citas › Panel de detalle — tabs › tab Pagos expone acción \"Ver pagos\" cuando existe información de facturación",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 917,
+    "test": "Citas › Acciones sobre cita existente › botón Editar en panel abre formulario de edición con título \"Editar\"",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 934,
+    "test": "Citas › Acciones sobre cita existente › botón Cancelar en panel abre AlertDialog de confirmación \"Cancelar Cita\"",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 952,
+    "test": "Citas › Acciones sobre cita existente › editar cita existente y restaurar notas originales",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1001,
+    "test": "Citas › Acciones sobre cita existente › reprogramar cita existente persiste hora y restaura valor original",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1060,
+    "test": "Citas › Acciones sobre cita existente › cancelar cita temporal la deja cancelada y no activa",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1142,
+    "test": "Citas › Funcionalidades avanzadas › envía type y calendar_id de una nota al backend",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1250,
+    "test": "Citas › Funcionalidades avanzadas › una nota de todo el día va a la banda fija, no a la rejilla",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1322,
+    "test": "Citas › Funcionalidades avanzadas › una nota recurrente manda la regla y pregunta el alcance al editar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1411,
+    "test": "Citas › Funcionalidades avanzadas › muestra el selector de color al crear un recordatorio",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1431,
+    "test": "Citas › Funcionalidades avanzadas › clic derecho en un slot muestra cita, recordatorio y nota",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1452,
+    "test": "Citas › Funcionalidades avanzadas › en un horario bloqueado la cita está deshabilitada y recordatorio y nota habilitados",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1466,
+    "test": "Citas › Funcionalidades avanzadas › menú contextual de evento muestra paleta de 11 colores",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1482,
+    "test": "Citas › Funcionalidades avanzadas › modo custom protege el cierre de pacientes y de la edición inline",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front",
+    "error": "Error: expect(locator).toBeVisible() failed"
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1622,
+    "test": "Citas › Funcionalidades avanzadas › en modo custom sólo el doble clic abre la edición inline de una cita",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1637,
+    "test": "Citas › Funcionalidades avanzadas › botón \"Nuevo\" de presupuesto en formulario abre QuickQuoteDialog",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): test del formulario de cita desactualizado respecto del front",
+    "error": "Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Cancelar' }) resolved to 2 elements:"
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1658,
+    "test": "Citas › Funcionalidades avanzadas › botón \"Crear sesión\" desde panel abre ClinicSessionDialog",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1679,
+    "test": "Citas › Funcionalidades avanzadas › panel muestra referencia a plan de tratamiento cuando la cita está ligada a una secuencia",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1692,
+    "test": "Citas › Franja horaria visible › mobile: la rejilla muestra la franja activa (no queda vacía)",
+    "status": "OMITIDO",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/appointments/appointments.spec.ts",
+    "line": 1758,
+    "test": "Citas › Franja horaria visible › con franja activa la hora se estira para llenar el alto disponible",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 35,
+    "test": "Autenticación — Formulario de Login › muestra el formulario con campos \"Correo Electrónico\" y \"Contraseña\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 42,
+    "test": "Autenticación — Formulario de Login › el label del campo email es \"Correo Electrónico\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 47,
+    "test": "Autenticación — Formulario de Login › el label del campo contraseña es \"Contraseña\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 52,
+    "test": "Autenticación — Formulario de Login › enlace \"¿Olvidó su contraseña?\" está visible",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 57,
+    "test": "Autenticación — Formulario de Login › login exitoso con credenciales válidas redirige fuera de /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 62,
+    "test": "Autenticación — Formulario de Login › contraseña incorrecta muestra mensaje de error de credenciales",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 72,
+    "test": "Autenticación — Formulario de Login › email inexistente muestra mensaje de error",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 82,
+    "test": "Autenticación — Formulario de Login › enviar formulario vacío — HTML5 validation bloquea el envío",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 90,
+    "test": "Autenticación — Formulario de Login › campo email acepta texto y se puede limpiar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 107,
+    "test": "Autenticación — Recuperar Contraseña › clic en \"¿Olvidó su contraseña?\" muestra formulario de recuperación",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 119,
+    "test": "Autenticación — Recuperar Contraseña › botón \"Volver al inicio de sesión\" regresa al formulario de login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 128,
+    "test": "Autenticación — Recuperar Contraseña › recuperación valida email obligatorio y formato inválido",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 156,
+    "test": "Autenticación — Recuperar Contraseña › recuperación con email válido envía la solicitud sin romper la UI",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 183,
+    "test": "Protección de rutas › acceder a /patients sin sesión redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 188,
+    "test": "Protección de rutas › acceder a /sales/quotes sin sesión redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 193,
+    "test": "Protección de rutas › acceder a /system/users sin sesión redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 198,
+    "test": "Protección de rutas › acceder a /cashier sin sesión redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 203,
+    "test": "Protección de rutas › el token JWT no aparece expuesto en la URL después del login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 218,
+    "test": "Flujo set-first-password › la ruta /set-first-password es accesible sin sesión",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 227,
+    "test": "Seguridad básica del login › XSS en campo email no ejecuta script en el DOM",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 238,
+    "test": "Seguridad básica del login › campo password oculta los caracteres (type=password)",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 248,
+    "test": "Logout › logout limpia la sesión y redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 21,
+    "test": "Control de acceso — usuario autenticado › dashboard carga sin errores ni redirección a login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 27,
+    "test": "Control de acceso — usuario autenticado › menú de navegación muestra \"Panel de Control\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 41,
+    "test": "Control de acceso — usuario autenticado › módulo \"Registro de Auditoría\" carga sin botón Crear (solo lectura)",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 49,
+    "test": "Control de acceso — usuario autenticado › módulo \"Registro de Errores\" carga sin botón Crear",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 55,
+    "test": "Control de acceso — usuario autenticado › módulo \"Registro de Acceso\" carga sin botón Crear",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 61,
+    "test": "Control de acceso — usuario autenticado › módulos read-only no muestran acciones de mutación por fila",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 73,
+    "test": "Control de acceso — usuario autenticado › rutas administrativas sensibles responden con control de acceso sin redirigir a error",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): la página sigue en Loading… cuando el test mide",
+    "error": "Error: expect(received).toBeTruthy()"
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 87,
+    "test": "Control de acceso — usuario autenticado › header no expone el token JWT en elementos visibles del DOM",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 96,
+    "test": "XSS — validación en inputs de la aplicación › payload XSS en búsqueda de pacientes no ejecuta script en DOM",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 107,
+    "test": "XSS — validación en inputs de la aplicación › payload XSS en búsqueda de facturas no ejecuta script",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 118,
+    "test": "XSS — validación en inputs de la aplicación › payload XSS en búsqueda de servicios no ejecuta script",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 131,
+    "test": "Headers HTTP de seguridad › x-powered-by no expone tecnología de servidor sensible en producción",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 143,
+    "test": "Sesiones y tokens › localStorage contiene el token JWT después de autenticar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 155,
+    "test": "Sesiones y tokens › token no aparece en la URL en ninguna ruta de la app",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 165,
+    "test": "Sesiones y tokens › cerrar sesión remueve acceso a ruta protegida al volver atrás",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /appointments: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /patients: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /sales/quotes: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /config/clinics: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 85,
+    "test": "Caja — Panel Principal › carga el panel de caja sin error ni redirección a login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 90,
+    "test": "Caja — Panel Principal › muestra tarjetas de puntos de caja con estado ABIERTA o CERRADA",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 96,
+    "test": "Caja — Panel Principal › botón \"Abrir\" está disponible si hay caja cerrada",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 103,
+    "test": "Caja — Panel Principal › botón \"Ver Todas las Cajas\" está disponible",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 110,
+    "test": "Caja — Panel Principal › sesión activa muestra Ingresos Totales y Pagos Diarios cuando está abierta",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 118,
+    "test": "Caja — Panel Principal › apertura de caja inicia wizard y permite salir sin persistir",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 166,
+    "test": "Caja — Panel Principal › cierre de sesión de caja abre flujo de cierre y puede cancelarse",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 202,
+    "test": "Caja — Cajas Registradoras Físicas › CRUD Punto de Caja (con limpieza) › abre formulario \"Crear Caja Registradora\" con campo Nombre",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 211,
+    "test": "Caja — Cajas Registradoras Físicas › CRUD Punto de Caja (con limpieza) › Cancelar cierra el formulario",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): diálogo de caja registradora desactualizado",
+    "error": "Error: expect(locator).not.toBeVisible() failed"
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 218,
+    "test": "Caja — Cajas Registradoras Físicas › CRUD Punto de Caja (con limpieza) › validación: nombre vacío muestra error",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 224,
+    "test": "Caja — Cajas Registradoras Físicas › CRUD Punto de Caja (con limpieza) › crear → verificar → editar → restaurar → eliminar",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): diálogo de caja registradora desactualizado",
+    "error": "Error: expect(locator).not.toBeVisible() failed"
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 196,
+    "test": "Caja — Cajas Registradoras Físicas › carga título \"Cajas Registradoras Físicas\" y tabla",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 272,
+    "test": "Caja — Transacciones Misceláneas › carga título \"Transacciones Misceláneas\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 277,
+    "test": "Caja — Transacciones Misceláneas › formulario de creación tiene campos de Categoría, Fecha, Monto",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 289,
+    "test": "Caja — Transacciones Misceláneas › crear transacción sin categoría muestra validación y no crea registro",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 319,
+    "test": "Caja — Sesiones de Caja › carga título \"Sesión de Caja\" y tabla con columnas",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/cashier/cashier.spec.ts",
+    "line": 329,
+    "test": "Caja — Sesiones de Caja › tabla muestra sesiones con estado ABIERTA o CERRADA",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 48,
+    "test": "Catálogo — Padecimientos › Crear padecimiento (con limpieza) › abre formulario con campos: Nombre, Categoría, Nivel de Alerta",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 58,
+    "test": "Catálogo — Padecimientos › Crear padecimiento (con limpieza) › Cancelar cierra el formulario",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 66,
+    "test": "Catálogo — Padecimientos › Crear padecimiento (con limpieza) › validación: nombre vacío muestra error",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado",
+    "error": "Error: expect(locator).toBeVisible() failed"
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 72,
+    "test": "Catálogo — Padecimientos › Crear padecimiento (con limpieza) › CRUD completo: crear → verificar → editar → restaurar → eliminar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 33,
+    "test": "Catálogo — Padecimientos › carga título \"Padecimientos\" y tabla con columnas correctas",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 43,
+    "test": "Catálogo — Padecimientos › campo de búsqueda con placeholder correcto",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 164,
+    "test": "Catálogo — Medicamentos › CRUD Medicamento (con limpieza) › abre formulario con campos Nombre Genérico y Nombre Comercial",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 173,
+    "test": "Catálogo — Medicamentos › CRUD Medicamento (con limpieza) › Cancelar cierra el formulario",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado",
+    "error": "Error: expect(locator).not.toBeVisible() failed"
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 180,
+    "test": "Catálogo — Medicamentos › CRUD Medicamento (con limpieza) › validación: nombre genérico vacío muestra error",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado",
+    "error": "Error: expect(locator).toBeVisible() failed"
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 186,
+    "test": "Catálogo — Medicamentos › CRUD Medicamento (con limpieza) › crear → verificar → eliminar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 146,
+    "test": "Catálogo — Medicamentos › carga título \"Medicamentos\" y columnas correctas",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 155,
+    "test": "Catálogo — Medicamentos › campo de búsqueda mínimo 3 caracteres para filtrar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 245,
+    "test": "Catálogo — Condiciones Dentales › CRUD Condición Dental (con limpieza) › abre formulario con Nombre, Código Visual y Color",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 255,
+    "test": "Catálogo — Condiciones Dentales › CRUD Condición Dental (con limpieza) › selector de color (color picker) está disponible",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 266,
+    "test": "Catálogo — Condiciones Dentales › CRUD Condición Dental (con limpieza) › validación: nombre vacío muestra error",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado",
+    "error": "Error: expect(locator).toBeVisible() failed"
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 272,
+    "test": "Catálogo — Condiciones Dentales › CRUD Condición Dental (con limpieza) › crear → verificar → eliminar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 235,
+    "test": "Catálogo — Condiciones Dentales › carga título \"Condiciones Dentales\" y columnas: Nombre, Código Visual, Color",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 332,
+    "test": "Catálogo — Superficies Dentales › CRUD Superficie Dental (con limpieza) › abre formulario con campos Nombre y Código",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 342,
+    "test": "Catálogo — Superficies Dentales › CRUD Superficie Dental (con limpieza) › Cancelar cierra el formulario",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado",
+    "error": "Error: expect(locator).not.toBeVisible() failed"
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 349,
+    "test": "Catálogo — Superficies Dentales › CRUD Superficie Dental (con limpieza) › validación: nombre vacío muestra error",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): texto de validación o botón Cancelar desactualizado",
+    "error": "Error: expect(locator).toBeVisible() failed"
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 355,
+    "test": "Catálogo — Superficies Dentales › CRUD Superficie Dental (con limpieza) › crear → verificar → eliminar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/clinic-catalog/catalog.spec.ts",
+    "line": 322,
+    "test": "Catálogo — Superficies Dentales › carga título \"Superficies Dentales\" y columnas: Nombre, Código",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   }
+  ]
+ }
+}

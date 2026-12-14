@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { openSimBilling, type SimBilling } from './sim/billing';
 import { openWindow } from './sim/dom';

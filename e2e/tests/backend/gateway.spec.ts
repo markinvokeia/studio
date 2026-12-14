@@ -1,4 +1,4 @@
-import { test, expect, type Response } from '@playwright/test';
+import { test, expect, type Response } from '../../fixtures/test.fixture';
 
 /**
  * Backend local (apps/api): el front habla solo con el backend y nunca directo con n8n.

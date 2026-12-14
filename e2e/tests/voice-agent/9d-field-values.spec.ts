@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { spokenColor, spokenNumber, valueForField } from '@/lib/voice/field-values';
 

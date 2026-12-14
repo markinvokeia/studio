@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { parseScroll } from '@/lib/voice/commands/core';
 import { normalizeSpeech } from '@/lib/voice/parse';

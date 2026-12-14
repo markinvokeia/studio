@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { inventedNumbers, isWeightyCommand, parseVoice, shouldAskAiFirst, spokenNumbers, voiceCommandsToPhrase, type VoiceCommand } from '@/lib/perio/voice';
 import { sanitizePerioAiResult } from '@/lib/voice/commands/perio';

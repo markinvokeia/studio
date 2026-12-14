@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     gateway_force_n8n: Annotated[set[str], NoDecode] = set()
     gateway_timeout_s: float = 300.0
     log_level: str = "INFO"
+    app_env: str = "local"  # local | dev | staging | production
+    # Swagger/ReDoc/OpenAPI. Por defecto apagado en producción: no publicar el mapa de la API.
+    docs_enabled: bool | None = None
+
+    @property
+    def show_docs(self) -> bool:
+        return self.docs_enabled if self.docs_enabled is not None else self.app_env != "production"
 
     @field_validator("database_url", "jwt_secret", mode="before")
     @classmethod

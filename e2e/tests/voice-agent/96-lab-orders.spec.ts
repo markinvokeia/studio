@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { parseLabOrdersList } from '@/lib/voice/commands/lab-orders-parse';
 import { parseLabOrderPick } from '@/lib/voice/commands/lab-orders-pick';

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { actionButtonIndex, pickDialogButton, type DialogButton } from '@/lib/voice/dom-dialog';
 import { normalizeSpeech } from '@/lib/voice/parse';

@@ -83,3 +83,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+# Salidas crudas de la suite de migración (el resumen por test queda en <etapa>-suite.json, versionado)
+apps/api/parity-reports/*.playwright.json
+apps/api/parity-reports/*.junit.xml

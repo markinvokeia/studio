@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../fixtures/test.fixture';
 
 import { borrowMicrophone, onGlobalVoiceOn } from '@/lib/voice/mic-handoff';
 import { publishVoiceBridge } from '@/lib/voice/screen-bridge';

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures/test.fixture';
 import { LoginPage } from '../../pages/login.page';
 import { expectNotOnLogin } from '../../utils/helpers';
 
