@@ -11,18 +11,37 @@ navegador ──► front  http://localhost:3000   (pnpm dev:local)
                 │  NEXT_PUBLIC_API_URL=http://localhost:8000  (lo único que cambia en el front)
                 ▼
              backend http://localhost:8000   (pnpm api:dev)
-                ├─ rutas migradas ─► Python ─► base de DEV (remota)
-                └─ el resto ───────► n8n de DEV (remoto), tal cual
+                ├─ rutas migradas ─► Python ─► base dev-migration (remota, clon de DEV)
+                └─ el resto ───────► n8n de DEV (remoto), tal cual ─► base DEV (n8n_project)
 ```
 
-Lo único remoto es **la base de DEV** (y, mientras dure la migración, el n8n de DEV para lo no migrado).
+Lo único remoto son las bases del servidor de DEV (y, mientras dure la migración, el n8n de DEV para lo
+no migrado).
+
+### Base de la migración: `dev-migration`
+
+El backend nuevo **no toca DEV**. Trabaja sobre `dev-migration`, un clon de DEV (`n8n_project`) en el mismo
+servidor, creado el 14/12/2026:
+
+- `DATABASE_URL` apunta a `dev-migration`: ahí van las revisiones de Alembic, los tests contra base
+  (`devdb`), el registro de ejecución (`exec_runs`/`exec_steps`) y el outbox.
+- `DEV_DATABASE_URL` apunta a DEV, **solo para leer**: clonarla y comparar. Nunca se migra ni se escribe.
+- DEV sigue en la revisión `0003` (solo `alembic_version`, `outbox`, `exec_runs` y `exec_steps`, de antes
+  del clon); todo lo posterior se aplica solo en `dev-migration`.
+- Las dos bases se separan con el uso: n8n de DEV escribe en DEV y lo migrado escribe en el clon. Para
+  traer los datos de DEV de nuevo, `pnpm api:db:clone --confirm` borra `dev-migration`, la vuelve a copiar
+  de DEV y le aplica las revisiones pendientes (sin `--confirm` solo simula). Lo que se haya escrito en el
+  clon se pierde.
+- La paridad compara n8n de DEV (que lee DEV) con el backend local (que lee el clon): los casos que leen
+  datos que cambiaron desde el último clon pueden diferir por eso; volver a clonar antes de una corrida.
 
 ### Primera vez
 
 ```bash
 brew install uv                       # gestor de Python (instala Python 3.13 solo)
 cd apps/api && uv sync                # dependencias
-cp .env.example .env                  # y completar: DATABASE_URL (DEV), JWT_SECRET (el de n8n DEV)
+cp .env.example .env                  # y completar: DATABASE_URL (dev-migration), DEV_DATABASE_URL, JWT_SECRET
+pnpm api:db:clone --confirm           # si dev-migration todavía no existe o hay que refrescarla
 ```
 
 ### Todos los días
@@ -90,14 +109,16 @@ Desde el 14/12/2026 el esquema se versiona con Alembic (reemplaza a Liquibase y 
 | --- | --- |
 | `pnpm api:migration:new "agrega zona horaria a sedes"` | Crea una revisión nueva en `migrations/versions/` |
 | `cd apps/api && uv run alembic upgrade head --sql` | Muestra el SQL exacto sin aplicarlo (para revisarlo antes) |
-| `pnpm api:migrate` | Aplica las revisiones pendientes a la base de `DATABASE_URL` |
+| `pnpm api:migrate` | Aplica las revisiones pendientes a la base de `DATABASE_URL` (`dev-migration`) |
+| `pnpm api:db:clone --confirm` | Recrea `dev-migration` copiando DEV y le aplica las revisiones |
 | `cd apps/api && uv run alembic current` | En qué revisión está la base |
 
 - **`0001`** es el esquema de DEV al 14/12/2026 (`migrations/baseline/0001_dev_schema.sql`, volcado con
   `pg_dump`). En una base vacía lo crea entero; DEV y las bases de clientes se marcan con `alembic stamp 0001`.
 - Toda revisión nueva tiene `upgrade` y `downgrade`. El test `tests/integration/test_migrations.py`
   (necesita Docker) crea una base vacía, aplica todo y prueba que cada revisión baja y vuelve a subir.
-- La base de DEV es compartida: antes de aplicar, mostrar el SQL y tener el OK.
+- Las revisiones se aplican en `dev-migration`, nunca en DEV. Igual se muestra el SQL antes de aplicar:
+  `dev-migration` también está en el servidor compartido.
 
 ## Pruebas
 
@@ -108,7 +129,7 @@ Desde el 14/12/2026 el esquema se versiona con Alembic (reemplaza a Liquibase y 
 | `pnpm test:e2e:local` | Los E2E de Playwright de siempre, con el front apuntando al backend local | `pnpm dev:local` y `pnpm api:dev` |
 | `pnpm api:check` | ruff (lint y formato) y mypy estricto | — |
 
-Marcadores de pytest: `integration` (necesita Docker; se saltea sin Docker), `devdb` (usa la base de DEV o
+Marcadores de pytest: `integration` (necesita Docker; se saltea sin Docker), `devdb` (usa `dev-migration` o
 `TEST_DATABASE_URL`; cada test borra lo que crea) y `parity` (n8n DEV ↔ local; solo con `pnpm api:parity`).
 
 ### La suite completa

@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Multitenant desde el día uno: mientras haya un solo cliente por base, el tenant sale de acá.
     default_tenant_id: int = 1
+    # Zona horaria si la clínica no tiene una (doc 12). El servidor y la base trabajan en UTC.
+    default_timezone: str = "America/Montevideo"
     # Registro de ejecución en exec_runs/exec_steps (los tests unitarios lo apagan).
     exec_log_enabled: bool = True
     # Tamaño máximo de un pedido (subidas incluidas).
@@ -42,6 +44,17 @@ class Settings(BaseSettings):
     @classmethod
     def _empty_is_none(cls, v: object) -> object:
         return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("default_timezone")
+    @classmethod
+    def _valid_zone(cls, v: str) -> str:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError) as e:
+            raise ValueError(f"Zona horaria IANA inválida: {v!r}") from e
+        return v
 
     @field_validator("n8n_base_url")
     @classmethod

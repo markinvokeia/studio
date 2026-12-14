@@ -19,6 +19,8 @@ class RequestContext:
     user_id: str | None = None  # uuid del usuario autenticado
     session_id: str | None = None  # uuid de la sesión de login (claim sid)
     ip: str | None = None
+    # Zona IANA de la clínica o sede del request (core.dates.zones la resuelve); None = la de settings.
+    timezone: str | None = None
     permissions: frozenset[str] = field(default_factory=frozenset)
 
 

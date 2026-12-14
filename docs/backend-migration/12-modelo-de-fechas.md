@@ -25,7 +25,7 @@ Decisión D8 ([11](11-decisiones-y-riesgos.md)): se adopta el modelo del documen
 ### Reglas
 
 1. Servidor, base, API y worker en **UTC**. La zona (`America/Montevideo`, `Europe/Madrid`…) vive en el tenant, en la clínica y en cada sede.
-2. «Hoy», «esta semana» y los cortes de caja se calculan **en la zona de la clínica**, nunca con `current_date`. Hay una sola función: `core/dates.py::today(ctx)` (y su par en SQL, `local_today(tz)`).
+2. «Hoy», «esta semana» y los cortes de caja se calculan **en la zona de la clínica**, nunca con `current_date`. Hay una sola fuente: `core/dates` (`today`, `day_range`, `week_range`, `month_range`). El SQL no calcula «hoy»: recibe la fecha o el rango ya calculado como parámetro (no hace falta una función `local_today` en la base).
 3. Los crons por tenant se programan **en la zona del tenant** (recordatorios a las 9:00 locales, no a las 12:00 UTC).
 4. En Python solo `datetime` con zona (`zoneinfo`). La regla Ruff `DTZ` falla la CI si aparece un `datetime` sin zona.
 5. El front muestra todo en la zona de la clínica, no en la del navegador, con **un único helper**. `formatDateTime` y `formatUtcDateTime` se unifican cuando la API ya entrega offsets.
@@ -64,12 +64,16 @@ ALTER TABLE notifications
 - La revisión inversa vuelve las columnas a `timestamp without time zone` con los valores originales, por si hay que volver al silo.
 - Al terminar, se borra `legacy_columns.py` y la conversión en el borde deja de existir.
 
-## 5. Tareas
+## 5. Primera clasificación (14/12/2026)
+
+De las 168 columnas sin zona: 78 `utc`, 18 `local`, 46 `mixed` y 26 sin dato suficiente (`revisar`). Ninguna es una fecha civil guardada como timestamp. Las `mixed` son sobre todo `created_at`/`updated_at` con `DEFAULT now()` (UTC) que además escriben workflows con `AT TIME ZONE 'America/Montevideo'` (local): el mismo campo tiene filas en las dos convenciones. Las fechas de negocio (inicio y fin de cita, cierre de caja) salen `local`. La muestra de DEV incluye datos sembrados a mano, así que la propuesta se confirma al migrar cada módulo.
+
+## 6. Tareas
 
 | Cuándo | Qué |
 | --- | --- |
-| Fase 0 | `core/dates.py` (zona del contexto, `today`, rangos de día, semana y mes en la zona del tenant); regla `DTZ` en Ruff; zona en `tenants`, `clinic` y `sedes` (columna nueva con valor por defecto, sin tocar lo existente) |
-| Fase 0 | Script que lista todas las columnas `timestamp without time zone`, quién las escribe según las fichas y una muestra de valores, para clasificarlas en `legacy_columns.py` |
+| Fase 0 ✅ (`f0-feat0.7`) | `core/dates` (zona del contexto, `today`, rangos de día, semana y mes, ISO con offset, parseo que exige zona); `core/dates/zones.py` (zona de clínica/sede con caché); regla `DTZ` en Ruff; `clinic.timezone` y `sedes.timezone` (revisión `0005`, en `dev-migration`). La zona en `tenants` llega con la tabla, en la fase 2 |
+| Fase 0 ✅ (`f0-feat0.7`) | `pnpm migration:dates` (`scripts/migration/classify-date-columns.py`): cada columna `timestamp without time zone` con quién la escribe (DEFAULT, triggers, funciones, workflows) y la distribución por hora de una muestra (sin leer valores), más una propuesta y su confianza → [`inventario/columnas-fecha.md`](inventario/columnas-fecha.md). `legacy_columns.py` tiene el mecanismo (`read`, `write`, `read_civil`) y empieza vacío: lo confirmado entra módulo por módulo |
 | Cada módulo | Las columnas de sus tablas quedan clasificadas antes de migrarlo; tests de lectura y escritura en el borde |
 | Corte | Revisión de Alembic de conversión + inversa, ensayada por cliente |
 | Después del corte | Unificar los helpers de fecha del front en uno |

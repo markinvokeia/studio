@@ -58,7 +58,7 @@ Outside `src/`, each kind of file has one home. Keep it that way when adding fil
 - `n8n-workflows/`: **only n8n workflow JSON, flat (no subfolders)**, named `<workflow-name-in-kebab>.json`. Older files keep their existing kebab names (`flow-*.json`, etc.).
 - `docs/`: **only documentation** (`.md`, plus the `.docx`/`.xlsx` documents). No workflows, SQL or scripts. Per-endpoint notes for n8n go in `docs/n8n/`.
 - `scripts/`: **only scripts**, grouped by purpose: `n8n/` (workflow generators + `n8n-dev.mjs`), `db/` (DEV seeds and ad-hoc SQL), `docs/` (`.docx` generators), `knowledge/`, `i18n/`, `videos/`, `migration/` (inventory of the n8n → Python backend migration).
-- `database/`: legacy schema history (Liquibase + numbered SQL in `database/scripts/`: applied, don't edit, **don't add new ones**). New schema changes go through **Alembic** in `apps/api/migrations` (decision D5 of `docs/backend-migration/11-decisiones-y-riesgos.md`): `pnpm api:migration:new "<descripción>"`, write `upgrade` and `downgrade`, test with `pnpm api:test`, apply with `pnpm api:migrate`. Show the exact SQL (`alembic upgrade head --sql`) and get the user's OK before applying to the shared DEV database. DEV is stamped at `0001` (baseline = DEV schema on 2026-12-14).
+- `database/`: legacy schema history (Liquibase + numbered SQL in `database/scripts/`: applied, don't edit, **don't add new ones**). New schema changes go through **Alembic** in `apps/api/migrations` (decision D5 of `docs/backend-migration/11-decisiones-y-riesgos.md`): `pnpm api:migration:new "<descripción>"`, write `upgrade` and `downgrade`, test with `pnpm api:test`, apply with `pnpm api:migrate`. Revisions are applied to **`dev-migration`** (a clone of DEV on the same server, `DATABASE_URL` in `apps/api/.env`), **never to DEV** (`n8n_project`, `DEV_DATABASE_URL`, read-only: cloning and comparing). Still show the exact SQL (`alembic upgrade head --sql`) and get the user's OK before applying. `pnpm api:db:clone --confirm` recreates the clone from DEV and reapplies the revisions. Baseline `0001` = DEV schema on 2026-12-14; DEV stays at `0003`.
 
 ### API layer
 
@@ -150,7 +150,7 @@ The n8n backend is being migrated to a multitenant Python backend (plan: `docs/b
 - **Multitenant and dates from day one.** Every query is tenant-scoped (`ctx.tenant_id`); datetimes are timezone-aware (doc 12), with `legacy_columns.py` handling columns n8n still writes until the cutover.
 - **Commit naming:** migration commits are titled `fX-featX.Y: …` (X = phase, Y = feature number in that phase, see `docs/backend-migration/08-plan-de-fases-y-pruebas.md`); use the same id as the suite label (`pnpm test:migration -- --label fX-featX.Y`) and in the Tests-Backend sheet. Don't estimate effort in person-days: the migration is automated.
 - **Fix security as you go.** Any security issue found in what you touch (backend, n8n workflow or front) is fixed in that same work, not left for later.
-- **DEV database is shared.** Parity and tests must not leave data behind in DEV: read-only cases, or cases that clean up what they create.
+- **DEV database is shared; the backend works on `dev-migration`.** The Python backend, its tests and Alembic use the `dev-migration` clone; DEV (`n8n_project`) is only read. Parity and tests must not leave data behind in either base: read-only cases, or cases that clean up what they create.
 
 ## Workflows de n8n (n8n de DEV)
 

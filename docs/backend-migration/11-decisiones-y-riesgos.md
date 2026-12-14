@@ -25,6 +25,7 @@ Tomadas a partir de este plan y del documento de Raidel Martínez «Migración I
 | D15 | **Stack ya decidido** | Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 async (asyncpg), uv, Ruff, mypy estricto, PydanticAI, structlog, OpenTelemetry, Sentry | — |
 | D16 | **Seguridad** | Las correcciones urgentes (U1–U8 de [03](03-seguridad.md)) van **ya, en n8n**; todo problema de seguridad que se encuentre al migrar se corrige en ese momento, también en el front | — |
 | D17 | **Responsables por módulo** | Por ahora no | — |
+| D18 | **Base de la migración** | El backend nuevo trabaja sobre **`dev-migration`**, un clon de DEV en el mismo servidor (`pnpm api:db:clone`). DEV (`n8n_project`) solo se lee; las revisiones de Alembic desde la `0004` se aplican solo en el clon | DEV quedó en la `0003`. La paridad compara n8n (lee DEV) con el backend (lee el clon): se reclona antes de cada corrida |
 
 ### Se mantienen del plan anterior
 
