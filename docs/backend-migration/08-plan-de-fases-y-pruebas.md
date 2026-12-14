@@ -13,6 +13,8 @@ Fase 4  Autoregistro y prueba ─► alta sola de clínicas nuevas (doc 10)
 Fase 5  Cobro ─────────────────► suscripciones y medios de pago
 ```
 
+**Commits:** cada feature lleva el prefijo `fX-featX.Y` (X = fase, Y = feature) y la suite se corre con la misma etiqueta. Las etapas 01–04 de la Fase 0 se hicieron antes de esta convención.
+
 En paralelo y desde ya: las correcciones de seguridad urgentes (U1–U8 de [03](03-seguridad.md)) **en n8n**, y el congelamiento de features nuevas en n8n (lo nuevo se hace en el backend).
 
 ## 2. Fase 0 · Base técnica
@@ -24,9 +26,9 @@ En paralelo y desde ya: las correcciones de seguridad urgentes (U1–U8 de [03](
 | Documentación de la API | Swagger en `/_docs`, ReDoc, OpenAPI | Hecho (etapa 03) |
 | Correcciones U1–U8 | En n8n, verificadas en cada instancia | Pendiente |
 | **Next 16 + React 19** | Commit propio, con la suite E2E antes y después (D14) | Pendiente |
-| **Alembic** | Baseline = esquema de DEV (solo lectura para generarla); `alembic stamp` en DEV; `database/` queda como historia | Hecho (etapa 04) |
+| **Alembic** | Baseline = esquema de DEV (solo lectura para generarla); `alembic stamp` en DEV; `database/` queda como historia | Hecho (etapa 04 = `f0-feat0.4`) |
 | Diff de esquema por cliente | Cada cliente contra la baseline, solo lectura | Pendiente |
-| **Redis + Taskiq + outbox** | Redis local (Docker), worker, tabla `outbox` (revisión de Alembic), relay | Pendiente |
+| **Redis + Taskiq + outbox** | Redis local, worker y scheduler de Taskiq, tabla `outbox` (revisión `0002`, aplicada en DEV), despacho con préstamo, reintentos y barrido | Hecho (`f0-feat0.5`) |
 | Núcleo | `RequestContext` con tenant, `UnitOfWork` con `SET LOCAL`, RFC 9457, registro de ejecución, `/health/live` y `/health/ready`, límites de tamaño | Parcial |
 | **Modelo de fechas** | `core/dates`, regla `DTZ`, zona en tenant/clínica/sede, clasificación de columnas ([12](12-modelo-de-fechas.md)) | Pendiente |
 | Seguridad base | Verificar el JWT de n8n (mismo secreto), `require(...)`, `@public`, catálogo de permisos con bitset | Pendiente (falta el secreto JWT) |
@@ -80,22 +82,13 @@ Para cada página de la ola (por ejemplo `/sales/quotes`):
 - [ ] OpenAPI actualizado y cliente del front regenerado; adaptadores con tests.
 - [ ] E2E de las páginas que lo usan en verde en modo local (fuera de las fallas conocidas).
 
-### Cuánto puede llevar (orden de magnitud)
+### Cómo se mide el avance
 
-Estimación para calibrar al cerrar las olas 2 y 5. Ahora incluye diseñar el REST y escribir los adaptadores del front:
+No se estima esfuerzo en días-persona: la migración se **automatiza** (generador de esqueletos a partir de las fichas de cada workflow, Claude migrando página por página con la suite como control). El avance se mide por lo cerrado:
 
-| Tamaño | Webhooks | Días por webhook (incluye REST, adaptador y tests) | Días |
-| --- | --- | --- | --- |
-| S | 436 | 0,5 | ~220 |
-| M | 93 | 1,2 | ~110 |
-| L | 30 | 3 | ~90 |
-| XL | 5 | 7 | ~35 |
-| Fase 0 | | | ~45 |
-| Jobs, integraciones e IA | | | ~60 |
-| Fase 2 (multitenant, fechas, ensayos) | | | ~40 |
-| **Total** | | | **~600 días-persona** |
-
-Con dos personas a tiempo completo son unos **15 meses**; con tres, unos 10. Las fusiones de llamadas y el generador de esqueletos pueden bajarlo.
+- **Features de la fase** (`fX-featX.Y`), cada una con su commit, su reporte de la suite y su fila en la planilla Tests-Backend.
+- **Rutas migradas** en `inventario/seguimiento.csv` (estado por endpoint) y en `/_gateway/routes`.
+- **Olas cerradas**: todas sus páginas en verde con la definición de terminado.
 
 ## 4. Fases 2 y 3 · Preparación y corte
 

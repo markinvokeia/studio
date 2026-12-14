@@ -19,6 +19,7 @@ pnpm migration:inventory  # Regenerate docs/backend-migration/inventario from th
 pnpm api:dev          # Python backend (apps/api) on :8000; migrated routes in Python, the rest proxied to n8n DEV
 pnpm dev:local        # Front on :3000 pointing to the local backend (only NEXT_PUBLIC_API_URL changes)
 pnpm api:test         # Backend unit tests · pnpm api:parity: n8n DEV vs local, same responses · pnpm api:check: ruff + mypy
+pnpm api:worker       # Taskiq worker (outbox + jobs) · pnpm api:scheduler: crons (one instance) · pnpm infra:up: local Redis
 ```
 
 **Before committing:** Always run `pnpm typecheck && pnpm lint`. The pre-commit hook (`.githooks/pre-commit`, set by `pnpm install`) regenerates the product map and blocks the commit if an assistant guide broke; when `src/messages/` is staged it also runs `i18n:check --staged` and blocks on missing keys or mismatched placeholders.
@@ -147,6 +148,7 @@ The n8n backend is being migrated to a multitenant Python backend (plan: `docs/b
 - **New REST contract, pages untouched.** Backend endpoints are REST under `/v1` (OpenAPI, generated TS client, RFC 9457 errors), merging chained calls into one operation where it makes sense. Pages keep calling their old routes: `src/services/api.ts` routes each migrated old route through an adapter in `src/services/legacy-adapters/` that calls `/v1` and returns the shape the page already uses. Only `NEXT_PUBLIC_API_URL` changes; touch page code only when unavoidable. No screen redesigns.
 - **Proven equal by business result.** Each migrated operation gets parity cases (`apps/api/tests/parity/`) that run the same business case through n8n DEV and through `/v1` + adapter and compare the effect: rows written, amounts, states, queued messages, and what the page receives. Differences on purpose are declared with their reason. Run `pnpm test:migration -- --label <stage>`, commit the report in `apps/api/parity-reports/` and load it into the Tests-Backend sheet.
 - **Multitenant and dates from day one.** Every query is tenant-scoped (`ctx.tenant_id`); datetimes are timezone-aware (doc 12), with `legacy_columns.py` handling columns n8n still writes until the cutover.
+- **Commit naming:** migration commits are titled `fX-featX.Y: …` (X = phase, Y = feature number in that phase, see `docs/backend-migration/08-plan-de-fases-y-pruebas.md`); use the same id as the suite label (`pnpm test:migration -- --label fX-featX.Y`) and in the Tests-Backend sheet. Don't estimate effort in person-days: the migration is automated.
 - **Fix security as you go.** Any security issue found in what you touch (backend, n8n workflow or front) is fixed in that same work, not left for later.
 - **DEV database is shared.** Parity and tests must not leave data behind in DEV: read-only cases, or cases that clean up what they create.
 

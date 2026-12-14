@@ -53,6 +53,21 @@ Con el backend arriba (`pnpm api:dev`):
 Solo aparecen las rutas **ya implementadas en Python**. En producción (`APP_ENV=production`) la
 documentación se apaga sola, para no publicar el mapa de la API.
 
+## Worker, Redis y outbox
+
+| Comando | Qué hace |
+| --- | --- |
+| `pnpm infra:up` / `infra:down` | Redis local en Docker (`docker-compose.dev.yml`). Sin Docker: `brew install redis` y `redis-server --bind 127.0.0.1` |
+| `pnpm api:worker` | Worker de Taskiq: procesa el outbox y los jobs |
+| `pnpm api:scheduler` | Dispara los crons (por ahora, el barrido del outbox cada minuto). **Una sola instancia** |
+
+`REDIS_URL` en `apps/api/.env`. Sin Redis la API sigue funcionando (`/_health/ready` muestra `redis: degraded`)
+y el outbox espera en Postgres hasta que el worker vuelve.
+
+**Outbox:** los efectos externos (correos, WhatsApp, eventos) se guardan con `outbox.add(session, kind, payload,
+idempotency_key=…)` dentro de la transacción del negocio y se despachan con `outbox.kick(id)` después del
+commit. Cada tipo tiene su handler en `src/invokeia/handlers/`. Para probar el circuito: `system.echo`.
+
 ## Migraciones de esquema (Alembic)
 
 Desde el 14/12/2026 el esquema se versiona con Alembic (reemplaza a Liquibase y a `database/scripts`).
@@ -78,6 +93,9 @@ Desde el 14/12/2026 el esquema se versiona con Alembic (reemplaza a Liquibase y 
 | `pnpm api:parity` | **Paridad**: el mismo pedido a n8n de DEV y al backend local; misma respuesta (estado, tipo y cuerpo, o hash de los bytes) | `pnpm api:dev` levantado, red |
 | `pnpm test:e2e:local` | Los E2E de Playwright de siempre, con el front apuntando al backend local | `pnpm dev:local` y `pnpm api:dev` |
 | `pnpm api:check` | ruff (lint y formato) y mypy estricto | — |
+
+Marcadores de pytest: `integration` (necesita Docker; se saltea sin Docker), `devdb` (usa la base de DEV o
+`TEST_DATABASE_URL`; cada test borra lo que crea) y `parity` (n8n DEV ↔ local; solo con `pnpm api:parity`).
 
 ### La suite completa
 

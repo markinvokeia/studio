@@ -10,11 +10,13 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
 
 from invokeia.core.db import dispose_engine, get_engine
 from invokeia.core.errors import install_error_handlers
 from invokeia.core.logging import configure_logging
+from invokeia.core.redis import close_redis
+from invokeia.core.redis import ping as redis_ping
 from invokeia.docs import gateway_router, install_bearer_scheme, openapi_kwargs
 from invokeia.gateway.middleware import GatewayMiddleware
 from invokeia.gateway.proxy import close_client, proxy_to_n8n
@@ -29,6 +31,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
     await close_client()
     await dispose_engine()
+    await close_redis()
 
 
 def create_app() -> FastAPI:
@@ -56,7 +59,27 @@ def create_app() -> FastAPI:
     async def alive() -> dict[str, str]:
         return {"status": "ok"}
 
-    @health.get("/db", summary="Conexión a la base")
+    @health.get("/live", summary="El proceso responde (no mira dependencias)")
+    async def live() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @health.get("/ready", summary="Listo para atender: base y Redis")
+    async def ready() -> JSONResponse:
+        checks: dict[str, str] = {}
+        try:
+            async with get_engine().connect() as conn:
+                await conn.execute(text("select 1"))
+            checks["database"] = "ok"
+        except Exception as exc:
+            checks["database"] = f"error: {type(exc).__name__}"
+        # Redis no bloquea: caché y límites fallan abiertos y el outbox espera en Postgres.
+        checks["redis"] = "ok" if await redis_ping() else "degraded"
+        ok = checks["database"] == "ok"
+        return JSONResponse(
+            {"status": "ok" if ok else "error", "checks": checks}, status_code=200 if ok else 503
+        )
+
+    @health.get("/db", summary="Conexión a la base (versión de Postgres)")
     async def db() -> dict[str, str]:
         async with get_engine().connect() as conn:
             version = (await conn.execute(text("select version()"))).scalar_one()

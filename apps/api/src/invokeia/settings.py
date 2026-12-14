@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     gateway_force_n8n: Annotated[set[str], NoDecode] = set()
     gateway_timeout_s: float = 300.0
     log_level: str = "INFO"
+    # Redis: caché, límites, idempotencia y la cola de Taskiq. Sin Redis la API sigue (fail open).
+    redis_url: str | None = None
+    # Outbox: intentos máximos por mensaje y cuánto dura el «préstamo» de un mensaje tomado por un worker.
+    outbox_max_attempts: int = 8
+    outbox_lease_seconds: int = 120
     app_env: str = "local"  # local | dev | staging | production
     # Swagger/ReDoc/OpenAPI. Por defecto apagado en producción: no publicar el mapa de la API.
     docs_enabled: bool | None = None
@@ -29,7 +34,7 @@ class Settings(BaseSettings):
     def show_docs(self) -> bool:
         return self.docs_enabled if self.docs_enabled is not None else self.app_env != "production"
 
-    @field_validator("database_url", "jwt_secret", mode="before")
+    @field_validator("database_url", "jwt_secret", "redis_url", mode="before")
     @classmethod
     def _empty_is_none(cls, v: object) -> object:
         return None if isinstance(v, str) and not v.strip() else v

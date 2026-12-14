@@ -33,6 +33,8 @@ relay (en el worker) ──────────────┘ lee lo pendie
 - **Outbox en Postgres:** el efecto externo se guarda en la misma transacción que el cambio de negocio. Si hay rollback, el efecto no existe; si la transacción se confirma, sale aunque el worker se reinicie. Cada fila lleva una clave de idempotencia para no enviar dos veces.
 - **Un solo scheduler** activo (lock en Redis), para que dos réplicas del worker no disparen el mismo cron.
 - Si Redis se cae, el outbox sigue acumulando en Postgres y el relay lo despacha cuando vuelve.
+- **Implementación** (`f0-feat0.5`): `core/outbox.py` (`add` dentro de la transacción, `kick` después del commit, `process` con préstamo `locked_until`, espera creciente 30 s → 1 h, `dead` al agotar `OUTBOX_MAX_ATTEMPTS`; `PermanentError` no se reintenta), `worker.py` (tareas `outbox.process` y `outbox.sweep` cada minuto), handlers en `invokeia/handlers/` (`system.echo` para pruebas). Entrega **al menos una vez**: si un worker muere entre el envío y la marca, el mensaje se reintenta al vencer el préstamo, así que todo handler debe tolerar repetirse (usar `idempotency_key` con el proveedor).
+- Detalle técnico: redis-py 8 trae 5 s de timeout de lectura por defecto y el `BRPOP` bloqueante de taskiq_redis lo superaba, tumbando al worker cuando estaba ocioso. El broker se crea con `socket_timeout=None` + keepalive.
 
 ### Reglas para los jobs
 
