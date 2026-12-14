@@ -19,26 +19,30 @@
 | *Sync Github Repository* | 06:00 | Copia de los workflows a GitHub | Desaparece con n8n |
 | *Cron_Morning_Briefing*, *Cron_Proactive_Alerts*, *Cron_Appointment_Reminders* | inactivos | — | Se revisa si son pedidos vigentes antes de migrarlos |
 
-### Motor de jobs: Procrastinate
+### Motor de jobs: Taskiq + outbox en Postgres (decisión D7)
 
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| **Procrastinate** (Postgres) | Encola **en la misma transacción** del negocio (si hay rollback, no hay job). Crons, reintentos, colas, locks y prioridades. No suma infraestructura. Async nativo | Menos conocido que Celery. Para volúmenes muy altos, Postgres como cola tiene un techo (lejos del nuestro) |
-| Celery + Redis | Muy conocido, mucho ecosistema | Suma Redis; encolar dentro de la transacción requiere outbox propio; síncrono por diseño |
-| ARQ / Dramatiq + Redis | Livianos | Suma Redis; mismo problema del outbox |
-| APScheduler solo | Simple para crons | No es una cola: sin reintentos ni distribución |
+```
+transacción del negocio ──► INSERT en outbox (mismo commit)
+                                   │
+relay (en el worker) ──────────────┘ lee lo pendiente (FOR UPDATE SKIP LOCKED)
+        └─► Taskiq (Redis) ─► tarea: envía el correo / WhatsApp / evento / llamada a Google
+                                └─► marca enviado; si falla, reintenta con espera creciente
+```
 
-**Recomendación: Procrastinate.** Si más adelante hace falta Redis (caché, límite de pedidos distribuido), se suma por eso, no por la cola.
+- **Taskiq** sobre Redis: async como la API, misma sesión de SQLAlchemy, scheduler para los crons.
+- **Outbox en Postgres:** el efecto externo se guarda en la misma transacción que el cambio de negocio. Si hay rollback, el efecto no existe; si la transacción se confirma, sale aunque el worker se reinicie. Cada fila lleva una clave de idempotencia para no enviar dos veces.
+- **Un solo scheduler** activo (lock en Redis), para que dos réplicas del worker no disparen el mismo cron.
+- Si Redis se cae, el outbox sigue acumulando en Postgres y el relay lo despacha cuando vuelve.
 
 ### Reglas para los jobs
 
 1. **Por tenant.** Cada corrida es de un tenant y setea el mismo contexto que un request (`app.tenant_id`, actor `ALERT_SYSTEM_USER_ID` o el usuario de sistema del tenant). En multitenant, un cron «cada minuto» encola una tarea por tenant activo.
 2. **Zona horaria del tenant.** «A las 03:15» es en la zona del cliente, no la del servidor. Hoy está fijo en `America/Montevideo`.
-3. **Sin superposición:** `queueing_lock` / `lock` de Procrastinate o `pg_try_advisory_lock` por (job, tenant). Si la corrida anterior sigue, la nueva se saltea y se registra.
+3. **Sin superposición:** `queueing_lock` / `lock` de Taskiq o `pg_try_advisory_lock` por (job, tenant). Si la corrida anterior sigue, la nueva se saltea y se registra.
 4. **Idempotentes:** volver a correr no duplica (claves únicas, `ON CONFLICT`, marcas de enviado).
 5. **Reintentos con espera creciente** para errores de terceros; sin reintento para errores de datos. Lo que agota los reintentos queda como fallido, visible en `/system/errors` y con alerta.
 6. **Mismo registro de ejecución** que los requests (`exec_runs` con `kind = job` o `cron`) y los pasos con el nombre de los nodos del cron original.
-7. **Dueño único:** `job_ownership` decide si un cron lo corre n8n o Python, por tenant (ver [05](05-compatibilidad-con-n8n.md#llamadas-que-no-pasan-por-el-front)).
+7. **Dueño único:** `job_ownership` decide si un cron lo corre n8n o Python, por tenant (ver [05](05-compatibilidad-con-n8n.md#3-convivencia-con-n8n-en-dev)).
 
 ## 2. Eventos en vivo
 

@@ -22,7 +22,7 @@ request ──► UnitOfWork.begin()
 ### Reglas
 
 1. **El servicio no hace commit.** La dependencia de FastAPI (o el runner del job) abre la transacción y la cierra. Un servicio que llama a otro servicio comparte la misma transacción.
-2. **Nada externo dentro de la transacción.** Un correo, un WhatsApp o un push SSE no se pueden deshacer. Se anotan en el **outbox** y se mandan después del commit. Si la transacción hace rollback, nunca salen. Los que deben salir sí o sí (por ejemplo «se registró el pago») van como **job encolado en la misma transacción** (Procrastinate), así se reintentan si el envío falla.
+2. **Nada externo dentro de la transacción.** Un correo, un WhatsApp o un push SSE no se pueden deshacer. Se guardan en el **outbox** (una tabla de Postgres) dentro de la misma transacción, y el worker los despacha con Taskiq después del commit, con reintentos. Si la transacción hace rollback, nunca salen.
 3. **Llamadas externas que el negocio necesita para decidir** (cotización del dólar, disponibilidad en Google Calendar, LLM) se hacen **antes** de abrir la transacción o en un paso de solo lectura, con timeout. Nunca se deja una transacción abierta esperando a un tercero.
 4. **Las funciones de la base** (`perio_exam_save`, `lab_order_save`…) se llaman dentro de la misma transacción. Si hoy hacen `COMMIT` adentro (procedimientos), se revisan: no deben.
 5. **Concurrencia:** las operaciones que hoy pueden pisarse (dos turnos en el mismo hueco, dos cierres de caja, numeración de facturas) usan bloqueo explícito: `SELECT … FOR UPDATE`, restricciones únicas o *exclusion constraints* (citas que se superponen), y `pg_advisory_xact_lock` para los jobs.
@@ -123,35 +123,40 @@ Además del registro en la base:
 
 ```
 AppError
-├── ValidationError        400  datos inválidos (incluye los 422 de Pydantic, que se responden como 400)
+├── ValidationError        422  datos inválidos (cuerpo, query o reglas simples de formato)
 ├── AuthenticationError    401  sin token, vencido, revocado, PERMISSIONS_CHANGED
 ├── PermissionDenied       403
 ├── NotFound               404
 ├── Conflict               409  superposición, versión vieja, ya existe, caja cerrada
-├── BusinessRuleError      422  regla de negocio (cuando el front ya la distingue; si no, 400)
+├── BusinessRuleError      422  regla de negocio (no se puede facturar una cita cancelada…)
+├── RateLimited            429
 ├── ExternalServiceError   502  Gotenberg, Gmail, WhatsApp, LLM caídos o con error
 └── (cualquier otra)       500  inesperado: se registra con stack y va a Sentry
 ```
 
 Cada error tiene un **código estable** (`appointment.overlap`, `cash_session.not_open`, `auth.invalid_credentials`) además del mensaje. El código sirve para traducir en el front y para filtrar en el registro.
 
-### Forma de la respuesta (compatible con el front actual)
+### Forma de la respuesta: RFC 9457 (decisión D10)
 
-`services/api.ts` lee `message` y, si no está, `error`. Los 400 se tratan aparte y conservan `data`. Para no romper nada:
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/problem+json
 
-```json
 {
-  "message": "El horario se superpone con otra cita",
-  "error": "El horario se superpone con otra cita",
+  "type": "https://api.invokeia.com/problems/appointment.overlap",
+  "title": "Horario ocupado",
+  "status": 409,
+  "detail": "El horario se superpone con otra cita",
+  "instance": "/v1/appointments",
   "code": "appointment.overlap",
-  "details": { "appointment_id": 1234 },
-  "request_id": "3f1c…"
+  "request_id": "3f1c…",
+  "errors": [{ "field": "start_at", "message": "Se superpone con la cita 1234" }]
 }
 ```
 
-- `message` y `error` llevan el mismo texto mientras haya pantallas que lean uno u otro.
-- **Pero hay endpoints con formas propias** (por ejemplo `{ success: false, error: {…} }`, o el código HTTP tomado de `$json.statusCode`). Para esos, `core/compat` reproduce la forma exacta que devolvía el flujo, documentada en su ficha. La unificación se hace después, pantalla por pantalla, cuando la ola ya está estable.
-- Los mensajes se traducen con el idioma del usuario (`Accept-Language` o el del perfil) usando los mismos textos de n8n como base.
+- `errors[]` solo en los 422, con un renglón por campo.
+- `detail` se traduce con el idioma del usuario (`Accept-Language` o el del perfil).
+- **En el front**, `api.ts` lee `detail` (y `title`) además de `message`/`error`, en un solo cambio central. Los adaptadores de rutas viejas ([05](05-compatibilidad-con-n8n.md#2-las-páginas-no-se-tocan-adaptadores)) convierten el error a la forma que esa página ya maneja.
 - **Nunca** se devuelven al cliente el stack, el SQL ni detalles internos. Eso queda en `exec_steps`.
 
 ## 4. Checklist por endpoint migrado
@@ -160,5 +165,5 @@ Cada error tiene un **código estable** (`appointment.overlap`, `cash_session.no
 - [ ] Cada nodo con *continue on fail* tiene una decisión escrita (cortar, savepoint o fuera de la transacción).
 - [ ] `step()` con el nombre de cada nodo de la ficha.
 - [ ] `created_by` / `updated_by` y `audit_log.changed_by` llenos (test).
-- [ ] Errores con código estable y la misma forma de respuesta que el flujo original.
+- [ ] Errores RFC 9457 con código estable; el adaptador del front los entrega como la página espera.
 - [ ] Un test de falla a mitad de camino: se fuerza un error en el último paso y se verifica que no quedó nada escrito y que `exec_steps` marca ese paso.

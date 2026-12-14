@@ -17,7 +17,7 @@ n8n del cliente (n8n 2.27.4, un contenedor por cliente)  ──►  Postgres 17 
 ```
 
 - **Un silo por cliente.** `clients-manifest.json` lista 10 instancias (`test`, `clinicadebrackets`, `bracketsup`, `clinicaimagen`, `clinicaimagen-test`, `gianina`, `gomila`, `amani`, `fatou`, `sgdentalstudio`) repartidas en 3 servidores. Cada una tiene su Postgres, su n8n, su front, su Gotenberg y su pgAdmin detrás de un Nginx compartido.
-- **El front** usa un único `baseUrl` (`getWebhookBaseUrl()`) y rutas planas de `src/constants/routes.ts` (529 constantes). Esto es lo que permite migrar ruta por ruta detrás de un gateway (ver [05](05-compatibilidad-con-n8n.md#1-el-gateway-de-migración)).
+- **El front** usa un único `baseUrl` (`getWebhookBaseUrl()`) y rutas planas de `src/constants/routes.ts` (529 constantes). Esto es lo que permite migrar ruta por ruta detrás de un gateway (ver [05](05-compatibilidad-con-n8n.md#3-convivencia-con-n8n-en-dev)).
 - **La base** se versiona con Liquibase (`database/`): una línea base de 88 tablas y ~190 scripts numerados, con 91 funciones PL/pgSQL y 7 vistas. Los módulos nuevos (periodontograma, órdenes de laboratorio, archivos del paciente) ya tienen su lógica en funciones de la base (`perio_exam_save`, `lab_order_save`, `patient_file_register`…).
 - **Los workflows** se despliegan copiándolos desde un repo de Git al iniciar n8n (`N8N_IMPORT_ON_START`). La copia diaria es `sync_workflows_invokeia`, y las versiones editadas en DEV se guardan en `n8n-workflows/` (ver CLAUDE.md, «Workflows de n8n»).
 

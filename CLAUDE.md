@@ -57,7 +57,7 @@ Outside `src/`, each kind of file has one home. Keep it that way when adding fil
 - `n8n-workflows/`: **only n8n workflow JSON, flat (no subfolders)**, named `<workflow-name-in-kebab>.json`. Older files keep their existing kebab names (`flow-*.json`, etc.).
 - `docs/`: **only documentation** (`.md`, plus the `.docx`/`.xlsx` documents). No workflows, SQL or scripts. Per-endpoint notes for n8n go in `docs/n8n/`.
 - `scripts/`: **only scripts**, grouped by purpose: `n8n/` (workflow generators + `n8n-dev.mjs`), `db/` (DEV seeds and ad-hoc SQL), `docs/` (`.docx` generators), `knowledge/`, `i18n/`, `videos/`, `migration/` (inventory of the n8n → Python backend migration).
-- `database/`: Liquibase migrations (`database/scripts/` are applied migrations: don't edit them).
+- `database/`: legacy schema history (Liquibase + numbered SQL in `database/scripts/`: applied, don't edit, **don't add new ones**). New schema changes go through **Alembic** in `apps/api` (decision D5 of `docs/backend-migration/11-decisiones-y-riesgos.md`; baseline being set up in Fase 0).
 
 ### API layer
 
@@ -142,10 +142,11 @@ Variables are injected at **runtime** (not build time) via `window.__INVOKEIA_RU
 
 ## Backend migration (apps/api)
 
-The n8n backend is being migrated to Python route by route (plan: `docs/backend-migration/`, local setup: `apps/api/README.md`). Rules for every migration commit:
+The n8n backend is being migrated to a multitenant Python backend (plan: `docs/backend-migration/`, **binding decisions: `docs/backend-migration/11-decisiones-y-riesgos.md`**, local setup: `apps/api/README.md`). In DEV it is migrated gradually; production switches once per client at the end. Rules for every migration commit:
 
-- **Same contract as n8n.** The front keeps calling the same `/webhook/<route>`; only `NEXT_PUBLIC_API_URL` changes. Front changes only when strictly necessary (or to fix security).
-- **Proven equal.** Each migrated route gets parity cases in `apps/api/tests/parity/cases.py` (same request to n8n DEV and to the local backend, same response). Run `PARITY_LABEL=<stage> pnpm api:parity` and commit the report in `apps/api/parity-reports/`; differences on purpose go in `intentional` with their reason. Plus unit tests and the related Playwright specs run with `pnpm test:e2e:local`.
+- **New REST contract, pages untouched.** Backend endpoints are REST under `/v1` (OpenAPI, generated TS client, RFC 9457 errors), merging chained calls into one operation where it makes sense. Pages keep calling their old routes: `src/services/api.ts` routes each migrated old route through an adapter in `src/services/legacy-adapters/` that calls `/v1` and returns the shape the page already uses. Only `NEXT_PUBLIC_API_URL` changes; touch page code only when unavoidable. No screen redesigns.
+- **Proven equal by business result.** Each migrated operation gets parity cases (`apps/api/tests/parity/`) that run the same business case through n8n DEV and through `/v1` + adapter and compare the effect: rows written, amounts, states, queued messages, and what the page receives. Differences on purpose are declared with their reason. Run `pnpm test:migration -- --label <stage>`, commit the report in `apps/api/parity-reports/` and load it into the Tests-Backend sheet.
+- **Multitenant and dates from day one.** Every query is tenant-scoped (`ctx.tenant_id`); datetimes are timezone-aware (doc 12), with `legacy_columns.py` handling columns n8n still writes until the cutover.
 - **Fix security as you go.** Any security issue found in what you touch (backend, n8n workflow or front) is fixed in that same work, not left for later.
 - **DEV database is shared.** Parity and tests must not leave data behind in DEV: read-only cases, or cases that clean up what they create.
 

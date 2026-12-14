@@ -13,7 +13,7 @@ invokeia/
 │   ├── permissions/          # Catálogo único de permisos (JSON) → genera TS y Python
 │   ├── contracts/            # Tipos TS generados desde el OpenAPI del backend
 │   └── help-catalog/         # Mapa del producto (hoy src/generated + knowledge/), lo leen web y api
-├── database/                 # Liquibase (sigue siendo la única fuente del esquema)
+├── database/                 # legacy/: Liquibase y SQL numerado (historia). Las migraciones nuevas son de Alembic, en apps/api
 ├── legacy/
 │   ├── n8n-workflows/        # Workflows editados en DEV (hoy n8n-workflows/)
 │   └── n8n-sync/             # Copia diaria (hoy sync_workflows_invokeia), solo lectura, como submódulo
@@ -50,16 +50,20 @@ invokeia/
 | API | **FastAPI** + Pydantic v2 | Validación tipada, dependencias (auth, permisos, tenant, transacción) y OpenAPI para generar los tipos del front |
 | Servidor | Uvicorn (o Granian) detrás del Nginx actual | — |
 | Acceso a datos | **SQLAlchemy 2.0 async** + asyncpg | ORM para el CRUD y `text()` para SQL nativo (reportes, funciones de la base) con la misma sesión y la misma transacción |
-| Esquema | **Liquibase sigue siendo la fuente** | No se suma Alembic: dos herramientas de migración sobre la misma base terminan en conflicto. Los modelos de SQLAlchemy se escriben (o se generan con `sqlacodegen` y se curan) a partir del esquema real, y un test compara modelo contra base |
-| Jobs y crons | **Procrastinate** (cola sobre Postgres) | Encolar dentro de la misma transacción del negocio (si hay rollback, el job no existe); crons, reintentos y locks sin sumar Redis. Ver [06](06-jobs-e-integraciones.md) |
+| Esquema | **Alembic** (D5) | Reemplaza a Liquibase y al SQL numerado de `database/scripts`. Revisión baseline = esquema actual de DEV. Modelos generados con `sqlacodegen` y curados a mano; un test compara modelo contra base |
+| Jobs y crons | **Taskiq** sobre Redis + **outbox en Postgres** (D7) | Async como la API. El outbox se escribe en la misma transacción del negocio y un relay lo pasa a Taskiq: si hay rollback, el efecto no existe. Ver [06](06-jobs-e-integraciones.md) |
+| Caché, límites, idempotencia | **Redis 7** (o Valkey) (D6) | Caché de catálogos, configuración y permisos; límite de pedidos (slowapi); claves de idempotencia; pub/sub. *Fail open* si se cae |
 | Logs | structlog (JSON) | Un renglón por evento con `request_id`, `tenant`, `user`, `flow` y `step` |
 | Trazas | OpenTelemetry (spans por paso) → Grafana Tempo o Jaeger | Opcional al principio; el registro de ejecución en la base cubre lo que da n8n hoy |
 | Errores | Sentry (o GlitchTip autoalojado) | Agrupa errores con stack y contexto |
-| IA | Capa propia `app/ai` sobre **PydanticAI** (OpenAI y Gemini) | Agentes con herramientas tipadas y salidas validadas. Ver [07](07-ia-y-agentes.md) |
+| IA | Capa propia `ai/` sobre **PydanticAI**, con **perfiles por tarea** (D9) | El código pide un perfil (`whatsapp_agent`, `clinical_text`…) y el perfil decide proveedor y modelo. Ver [07](07-ia-y-agentes.md) |
+| Contrato | OpenAPI de FastAPI → cliente TS generado (`openapi-typescript` + `openapi-fetch`); Schemathesis en la CI | D1, ver [05](05-compatibilidad-con-n8n.md) |
+| Errores | RFC 9457 (`problem+json`) | D10 |
+| Integraciones | Interfaces (puertos) en `core/ports`, un adaptador por proveedor en `integrations/<proveedor>`, elegido por tenant en `tenant_integrations` | Cambiar de proveedor de WhatsApp, correo o IA no toca el negocio |
 | HTTP saliente | httpx con timeouts y reintentos (tenacity) | — |
 | Seguridad | argon2-cffi, PyJWT | Ver [03](03-seguridad.md) |
-| Tests | pytest, pytest-asyncio, testcontainers (Postgres), respx, hypothesis donde sirva | Ver [08](08-plan-de-fases-y-pruebas.md#4-estrategia-de-pruebas) |
-| Calidad | ruff (lint y formato), mypy o pyright en modo estricto | Igual que el `strict` de TypeScript del front |
+| Tests | pytest, pytest-asyncio, testcontainers (Postgres y Redis), polyfactory, respx, Schemathesis | Ver [08](08-plan-de-fases-y-pruebas.md#5-estrategia-de-pruebas) |
+| Calidad | ruff (lint y formato, con `S608` y `DTZ`), mypy estricto | Igual que el `strict` de TypeScript del front (D13) |
 
 ## 3. Capas y carpetas
 
@@ -76,10 +80,11 @@ apps/api/src/invokeia/
 │   ├── security/              # tokens, contraseñas, dependencias require(...), API keys, firmas
 │   ├── permissions.py         # enum Perm generado desde packages/permissions
 │   ├── events.py              # EventPublisher → Event Pusher (SSE), despachado después del commit
-│   ├── outbox.py              # efectos laterales que solo ocurren si la transacción se confirma
 │   ├── hooks/                 # registry + dispatcher en proceso (reemplaza a Hooks Dispatcher)
-│   ├── compat/                # forma de respuesta de n8n (ver 05): lastNode, números como texto, fechas
-│   └── pagination.py, dates.py, money.py, i18n.py …
+│   ├── ports/                 # interfaces: mensajería, LLM, transcripción, email, calendario, PDF, archivos
+│   ├── outbox.py              # efectos externos guardados en la transacción y despachados por el worker
+│   ├── dates/                 # modelo de fechas (doc 12) y legacy_columns.py mientras dure la convivencia
+│   └── pagination.py, money.py, i18n.py …
 ├── modules/                   # un paquete por módulo de negocio
 │   ├── appointments/
 │   │   ├── router.py          # rutas HTTP: solo parsea, exige permiso y llama al servicio
@@ -91,10 +96,11 @@ apps/api/src/invokeia/
 │   │   ├── jobs.py            # tareas y crons del módulo
 │   │   └── n8n_map.py         # trazabilidad: endpoint ↔ workflow y nodos originales
 │   ├── billing/ clinical/ users/ config/ reports/ alerts/ payroll/ portal/ …
-├── integrations/              # clientes de servicios externos, sin lógica de negocio
+├── migrations/                # Alembic (baseline = esquema de DEV; revisiones con su inversa)
+├── integrations/              # adaptadores por proveedor (implementan los puertos de core/ports)
 │   ├── email/ storage/ pdf/ whatsapp/ telegram/ calendar/ exchange_rates/ event_pusher/
 ├── ai/                        # capa de LLM: proveedores, agentes, herramientas, memoria, consumo
-└── gateway/                   # reenvío a n8n de las rutas todavía no migradas (ver 05)
+└── gateway/                   # solo en DEV: reenvío a n8n de las rutas todavía no migradas (ver 05)
 ```
 
 **Regla de dependencias** (la valida un test con `import-linter`): `router → service → repository → models`. `core` no importa de `modules`. Un módulo usa a otro **solo por su `service`**, nunca por su repositorio. `integrations` no conoce a `modules`.
@@ -129,9 +135,9 @@ Ejemplo de cómo queda un endpoint. Es **ilustrativo**: los nombres de paso sale
 
 ```python
 # modules/billing/router.py
-@router.post("/quotes/upsert", response_model=QuoteUpsertOut)
-async def upsert_quote(
-    body: QuoteUpsertIn,
+@router.post("/v1/quotes", response_model=QuoteOut, status_code=201)
+async def create_quote(
+    body: QuoteCreateIn,
     ctx: RequestContext = Depends(require(Perm.SALES_QUOTES_CREATE, Perm.SALES_QUOTES_UPDATE, mode="any")),
     svc: QuoteService = Depends(QuoteService.dep),
 ):
@@ -161,8 +167,8 @@ El inventario muestra patrones de JS repetidos en muchos nodos Code. Cada uno pa
 
 | Utilidad | Reemplaza |
 | --- | --- |
-| `core/compat/n8n.py` | La forma de respuesta de n8n (`allEntries`, `firstEntryJson`, `{}` vacío) |
-| `core/pagination.py` | Los `LIMIT/OFFSET` + `count(*)` y la forma `{ data, total, page, pageSize }` de cada listado |
+| `src/services/legacy-adapters/` (front) | La forma de respuesta de n8n que esperan las páginas (`allEntries`, `firstEntryJson`, `{}` vacío, números como texto) |
+| `core/pagination.py` | Los `LIMIT/OFFSET` + `count(*)` en una sola llamada, con la forma `{ items, total, page, page_size }` |
 | `core/dates.py` | Conversión de fechas con la zona del cliente y el formato que espera el front (skill `date-formatting`) |
 | `core/money.py` | Montos con moneda, tipo de cambio del día y redondeo (hoy repartido entre caja, facturas y pagos) |
 | `core/phone.py`, `core/text.py` | Normalización de teléfonos (WhatsApp), `unaccent`, búsqueda sin acentos |
@@ -171,18 +177,28 @@ El inventario muestra patrones de JS repetidos en muchos nodos Code. Cada uno pa
 | `integrations/pdf/` | *Build PDF* + Gotenberg |
 | `core/files.py` | Subidas, binarios, `Content-Type` y `Content-Disposition` (logo, firma, imágenes, PDFs) |
 
-## 5. Contexto de cliente desde el día uno
+## 5. Multitenant desde el día uno
 
-Aunque al principio cada instancia siga siendo de un solo cliente, **todo el código recibe el tenant en el contexto** (`ctx.tenant_id`), los repositorios filtran por él y los jobs corren por tenant. En modo «instancia única» el tenant sale de la configuración. Así, la fase 2 (multitenant) cambia la configuración y los datos, no el código. Ver [09](09-multitenant.md).
+Decisión D11: la prioridad es multitenant. **Todo el código recibe el tenant en el contexto** (`ctx.tenant_id`), los repositorios filtran por él, la base lo refuerza con RLS y los jobs corren por tenant. En DEV hay un solo tenant (el de DEV); en el corte cada cliente se carga en la base multitenant. Ver [09](09-multitenant.md).
 
-## 6. Despliegue durante la migración
+## 6. Despliegue
 
-Por cliente se agrega un contenedor `api` (y uno `worker`) a la composición actual, en la misma red interna que Postgres y Gotenberg:
+**En DEV, durante la migración** (local o servidor de DEV):
 
 ```
-Nginx ─► api (FastAPI + gateway) ─┬─► rutas migradas: Python → Postgres
-                                   └─► rutas no migradas: proxy → n8n (igual que hoy)
-         worker (jobs y crons de las partes migradas)
+front ─► api (FastAPI) ─┬─► /v1/*      Python → Postgres de DEV (+ Redis)
+                         └─► /webhook/* gateway → n8n de DEV (lo no migrado)
+         worker (Taskiq: jobs, crons y outbox de lo migrado)
 ```
 
-El front cambia **una sola variable**: `NEXT_PUBLIC_API_URL` pasa del dominio de n8n al de la API. Como el front arma las URLs como `<apiUrl>/webhook/<ruta>` (`getWebhookBaseUrl()`), la API sirve todo bajo el prefijo `/webhook` para no tocar `routes.ts`. El resto lo decide la tabla de rutas del gateway. En multitenant hay una sola API para todos (ver [09](09-multitenant.md)).
+El front cambia **una sola variable**: `NEXT_PUBLIC_API_URL`. Las páginas siguen llamando a sus rutas de siempre; `api.ts` manda a `/v1` las que ya tienen adaptador ([05](05-compatibilidad-con-n8n.md#2-las-páginas-no-se-tocan-adaptadores)) y el resto a `/webhook`.
+
+**En producción, después del corte** (D4, D11): una instalación multitenant para todos los clientes:
+
+```
+Nginx ─► web (Next.js, una imagen)  ─► api (varias réplicas) ─► Postgres multitenant (+ réplica de lectura)
+                                      worker (Taskiq)            Redis
+                                      Gotenberg compartido
+```
+
+Sin n8n ni pgAdmin por cliente. Los **clientes grandes con servidor propio** (D12) usan la misma composición con su rama.

@@ -1,97 +1,87 @@
-# 05 · Compatibilidad con n8n y migración por rutas
+# 05 · Contrato REST, adaptadores del front y convivencia con n8n en DEV
 
-Regla: **el front no se entera.** Mientras dura la migración, cada endpoint del backend nuevo responde exactamente lo mismo que el webhook de n8n que reemplaza (ruta, método, códigos, forma del JSON, tipos de los valores). Las mejoras de contrato se hacen después, a propósito y con el front en el mismo PR.
+Decisiones D1–D4 ([11](11-decisiones-y-riesgos.md)): **contrato REST nuevo desde el principio**, **las páginas no cambian** (solo `NEXT_PUBLIC_API_URL`), **paridad por resultado de negocio**, **DEV se migra de a poco** y **producción cambia una sola vez**.
 
-## 1. El gateway de migración
+## 1. El contrato REST
+
+- Todo bajo `/v1`, con recursos y verbos REST, nombres en inglés y `snake_case` en el JSON (como ya usa la base).
+- **Una operación de negocio, un endpoint.** Donde hoy la pantalla encadena llamadas para completar una sola acción, el endpoint nuevo hace todo en **una transacción**. Ejemplos:
+
+  | Hoy (n8n) | REST nuevo |
+  | --- | --- |
+  | `POST /appointments/upsert` → `POST /appointments/link_invoice` (y enlazar presupuesto) | `POST /v1/appointments` con `quote_id` / `invoice_id` opcionales; la cita y los enlaces se guardan juntos o no se guarda nada |
+  | Crear factura → registrar pago → asignar pago a la factura | `POST /v1/invoices` con `payments[]` opcional |
+  | Listado + `count` en dos llamadas | Un `GET` paginado con `{ items, total, page, page_size }` |
+
+  Cada fusión se anota en la ficha del módulo, con el flujo viejo que reemplaza.
+- **Paginación** por offset (`page`, `page_size`) donde las pantallas ya pagina así; cursor solo donde haga falta (historiales grandes).
+- **Errores** RFC 9457 (`application/problem+json`: `type`, `title`, `status`, `detail`, `instance`, más `code` y `request_id`). Validación = 422 con la lista de campos.
+- **Fechas** según el [modelo de fechas](12-modelo-de-fechas.md).
+- **OpenAPI** generado por FastAPI → **cliente TypeScript generado** (`openapi-typescript` + `openapi-fetch`) en `src/services/v1/`. El build del front falla si una respuesta cambia de forma.
+- **Schemathesis** prueba el contrato contra el OpenAPI en la CI.
+
+## 2. Las páginas no se tocan: adaptadores
+
+Hoy las páginas y los servicios del front llaman `api.get/post(API_ROUTES.X, …)` contra las rutas de n8n. Para no tocarlas:
 
 ```
-Front ──► https://api.<cliente>/webhook/<ruta>
+página ──► api.post(API_ROUTES.APPOINTMENTS_UPSERT, body)      (sin cambios)
              │
-             ▼
-        Gateway (dentro de la API)
-        busca (método, ruta, tenant) en gateway_routes
-             │
-   ┌─────────┼──────────────┬───────────────────┐
-   ▼         ▼              ▼                   ▼
-  n8n       api           shadow              canary
- (proxy)  (Python)   n8n responde;        Python para una lista
-                     Python corre aparte   de usuarios o un %;
-                     y se comparan         el resto, n8n
-                     (solo lecturas)
+             ▼  src/services/api.ts
+        ¿la ruta está en legacyAdapters?
+             ├─ no ─► fetch(`${apiUrl}/webhook/...`)            (gateway → n8n de DEV)
+             └─ sí ─► adapter.call(v1Client, body)               (REST nuevo)
+                       └─ adapter.toLegacy(respuesta)            (la forma que la página ya usa)
 ```
 
-```sql
-CREATE TABLE gateway_routes (
-  method       text,
-  path         text,             -- '/appointments/upsert', con :param si corresponde
-  tenant_id    ... NULL,         -- NULL = todas las instancias
-  target       text,             -- n8n | api | shadow | canary
-  canary_users uuid[], canary_pct int,
-  changed_by   uuid, changed_at timestamptz, note text,
-  PRIMARY KEY (method, path, tenant_id)
-);
-```
+- `src/services/legacy-adapters/<módulo>.ts`: un adaptador por ruta vieja migrada. Recibe lo que la página manda, llama al cliente generado y devuelve la respuesta con la forma de antes. Los errores RFC 9457 se pasan a la forma que lee `api.ts`.
+- Si una ruta vieja quedó **fusionada** en otra operación (por ejemplo, `link_invoice` ahora va dentro de `POST /v1/appointments`), su adaptador resuelve el caso: o la página ya manda todo junto, o el adaptador hace la llamada que corresponde. Solo cuando no hay forma limpia se toca la página, lo mínimo.
+- Lo nuevo que se escriba en el front usa el cliente generado directo, sin adaptador.
+- Cada adaptador tiene tests unitarios (entrada vieja → llamada REST → salida vieja) y fecha de baja: cuando la página se toca por otro motivo, pasa al cliente generado y el adaptador se borra.
 
-- **Por defecto todo va a n8n.** El primer despliegue del backend es solo el gateway: el comportamiento no cambia, pero ya queda registrada cada llamada (`exec_runs` con `kind = proxy`, duración y código). Eso da la **línea de base** de latencia y errores de cada endpoint antes de tocarlo.
-- **Pasar una ruta a Python** es cambiar una fila. **Volver atrás** también, sin desplegar. Se puede hacer por cliente (primero `test`, después uno chico, después el resto).
-- El proxy reenvía método, ruta, query, cuerpo (JSON, `multipart` y binario) y la cabecera `Authorization` tal cual, y devuelve estado, cabeceras y cuerpo de n8n sin tocarlos (en streaming, para PDFs e imágenes).
-- **Shadow** solo para lecturas: el usuario recibe la respuesta de n8n; en segundo plano se llama al servicio Python con los mismos datos y se guarda la diferencia normalizada (`gateway_shadow_diffs`). Una ruta pasa a `api` cuando lleva días sin diferencias con tráfico real.
-- **Escrituras:** no hay shadow (se escribiría dos veces). Se validan con los tests dorados (abajo) contra una base de DEV y después con canary.
+## 3. Convivencia con n8n en DEV
 
-### Llamadas que no pasan por el front
+En DEV conviven las dos cosas mientras dura la migración. **En producción no hay convivencia** (D4).
 
-| Caso | Riesgo | Qué se hace |
-| --- | --- | --- |
-| n8n llama a sus propios webhooks por HTTP (25 nodos con `$env.N8N_URL` o el host fijo) | Siguen yendo a la versión vieja aunque la ruta ya esté migrada | Antes de la ola 1, esos nodos pasan a llamar a la URL del gateway (`INVOKE_IA_API_BASE`). Así también siguen la tabla de rutas |
-| Un workflow todavía en n8n usa un **subflujo** que ya se migró (*Send Email*, *Events*, *Attachements CRUD*…) | La lógica queda duplicada y puede divergir | El subflujo de n8n se vacía y queda como **adaptador**: un nodo HTTP que llama al endpoint interno del backend con un token de servicio. La lógica vive en un solo lugar |
-| **Crons** | Si el cron corre en n8n y en Python, se manda dos veces el recordatorio | `job_ownership (job, tenant, owner)`: el scheduler de Python solo corre los jobs que son suyos, y al pasarle uno se desactiva el cron en n8n (por la API de n8n) en el mismo paso |
-| Integraciones externas que llaman directo al dominio de n8n (YCloud, WhatsApp Cloud, Laborarte, ElevenLabs) | No pasan por el gateway | Se cambia la URL en cada proveedor al migrar esa integración (ola 10), con período de convivencia: los dos dominios responden |
+- **El gateway** sigue siendo la entrada única en DEV: `/v1/*` lo atiende Python y `/webhook/*` se reenvía a n8n de DEV. La respuesta trae `X-Served-By`.
+- **Llamadas internas de n8n a n8n** (25 nodos HTTP con `$env.N8N_URL`): siguen yendo a n8n mientras su destino no esté migrado. Cuando se migra el destino, se apuntan al gateway.
+- **Subflujos compartidos** que ya se migraron (*Send Email*, *Events*, *Attachements CRUD*…): si algún workflow de n8n de DEV todavía los usa, el subflujo queda como adaptador que llama a `/v1` con un token de servicio, para que la lógica viva en un solo lugar.
+- **Crons:** cada uno corre en un solo lado. `job_ownership` decide si lo corre n8n de DEV o el worker; al pasarlo al worker se desactiva en n8n de DEV.
+- **Columnas de fecha:** no se convierten hasta el corte; el backend las lee y escribe según cómo las guarda hoy n8n ([12](12-modelo-de-fechas.md#3-convivencia-en-dev-mientras-se-migra)).
 
-## 2. Rarezas de n8n que el front da por sentadas
+## 4. Paridad por resultado de negocio
 
-Cada una se reproduce en `core/compat/` y se verifica con las respuestas doradas. **Ninguna se asume: se confirma grabando la respuesta real de n8n.**
+Para cada operación migrada se ejecuta el **mismo caso de negocio** por los dos caminos contra la base de DEV y se compara el efecto:
 
-| # | Comportamiento de n8n | Dónde | Cómo se reproduce |
-| --- | --- | --- | --- |
-| C1 | **Respuesta = último nodo, todos los ítems** (`lastNode` + `allEntries`): siempre un array, aunque haya uno solo | 93 webhooks | `response_mode = "all"` → lista |
-| C2 | **Respuesta = último nodo, primer ítem** (`lastNode` + `firstEntryJson`): un objeto; si hay varios, solo el primero | 75 webhooks | `response_mode = "first"` → objeto |
-| C3 | **Sin ítems** en el último nodo: n8n responde vacío o `{}` según la versión y el modo | Listados sin resultados | Grabado por endpoint: `[]`, `{}` o cuerpo vacío |
-| C4 | **`alwaysOutputData`** (411 nodos): un SELECT vacío produce un ítem `{}` y el flujo sigue | Muchos | Si el ítem vacío llega a la respuesta, se reproduce (por ejemplo `[{}]` en vez de `[]`) |
-| C5 | **`respondToWebhook` con `allIncomingItems` / `firstIncomingItem` / JSON armado** | 390 JSON, 104 todos, 35 primero | El esquema de salida de cada endpoint se copia de la expresión del nodo |
-| C6 | **Números grandes como texto.** El nodo Postgres devuelve por defecto `bigint` y `numeric` como string (`"1500.00"`); `integer` y `real`, como número | Montos, totales, ids `bigint` | Serializador por campo: `Decimal` → string con la misma escala; `int8` → string donde n8n lo hacía |
-| C7 | **Fechas.** `timestamptz` sale en ISO UTC con milisegundos (`2026-12-14T13:00:00.000Z`); `timestamp` sin zona y `date` dependen de la zona del proceso de n8n | Todo lo que tiene fechas | Serializador de fechas que reproduce el formato grabado. Ojo con `date`: puede correrse un día |
-| C8 | **`json`/`jsonb` llegan como objeto**, pero muchos workflows hacen `JSON.stringify` o reciben texto por `convertFieldsToString` | Subflujos, campos `config`, `payload` | Se respeta el tipo que ve el front (objeto o texto) |
-| C9 | **Códigos HTTP dinámicos** (`={{ $json.statusCode }}`, `$json.code`, `$json.http_status`) | 56 nodos | Se mapea cada rama a su código |
-| C10 | **Errores no controlados**: si el flujo falla, n8n responde 500 con `{"message":"Error in workflow"}` | Cualquiera | Se mejora (la respuesta lleva `message`, `code` y `request_id`); el front ya trata cualquier 500 igual |
-| C11 | **Webhooks que responden al recibir** (`onReceived`): devuelven `{"message":"Workflow was started"}` y siguen en segundo plano | 2 | Se encola un job y se responde lo mismo |
-| C12 | **Query y path siempre son texto**; `jwtPayload` está disponible en el flujo; el cuerpo de un `GET` se ignora | Todos | Pydantic convierte tipos; se aceptan también los valores como texto (`"1"`, `"true"`) para no romper llamadas actuales |
-| C13 | **Binarios**: logo, firma, imagen de servicio y PDFs con `Content-Type` y `Content-Disposition` propios | 15 nodos | Se copian las cabeceras grabadas |
-| C14 | **Mayúsculas y nombres de campo** exactamente como los arma el SQL o el nodo Set (`camelCase` y `snake_case` mezclados) | Todos | Los esquemas de salida usan alias con el nombre exacto |
-| C15 | **Orden de los listados** sin `ORDER BY` explícito | Algunos SELECT | Se agrega el orden que hoy sale en la práctica (el de la PK, normalmente) y se deja explícito |
-
-### Rarezas que NO se reproducen (son errores)
-
-| Rareza | Qué se hace |
+| Se compara | Cómo |
 | --- | --- |
-| Login con `email ILIKE $1`: `%` o `_` en el email funcionan como comodines | Comparación exacta sin distinguir mayúsculas (`lower(email) = lower($1)`) |
-| Escrituras a medias por *continue on fail* | Transacción (ver [04](04-transacciones-trazas-y-errores.md)) |
-| Endpoints sin autenticación que no deberían serlo | Se protegen (ver [03](03-seguridad.md)) |
-| SQL interpolado | Parámetros |
+| **Datos guardados** | Filas creadas o cambiadas en las tablas que toca la operación (sin ids ni marcas de tiempo generadas) |
+| **Importes y estados** | Totales, saldos, estado de la cita, de la factura, de la caja |
+| **Mensajes y efectos** | Lo que se encola para salir (correo, WhatsApp, evento SSE), en modo sandbox sin enviar a nadie |
+| **Lo que ve la página** | La respuesta del adaptador comparada con la de n8n para la misma entrada |
+| **Errores** | Los mismos casos inválidos se rechazan (código y motivo equivalentes) |
 
-## 3. Respuestas doradas (golden tests)
+- Los casos de **lectura** se comparan directamente (misma entrada → misma información).
+- Los de **escritura** crean sus datos de prueba, comparan el efecto y **limpian lo que crearon** (la base de DEV es compartida).
+- Las **diferencias a propósito** (correcciones de seguridad, transacciones que ahora rechazan lo que antes quedaba a medias, llamadas fusionadas) se declaran en el caso con su motivo.
+- Se corre con la suite (`pnpm test:migration`) y se carga en la planilla Tests-Backend.
 
-Antes de migrar un endpoint se graba qué responde n8n, para compararlo después con Python:
+## 5. Rarezas de n8n que los adaptadores tienen que reproducir
 
-1. **Datos fijos:** una base de DEV restaurada desde un snapshot conocido (`scripts/db/`), igual para n8n y para Python.
-2. **Casos:** por endpoint, los casos de la ficha (feliz, vacío, no encontrado, cada rama de error, cada `IF` importante). Se arman a mano en el primer endpoint de cada tipo y se completan con lo que capture el gateway en DEV (las llamadas reales que hace el front y los E2E).
-3. **Grabación:** `tools/migration/record` llama a n8n y guarda pedido y respuesta (estado, cabeceras relevantes y cuerpo) en `apps/api/tests/golden/<módulo>/<endpoint>/<caso>.json`.
-4. **Comparación:** el test llama al endpoint de Python con el mismo pedido sobre la misma base y compara con normalización (ids y fechas generados, orden cuando no importa). En las escrituras se compara también **el estado de la base después** (filas tocadas por la operación).
-5. Cuando la ola pasa a `api` en todos los clientes, las doradas quedan como tests de regresión del contrato.
+Para que las páginas reciban lo de siempre, el adaptador reproduce lo que n8n entregaba. Se verifica con la respuesta grabada de n8n para cada ruta.
 
-## 4. Diferencias entre instancias
+| Comportamiento de n8n | Dónde |
+| --- | --- |
+| Respuesta = último nodo, **todos los ítems** (siempre array) | 93 webhooks |
+| Respuesta = último nodo, **primer ítem** (objeto) | 75 webhooks |
+| Sin resultados → `[]`, `{}`, `[{}]` (por `alwaysOutputData`) o cuerpo vacío, según la ruta | Listados |
+| `bigint` y `numeric` como texto (`"1500.00"`) | Montos, totales |
+| Fechas: `timestamptz` en ISO UTC con milisegundos; `timestamp` sin zona según la zona del proceso | Todo lo que tiene fechas |
+| Códigos HTTP tomados de un campo (`$json.statusCode`, `$json.code`…) | 56 nodos |
+| Nombres de campo tal cual los arma cada SQL o nodo Set | Todos |
 
-Cada cliente tiene su copia de los workflows y su esquema. Antes de cada ola:
+Lo que **no** se reproduce porque es un error: comodines en el email del login (`ILIKE`), escrituras a medias, endpoints sin autenticación que no deberían serlo y SQL interpolado.
 
-- `pnpm n8n:dev`-like contra cada instancia (solo lectura) para bajar sus workflows y correr `pnpm migration:inventory --src <carpeta>`; un diff entre inventarios muestra los endpoints que cambian por cliente.
-- Un diff de esquema (Liquibase `diff` o `pg_dump --schema-only` normalizado) por instancia contra DEV.
-- Lo que sea distinto por cliente (por ejemplo *Laborarte - Brackets Up*) se resuelve como **configuración o hook del tenant**, no como un `if cliente == …` en el código.
+## 6. Diferencias entre instancias
+
+Cada cliente tiene su copia de los workflows y su esquema. Antes de cada módulo se compara el inventario y el esquema de cada instancia contra DEV. Lo distinto se resuelve como configuración, flag o hook del tenant; los clientes grandes con servidor propio pueden llevarlo en su rama (D12).

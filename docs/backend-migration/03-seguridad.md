@@ -87,7 +87,7 @@ Para cada endpoint, al migrarlo:
 2. Se identifica el botón o la acción que lo dispara y el permiso que la pantalla chequea para mostrarlo (`hasPermission`, `<Can>`, `requiredPermission` del menú). Ese es el permiso del endpoint.
 3. Si el mismo endpoint lo usan acciones con permisos distintos, se exige **cualquiera de ellos** (`mode="any"`), salvo que el cuerpo permita distinguir (crear contra editar).
 4. Los endpoints de lectura que alimentan combos de otras pantallas (por ejemplo la lista de doctores en el formulario de cita) se protegen con el permiso de la pantalla **que los consume**, o con un permiso de lectura liviano si los usan muchas.
-5. Si la pantalla no chequea nada (como `/cashier/sessions`), **se crea el permiso que falta** (migración de Liquibase + `packages/permissions` + `<Can>` en el front) y se asigna a los roles que hoy ven esa pantalla, para no quitarle acceso a nadie.
+5. Si la pantalla no chequea nada (como `/cashier/sessions`), **se crea el permiso que falta** (revisión de Alembic + `packages/permissions` + `<Can>` en el front) y se asigna a los roles que hoy ven esa pantalla, para no quitarle acceso a nadie.
 6. La decisión queda en la planilla (`seguimiento.csv`, columna `permiso_backend`) y en el código.
 
 ### Reglas por fila (no alcanza con el permiso)
@@ -129,7 +129,7 @@ Lo que hoy es público y no tiene por qué serlo (U1–U3) deja de serlo.
 
 ## 6. Cómo se prueba
 
-Para cada endpoint migrado (ver [08](08-plan-de-fases-y-pruebas.md#4-estrategia-de-pruebas)):
+Para cada endpoint migrado (ver [08](08-plan-de-fases-y-pruebas.md#5-estrategia-de-pruebas)):
 
 1. **Sin token → 401.** Con token vencido → 401. Con token de otra firma → 401.
 2. **Sin el permiso → 403**, con un usuario de prueba que tiene todo salvo ese permiso.

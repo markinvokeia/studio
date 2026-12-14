@@ -1,51 +1,74 @@
 # 11 · Decisiones y riesgos
 
-## 1. Decisiones propuestas (a confirmar)
+Este documento manda sobre los demás: si algo de 02–10 lo contradice, vale lo que está acá.
 
-Cada una con la alternativa principal. Las marcadas **(confirmar)** cambian el plan si se deciden distinto.
+## 1. Decisiones tomadas (14/12/2026)
 
-| # | Decisión | Alternativa | Por qué esta |
+Tomadas a partir de este plan y del documento de Raidel Martínez «Migración InvokeIA: análisis, plan y preguntas» (13/12/2026).
+
+| # | Tema | Decisión | Consecuencias |
 | --- | --- | --- | --- |
-| D1 | **Migración gradual por rutas detrás de un gateway** | Reescribir todo y cambiar de golpe | Vuelta atrás por ruta y por cliente sin desplegar; valor desde la primera ola; el riesgo se reparte |
-| D2 | **FastAPI + SQLAlchemy 2 async** | Django + DRF | El esquema ya existe y lo maneja Liquibase (el ORM de Django quiere ser dueño del esquema); FastAPI encaja con dependencias por request (auth, permiso, tenant, transacción) y genera el OpenAPI para el front |
-| D3 | **Liquibase sigue siendo la fuente del esquema** | Alembic | Una sola herramienta de migración; Liquibase ya está en todos los clientes |
-| D4 | **Procrastinate (cola en Postgres)** | Celery + Redis | Encolar dentro de la transacción; sin infraestructura nueva |
-| D5 | **Registro de ejecución propio en la base** (`exec_runs`, `exec_steps`) + logs JSON; OpenTelemetry y Sentry como complemento | Solo un APM externo | Reproduce lo que da n8n (pasos con nombre del nodo, entrada y salida) dentro de la app, en las pantallas que ya existen |
-| D6 | **Permisos como bitset en el token + versión** | Lista de códigos en el token; o solo roles | La lista pesa ~10–12 KB; el bitset ~80 caracteres y con `pv` se revocan cambios en menos de un minuto |
-| D7 | **Mantener las funciones de la base** que ya existen y llamarlas desde Python | Reescribirlas en Python | Ya son transaccionales y están probadas; se reescriben solo si molestan (por ejemplo para RLS o tests) |
-| D8 | **Reproducir los contratos de n8n tal cual** y mejorarlos después | Aprovechar la migración para limpiar las respuestas | Separar «migrar» de «cambiar» es lo que permite probar con doradas y volver atrás |
-| D9 | **PydanticAI** para agentes | LangChain/LangGraph | Herramientas y salidas tipadas, menos capas; el diseño actual (lista cerrada, validación) encaja directo |
-| D10 | **Monorepo con pnpm + uv** | Repos separados | Un PR para contrato, backend y front; un catálogo de permisos |
-| D11 | **Entidad `tenant`** (tabla `tenants`, columna `tenant_id`) **(confirmar)** | «client»/`client_id`, como se pidió | Evita confundirla con pacientes, `clinic`, `clinics` y `clinic_id`. Si se prefiere `client_id`, se cambia el nombre y nada más |
-| D12 | **IDs con desplazamiento por tenant en `bigint`** **(confirmar)** | PK compuesta; UUID v7 | Determinístico, verificable y sin tabla de mapeo ([09](09-multitenant.md#4-ids)) |
-| D13 | **Multitenant después de la fase 1, pero con el código preparado desde el día uno** | Multitenant primero | Evita tocar las 1.057 consultas de n8n |
-| D14 | **Correcciones urgentes en n8n ya** (U1–U8) | Esperar a migrar | Hay datos clínicos expuestos hoy |
-| D15 | **Agentes de IA al final** (ola 11), con opción de dejarlos un tiempo en n8n llamando a la API | Migrarlos primero | Usan como herramientas los servicios de todas las olas |
+| D1 | **Contrato** | **REST nuevo desde el principio** (`/v1`), con OpenAPI y **cliente TypeScript generado**. Se aprovecha para **unir llamadas que hoy se encadenan** y mejorar la lógica y el rendimiento donde se pueda (por ejemplo, crear una cita y en la misma operación enlazarle el presupuesto o la factura) | Se deja de reproducir las rarezas de n8n. La paridad compara **resultados de negocio** (ver D3). Ver [05](05-compatibilidad-con-n8n.md) |
+| D2 | **Front** | **Solo cambia `NEXT_PUBLIC_API_URL`.** No se rediseñan pantallas y se evita tocar el código de las páginas | El cambio de contrato queda en la capa de servicios del front: cliente generado en `src/services/v1/` y **adaptadores** en `api.ts` que traducen cada ruta vieja ya migrada a su llamada REST y devuelven la forma que la página ya usa. Si una página necesita cambiar (por ejemplo, porque dos llamadas pasan a ser una), se cambia lo mínimo |
+| D3 | **Paridad** | Se compara el **resultado de negocio** contra n8n de DEV: datos guardados, importes, estados, mensajes enviados y lo que la página termina mostrando | El comparador pasa de «misma respuesta byte a byte» a «mismo efecto»: estado de la base antes/después y respuesta adaptada igual a la de n8n |
+| D4 | **DEV y producción** | **En DEV se migra de a poco**, módulo a módulo, con el gateway reenviando a n8n de DEV lo que falta. **Producción cambia una sola vez**, cuando todo está hecho y probado | Nada de convivencia n8n + Python en producción. El gateway es una herramienta de DEV |
+| D5 | **Migraciones de esquema** | **Alembic.** Se deja Liquibase y el SQL numerado de `database/scripts` | Revisión baseline = esquema actual de DEV. Lo anterior queda como historia en `database/legacy/` |
+| D6 | **Redis** | Sí (o Valkey): caché, límite de pedidos, idempotencia, colas y pub/sub | Si se cae, la caché y los límites siguen funcionando abiertos (*fail open*) |
+| D7 | **Jobs y crons** | **Taskiq** sobre Redis, con **outbox en Postgres** | Los efectos externos se guardan en la misma transacción y el worker los despacha con reintentos. Reemplaza a Procrastinate en el plan |
+| D8 | **Modelo de fechas** | El del documento de Raidel: instantes en `timestamptz` UTC, zona IANA de la clínica o sede, `date` para fechas civiles, `time` + zona para horarios | Ver [12](12-modelo-de-fechas.md). Las columnas se convierten en el corte (D11) |
+| D9 | **IA** | **Perfiles por tarea** (`whatsapp_agent`, `clinical_text`, `transcription`…): el perfil decide proveedor, modelo y parámetros, con cambio por cliente y proveedor de respaldo. Prompts versionados como archivos, evals antes de cambiar de modelo o de prompt, y registro de tokens y costo | Se suma al ahorro de tokens de [07](07-ia-y-agentes.md) (reglas e índice local antes del modelo) |
+| D10 | **Errores** | **RFC 9457** (`application/problem+json`), como propone Raidel. Validación = **422** | `api.ts` del front lee `detail`/`title` además de `message` (un solo cambio central) |
+| D11 | **Multitenant: prioridad** | **Una base y una API para todos los clientes**, con `tenant_id` en cada tabla y aislamiento por RLS. **El corte a producción de cada cliente es su paso a la base multitenant** (con la conversión de ids y de fechas) | Un solo corte por cliente en vez de dos. El silo viejo queda apagado e intacto como vuelta atrás. Ver [09](09-multitenant.md) |
+| D12 | **Clientes con código propio** | Lo que varía se resuelve con **configuración, flags y hooks por tenant**. Los **clientes grandes con servidor propio** pueden tener una **rama** con su versión del código | Las ramas de cliente se rebasan sobre `main` en cada versión; lo que se repite en dos ramas pasa a ser flag o hook en `main` |
+| D13 | **Detalles técnicos** | Ruff `S608` (SQL armado como texto) y `DTZ` (fechas sin zona) en la CI; **Schemathesis** contra el OpenAPI; `/health/live` y `/health/ready`; **CORS con lista blanca por tenant**; **congelar features nuevas en n8n** (salvo urgencias: lo nuevo se hace en el backend) | — |
+| D14 | **Next 16 y React 19** | En la **Fase 0**, antes de tocar el front por la migración | Commit propio, con la suite E2E completa antes y después |
+| D15 | **Stack ya decidido** | Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 async (asyncpg), uv, Ruff, mypy estricto, PydanticAI, structlog, OpenTelemetry, Sentry | — |
+| D16 | **Seguridad** | Las correcciones urgentes (U1–U8 de [03](03-seguridad.md)) van **ya, en n8n**; todo problema de seguridad que se encuentre al migrar se corrige en ese momento, también en el front | — |
+| D17 | **Responsables por módulo** | Por ahora no | — |
+
+### Se mantienen del plan anterior
+
+- Traza paso a paso con el nombre de cada nodo de n8n ([04](04-transacciones-trazas-y-errores.md)).
+- Permisos en el token como bitset + versión `pv` ([03](03-seguridad.md)).
+- Monorepo con el front ([02](02-arquitectura-objetivo.md)).
+- Inventario, fichas por workflow y suite de pruebas (`pnpm migration:inventory`, `pnpm test:migration`).
+
+### Errores del documento de Raidel que se corrigieron
+
+En su lista de workflows a descartar hay tres **activos y centrales**:
+
+- **All Appointment Workflows** es la agenda: 311 nodos y 38 endpoints. Solo «All Appointment Workflows2» está vacío y archivado.
+- **Main 2** es el agente interno (`/api/chat/message`). «Main» sí está inactivo.
+- **Agent_Availability2** lo usan citas, WhatsApp y el agente de calendario. «Agent_Availability» sí está inactivo.
+
+Sus cifras (675 webhooks, 126 sin autenticación, 846 nodos Code) cuentan también lo archivado e inactivo; las de este plan (564, 70, 675) solo lo activo. Las dos son correctas.
 
 ## 2. Preguntas abiertas
 
-1. ¿La copia de `sync_workflows_invokeia` es de DEV, de `test` o de un cliente? ¿Cuánto difieren las instancias entre sí? (Lo responde la fase 0.)
-2. ¿Qué PDFs genera todavía el backend, si el front ya imprime localmente presupuestos, facturas y pagos (`usePrintDocument`)?
-3. ¿Siguen en uso los canales del agente interno por Telegram, Gmail y Evolution, o solo el chat web y WhatsApp?
-4. ¿Los módulos de nóminas y órdenes de estudio (con workflows en n8n pero sin rutas en esta rama del front) están en otra rama o se dejaron? ¿Entran en la fase 1?
-5. ¿Hay requisitos legales de retención para historia clínica y auditoría en Uruguay y en los demás países de los clientes? (Afecta la limpieza y la baja de clientes.)
-6. ¿Dónde se aloja la instalación multitenant (los servidores actuales o una nube con base administrada)?
-7. Proveedor de cobro y facturación electrónica para la fase 4.
-8. Días de prueba por defecto y qué queda limitado durante la prueba.
+1. ¿La copia de `sync_workflows_invokeia` es de DEV, de `test` o de un cliente? ¿Cuánto difieren las instancias entre sí?
+2. ¿Qué PDFs genera todavía el backend, si el front ya imprime localmente presupuestos, facturas y pagos?
+3. ¿Siguen en uso los canales del agente interno por Telegram, Gmail y Evolution?
+4. ¿Nóminas y órdenes de estudio (con workflows pero sin rutas en esta rama del front) entran en el alcance?
+5. ¿Requisitos legales de retención para historia clínica y auditoría en cada país?
+6. ¿Dónde se aloja la instalación multitenant?
+7. ¿Qué clientes son «grandes con servidor propio» (D12) y cuáles van a la base multitenant?
+8. Proveedor de cobro y facturación electrónica para la fase 4.
+9. Días de prueba por defecto y límites durante la prueba.
+10. ¿Algún consumidor externo llama a los webhooks además del front (Laborarte, web pública, Make, Zapier)?
 
 ## 3. Riesgos
 
 | # | Riesgo | Prob. | Impacto | Mitigación |
 | --- | --- | --- | --- | --- |
-| R1 | Un contrato implícito de n8n (forma, tipos, fechas) rompe una pantalla | Alta | Medio | Doradas por endpoint, shadow en lecturas, canary en escrituras, E2E por página, vuelta atrás por ruta |
-| R2 | Un workflow distinto en un cliente (personalización no documentada) | Media | Alto | Inventario y diff por instancia en la fase 0 y antes de cada ola |
-| R3 | Lógica duplicada entre n8n y Python durante la convivencia (subflujos, crons) | Alta | Medio | Subflujos de n8n como adaptadores a la API; `job_ownership`; llamadas internas por el gateway |
-| R4 | Doble ejecución de un cron (n8n y Python) | Media | Medio | `job_ownership` y desactivar el cron de n8n en el mismo paso |
-| R5 | La estimación se queda corta (olas 10 y 11) | Media | Medio | Recalibrar al cerrar olas 2 y 5; los agentes pueden quedar en n8n llamando a la API |
-| R6 | Permisos más estrictos en el backend dejan a usuarios sin acceso a algo que hoy usan | Media | Medio | Permisos nuevos asignados a los roles que hoy ven la pantalla; canary con usuarios internos; registro de 403 por endpoint con alerta |
-| R7 | Datos ya inconsistentes por escrituras a medias del pasado | Alta | Medio | Consultas de diagnóstico por módulo antes de migrarlo (huérfanos, totales que no cierran) y script de reparación revisado |
-| R8 | Fuga de datos entre clientes en multitenant | Baja | Muy alto | RLS + filtro en la app + tests de aislamiento desde la fase 1 |
-| R9 | Corte de un cliente a multitenant sale mal | Baja | Alto | Ensayo por cliente, sumas de control, silo intacto 30 días |
-| R10 | Rendimiento peor que n8n en algún endpoint | Baja | Medio | Línea de base del gateway, pruebas de carga, índices |
-| R11 | Cambios de proveedor de IA o de precios | Media | Bajo | Proveedores intercambiables por configuración; registro de consumo |
-| R12 | Conocimiento concentrado en pocas personas | Media | Alto | Fichas por flujo, `n8n_map.py`, este plan y revisiones cruzadas |
+| R1 | Lógica escondida en nodos Code que no se reproduce | Alta | Alto | Ficha por workflow con todos sus nodos; paridad de resultados de negocio contra n8n de DEV; E2E de cada página |
+| R2 | El corte único por cliente (backend + multitenant + fechas) sale mal | Media | Muy alto | Ensayo completo con copia anonimizada de cada cliente; sumas de control; silo intacto 30 días; un cliente piloto primero |
+| R3 | Los adaptadores del front se vuelven una capa permanente | Media | Medio | Cada adaptador es por ruta y tiene fecha de baja: la página pasa al cliente generado cuando se toque por otro motivo |
+| R4 | Conversión de fechas mal clasificada (citas corridas 3 horas) | Media | Alto | Clasificación columna por columna ([12](12-modelo-de-fechas.md)); muestras antes/después en el ensayo; revisión inversa |
+| R5 | n8n de DEV sigue cambiando mientras se migra | Media | Medio | Congelamiento (D13); `pnpm migration:inventory` avisa qué fichas cambiaron |
+| R6 | Diferencias de esquema entre clientes al hacer la baseline de Alembic | Media | Alto | Diff de esquema de cada cliente contra DEV en la Fase 0 |
+| R7 | Fuga de datos entre clientes en multitenant | Baja | Muy alto | RLS + filtro en la app + tests de aislamiento desde el primer módulo |
+| R8 | Ramas de clientes grandes que divergen | Media | Medio | Rebase en cada versión; lo repetido pasa a flag o hook |
+| R9 | Redis como pieza nueva | Baja | Medio | *Fail open* en caché y límites; persistencia AOF; monitoreo |
+| R10 | Agentes de IA difíciles de igualar | Media | Medio | Evals con conversaciones reales anonimizadas antes del corte |
+| R11 | Traducción JS → Python cambia montos u orden | Media | Alto | `Decimal` para dinero, collation explícita, tests específicos en facturación, caja y agenda |
+| R12 | Uso real desconocido (se migra algo muerto o se borra algo vivo) | Media | Medio | Ejecuciones de los últimos 90 días de cada n8n de producción antes de cada módulo |

@@ -1,14 +1,23 @@
-# 09 · Fase 2: multitenant
+# 09 · Multitenant (y el corte a producción)
 
-Objetivo: **una sola base y una sola API para todos los clientes de Invoke IA**, con la información de cada uno separada por un id de cliente en cada tabla, en vez de un servidor, una base y un n8n por cliente. Se hace **una vez**, cuando la fase 1 terminó (ningún workflow de n8n escribe en la base), y al final quedan todos los clientes adentro.
+Objetivo: **una sola base y una sola API para todos los clientes de Invoke IA**, con la información de cada uno separada por un id de cliente en cada tabla, en vez de un servidor, una base y un n8n por cliente. Es la **prioridad** (decisión D11 de [11](11-decisiones-y-riesgos.md)).
 
-## 1. Por qué después de la fase 1 (y qué se adelanta)
+## 1. Cuándo: el corte a producción es el paso a multitenant
 
-Los 1.057 nodos SQL de n8n no filtran por cliente. Si se juntaran los datos antes de apagar n8n, habría que tocar cada consulta de n8n: es el doble de trabajo y el riesgo de que un cliente vea datos de otro. Por eso:
+Producción cambia una sola vez por cliente, cuando todo está migrado y probado en DEV (D4). Ese mismo corte carga al cliente en la base multitenant, con la conversión de ids ([4](#4-ids)) y de fechas ([12](12-modelo-de-fechas.md)). Así hay **una** migración de datos por cliente, no dos.
 
-- **Se adelanta (en la fase 1):** el backend nace con `ctx.tenant_id` en cada request y cada job, los repositorios filtran por tenant y el token lleva `tid`. En una instancia de un solo cliente, el tenant sale de la configuración. **El código no cambia en la fase 2.**
-- **Se adelanta (fase 0 o 1, en cada silo):** la tabla `tenants` con una sola fila y la columna `tenant_id` con valor por defecto en las tablas (sección 3, paso A). Es barato, no cambia el comportamiento y deja las bases listas para juntarse.
-- **Se hace en la fase 2:** juntar las bases, activar el aislamiento en la base (RLS) y pasar el front y la API a una sola instalación.
+- **Desde el primer módulo:** el backend recibe `ctx.tenant_id` en cada request y cada job, los repositorios filtran por tenant, el token lleva `tid` y los tests de aislamiento corren con dos tenants. En DEV hay un solo tenant real.
+- **Durante la fase 1 (en DEV):** las revisiones de Alembic agregan `tenant_id` con valor por defecto, `created_by`/`updated_by`/`created_at`/`updated_at` donde falten y las zonas horarias. No cambian el comportamiento para n8n de DEV.
+- **Fase 2 (preparación del corte):** RLS, conversión de PK a `bigint` y el script de carga por cliente, ensayado con copias anonimizadas.
+- **Fase 3 (corte):** cliente por cliente.
+
+### Clientes grandes con servidor propio (D12)
+
+Un cliente grande puede tener su propia instalación (misma composición: web, api, worker, Postgres, Redis) y, si lo necesita, una **rama** con su versión del código. Reglas:
+
+- La base sigue siendo multitenant por diseño (un solo tenant adentro): el mismo esquema y las mismas revisiones de Alembic que `main`.
+- La rama se rebasa sobre `main` en cada versión. Lo que se repite en dos ramas pasa a `main` como flag o hook.
+- La suite de pruebas corre igual en la rama, más los tests propios del cliente.
 
 ## 2. Modelo
 
@@ -88,7 +97,7 @@ Las **funciones de la base** (`perio_exam_save`, `lab_order_save`…) se revisan
 
 Por cliente, en orden: `test` → `clinicaimagen-test` → un cliente chico → el resto.
 
-**A. Preparación en cada silo (sin ventana, durante la fase 1):**
+**A. Preparación del esquema (en DEV durante la fase 1, con revisiones de Alembic; en cada silo se aplica en el ensayo):**
 
 1. Igualar el esquema con DEV (el diff de la fase 0).
 2. Crear `tenants` con una fila, y `tenant_id` con `DEFAULT <id de ese cliente>` en todas las tablas `tenant` (sin cambiar nada más).

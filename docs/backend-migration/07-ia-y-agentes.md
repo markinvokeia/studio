@@ -44,6 +44,30 @@ app/ai/
 
 `n8n_chat_histories` y `whatsapp_agent_chat_memory` guardan el historial con el formato de LangChain (`{type, data: {content}}`). El backend lee y escribe **el mismo formato** durante la convivencia, para que una conversación empezada en n8n siga en Python. Después se migra a una tabla propia (`ai_conversations`, `ai_messages`) con tenant, canal, usuario y resumen.
 
+### Perfiles por tarea (decisión D9)
+
+El código no nombra modelos: pide un **perfil**.
+
+```python
+reply = await ai.run("whatsapp_agent", messages, tools=…, ctx=ctx)
+```
+
+| Perfil | Para qué | Ejemplo de configuración |
+| --- | --- | --- |
+| `whatsapp_agent` | Agente de pacientes | modelo intermedio, temperatura baja, respaldo en el otro proveedor |
+| `staff_agent` | Agente interno | modelo intermedio |
+| `router` | Elegir sub-agente o intención | el más chico |
+| `clinical_text` | Notas clínicas, anamnesis | proveedor con acuerdo de datos de salud |
+| `enhance_text` | Corrección de textos | el más chico |
+| `transcription` | Audio a texto | servicio de transcripción |
+| `extraction` | Facturas, cotización | el más chico con salida estructurada |
+| `help` / `voice` | Ayuda y voz | el más chico; casi todo se resuelve antes con reglas |
+
+- Los perfiles viven en configuración (`ai/profiles.yaml`) con **cambio por tenant** (por ejemplo, un cliente con su propia cuenta de OpenAI) y **proveedor de respaldo**.
+- Los **prompts** son archivos versionados (`ai/prompts/<perfil>/v3.md`), con cambio por tenant.
+- Antes de cambiar el modelo o el prompt de un perfil, corre su **conjunto de evals** (conversaciones reales anonimizadas con el resultado esperado). Si empeora, no se cambia.
+- Cada llamada registra perfil, proveedor, modelo, tokens, latencia y costo (sección 4).
+
 ## 3. Ahorro de tokens
 
 Hoy cada mensaje al agente interno pasa por **dos LLM como mínimo** (gerente + sub-agente), con prompts largos y 20 mensajes de memoria. En WhatsApp, cada turno manda ~2.500 tokens de sistema más el historial. Estas medidas se aplican en orden; cada una se mide con el registro de consumo.
