@@ -7,24 +7,17 @@ Revisión: 0001 · Anterior: ninguna
 """
 
 from collections.abc import Sequence
-from pathlib import Path
 
-from alembic import op
+from invokeia.core.migrations import run_sql_file
 
 revision: str = "0001"
 down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-SCHEMA_SQL = Path(__file__).resolve().parents[1] / "baseline" / "0001_dev_schema.sql"
-
 
 def upgrade() -> None:
-    # Directo a psycopg 3 y SIN parámetros: así usa el protocolo simple (acepta el script completo) y no
-    # interpreta los % del SQL de las funciones como marcadores (SQLAlchemy siempre manda parámetros).
-    dbapi_conn = op.get_bind().connection.driver_connection
-    assert dbapi_conn is not None
-    dbapi_conn.execute(SCHEMA_SQL.read_text())
+    run_sql_file("../baseline/0001_dev_schema.sql")
 
 
 def downgrade() -> None:

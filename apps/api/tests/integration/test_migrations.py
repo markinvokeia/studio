@@ -78,10 +78,30 @@ def test_el_esquema_inicial_crea_la_base_de_dev(alembic_cfg: Config, pg_url: str
 
 def test_cada_revision_sube_baja_y_vuelve_a_subir(alembic_cfg: Config) -> None:
     command.upgrade(alembic_cfg, "head")
-    revisions = list(ScriptDirectory.from_config(alembic_cfg).walk_revisions("head", "0001"))
+    revisions = list(ScriptDirectory.from_config(alembic_cfg).walk_revisions("0001", "head"))
     # Del más nuevo al más viejo, sin contar 0001 (que no tiene vuelta atrás: es el esquema entero).
     for rev in revisions:
         if rev.revision == "0001":
             continue
         command.downgrade(alembic_cfg, rev.down_revision or "base")
         command.upgrade(alembic_cfg, rev.revision)
+
+
+def _columns_of_get_users_filtered(url: str) -> set[str]:
+    engine = sa.create_engine(url)
+    with engine.connect() as conn:
+        result = conn.execute(sa.text("select * from public.get_users_filtered() limit 0"))
+        cols = set(result.keys())
+    engine.dispose()
+    return cols
+
+
+def test_0002_get_users_filtered_ya_no_devuelve_secretos(alembic_cfg: Config, pg_url: str) -> None:
+    secrets = {"password", "password_setup_token", "token_expiry"}
+    command.upgrade(alembic_cfg, "0002")
+    cols = _columns_of_get_users_filtered(pg_url)
+    assert not secrets & cols
+    assert {"id", "email", "name", "total"} <= cols  # el resto de la forma no cambia
+    command.downgrade(alembic_cfg, "0001")
+    assert secrets <= _columns_of_get_users_filtered(pg_url)  # la vuelta atrás restaura el original
+    command.upgrade(alembic_cfg, "head")
