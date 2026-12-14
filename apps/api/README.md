@@ -36,8 +36,8 @@ pnpm dev          # (alternativa) front apuntando directo a n8n de DEV, como sie
 **Cómo ver qué atendió cada llamada:** en la pestaña Red del navegador, cada respuesta del backend trae
 `X-Served-By: api` (Python) o `X-Served-By: n8n` (reenviada), y `X-Request-Id` para buscarla en los logs.
 
-**Vuelta atrás sin tocar código:** `GATEWAY_FORCE_N8N="POST /api/auth/login,GET /auth/me"` en `.env`
-manda esas rutas migradas de vuelta a n8n.
+**Vuelta atrás por ruta:** la decide el front (cada adaptador de `src/services/legacy-adapters/` se puede
+apagar y la página vuelve a llamar a n8n). Las rutas viejas `/webhook/*` siempre van a n8n de DEV.
 
 ## Documentación de la API (Swagger)
 
@@ -67,6 +67,20 @@ y el outbox espera en Postgres hasta que el worker vuelve.
 **Outbox:** los efectos externos (correos, WhatsApp, eventos) se guardan con `outbox.add(session, kind, payload,
 idempotency_key=…)` dentro de la transacción del negocio y se despachan con `outbox.kick(id)` después del
 commit. Cada tipo tiene su handler en `src/invokeia/handlers/`. Para probar el circuito: `system.echo`.
+
+## Núcleo: contexto, transacción, errores y registro de ejecución
+
+- **Contexto** (`core/context.py`): cada request tiene `request_id`, `tenant_id` (por ahora `DEFAULT_TENANT_ID`),
+  usuario y sesión (los completa la autenticación) e IP.
+- **Transacción** (`core/db.py::UnitOfWork`): `async with UnitOfWork(session) as uow:` abre la transacción,
+  setea el actor y el tenant para los triggers de auditoría, hace rollback si algo falla y despacha el
+  outbox (`await uow.outbox("email.send", {...})`) solo después del commit. Los servicios no hacen commit.
+- **Errores** (`core/errors.py`): RFC 9457 (`application/problem+json`) con `code` estable y `request_id`;
+  validación = 422 con `errors[]`. Lleva también `message` (= `detail`) mientras `api.ts` lo lea.
+- **Registro de ejecución** (`core/execution.py`): `@flow("<workflow de n8n>")` en el caso de uso y
+  `async with step("<nodo de n8n>")` por cada paso. Se guarda en `exec_runs` / `exec_steps` con una conexión
+  aparte (sobrevive al rollback), con datos sensibles enmascarados. Para ver qué pasó en un request:
+  `SELECT * FROM exec_steps WHERE run_id = '<X-Request-Id>' ORDER BY seq`.
 
 ## Migraciones de esquema (Alembic)
 

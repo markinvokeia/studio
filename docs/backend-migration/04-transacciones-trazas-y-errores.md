@@ -2,6 +2,8 @@
 
 ## 1. Una operación, una transacción
 
+> **Implementado en `f0-feat0.6`:** `core/db.py::UnitOfWork` (transacción, `SET LOCAL` de `app.request_id`, `app.tenant_id`, `app.current_user_id`, `app.current_session_id` y `app.current_ip_address` —solo los que tienen valor, porque el trigger de auditoría castea a `uuid`/`inet`—, `uow.outbox(...)` y despacho después del commit), `core/execution.py` (`flow`, `step`, `persist`, redacción de datos sensibles) y `core/errors.py` (RFC 9457). El middleware registra en `exec_runs` todo lo que entra por `/webhook` (`kind=proxy`) y `/v1` (`kind=http`), y el worker cada mensaje del outbox (`kind=job`).
+
 Hoy cada nodo SQL de n8n es su propia transacción: si el paso 3 falla, los pasos 1 y 2 ya quedaron escritos (40 endpoints escriben en 2 o más pasos; ver la lista con el flag `VARIAS_ESCRITURAS` en [endpoints](inventario/endpoints.md)). En el backend nuevo:
 
 ```

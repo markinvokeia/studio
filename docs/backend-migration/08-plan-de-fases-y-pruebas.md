@@ -29,7 +29,7 @@ En paralelo y desde ya: las correcciones de seguridad urgentes (U1–U8 de [03](
 | **Alembic** | Baseline = esquema de DEV (solo lectura para generarla); `alembic stamp` en DEV; `database/` queda como historia | Hecho (etapa 04 = `f0-feat0.4`) |
 | Diff de esquema por cliente | Cada cliente contra la baseline, solo lectura | Pendiente |
 | **Redis + Taskiq + outbox** | Redis local, worker y scheduler de Taskiq, tabla `outbox` (revisión `0002`, aplicada en DEV), despacho con préstamo, reintentos y barrido | Hecho (`f0-feat0.5`) |
-| Núcleo | `RequestContext` con tenant, `UnitOfWork` con `SET LOCAL`, RFC 9457, registro de ejecución, `/health/live` y `/health/ready`, límites de tamaño | Parcial |
+| Núcleo | `RequestContext` con tenant, `UnitOfWork` con `SET LOCAL`, RFC 9457, registro de ejecución (`exec_runs`/`exec_steps`, revisión `0003`), `/health/live` y `/health/ready`, límite de tamaño, Ruff `S608`/`DTZ` | Hecho (`f0-feat0.6`); el usuario del contexto llega con la ola 1 (auth) |
 | **Modelo de fechas** | `core/dates`, regla `DTZ`, zona en tenant/clínica/sede, clasificación de columnas ([12](12-modelo-de-fechas.md)) | Pendiente |
 | Seguridad base | Verificar el JWT de n8n (mismo secreto), `require(...)`, `@public`, catálogo de permisos con bitset | Pendiente (falta el secreto JWT) |
 | Puertos de integración | Interfaces en `core/ports` y el primer adaptador de cada uno cuando lo pida un módulo | Pendiente |

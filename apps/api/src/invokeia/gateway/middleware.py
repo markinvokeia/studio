@@ -1,11 +1,15 @@
-"""Middleware del gateway: request_id, vuelta atrás a n8n por configuración y log de cada request.
+"""Middleware de entrada: contexto del request, registro de ejecución y límite de tamaño.
 
 Cada respuesta lleva:
-- `X-Request-Id`: para buscar el request en los logs (y, más adelante, en el registro de ejecución).
-- `X-Served-By`: `api` si lo atendió Python, `n8n` si se reenvió. Es lo que se mira en la pestaña Red
-  del navegador para comprobar que una ruta quedó desacoplada de n8n.
+- `X-Request-Id`: para buscar el request en los logs y en exec_runs.
+- `X-Served-By`: `api` si lo atendió Python, `n8n` si se reenvió. Es lo que se mira en la pestaña Red del
+  navegador para comprobar que una ruta quedó desacoplada de n8n.
+
+Se registra en exec_runs todo lo que entra por /webhook (reenvíos a n8n, kind=proxy) y por /v1 (kind=http),
+y se guarda en segundo plano para no demorar la respuesta.
 """
 
+import asyncio
 import time
 from collections.abc import Awaitable, Callable
 
@@ -14,13 +18,17 @@ from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse, Response
 
-from invokeia.core.context import new_request_id, request_id_var
-from invokeia.core.errors import AppError, error_body
+from invokeia.core.context import RequestContext, new_request_id, reset_context, set_context
+from invokeia.core.errors import PROBLEM_JSON, AppError, PayloadTooLarge, problem
+from invokeia.core.execution import Run, end_run, persist, start_run
 from invokeia.core.logging import log
-from invokeia.gateway.proxy import proxy_to_n8n
 from invokeia.settings import get_settings
 
 WEBHOOK_PREFIX = "/webhook/"
+API_PREFIX = "/v1/"
+
+CallNext = Callable[[Request], Awaitable[Response]]
+_background: set[asyncio.Task[None]] = set()
 
 
 def route_key(method: str, path: str) -> str:
@@ -29,38 +37,64 @@ def route_key(method: str, path: str) -> str:
     return f"{method.upper()} {sub}"
 
 
+def _error_response(exc: AppError, path: str) -> JSONResponse:
+    body = problem(exc.status_code, exc.title, exc.message, exc.code, instance=path)
+    return JSONResponse(body, status_code=exc.status_code, media_type=PROBLEM_JSON)
+
+
+async def _handle(request: Request, call_next: CallNext, path: str) -> Response:
+    settings = get_settings()
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > settings.max_body_mb * 1024 * 1024:
+        return _error_response(
+            PayloadTooLarge(f"El pedido supera el máximo de {settings.max_body_mb} MB"), path
+        )
+    return await call_next(request)
+
+
 class GatewayMiddleware(BaseHTTPMiddleware):
-    async def dispatch(
-        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: CallNext) -> Response:
+        settings = get_settings()
+        path = request.url.path
         rid = new_request_id()
-        token = request_id_var.set(rid)
+        ctx = RequestContext(
+            request_id=rid,
+            tenant_id=settings.default_tenant_id,
+            ip=request.client.host if request.client else None,
+        )
+        ctx_token = set_context(ctx)
         structlog.contextvars.bind_contextvars(request_id=rid)
+        tracked = path.startswith((WEBHOOK_PREFIX, API_PREFIX))
+        run = Run(id=rid, kind="http", entry=f"{request.method} {path}", tenant_id=ctx.tenant_id)
+        run_token = start_run(run) if tracked else None
         start = time.perf_counter()
         request.state.served_by = "api"
-        key = route_key(request.method, request.url.path)
+        key = route_key(request.method, path)
         try:
-            if request.url.path.startswith(WEBHOOK_PREFIX) and key in get_settings().gateway_force_n8n:
-                try:
-                    response = await proxy_to_n8n(request, request.url.path[len(WEBHOOK_PREFIX) :])
-                except AppError as exc:  # el handler de errores no corre para lo que pasa en el middleware
-                    response = JSONResponse(error_body(exc.message, exc.code), status_code=exc.status_code)
-                request.state.served_by = "n8n (forzado)"
-            else:
-                response = await call_next(request)
+            response = await _handle(request, call_next, path)
             served_by = getattr(request.state, "served_by", "api")
             response.headers["X-Request-Id"] = rid
             response.headers["X-Served-By"] = served_by
             log.info(
                 "request",
                 method=request.method,
-                path=request.url.path,
+                path=path,
                 route=key,
                 status=response.status_code,
                 served_by=served_by,
                 duration_ms=round((time.perf_counter() - start) * 1000, 1),
             )
+            if tracked and settings.exec_log_enabled:
+                run.kind = "http" if served_by == "api" else "proxy"
+                run.http_status = response.status_code
+                run.user_id = ctx.user_id
+                run.input = {"query": dict(request.query_params)} if request.query_params else None
+                task = asyncio.create_task(persist(run))
+                _background.add(task)
+                task.add_done_callback(_background.discard)
             return response
         finally:
+            if run_token is not None:
+                end_run(run_token)
             structlog.contextvars.unbind_contextvars("request_id")
-            request_id_var.reset(token)
+            reset_context(ctx_token)

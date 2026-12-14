@@ -1,0 +1,50 @@
+{
+ "etapa": "f0-feat0.6",
+ "fecha": "2026-12-14 21:52 UTC",
+ "commit": "320b8c33",
+ "pasos": [
+  {
+   "name": "check",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "All checks passed!"
+   ]
+  },
+  {
+   "name": "check-mypy",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "Success: no issues found in 19 source files"
+   ]
+  },
+  {
+   "name": "unit",
+   "status": "ok",
+   "seconds": 28,
+   "tail": [
+    "    from starlette.testclient import TestClient as TestClient  # noqa",
+    "tests/integration/test_migrations.py::test_el_esquema_inicial_crea_la_base_de_dev",
+    "  /Users/markmolina/Dev/IIA/studio/apps/api/tests/integration/test_migrations.py:24: DeprecationWarning: testcontainers.postgres is deprecated, use testcontainers.community.postgres instead",
+    "    from testcontainers.postgres import PostgresContainer",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "36 passed, 3 skipped, 19 deselected, 2 warnings in 27.01s"
+   ]
+  },
+  {
+   "name": "parity",
+   "status": "ok",
+   "seconds": 9,
+   "tail": [
+    "...................                                                      [100%]",
+    "19 passed in 8.92s"
+   ]
+  }
+ ],
+ "paridad": {
+  "total": 19,
+  "iguales": 19
+ },
+ "e2e": null
+}

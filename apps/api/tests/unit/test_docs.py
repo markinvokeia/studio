@@ -13,7 +13,6 @@ from invokeia.settings import get_settings
 def _client(monkeypatch: pytest.MonkeyPatch, app_env: str) -> TestClient:
     monkeypatch.setenv("N8N_BASE_URL", "http://n8n.test")
     monkeypatch.setenv("APP_ENV", app_env)
-    monkeypatch.setenv("GATEWAY_FORCE_N8N", "GET /auth/me")
     get_settings.cache_clear()
     migrated = APIRouter(tags=["auth"])
 
@@ -21,7 +20,7 @@ def _client(monkeypatch: pytest.MonkeyPatch, app_env: str) -> TestClient:
     async def login() -> dict[str, str]:
         return {}
 
-    monkeypatch.setattr(main, "MIGRATED_ROUTERS", [migrated])
+    monkeypatch.setattr(main, "V1_ROUTERS", [migrated])
     return TestClient(main.create_app())
 
 
@@ -36,7 +35,7 @@ def test_swagger_y_redoc_en_local(monkeypatch: pytest.MonkeyPatch) -> None:
     assert c.get("/_docs").status_code == 200
     assert c.get("/_redoc").status_code == 200
     schema = c.get("/_openapi.json").json()
-    assert "/webhook/api/auth/login" in schema["paths"]
+    assert "/v1/api/auth/login" in schema["paths"]
     assert schema["components"]["securitySchemes"]["bearerAuth"]["scheme"] == "bearer"
 
 
@@ -53,9 +52,9 @@ def test_en_produccion_la_documentacion_se_apaga(monkeypatch: pytest.MonkeyPatch
     assert c.get("/_gateway/routes").status_code == 404
 
 
-def test_gateway_routes_lista_lo_migrado_y_lo_forzado(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_gateway_routes_lista_lo_migrado(monkeypatch: pytest.MonkeyPatch) -> None:
     body = _client(monkeypatch, "local").get("/_gateway/routes").json()
     assert body["python"] == [
-        {"method": "POST", "path": "/api/auth/login", "name": "Login", "tags": ["auth"]}
+        {"method": "POST", "path": "/v1/api/auth/login", "name": "Login", "tags": ["auth"]}
     ]
-    assert body["forced_to_n8n"] == ["GET /auth/me"]
+    assert body["everything_else"] == "n8n (gateway)"

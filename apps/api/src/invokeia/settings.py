@@ -17,10 +17,14 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     jwt_secret: SecretStr | None = None
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
-    # "MÉTODO /ruta" separados por coma: rutas migradas que vuelven a n8n sin desplegar.
-    gateway_force_n8n: Annotated[set[str], NoDecode] = set()
     gateway_timeout_s: float = 300.0
     log_level: str = "INFO"
+    # Multitenant desde el día uno: mientras haya un solo cliente por base, el tenant sale de acá.
+    default_tenant_id: int = 1
+    # Registro de ejecución en exec_runs/exec_steps (los tests unitarios lo apagan).
+    exec_log_enabled: bool = True
+    # Tamaño máximo de un pedido (subidas incluidas).
+    max_body_mb: int = 50
     # Redis: caché, límites, idempotencia y la cola de Taskiq. Sin Redis la API sigue (fail open).
     redis_url: str | None = None
     # Outbox: intentos máximos por mensaje y cuánto dura el «préstamo» de un mensaje tomado por un worker.
@@ -50,19 +54,6 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
-
-    @field_validator("gateway_force_n8n", mode="before")
-    @classmethod
-    def _split_routes(cls, v: object) -> object:
-        if isinstance(v, str):
-            return {normalize_route_key(r) for r in v.split(",") if r.strip()}
-        return v
-
-
-def normalize_route_key(raw: str) -> str:
-    """'post api/auth/login' → 'POST /api/auth/login'."""
-    method, _, path = raw.strip().partition(" ")
-    return f"{method.upper()} /{path.strip().lstrip('/')}"
 
 
 @lru_cache

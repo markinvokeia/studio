@@ -13,7 +13,7 @@ from invokeia.settings import get_settings
 
 DESCRIPTION = """
 Backend de **Invoke IA**. Reemplaza a los workflows de n8n ruta por ruta, con el mismo contrato
-que ya usa el front (`<API>/webhook/<ruta>`).
+nuevo bajo `/v1` (REST). Las rutas viejas (`/webhook/<ruta>`) las sigue atendiendo n8n de DEV por el gateway.
 
 ### Cómo leer esta documentación
 
@@ -55,7 +55,6 @@ class RouteInfo(BaseModel):
 
 class GatewayRoutes(BaseModel):
     python: list[RouteInfo]
-    forced_to_n8n: list[str]
     everything_else: str
 
 
@@ -90,18 +89,17 @@ def gateway_router(app: FastAPI) -> APIRouter:
         python = [
             RouteInfo(
                 method=method.upper(),
-                path=path.removeprefix("/webhook"),
+                path=path,
                 name=str(op.get("summary") or op.get("operationId") or ""),
                 tags=[str(t) for t in op.get("tags", [])],
             )
             for path, ops in paths.items()
-            if path.startswith("/webhook/")
+            if path.startswith("/v1/")
             for method, op in ops.items()
             if method.upper() != "HEAD"
         ]
         return GatewayRoutes(
             python=sorted(python, key=lambda x: (x.path, x.method)),
-            forced_to_n8n=sorted(get_settings().gateway_force_n8n),
             everything_else="n8n (gateway)",
         )
 

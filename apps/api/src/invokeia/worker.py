@@ -6,12 +6,15 @@
 Sin REDIS_URL (tests) usa un broker en memoria que ejecuta las tareas en el mismo proceso.
 """
 
+from uuid import uuid4
+
 from taskiq import AsyncBroker, InMemoryBroker, TaskiqEvents, TaskiqScheduler, TaskiqState
 from taskiq.schedule_sources import LabelScheduleSource
 from taskiq_redis import ListQueueBroker
 
 from invokeia.core import outbox
 from invokeia.core.db import dispose_engine, get_sessionmaker
+from invokeia.core.execution import Run, end_run, persist, start_run
 from invokeia.core.logging import configure_logging
 from invokeia.settings import get_settings
 
@@ -50,8 +53,22 @@ async def _shutdown(_: TaskiqState) -> None:
 
 @broker.task(task_name="outbox.process")
 async def process_outbox_message(message_id: int) -> str:
-    async with get_sessionmaker()() as session:
-        return await outbox.process(session, message_id)
+    run = Run(id=str(uuid4()), kind="job", entry="outbox.process", flow="outbox")
+    token = start_run(run)
+    try:
+        async with get_sessionmaker()() as session:
+            result = await outbox.process(session, message_id)
+        run.output = {"message_id": message_id, "result": result}
+        if result == "dead":
+            run.error_code = "outbox.dead"
+        return result
+    except Exception as exc:
+        run.error_code, run.error_message = "job_error", f"{type(exc).__name__}: {exc}"
+        raise
+    finally:
+        end_run(token)
+        if get_settings().exec_log_enabled and run.output != {"message_id": message_id, "result": "skipped"}:
+            await persist(run)
 
 
 @broker.task(task_name="outbox.sweep", schedule=[{"cron": "* * * * *"}])

@@ -1,6 +1,8 @@
-"""App FastAPI: rutas migradas bajo /webhook + reenvío a n8n de todo lo demás.
+"""App FastAPI: REST nuevo bajo /v1 + reenvío a n8n (solo DEV) de las rutas viejas bajo /webhook.
 
-Orden de las rutas: primero las migradas (cada módulo agrega su router con prefijo /webhook) y AL
+Cada módulo migrado agrega su router a V1_ROUTERS (se monta bajo /v1, decisión D1). Las rutas viejas
+(/webhook/...) las sigue atendiendo n8n de DEV a través del gateway; el front las traduce a /v1 con sus
+adaptadores a medida que se migran. La ruta comodín del gateway va AL
 FINAL la ruta comodín del gateway, para que solo atienda lo que Python todavía no implementa.
 """
 
@@ -23,7 +25,7 @@ from invokeia.gateway.proxy import close_client, proxy_to_n8n
 from invokeia.settings import get_settings
 
 # Routers de los módulos migrados (se agregan acá, en orden de migración).
-MIGRATED_ROUTERS: list[APIRouter] = []
+V1_ROUTERS: list[APIRouter] = []
 
 
 @asynccontextmanager
@@ -88,8 +90,8 @@ def create_app() -> FastAPI:
     app.include_router(health)
     if settings.show_docs:
         app.include_router(gateway_router(app))
-    for router in MIGRATED_ROUTERS:
-        app.include_router(router, prefix="/webhook")
+    for router in V1_ROUTERS:
+        app.include_router(router, prefix="/v1")
 
     @app.api_route(
         "/webhook/{path:path}",

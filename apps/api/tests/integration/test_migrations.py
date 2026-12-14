@@ -96,12 +96,12 @@ def _columns_of_get_users_filtered(url: str) -> set[str]:
     return cols
 
 
-def test_0003_get_users_filtered_ya_no_devuelve_secretos(alembic_cfg: Config, pg_url: str) -> None:
+def test_0004_get_users_filtered_ya_no_devuelve_secretos(alembic_cfg: Config, pg_url: str) -> None:
     secrets = {"password", "password_setup_token", "token_expiry"}
-    command.upgrade(alembic_cfg, "0003")
+    command.upgrade(alembic_cfg, "0004")
     cols = _columns_of_get_users_filtered(pg_url)
     assert not secrets & cols
     assert {"id", "email", "name", "total"} <= cols  # el resto de la forma no cambia
-    command.downgrade(alembic_cfg, "0002")
+    command.downgrade(alembic_cfg, "0003")
     assert secrets <= _columns_of_get_users_filtered(pg_url)  # la vuelta atrás restaura el original
     command.upgrade(alembic_cfg, "head")

@@ -18,7 +18,6 @@ N8N = "http://n8n.test"
 @pytest.fixture
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("N8N_BASE_URL", N8N)
-    monkeypatch.setenv("GATEWAY_FORCE_N8N", "GET /migrada-forzada")
     get_settings.cache_clear()
     proxy._client = None
     migrated = APIRouter()
@@ -27,11 +26,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     async def migrada() -> dict[str, str]:
         return {"desde": "python"}
 
-    @migrated.get("/migrada-forzada")
-    async def forzada() -> dict[str, str]:
-        return {"desde": "python"}
-
-    monkeypatch.setattr(main, "MIGRATED_ROUTERS", [migrated])
+    monkeypatch.setattr(main, "V1_ROUTERS", [migrated])
     with TestClient(main.create_app()) as c:
         yield c
     get_settings.cache_clear()
@@ -93,28 +88,25 @@ def test_errores_de_n8n_pasan_tal_cual(client: TestClient) -> None:
 
 
 @respx.mock
-def test_n8n_caido_responde_502_con_formato_del_front(client: TestClient) -> None:
+def test_n8n_caido_responde_502_en_formato_rfc9457(client: TestClient) -> None:
     respx.get(f"{N8N}/webhook/clinic").mock(side_effect=httpx.ConnectError("caído"))
     r = client.get("/webhook/clinic")
     assert r.status_code == 502
+    assert r.headers["content-type"].startswith("application/problem+json")
     body = r.json()
-    assert body["message"] == body["error"] == "No se pudo contactar a n8n"
+    assert body["status"] == 502
     assert body["code"] == "gateway.n8n_unreachable"
+    assert body["type"].endswith("/gateway.n8n_unreachable")
+    assert body["detail"] == body["message"] == "No se pudo contactar a n8n"  # message: compat con api.ts
+    assert body["instance"] == "/webhook/clinic"
     assert body["request_id"] == r.headers["x-request-id"]
 
 
+@respx.mock
 def test_ruta_migrada_la_atiende_python(client: TestClient) -> None:
-    r = client.get("/webhook/migrada")
+    r = client.get("/v1/migrada")
     assert r.json() == {"desde": "python"}
     assert r.headers["x-served-by"] == "api"
-
-
-@respx.mock
-def test_vuelta_atras_por_configuracion(client: TestClient) -> None:
-    respx.get(f"{N8N}/webhook/migrada-forzada").mock(return_value=httpx.Response(200, json={"desde": "n8n"}))
-    r = client.get("/webhook/migrada-forzada")
-    assert r.json() == {"desde": "n8n"}
-    assert r.headers["x-served-by"] == "n8n (forzado)"
 
 
 def test_preflight_cors_no_llega_a_n8n(client: TestClient) -> None:
