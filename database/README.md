@@ -1,3 +1,8 @@
+> **⚠️ Histórico.** Desde el 14/12/2026 el esquema se versiona con **Alembic** en `apps/api/migrations`
+> (decisión D5 de `docs/backend-migration/11-decisiones-y-riesgos.md`). La revisión `0001` es el esquema de DEV
+> a esa fecha y DEV ya está marcada en ella. **No agregar scripts nuevos acá**; esta carpeta queda como historia
+> de cómo se llegó a ese esquema.
+
 # Database Migration System — InvokeIA Studio
 
 Sistema integral de versionado y migración de base de datos PostgreSQL usando [Liquibase](https://www.liquibase.com/), ejecutado en Docker. No requiere instalación local de Java ni Liquibase.

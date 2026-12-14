@@ -1,0 +1,50 @@
+{
+ "etapa": "04-alembic",
+ "fecha": "2026-12-14 20:11 UTC",
+ "commit": "7fa33463",
+ "pasos": [
+  {
+   "name": "check",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "All checks passed!"
+   ]
+  },
+  {
+   "name": "check-mypy",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "Success: no issues found in 12 source files"
+   ]
+  },
+  {
+   "name": "unit",
+   "status": "ok",
+   "seconds": 4,
+   "tail": [
+    "tests/integration/test_migrations.py::test_cada_revision_sube_baja_y_vuelve_a_subir",
+    "tests/integration/test_migrations.py::test_cada_revision_sube_baja_y_vuelve_a_subir",
+    "  /Users/markmolina/Dev/IIA/studio/apps/api/.venv/lib/python3.13/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.",
+    "    util.warn_deprecated(",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "17 passed, 19 deselected, 5 warnings in 2.91s"
+   ]
+  },
+  {
+   "name": "parity",
+   "status": "ok",
+   "seconds": 12,
+   "tail": [
+    "...................                                                      [100%]",
+    "19 passed in 11.46s"
+   ]
+  }
+ ],
+ "paridad": {
+  "total": 19,
+  "iguales": 19
+ },
+ "e2e": null
+}

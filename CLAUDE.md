@@ -57,7 +57,7 @@ Outside `src/`, each kind of file has one home. Keep it that way when adding fil
 - `n8n-workflows/`: **only n8n workflow JSON, flat (no subfolders)**, named `<workflow-name-in-kebab>.json`. Older files keep their existing kebab names (`flow-*.json`, etc.).
 - `docs/`: **only documentation** (`.md`, plus the `.docx`/`.xlsx` documents). No workflows, SQL or scripts. Per-endpoint notes for n8n go in `docs/n8n/`.
 - `scripts/`: **only scripts**, grouped by purpose: `n8n/` (workflow generators + `n8n-dev.mjs`), `db/` (DEV seeds and ad-hoc SQL), `docs/` (`.docx` generators), `knowledge/`, `i18n/`, `videos/`, `migration/` (inventory of the n8n → Python backend migration).
-- `database/`: legacy schema history (Liquibase + numbered SQL in `database/scripts/`: applied, don't edit, **don't add new ones**). New schema changes go through **Alembic** in `apps/api` (decision D5 of `docs/backend-migration/11-decisiones-y-riesgos.md`; baseline being set up in Fase 0).
+- `database/`: legacy schema history (Liquibase + numbered SQL in `database/scripts/`: applied, don't edit, **don't add new ones**). New schema changes go through **Alembic** in `apps/api/migrations` (decision D5 of `docs/backend-migration/11-decisiones-y-riesgos.md`): `pnpm api:migration:new "<descripción>"`, write `upgrade` and `downgrade`, test with `pnpm api:test`, apply with `pnpm api:migrate`. Show the exact SQL (`alembic upgrade head --sql`) and get the user's OK before applying to the shared DEV database. DEV is stamped at `0001` (baseline = DEV schema on 2026-12-14).
 
 ### API layer
 

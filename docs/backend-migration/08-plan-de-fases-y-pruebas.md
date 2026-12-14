@@ -24,7 +24,7 @@ En paralelo y desde ya: las correcciones de seguridad urgentes (U1–U8 de [03](
 | Documentación de la API | Swagger en `/_docs`, ReDoc, OpenAPI | Hecho (etapa 03) |
 | Correcciones U1–U8 | En n8n, verificadas en cada instancia | Pendiente |
 | **Next 16 + React 19** | Commit propio, con la suite E2E antes y después (D14) | Pendiente |
-| **Alembic** | Baseline = esquema de DEV (solo lectura para generarla); `alembic stamp` en DEV (escribe `alembic_version`: necesita OK); `database/scripts` y Liquibase pasan a `database/legacy/` | Pendiente |
+| **Alembic** | Baseline = esquema de DEV (solo lectura para generarla); `alembic stamp` en DEV; `database/` queda como historia | Hecho (etapa 04) |
 | Diff de esquema por cliente | Cada cliente contra la baseline, solo lectura | Pendiente |
 | **Redis + Taskiq + outbox** | Redis local (Docker), worker, tabla `outbox` (revisión de Alembic), relay | Pendiente |
 | Núcleo | `RequestContext` con tenant, `UnitOfWork` con `SET LOCAL`, RFC 9457, registro de ejecución, `/health/live` y `/health/ready`, límites de tamaño | Parcial |

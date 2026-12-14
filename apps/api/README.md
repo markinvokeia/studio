@@ -53,6 +53,23 @@ Con el backend arriba (`pnpm api:dev`):
 Solo aparecen las rutas **ya implementadas en Python**. En producción (`APP_ENV=production`) la
 documentación se apaga sola, para no publicar el mapa de la API.
 
+## Migraciones de esquema (Alembic)
+
+Desde el 14/12/2026 el esquema se versiona con Alembic (reemplaza a Liquibase y a `database/scripts`).
+
+| Comando | Qué hace |
+| --- | --- |
+| `pnpm api:migration:new "agrega zona horaria a sedes"` | Crea una revisión nueva en `migrations/versions/` |
+| `cd apps/api && uv run alembic upgrade head --sql` | Muestra el SQL exacto sin aplicarlo (para revisarlo antes) |
+| `pnpm api:migrate` | Aplica las revisiones pendientes a la base de `DATABASE_URL` |
+| `cd apps/api && uv run alembic current` | En qué revisión está la base |
+
+- **`0001`** es el esquema de DEV al 14/12/2026 (`migrations/baseline/0001_dev_schema.sql`, volcado con
+  `pg_dump`). En una base vacía lo crea entero; DEV y las bases de clientes se marcan con `alembic stamp 0001`.
+- Toda revisión nueva tiene `upgrade` y `downgrade`. El test `tests/integration/test_migrations.py`
+  (necesita Docker) crea una base vacía, aplica todo y prueba que cada revisión baja y vuelve a subir.
+- La base de DEV es compartida: antes de aplicar, mostrar el SQL y tener el OK.
+
 ## Pruebas
 
 | Comando | Qué prueba | Necesita |

@@ -14,6 +14,8 @@ dependencies = [
     "pyjwt>=2.10",
     "argon2-cffi>=23.1",
     "structlog>=24.4",
+    "alembic>=1.20.1",
+    "psycopg[binary]>=3.3.10",
 ]
 
 [dependency-groups]
@@ -23,6 +25,7 @@ dev = [
     "respx>=0.21",
     "ruff>=0.8",
     "mypy>=1.13",
+    "testcontainers[postgres]>=4.15.0",
 ]
 
 [build-system]
@@ -38,6 +41,7 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 markers = [
     "parity: compara n8n DEV contra el backend local (necesita los dos levantados y red)",
+    "integration: necesita Docker (Postgres de prueba con testcontainers)",
 ]
 addopts = "-m 'not parity'"
 

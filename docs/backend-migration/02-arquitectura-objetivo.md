@@ -13,7 +13,7 @@ invokeia/
 │   ├── permissions/          # Catálogo único de permisos (JSON) → genera TS y Python
 │   ├── contracts/            # Tipos TS generados desde el OpenAPI del backend
 │   └── help-catalog/         # Mapa del producto (hoy src/generated + knowledge/), lo leen web y api
-├── database/                 # legacy/: Liquibase y SQL numerado (historia). Las migraciones nuevas son de Alembic, en apps/api
+├── database/                 # historia: Liquibase y SQL numerado. Las migraciones nuevas son de Alembic (apps/api/migrations)
 ├── legacy/
 │   ├── n8n-workflows/        # Workflows editados en DEV (hoy n8n-workflows/)
 │   └── n8n-sync/             # Copia diaria (hoy sync_workflows_invokeia), solo lectura, como submódulo
