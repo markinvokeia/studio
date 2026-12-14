@@ -15,6 +15,7 @@ pnpm n8n:help         # Regenerate n8n-workflows/help-*.json (never edit them by
 pnpm n8n:dev <cmd>    # Edit DEV n8n workflows: list/status/pull/diff/copy/push (see "Workflows de n8n")
 pnpm i18n:check       # Same keys in every src/messages/*.json + same ICU placeholders on changed keys
 pnpm i18n:audit       # Same, but checks placeholders on every key
+pnpm migration:inventory  # Regenerate docs/backend-migration/inventario from the n8n workflows (read-only)
 ```
 
 **Before committing:** Always run `pnpm typecheck && pnpm lint`. The pre-commit hook (`.githooks/pre-commit`, set by `pnpm install`) regenerates the product map and blocks the commit if an assistant guide broke; when `src/messages/` is staged it also runs `i18n:check --staged` and blocks on missing keys or mismatched placeholders.
@@ -52,7 +53,7 @@ Outside `src/`, each kind of file has one home. Keep it that way when adding fil
 
 - `n8n-workflows/`: **only n8n workflow JSON, flat (no subfolders)**, named `<workflow-name-in-kebab>.json`. Older files keep their existing kebab names (`flow-*.json`, etc.).
 - `docs/`: **only documentation** (`.md`, plus the `.docx`/`.xlsx` documents). No workflows, SQL or scripts. Per-endpoint notes for n8n go in `docs/n8n/`.
-- `scripts/`: **only scripts**, grouped by purpose: `n8n/` (workflow generators + `n8n-dev.mjs`), `db/` (DEV seeds and ad-hoc SQL), `docs/` (`.docx` generators), `knowledge/`, `i18n/`, `videos/`.
+- `scripts/`: **only scripts**, grouped by purpose: `n8n/` (workflow generators + `n8n-dev.mjs`), `db/` (DEV seeds and ad-hoc SQL), `docs/` (`.docx` generators), `knowledge/`, `i18n/`, `videos/`, `migration/` (inventory of the n8n → Python backend migration).
 - `database/`: Liquibase migrations (`database/scripts/` are applied migrations: don't edit them).
 
 ### API layer
