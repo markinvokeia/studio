@@ -15373,9 +15373,7 @@
       "dueStandard": "If left empty: {date} (standard turnaround).",
       "dueNone": "This product has no standard turnaround.",
       "duplicate": "Duplicate work",
-      "remove": "Remove work",
-      "expand": "Show",
-      "collapse": "Hide"
+      "remove": "Remove work"
     },
     "form": {
       "titleNew": "New order request",
@@ -15383,7 +15381,7 @@
       "description": "You can save it incomplete and finish it later.",
       "sectionPeople": "Dentist and patient",
       "sectionItems": "Works",
-      "sectionOrder": "Order",
+      "sectionOrder": "Order and files",
       "doctor": "Dentist",
       "doctorSearch": "Search dentist…",
       "doctorPick": "Choose dentist",
@@ -15427,7 +15425,30 @@
       "discardCancel": "Keep editing",
       "discardConfirm": "Leave",
       "titleReferral": "Refer order {number} to the laboratory",
-      "descriptionReferral": "Check the works taken from the order and fill in what is missing."
+      "descriptionReferral": "Check the works taken from the order and fill in what is missing.",
+      "wizard": {
+        "steps": "Steps",
+        "review": "Review",
+        "next": "Next",
+        "back": "Back",
+        "edit": "Edit",
+        "stepOf": "Step {current} of {total}",
+        "itemTitle": "Work {current} of {total}",
+        "hintPeople": "Who orders the work and for which patient.",
+        "hintItem": "Product, specifications, teeth, instructions and files for this work.",
+        "hintNoItems": "The request has no works yet.",
+        "hintOrder": "Where and how the order came in, when it is needed, and files that apply to every work.",
+        "hintReview": "Check everything before saving. Click any part to correct it.",
+        "noItemsStep": "No works",
+        "noItems": "Add the first work to choose the product and its specifications.",
+        "orderData": "Order details",
+        "orderFiles": "Files, links and notes",
+        "links": "Links",
+        "empty": "—",
+        "stepMissing": "Missing to validate: {list}",
+        "missingCount": "{count, plural, one {# item missing} other {# items missing}}",
+        "fileCount": "{count, plural, =0 {No files} one {# file} other {# files}}"
+      }
     },
     "detail": {
       "loading": "Loading…",

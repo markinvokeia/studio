@@ -4,7 +4,7 @@
   "purpose": "Sales records here what dentists ask the lab for (direct orders and Clínica Imagen referrals): dentist, patient, works with instructions, date and files. Each request is validated once complete.",
   "tips": [
     "On opening you see pending requests: Received and In clarification. In the “Status” selector, check one or more statuses to also see Validated or Cancelled.",
-    "A request can be saved incomplete; only the dentist is required. The box in the form says what is missing, and it can be validated only when nothing is.",
+    "The form is a step wizard: Dentist and patient, one step per work, Order and files, and Review. “Next” never blocks: the request is saved incomplete from any step (only the dentist is required). In the step list, an amber dot marks where something is missing; it can be validated, from Review, only when nothing is.",
     "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
     "Without a required date, each work takes its product's standard turnaround.",
     "In clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
@@ -79,7 +79,7 @@
     },
     "lab-requests.section.item": {
       "label": "Work",
-      "description": "One work in the form; it can be duplicated or removed."
+      "description": "One step per work; it can be duplicated (creates another step) or removed."
     },
     "lab-requests.field.product": {
       "label": "Product",
@@ -95,7 +95,7 @@
     },
     "lab-requests.btn.add-item": {
       "label": "Add work",
-      "description": "Adds another work to the request."
+      "description": "Adds another work to the request, as a new step."
     },
     "lab-requests.btn.add-item-file": {
       "label": "Work files",
@@ -107,19 +107,39 @@
     },
     "lab-requests.section.missing": {
       "label": "What is missing",
-      "description": "What remains to be completed before validating."
+      "description": "In Review: what is missing to validate, each item linking to its step."
     },
     "lab-requests.btn.save": {
       "label": "Save",
-      "description": "Saves the request even if incomplete."
+      "description": "Saves the request even if incomplete, from any step."
     },
     "lab-requests.btn.save-validate": {
       "label": "Save and validate",
-      "description": "Saves, uploads the files and validates it."
+      "description": "In Review: saves, uploads the files and validates it."
     },
     "lab-requests.field.segment": {
       "label": "Dentist segment",
       "description": "Commercial segment of the chosen dentist. Saved as soon as it changes; requires permission to edit doctors."
+    },
+    "lab-requests.section.steps": {
+      "label": "Form steps",
+      "description": "Step list with its state (green complete, amber something missing, grey untouched). You can jump to any step; works are grouped, with “Add work” at the end."
+    },
+    "lab-requests.step.people": {
+      "label": "Dentist and patient step",
+      "description": "Dentist (with segment), patient and ID. In a referral they come from the order and cannot change."
+    },
+    "lab-requests.step.order": {
+      "label": "Order and files step",
+      "description": "Receiving branch, channel, required date, agreement, Clínica Imagen order, order files, links and internal notes."
+    },
+    "lab-requests.step.review": {
+      "label": "Review step",
+      "description": "Summary of the whole request and what is missing to validate; clicking any part goes to its step. “Save and validate” is here."
+    },
+    "lab-requests.btn.next": {
+      "label": "Next",
+      "description": "Goes to the next step without requiring the current one to be complete."
     }
   }
 }

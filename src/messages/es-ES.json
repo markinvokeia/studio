@@ -15373,9 +15373,7 @@
       "dueStandard": "Si la dejas vacía: {date} (plazo estándar).",
       "dueNone": "Este producto no tiene plazo estándar.",
       "duplicate": "Duplicar trabajo",
-      "remove": "Quitar trabajo",
-      "expand": "Mostrar",
-      "collapse": "Ocultar"
+      "remove": "Quitar trabajo"
     },
     "form": {
       "titleNew": "Nueva solicitud de pedido",
@@ -15383,7 +15381,7 @@
       "description": "Se puede guardar incompleta y terminarla después.",
       "sectionPeople": "Odontólogo y paciente",
       "sectionItems": "Trabajos",
-      "sectionOrder": "Pedido",
+      "sectionOrder": "Pedido y archivos",
       "doctor": "Odontólogo",
       "doctorSearch": "Buscar odontólogo…",
       "doctorPick": "Elegir odontólogo",
@@ -15427,7 +15425,30 @@
       "discardCancel": "Seguir editando",
       "discardConfirm": "Salir sin guardar",
       "titleReferral": "Derivar la orden {number} al laboratorio",
-      "descriptionReferral": "Revisa los trabajos que vienen de la orden y completa lo que falte."
+      "descriptionReferral": "Revisa los trabajos que vienen de la orden y completa lo que falte.",
+      "wizard": {
+        "steps": "Pasos",
+        "review": "Revisión",
+        "next": "Siguiente",
+        "back": "Atrás",
+        "edit": "Editar",
+        "stepOf": "Paso {current} de {total}",
+        "itemTitle": "Trabajo {current} de {total}",
+        "hintPeople": "Quién pide el trabajo y para qué paciente.",
+        "hintItem": "Producto, especificaciones, piezas, indicaciones y archivos de este trabajo.",
+        "hintNoItems": "La solicitud todavía no tiene trabajos.",
+        "hintOrder": "Dónde y cómo llegó el pedido, para cuándo, y los archivos que valen para todos los trabajos.",
+        "hintReview": "Revisa todo antes de guardar. Pulsa cualquier parte para corregirla.",
+        "noItemsStep": "Sin trabajos",
+        "noItems": "Añade el primer trabajo para elegir el producto y sus especificaciones.",
+        "orderData": "Datos del pedido",
+        "orderFiles": "Archivos, enlaces y notas",
+        "links": "Enlaces",
+        "empty": "—",
+        "stepMissing": "Para validar falta: {list}",
+        "missingCount": "{count, plural, one {Falta # dato} other {Faltan # datos}}",
+        "fileCount": "{count, plural, =0 {Sin archivos} one {# archivo} other {# archivos}}"
+      }
     },
     "detail": {
       "loading": "Cargando…",

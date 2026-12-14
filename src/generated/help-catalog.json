@@ -1,5 +1,5 @@
 {
- "version": "44a0eeab266443bc",
+ "version": "3fafaeb7d9030ed9",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -9378,11 +9378,11 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Suma otro trabajo a la solicitud.",
+     "description": "Suma otro trabajo a la solicitud, como un paso nuevo.",
      "id": "lab-requests.btn.add-item",
      "kind": "btn",
      "label": "Agregar trabajo",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "STL, fotos o PDF de ese trabajo.",
@@ -9427,6 +9427,13 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
+     "description": "Pasa al paso siguiente sin exigir que el actual esté completo.",
+     "id": "lab-requests.btn.next",
+     "kind": "btn",
+     "label": "Siguiente",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
      "id": "lab-requests.btn.refresh",
      "kind": "btn",
      "label": "Refrescar",
@@ -9447,14 +9454,14 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Guarda la solicitud aunque esté incompleta.",
+     "description": "Guarda la solicitud aunque esté incompleta, desde cualquier paso.",
      "id": "lab-requests.btn.save",
      "kind": "btn",
      "label": "Guardar",
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
-     "description": "Guarda, sube los archivos y la valida.",
+     "description": "En la Revisión: guarda, sube los archivos y la valida.",
      "id": "lab-requests.btn.save-validate",
      "kind": "btn",
      "label": "Guardar y validar",
@@ -9614,18 +9621,18 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
-     "description": "Un trabajo del formulario; se puede duplicar o quitar.",
+     "description": "Un paso por trabajo; se puede duplicar (crea otro paso) o quitar.",
      "id": "lab-requests.section.item",
      "kind": "section",
      "label": "Trabajo",
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Lo que falta completar para poder validar.",
+     "description": "En la Revisión: lo que falta completar para poder validar, cada dato con enlace a su paso.",
      "id": "lab-requests.section.missing",
      "kind": "section",
      "label": "Qué falta",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "Las opciones propias del producto elegido (material, color…).",
@@ -9640,6 +9647,34 @@
      "kind": "section",
      "label": "Estado y acciones",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Lista de pasos con su estado (verde completo, ámbar falta algo, gris sin tocar). Se puede saltar a cualquiera; los trabajos van agrupados, con «Agregar trabajo» al final.",
+     "id": "lab-requests.section.steps",
+     "kind": "section",
+     "label": "Pasos del formulario",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Sede que recibe, canal, fecha requerida, convenio, orden de Clínica Imagen, archivos del pedido, links y notas internas.",
+     "id": "lab-requests.step.order",
+     "kind": "section",
+     "label": "Paso Pedido y archivos",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Odontólogo (con su segmento), paciente y cédula. En una derivación vienen de la orden y no se cambian.",
+     "id": "lab-requests.step.people",
+     "kind": "section",
+     "label": "Paso Odontólogo y paciente",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Resumen de toda la solicitud y lo que falta para validar; tocar cualquier parte lleva a su paso. Acá está «Guardar y validar».",
+     "id": "lab-requests.step.review",
+     "kind": "section",
+     "label": "Paso Revisión",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     }
    ],
    "id": "lab-requests",
@@ -9653,7 +9688,7 @@
    "summary": "Bandeja de solicitudes de pedido de Imagen Lab.",
    "tips": [
     "Al entrar se ven las solicitudes pendientes: Recibidas y En aclaración. En el selector «Estado» se marcan uno o varios estados para ver también Validadas o Canceladas.",
-    "Una solicitud se puede guardar incompleta; lo único obligatorio es el odontólogo. El recuadro del formulario dice qué falta, y solo se puede validar cuando no falta nada.",
+    "El formulario es un asistente de pasos: Odontólogo y paciente, un paso por cada trabajo, Pedido y archivos, y Revisión. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso (lo único obligatorio es el odontólogo). En la lista de pasos, el punto ámbar marca dónde falta algo; solo se puede validar, desde la Revisión, cuando no falta nada.",
     "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
     "En aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",

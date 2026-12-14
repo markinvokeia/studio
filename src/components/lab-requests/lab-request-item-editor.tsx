@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, ChevronDown, ChevronsUpDown, ChevronUp, Copy, Loader2, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { Check, ChevronsUpDown, Copy, Loader2, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
 
@@ -53,7 +53,7 @@ export interface LabRequestItemEditorProps {
   disabled?: boolean;
 }
 
-/** Un trabajo de la solicitud: producto, especificaciones en cascada, piezas, indicaciones, archivos y artículos. */
+/** Un trabajo de la solicitud (un paso del formulario): producto, especificaciones en cascada, piezas, indicaciones, archivos y artículos. */
 export function LabRequestItemEditor({
   index, item, catalog, agreementCode, receivedAt, files, existingFiles, onFilesChange, onDuplicate, onRemove, disabled,
 }: LabRequestItemEditorProps) {
@@ -61,7 +61,6 @@ export function LabRequestItemEditor({
   const tOrigin = useTranslations('LabRequestsPage.origin');
   const tKind = useTranslations('LabRequestsPage.fileKind');
   const form = useFormContext<LabRequestFormValues>();
-  const [collapsed, setCollapsed] = React.useState(false);
   const requiredDate = form.watch('required_date');
 
   const product = findLabProduct(catalog, item.product_id);
@@ -82,12 +81,8 @@ export function LabRequestItemEditor({
     form.setValue(`${path}.specifications`, clean, { shouldDirty: true });
   };
 
-  // Cambiar el origen, las piezas, la cantidad o el convenio puede dejar afuera una opción ya elegida.
-  React.useEffect(() => {
-    if (!product) return;
-    const clean = cleanLabSpecs(catalog, product, line);
-    if (JSON.stringify(clean) !== JSON.stringify(line.specifications)) form.setValue(`${path}.specifications`, clean, { shouldDirty: true });
-  }, [catalog, product, line, form, path]);
+  // Lo que deja afuera un cambio de origen, piezas, cantidad o convenio lo limpia el formulario
+  // (useLabSpecCleanup), también en los trabajos que no están a la vista.
 
   const pickProduct = (id: number) => {
     const next = findLabProduct(catalog, id);
@@ -115,12 +110,9 @@ export function LabRequestItemEditor({
         <Button type="button" variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive" aria-label={t('remove')} title={t('remove')} onClick={onRemove} disabled={disabled}>
           <Trash2 className="h-4 w-4" />
         </Button>
-        <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-expanded={!collapsed} aria-label={collapsed ? t('expand') : t('collapse')} onClick={() => setCollapsed((v) => !v)}>
-          {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-        </Button>
       </div>
 
-      <div className={cn('space-y-4 p-3', collapsed && 'hidden')}>
+      <div className="space-y-4 p-3">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_6rem]">
           <FormField
             control={form.control}

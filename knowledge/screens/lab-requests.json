@@ -5,7 +5,7 @@
   "purpose": "Ventas registra acá lo que los odontólogos le piden al laboratorio (pedidos directos y derivaciones de Clínica Imagen): odontólogo, paciente, trabajos con sus indicaciones, fecha y archivos. Cada solicitud se valida cuando está completa.",
   "tips": [
     "Al entrar se ven las solicitudes pendientes: Recibidas y En aclaración. En el selector «Estado» se marcan uno o varios estados para ver también Validadas o Canceladas.",
-    "Una solicitud se puede guardar incompleta; lo único obligatorio es el odontólogo. El recuadro del formulario dice qué falta, y solo se puede validar cuando no falta nada.",
+    "El formulario es un asistente de pasos: Odontólogo y paciente, un paso por cada trabajo, Pedido y archivos, y Revisión. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso (lo único obligatorio es el odontólogo). En la lista de pasos, el punto ámbar marca dónde falta algo; solo se puede validar, desde la Revisión, cuando no falta nada.",
     "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
     "En aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
@@ -80,7 +80,7 @@
     },
     "lab-requests.section.item": {
       "label": "Trabajo",
-      "description": "Un trabajo del formulario; se puede duplicar o quitar."
+      "description": "Un paso por trabajo; se puede duplicar (crea otro paso) o quitar."
     },
     "lab-requests.field.product": {
       "label": "Producto",
@@ -96,7 +96,7 @@
     },
     "lab-requests.btn.add-item": {
       "label": "Agregar trabajo",
-      "description": "Suma otro trabajo a la solicitud."
+      "description": "Suma otro trabajo a la solicitud, como un paso nuevo."
     },
     "lab-requests.btn.add-item-file": {
       "label": "Archivos del trabajo",
@@ -108,19 +108,39 @@
     },
     "lab-requests.section.missing": {
       "label": "Qué falta",
-      "description": "Lo que falta completar para poder validar."
+      "description": "En la Revisión: lo que falta completar para poder validar, cada dato con enlace a su paso."
     },
     "lab-requests.btn.save": {
       "label": "Guardar",
-      "description": "Guarda la solicitud aunque esté incompleta."
+      "description": "Guarda la solicitud aunque esté incompleta, desde cualquier paso."
     },
     "lab-requests.btn.save-validate": {
       "label": "Guardar y validar",
-      "description": "Guarda, sube los archivos y la valida."
+      "description": "En la Revisión: guarda, sube los archivos y la valida."
     },
     "lab-requests.field.segment": {
       "label": "Segmento del odontólogo",
       "description": "Segmento comercial del odontólogo elegido. Se guarda al cambiarlo; hace falta permiso para editar doctores."
+    },
+    "lab-requests.section.steps": {
+      "label": "Pasos del formulario",
+      "description": "Lista de pasos con su estado (verde completo, ámbar falta algo, gris sin tocar). Se puede saltar a cualquiera; los trabajos van agrupados, con «Agregar trabajo» al final."
+    },
+    "lab-requests.step.people": {
+      "label": "Paso Odontólogo y paciente",
+      "description": "Odontólogo (con su segmento), paciente y cédula. En una derivación vienen de la orden y no se cambian."
+    },
+    "lab-requests.step.order": {
+      "label": "Paso Pedido y archivos",
+      "description": "Sede que recibe, canal, fecha requerida, convenio, orden de Clínica Imagen, archivos del pedido, links y notas internas."
+    },
+    "lab-requests.step.review": {
+      "label": "Paso Revisión",
+      "description": "Resumen de toda la solicitud y lo que falta para validar; tocar cualquier parte lleva a su paso. Acá está «Guardar y validar»."
+    },
+    "lab-requests.btn.next": {
+      "label": "Siguiente",
+      "description": "Pasa al paso siguiente sin exigir que el actual esté completo."
     }
   }
 }

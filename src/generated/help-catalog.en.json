@@ -1,5 +1,5 @@
 {
- "version": "305beacb8f897a57",
+ "version": "a3e06795509fac07",
  "locale": "en",
  "journey": [
   {
@@ -9284,11 +9284,11 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Adds another work to the request.",
+     "description": "Adds another work to the request, as a new step.",
      "id": "lab-requests.btn.add-item",
      "kind": "btn",
      "label": "Add work",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "STL, photos or PDF for that work.",
@@ -9333,6 +9333,13 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
+     "description": "Goes to the next step without requiring the current one to be complete.",
+     "id": "lab-requests.btn.next",
+     "kind": "btn",
+     "label": "Next",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
      "id": "lab-requests.btn.refresh",
      "kind": "btn",
      "label": "Refresh",
@@ -9353,14 +9360,14 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Saves the request even if incomplete.",
+     "description": "Saves the request even if incomplete, from any step.",
      "id": "lab-requests.btn.save",
      "kind": "btn",
      "label": "Save",
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
-     "description": "Saves, uploads the files and validates it.",
+     "description": "In Review: saves, uploads the files and validates it.",
      "id": "lab-requests.btn.save-validate",
      "kind": "btn",
      "label": "Save and validate",
@@ -9520,18 +9527,18 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
-     "description": "One work in the form; it can be duplicated or removed.",
+     "description": "One step per work; it can be duplicated (creates another step) or removed.",
      "id": "lab-requests.section.item",
      "kind": "section",
      "label": "Work",
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "What remains to be completed before validating.",
+     "description": "In Review: what is missing to validate, each item linking to its step.",
      "id": "lab-requests.section.missing",
      "kind": "section",
      "label": "What is missing",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "The options of the chosen product (material, color…).",
@@ -9546,6 +9553,34 @@
      "kind": "section",
      "label": "Status and actions",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Step list with its state (green complete, amber something missing, grey untouched). You can jump to any step; works are grouped, with “Add work” at the end.",
+     "id": "lab-requests.section.steps",
+     "kind": "section",
+     "label": "Form steps",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Receiving branch, channel, required date, agreement, Clínica Imagen order, order files, links and internal notes.",
+     "id": "lab-requests.step.order",
+     "kind": "section",
+     "label": "Order and files step",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Dentist (with segment), patient and ID. In a referral they come from the order and cannot change.",
+     "id": "lab-requests.step.people",
+     "kind": "section",
+     "label": "Dentist and patient step",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+    },
+    {
+     "description": "Summary of the whole request and what is missing to validate; clicking any part goes to its step. “Save and validate” is here.",
+     "id": "lab-requests.step.review",
+     "kind": "section",
+     "label": "Review step",
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     }
    ],
    "id": "lab-requests",
@@ -9559,7 +9594,7 @@
    "summary": "Imagen Lab order request inbox.",
    "tips": [
     "On opening you see pending requests: Received and In clarification. In the “Status” selector, check one or more statuses to also see Validated or Cancelled.",
-    "A request can be saved incomplete; only the dentist is required. The box in the form says what is missing, and it can be validated only when nothing is.",
+    "The form is a step wizard: Dentist and patient, one step per work, Order and files, and Review. “Next” never blocks: the request is saved incomplete from any step (only the dentist is required). In the step list, an amber dot marks where something is missing; it can be validated, from Review, only when nothing is.",
     "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
     "Without a required date, each work takes its product's standard turnaround.",
     "In clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
