@@ -19,6 +19,7 @@ Plan para pasar el backend de Invoke IA, que hoy son workflows de n8n, a un back
 | [09 · Multitenant](09-multitenant.md) | Fase 2: una sola base para todos los clientes, columnas de auditoría, aislamiento y consolidación de las instancias |
 | [10 · Autoregistro y prueba](10-autoagendamiento-y-trial.md) | Fase 3: alta sola de clínicas nuevas, prueba configurable y la puerta al cobro |
 | [11 · Decisiones y riesgos](11-decisiones-y-riesgos.md) | Decisiones tomadas y abiertas con pros y contras, y el registro de riesgos |
+| [apps/api](../../apps/api/README.md) | **El backend.** Entorno local (front y backend en localhost, base de DEV), pruebas y reportes de paridad n8n ↔ local por etapa |
 | [inventario/](inventario/resumen.md) | **Generado.** Endpoints, fichas por workflow con sus pasos, subflujos comunes, permisos y la planilla de seguimiento |
 
 ## El inventario se regenera

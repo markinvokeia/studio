@@ -75,3 +75,11 @@ database/drivers/*.jar
 
 # Copia de trabajo de workflows del n8n de DEV + API key (pnpm n8n:dev)
 .n8n/
+
+# Backend Python (apps/api): entorno virtual, cachés y secretos locales
+apps/api/.venv/
+apps/api/.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

@@ -16,6 +16,9 @@ pnpm n8n:dev <cmd>    # Edit DEV n8n workflows: list/status/pull/diff/copy/push 
 pnpm i18n:check       # Same keys in every src/messages/*.json + same ICU placeholders on changed keys
 pnpm i18n:audit       # Same, but checks placeholders on every key
 pnpm migration:inventory  # Regenerate docs/backend-migration/inventario from the n8n workflows (read-only)
+pnpm api:dev          # Python backend (apps/api) on :8000; migrated routes in Python, the rest proxied to n8n DEV
+pnpm dev:local        # Front on :3000 pointing to the local backend (only NEXT_PUBLIC_API_URL changes)
+pnpm api:test         # Backend unit tests · pnpm api:parity: n8n DEV vs local, same responses · pnpm api:check: ruff + mypy
 ```
 
 **Before committing:** Always run `pnpm typecheck && pnpm lint`. The pre-commit hook (`.githooks/pre-commit`, set by `pnpm install`) regenerates the product map and blocks the commit if an assistant guide broke; when `src/messages/` is staged it also runs `i18n:check --staged` and blocks on missing keys or mismatched placeholders.
@@ -136,6 +139,15 @@ React Hook Form + Zod only. Define the schema first, then derive the TypeScript 
 > **IMPORTANT:** See [`docs/runtime-config.md`](docs/runtime-config.md) before working with env vars.
 
 Variables are injected at **runtime** (not build time) via `window.__INVOKEIA_RUNTIME_CONFIG__` — a `<script>` tag written by the Server Component `src/app/[locale]/layout.tsx`. Always access them through the getters in `src/lib/runtime-config.ts`, never via `process.env` directly.
+
+## Backend migration (apps/api)
+
+The n8n backend is being migrated to Python route by route (plan: `docs/backend-migration/`, local setup: `apps/api/README.md`). Rules for every migration commit:
+
+- **Same contract as n8n.** The front keeps calling the same `/webhook/<route>`; only `NEXT_PUBLIC_API_URL` changes. Front changes only when strictly necessary (or to fix security).
+- **Proven equal.** Each migrated route gets parity cases in `apps/api/tests/parity/cases.py` (same request to n8n DEV and to the local backend, same response). Run `PARITY_LABEL=<stage> pnpm api:parity` and commit the report in `apps/api/parity-reports/`; differences on purpose go in `intentional` with their reason. Plus unit tests and the related Playwright specs run with `pnpm test:e2e:local`.
+- **Fix security as you go.** Any security issue found in what you touch (backend, n8n workflow or front) is fixed in that same work, not left for later.
+- **DEV database is shared.** Parity and tests must not leave data behind in DEV: read-only cases, or cases that clean up what they create.
 
 ## Workflows de n8n (n8n de DEV)
 

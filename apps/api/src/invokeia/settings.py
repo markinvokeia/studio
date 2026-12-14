@@ -1,0 +1,58 @@
+"""Configuración del backend. Es el único lugar que lee variables de entorno."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Annotated
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+API_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=API_ROOT / ".env", env_file_encoding="utf-8", extra="ignore")
+
+    n8n_base_url: str = Field(description="URL del n8n al que se reenvían las rutas no migradas")
+    database_url: SecretStr | None = None
+    jwt_secret: SecretStr | None = None
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
+    # "MÉTODO /ruta" separados por coma: rutas migradas que vuelven a n8n sin desplegar.
+    gateway_force_n8n: Annotated[set[str], NoDecode] = set()
+    gateway_timeout_s: float = 300.0
+    log_level: str = "INFO"
+
+    @field_validator("database_url", "jwt_secret", mode="before")
+    @classmethod
+    def _empty_is_none(cls, v: object) -> object:
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("n8n_base_url")
+    @classmethod
+    def _strip_slash(cls, v: str) -> str:
+        return v.rstrip("/")
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, v: object) -> object:
+        if isinstance(v, str):
+            return [o.strip() for o in v.split(",") if o.strip()]
+        return v
+
+    @field_validator("gateway_force_n8n", mode="before")
+    @classmethod
+    def _split_routes(cls, v: object) -> object:
+        if isinstance(v, str):
+            return {normalize_route_key(r) for r in v.split(",") if r.strip()}
+        return v
+
+
+def normalize_route_key(raw: str) -> str:
+    """'post api/auth/login' → 'POST /api/auth/login'."""
+    method, _, path = raw.strip().partition(" ")
+    return f"{method.upper()} /{path.strip().lstrip('/')}"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

@@ -3,6 +3,8 @@ import dotenv from 'dotenv';
 import path from 'path';
 
 dotenv.config({ path: path.resolve(__dirname, '.env.local') });
+// Respaldo: lo que no esté en .env.local (por ejemplo E2E_USER/E2E_PASS) se toma de .env.
+dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:3000';
 
