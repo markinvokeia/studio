@@ -417,7 +417,7 @@ export function ClinicSessionDialog({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, prefillData?.procedimiento_realizado, prefillData?.plan_proxima_cita]);
 
-    const fetchDoctors = async () => {
+    async function fetchDoctors() {
         setIsLoadingDoctors(true);
         try {
             const data = await api.get(API_ROUTES.USERS_DOCTORS);
@@ -457,7 +457,7 @@ export function ClinicSessionDialog({
         } finally {
             setIsLoadingDoctors(false);
         }
-    };
+    }
 
     React.useEffect(() => {
         return () => {
@@ -466,7 +466,7 @@ export function ClinicSessionDialog({
         };
     }, []);
 
-    const fetchServices = async () => {
+    async function fetchServices() {
         setIsLoadingServices(true);
         try {
             const { items } = await getSalesServices({ limit: 200 });
@@ -476,11 +476,11 @@ export function ClinicSessionDialog({
         } finally {
             setIsLoadingServices(false);
         }
-    };
+    }
 
-    const enrichTreatmentsWithServiceNames = async (
+    async function enrichTreatmentsWithServiceNames(
         inputTreatments: TreatmentDetail[]
-    ): Promise<TreatmentDetail[]> => {
+    ): Promise<TreatmentDetail[]> {
         return Promise.all(
             inputTreatments.map(async (treatment) => {
                 if (treatment.service_name) return treatment;
@@ -498,7 +498,7 @@ export function ClinicSessionDialog({
                 return treatment;
             })
         );
-    };
+    }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -601,7 +601,7 @@ export function ClinicSessionDialog({
         return [];
     };
 
-    const handleGenerateForProcedure = async (text: string) => {
+    async function handleGenerateForProcedure(text: string) {
         if (annotationMode || !text.trim()) return;
         // If a fetch is already in flight, queue this value — only the last one will be processed
         if (isFetchingProcedureRef.current) {
@@ -634,9 +634,9 @@ export function ClinicSessionDialog({
             const pending = pendingProcedureRef.current;
             if (pending) { pendingProcedureRef.current = null; handleGenerateForProcedure(pending); }
         }
-    };
+    }
 
-    const handleGenerateForPlan = async (text: string) => {
+    async function handleGenerateForPlan(text: string) {
         if (annotationMode || !text.trim()) return;
         if (isFetchingPlanRef.current) {
             pendingPlanRef.current = text;
@@ -667,7 +667,7 @@ export function ClinicSessionDialog({
             const pending = pendingPlanRef.current;
             if (pending) { pendingPlanRef.current = null; handleGenerateForPlan(pending); }
         }
-    };
+    }
 
     const DEBOUNCE_MS = 1500;
 

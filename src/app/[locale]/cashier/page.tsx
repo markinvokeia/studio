@@ -496,8 +496,9 @@ function ActiveSessionDashboard({ session, movements, onCloseSession, isWizardOp
     const [isPrinting, setIsPrinting] = React.useState(false);
     const isViewportNarrow = useViewportNarrow();
 
+    const sessionAmounts = (session as any).amounts;
     const openingDetails = useMemo(() => {
-        const amounts = (session as any).amounts || [];
+        const amounts = sessionAmounts || [];
         const denominations = typeof session.opening_details === 'object' && session.opening_details !== null
             ? (session.opening_details as Record<string, Record<string, number>>)
             : {};
@@ -511,7 +512,7 @@ function ActiveSessionDashboard({ session, movements, onCloseSession, isWizardOp
         });
 
         return { totals, denominations };
-    }, [(session as any).amounts, session.opening_details, sessionCurrencies]);
+    }, [sessionAmounts, session.opening_details, sessionCurrencies]);
 
     /**
      * Suma los movimientos que cumplen `predicate`, agrupados por moneda. Antes

@@ -3,7 +3,7 @@
 import { useToast } from '@/hooks/use-toast';
 import { Payment, PaymentListResponse, PaymentSearchParams, PaymentTypeFilter } from '@/services/payments-service';
 import { PaginationState } from '@tanstack/react-table';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { getDefaultPageSize } from '@/lib/pagination';
 
@@ -46,7 +46,9 @@ export function usePaymentsPagination({
   // pagination in its own deps (avoiding cascading function recreations on every
   // page-state change).
   const paginationRef = useRef(pagination);
-  paginationRef.current = pagination;
+  useLayoutEffect(() => {
+    paginationRef.current = pagination;
+  });
 
   // Keep the active search term in a ref so page changes and refreshes always
   // re-send it to the backend instead of dropping it.

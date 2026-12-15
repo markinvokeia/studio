@@ -86,14 +86,14 @@ function groupPermissionsByModule(permissions: Permission[]): PermissionGroup[] 
     const moduleMap = new Map<string, Map<string, Permission[]>>();
 
     permissions.forEach(permission => {
-        const module = permission.module || 'General';
+        const moduleName = permission.module || 'General';
         const submenu = permission.submenu || 'General';
 
-        if (!moduleMap.has(module)) {
-            moduleMap.set(module, new Map());
+        if (!moduleMap.has(moduleName)) {
+            moduleMap.set(moduleName, new Map());
         }
 
-        const submenuMap = moduleMap.get(module)!;
+        const submenuMap = moduleMap.get(moduleName)!;
         if (!submenuMap.has(submenu)) {
             submenuMap.set(submenu, []);
         }
@@ -103,14 +103,14 @@ function groupPermissionsByModule(permissions: Permission[]): PermissionGroup[] 
 
     // Convert to array and sort
     const groups: PermissionGroup[] = [];
-    moduleMap.forEach((submenuMap, module) => {
+    moduleMap.forEach((submenuMap, moduleName) => {
         const submenus: { name: string; permissions: Permission[] }[] = [];
         submenuMap.forEach((perms, name) => {
             submenus.push({ name, permissions: perms });
         });
         // Sort submenus by name
         submenus.sort((a, b) => a.name.localeCompare(b.name));
-        groups.push({ module, submenus });
+        groups.push({ module: moduleName, submenus });
     });
 
     // Sort modules by name

@@ -3,7 +3,8 @@ import coreWebVitals from 'eslint-config-next/core-web-vitals';
 const eslintConfig = [
   // La config de Next no cubre .cjs: sin esto, las reglas de abajo rompen ESLint al llegar a uno.
   // Los informes de Playwright (generados, fuera de git) traen su propio JS minificado.
-  { ignores: ['**/*.cjs', 'playwright-report/**', 'test-results/**', 'voice-matrix-results/**'] },
+  // videos/**/build: bundles generados de los videos (minificados).
+  { ignores: ['**/*.cjs', 'playwright-report/**', 'test-results/**', 'voice-matrix-results/**', 'videos/**/build/**'] },
   ...coreWebVitals,
   {
     rules: {
@@ -11,6 +12,13 @@ const eslintConfig = [
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/static-components': 'off',
       'react/no-unescaped-entities': 'off',
+      // Reglas del React Compiler (eslint-config-next 16). El proyecto NO usa el compilador: estas
+      // reglas avisan que un componente no se podría compilar, no que falle hoy. Quedan como
+      // advertencia (siguen a la vista) y se corrigen al tocar cada componente o si se activa el
+      // compilador. Los casos de hoy están listados en docs/backend-migration/08 (CI).
+      'react-hooks/preserve-manual-memoization': 'warn',
+      'react-hooks/refs': 'warn',
+      'react-hooks/immutability': 'warn',
     },
   },
   {

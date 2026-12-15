@@ -51,8 +51,11 @@ export function PromoPlayer({
   const fallbackTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const onEndedRef = React.useRef(onEnded);
   const onIndexChangeRef = React.useRef(onIndexChange);
-  onEndedRef.current = onEnded;
-  onIndexChangeRef.current = onIndexChange;
+  // Siempre las últimas callbacks, sin leer ni escribir refs durante el render.
+  React.useLayoutEffect(() => {
+    onEndedRef.current = onEnded;
+    onIndexChangeRef.current = onIndexChange;
+  });
 
   // If no videos, close immediately
   React.useEffect(() => {
@@ -86,13 +89,13 @@ export function PromoPlayer({
     }
   }, [musicEnabled, musicUrl]);
 
-  const advanceToNext = (fromIdx: number) => {
+  function advanceToNext(fromIdx: number) {
     if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
     const nextIdx = (fromIdx + 1) % validUrls.length;
     setCurrentIdx(nextIdx);
     onIndexChangeRef.current?.(nextIdx);
     // Loop indefinitely — promo only closes when externally interrupted (NEXT_PATIENT)
-  };
+  }
 
   if (!hasVideos) {
     return (
