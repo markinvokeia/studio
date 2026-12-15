@@ -85,6 +85,30 @@ documentación se apaga sola, para no publicar el mapa de la API.
 - **Vuelta atrás por operación:** `V1_DISABLED_OPERATIONS=users.list` en `.env` (la página vuelve a n8n en
   ≤ 5 min, sin tocar el front). En el front, `NEXT_PUBLIC_V1_ADAPTERS=off` es el freno de emergencia.
 
+## Integraciones (puertos)
+
+El negocio no llama a Gmail, YCloud o Gotenberg directo: pide un **puerto** (`core/ports`) al registro
+(`integrations/registry.py`) y no sabe quién lo atiende.
+
+| Puerto | Interfaz | Adaptador real |
+| --- | --- | --- |
+| Correo | `EmailSender.send` | Llega con el primer módulo que mande correo (ola 7) |
+| Mensajería | `MessagingChannel.send` + `verify_webhook` | WhatsApp/Telegram (olas 10–11) |
+| Archivos | `FileStorage.put/get/delete` | Drive (ola 6) |
+| PDF | `PdfRenderer.render_html` | Gotenberg (ola 7) |
+| Calendario | `CalendarProvider.upsert_event/delete_event/list_changes` | Google Calendar (ola 5) |
+| LLM y transcripción | `TextGenerator.complete(perfil, …)`, `Transcriber.transcribe` | Capa `ai/` (ola 11) |
+| Eventos en vivo | `EventPusher.push` | **Event Pusher** (`integrations/event_pusher.py`), el mismo de n8n |
+
+- `INTEGRATIONS_MODE=fake` (por defecto en local) usa versiones en memoria (`integrations/fake`) que
+  guardan lo que se les pide; `real` usa los adaptadores reales. En tests: `with registry.use(Port.X, fake): …`.
+- Los eventos en vivo se publican con `core.events.publish(uow, …)`: van al outbox en la misma transacción
+  y el worker los manda después del commit (handler `events.push`).
+- Los adaptadores HTTP heredan de `integrations/http.py`: timeout, reintentos solo de lo idempotente y un
+  paso en `exec_steps` por llamada (`<proveedor>.<operación>`, estado e intentos; sin secretos).
+- `tests/unit/test_architecture.py` frena dependencias prohibidas: `core` no importa de `integrations` ni
+  de `modules`, e `integrations` no importa de `modules`.
+
 ## Worker, Redis y outbox
 
 | Comando | Qué hace |

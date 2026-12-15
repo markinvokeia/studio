@@ -33,7 +33,7 @@ En paralelo y desde ya: las correcciones de seguridad urgentes (U1–U8 de [03](
 | Núcleo | `RequestContext` con tenant, `UnitOfWork` con `SET LOCAL`, RFC 9457, registro de ejecución (`exec_runs`/`exec_steps`, revisión `0003`), `/health/live` y `/health/ready`, límite de tamaño, Ruff `S608`/`DTZ` | Hecho (`f0-feat0.6`); el usuario del contexto llega con la ola 1 (auth) |
 | **Modelo de fechas** | `core/dates`, regla `DTZ`, zona en clínica/sede (revisión `0005`, en `dev-migration`), clasificación de columnas ([12](12-modelo-de-fechas.md)) | Hecho (`f0-feat0.7`); la zona del tenant llega con la fase 2 |
 | Seguridad base | Verificar el JWT de n8n (mismo secreto), `require(...)`, `@public`, catálogo de permisos con bitset | Pendiente (falta el secreto JWT) |
-| Puertos de integración | Interfaces en `core/ports` y el primer adaptador de cada uno cuando lo pida un módulo | Pendiente |
+| Puertos de integración | Interfaces en `core/ports` (correo, mensajería, archivos, PDF, calendario, LLM, transcripción, eventos), fakes en `integrations/fake`, registro por configuración (por tenant en la fase 2), base HTTP con reintentos y pasos registrados; primer adaptador real: Event Pusher vía outbox. El resto, cuando lo pida un módulo | Hecho (`f0-feat0.11`) |
 | Contrato y front | Cliente generado en `src/services/v1/` (`pnpm api:client`), adaptadores en `api.ts` encendidos por `GET /v1/meta`, vuelta atrás por operación, `api.ts` entiende RFC 9457, vitest (`pnpm test:unit`) | Hecho (`f0-feat0.8`) |
 | CI | Ruff (`S608`, `DTZ`), mypy estricto, pytest, vitest, `api:client --check`, Schemathesis, typecheck y lint del front. Antes se corrigen los errores de lint que ya tiene el front (61 al 14/12), para que la CI arranque en verde | Pendiente (`f0-feat0.12`) |
 

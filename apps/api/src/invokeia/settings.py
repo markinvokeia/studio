@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -35,6 +35,19 @@ class Settings(BaseSettings):
     outbox_max_attempts: int = 8
     outbox_lease_seconds: int = 120
     app_env: str = "local"  # local | dev | staging | production
+    # Integraciones (core/ports): fake = en memoria; real = adaptadores reales. Por defecto, fake en local.
+    integrations_mode_setting: Literal["fake", "real"] | None = Field(None, alias="INTEGRATIONS_MODE")
+    # Event Pusher (SSE al front): el mismo de n8n (EVENT_PUSHER_URL, EVENT_PUSHER_N8N_API_KEY, CLIENT_ID).
+    event_pusher_url: str | None = None
+    event_pusher_api_key: SecretStr | None = None
+    client_id: str = ""
+
+    @property
+    def integrations_mode(self) -> Literal["fake", "real"]:
+        if self.integrations_mode_setting:
+            return self.integrations_mode_setting
+        return "fake" if self.app_env in ("local", "test") else "real"
+
     # Swagger/ReDoc/OpenAPI. Por defecto apagado en producción: no publicar el mapa de la API.
     docs_enabled: bool | None = None
 
@@ -42,7 +55,9 @@ class Settings(BaseSettings):
     def show_docs(self) -> bool:
         return self.docs_enabled if self.docs_enabled is not None else self.app_env != "production"
 
-    @field_validator("database_url", "jwt_secret", "redis_url", mode="before")
+    @field_validator(
+        "database_url", "jwt_secret", "redis_url", "event_pusher_url", "event_pusher_api_key", mode="before"
+    )
     @classmethod
     def _empty_is_none(cls, v: object) -> object:
         return None if isinstance(v, str) and not v.strip() else v
