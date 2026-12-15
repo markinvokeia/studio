@@ -26,6 +26,7 @@ Tomadas a partir de este plan y del documento de Raidel Martínez «Migración I
 | D16 | **Seguridad** | Las correcciones urgentes (U1–U8 de [03](03-seguridad.md)) van **ya, en n8n**; todo problema de seguridad que se encuentre al migrar se corrige en ese momento, también en el front | — |
 | D17 | **Responsables por módulo** | Por ahora no | — |
 | D18 | **Base de la migración: mismos datos, distinta estructura** | El backend nuevo trabaja sobre **`dev-migration`**, un clon de DEV en el mismo servidor (`pnpm api:db:clone`). DEV (`n8n_project`) solo se lee y no tiene ningún objeto de la migración. La estructura del clon avanza con las revisiones de Alembic, pero **la lógica y los flujos tienen que responder igual que en DEV, con el mismo juego de datos** | Cada revisión se aplica sobre una copia fresca de DEV conservando los datos. La suite empieza recreando el clon (`sync`); la paridad que escribe corre el mismo caso en las dos bases y limpia en las dos |
+| D19 | **Esquema de los clientes** | Por ahora se asume que **todos los clientes tienen el mismo esquema** que DEV (la revisión `0001`); no se hace el diff de esquema por cliente | Si al cargar un cliente en la base multitenant aparece una diferencia, se resuelve en ese momento con una revisión propia |
 
 ### Se mantienen del plan anterior
 

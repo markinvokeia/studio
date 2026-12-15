@@ -29,7 +29,7 @@ pnpm test:unit        # Front unit tests (vitest: src/**/*.test.ts)
 
 ## Architecture
 
-Healthcare/dental clinic management SaaS. Next.js 15 App Router + TypeScript strict mode + Tailwind CSS + shadcn/ui.
+Healthcare/dental clinic management SaaS. Next.js 16 App Router (Turbopack) + React 19 + TypeScript strict mode + Tailwind CSS + shadcn/ui. Locale routing lives in `src/proxy.ts` (Next 16 name for middleware); next-intl 4 does not accept `undefined` as a `t()` value (use `?? ''`).
 
 **Key libraries:** React Hook Form + Zod, next-intl, Google Genkit, Recharts, Radix UI, next-themes, date-fns, Firebase.
 

@@ -25,17 +25,17 @@ En paralelo y desde ya: las correcciones de seguridad urgentes (U1–U8 de [03](
 | Suite y paridad | `pnpm test:migration`, reporte por etapa, planilla Tests-Backend | Hecho (etapa 03); la paridad pasa a resultados de negocio |
 | Documentación de la API | Swagger en `/_docs`, ReDoc, OpenAPI | Hecho (etapa 03) |
 | Correcciones U1–U8 | En n8n, verificadas en cada instancia | Pendiente |
-| **Next 16 + React 19** | Commit propio, con la suite E2E antes y después (D14) | Pendiente |
+| **Next 16 + React 19** | Commit propio, con la suite E2E antes y después (D14): Next 16.5, React 19.3, next-intl 4, `middleware.ts` → `proxy.ts` | Hecho (`f0-feat0.9`) |
 | **Alembic** | Baseline = esquema de DEV (solo lectura para generarla); `alembic stamp` en DEV; `database/` queda como historia | Hecho (etapa 04 = `f0-feat0.4`) |
 | **Base `dev-migration`** | Clon de DEV para el backend nuevo (D18); `pnpm api:db:clone`; DEV sin objetos de la migración; la suite reclona antes de probar (mismos datos) | Hecho (`f0-feat0.7`) |
-| Diff de esquema por cliente | Cada cliente contra la baseline, solo lectura | Pendiente |
+| ~~Diff de esquema por cliente~~ | Descartado por ahora (D19): para el multitenant se asume que todos los clientes tienen el esquema de la `0001` | No se hace |
 | **Redis + Taskiq + outbox** | Redis local, worker y scheduler de Taskiq, tabla `outbox` (revisión `0002`, aplicada en DEV), despacho con préstamo, reintentos y barrido | Hecho (`f0-feat0.5`) |
 | Núcleo | `RequestContext` con tenant, `UnitOfWork` con `SET LOCAL`, RFC 9457, registro de ejecución (`exec_runs`/`exec_steps`, revisión `0003`), `/health/live` y `/health/ready`, límite de tamaño, Ruff `S608`/`DTZ` | Hecho (`f0-feat0.6`); el usuario del contexto llega con la ola 1 (auth) |
 | **Modelo de fechas** | `core/dates`, regla `DTZ`, zona en clínica/sede (revisión `0005`, en `dev-migration`), clasificación de columnas ([12](12-modelo-de-fechas.md)) | Hecho (`f0-feat0.7`); la zona del tenant llega con la fase 2 |
 | Seguridad base | Verificar el JWT de n8n (mismo secreto), `require(...)`, `@public`, catálogo de permisos con bitset | Pendiente (falta el secreto JWT) |
 | Puertos de integración | Interfaces en `core/ports` y el primer adaptador de cada uno cuando lo pida un módulo | Pendiente |
 | Contrato y front | Cliente generado en `src/services/v1/` (`pnpm api:client`), adaptadores en `api.ts` encendidos por `GET /v1/meta`, vuelta atrás por operación, `api.ts` entiende RFC 9457, vitest (`pnpm test:unit`) | Hecho (`f0-feat0.8`) |
-| CI | Ruff (`S608`, `DTZ`), mypy estricto, pytest, Schemathesis, typecheck y lint del front | Pendiente |
+| CI | Ruff (`S608`, `DTZ`), mypy estricto, pytest, vitest, `api:client --check`, Schemathesis, typecheck y lint del front. Antes se corrigen los errores de lint que ya tiene el front (61 al 14/12), para que la CI arranque en verde | Pendiente (`f0-feat0.12`) |
 
 ## 3. Fase 1 · Módulos en DEV
 
