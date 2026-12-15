@@ -85,6 +85,20 @@ documentación se apaga sola, para no publicar el mapa de la API.
 - **Vuelta atrás por operación:** `V1_DISABLED_OPERATIONS=users.list` en `.env` (la página vuelve a n8n en
   ≤ 5 min, sin tocar el front). En el front, `NEXT_PUBLIC_V1_ADAPTERS=off` es el freno de emergencia.
 
+## CI
+
+`.github/workflows/ci.yml` corre en cada PR y en `main`/`background-migration`, sin secretos ni acceso a DEV:
+
+| Job | Qué corre |
+| --- | --- |
+| Backend | `ruff check` (incluye `S608` y `DTZ`), `ruff format --check`, `mypy src`, `pytest` (unitarios, contrato y migraciones con testcontainers; los `devdb` se saltean) |
+| Front | `next typegen`, `typecheck`, `lint` (0 errores), `test:unit`, `knowledge:check`, `i18n:check` |
+| Cliente /v1 | `pnpm api:client --check`: el OpenAPI y los tipos del front están al día |
+
+**Contrato (`tests/contract`, Schemathesis):** genera pedidos válidos e inválidos para cada ruta `/v1` y
+verifica la respuesta contra el OpenAPI (sin 5xx, esquema, cabeceras HTTP como `Allow` en un 405). Cada
+ruta nueva entra sola. Lo que necesita DEV (paridad, `devdb`, E2E) sigue en `pnpm test:migration`.
+
 ## Integraciones (puertos)
 
 El negocio no llama a Gmail, YCloud o Gotenberg directo: pide un **puerto** (`core/ports`) al registro

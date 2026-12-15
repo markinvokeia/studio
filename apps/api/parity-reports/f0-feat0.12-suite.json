@@ -1,0 +1,80 @@
+{
+ "etapa": "f0-feat0.12",
+ "fecha": "2026-12-15 11:43 UTC",
+ "commit": "67534de4",
+ "pasos": [
+  {
+   "name": "sync",
+   "status": "ok",
+   "seconds": 123,
+   "tail": [
+    "Origen (solo lectura): n8n_project · destino (se borra y se recrea): dev-migration · 31.97.151.239",
+    "Copia lista. Marcando la revisión 0001 y aplicando las pendientes…",
+    "dev-migration lista en la revisión 0005"
+   ]
+  },
+  {
+   "name": "check",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "All checks passed!"
+   ]
+  },
+  {
+   "name": "check-mypy",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "Success: no issues found in 41 source files"
+   ]
+  },
+  {
+   "name": "unit",
+   "status": "ok",
+   "seconds": 34,
+   "tail": [
+    "    from starlette.testclient import TestClient as TestClient  # noqa",
+    "tests/integration/test_migrations.py::test_el_esquema_inicial_crea_la_base_de_dev",
+    "  /Users/markmolina/Dev/IIA/studio/apps/api/tests/integration/test_migrations.py:24: DeprecationWarning: testcontainers.postgres is deprecated, use testcontainers.community.postgres instead",
+    "    from testcontainers.postgres import PostgresContainer",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "73 passed, 3 skipped, 19 deselected, 2 warnings, 1 subtests passed in 32.80s"
+   ]
+  },
+  {
+   "name": "front-unit",
+   "status": "ok",
+   "seconds": 1,
+   "tail": [
+    " RUN  v5.1.2 /Users/markmolina/Dev/IIA/studio",
+    " Test Files  4 passed (4)",
+    "      Tests  18 passed (18)",
+    "   Start at  08:43:14",
+    "   Duration  203ms (tests 44%, import 26%, transform 20%, worker 9%)"
+   ]
+  },
+  {
+   "name": "client",
+   "status": "ok",
+   "seconds": 1,
+   "tail": [
+    "Cliente /v1 al día."
+   ]
+  },
+  {
+   "name": "parity",
+   "status": "ok",
+   "seconds": 9,
+   "tail": [
+    "...................                                                      [100%]",
+    "19 passed in 8.49s"
+   ]
+  }
+ ],
+ "paridad": {
+  "total": 19,
+  "iguales": 19
+ },
+ "e2e": null
+}

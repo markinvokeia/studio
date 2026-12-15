@@ -27,6 +27,7 @@ class AppError(Exception):
     status_code = 500
     code = "internal_error"
     title = "Error interno"
+    default_headers: dict[str, str] = {}  # noqa: RUF012 — solo lectura; las subclases lo reemplazan
 
     def __init__(
         self,
@@ -35,6 +36,7 @@ class AppError(Exception):
         code: str | None = None,
         details: dict[str, Any] | None = None,
         errors: list[dict[str, Any]] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
@@ -42,6 +44,8 @@ class AppError(Exception):
             self.code = code
         self.details = details or {}
         self.errors = errors
+        # Cabeceras de la respuesta (Allow, WWW-Authenticate, Retry-After…), además de las por defecto.
+        self.headers = {**self.default_headers, **(headers or {})}
 
 
 class ValidationError(AppError):
@@ -60,6 +64,7 @@ class AuthenticationError(AppError):
     status_code = 401
     code = "auth.unauthenticated"
     title = "No autenticado"
+    default_headers = {"WWW-Authenticate": "Bearer"}  # noqa: RUF012 — RFC 6750
 
 
 class PermissionDenied(AppError):
@@ -136,7 +141,9 @@ def problem_response(exc: AppError, instance: str | None = None) -> JSONResponse
         errors=exc.errors,
         details=exc.details,
     )
-    return JSONResponse(body, status_code=exc.status_code, media_type=PROBLEM_JSON)
+    return JSONResponse(
+        body, status_code=exc.status_code, media_type=PROBLEM_JSON, headers=exc.headers or None
+    )
 
 
 def _note_on_run(code: str, message: str) -> None:
@@ -174,7 +181,8 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         code = {404: "not_found", 405: "method_not_allowed"}.get(exc.status_code, f"http_{exc.status_code}")
         body = problem(exc.status_code, str(exc.detail), str(exc.detail), code, instance=request.url.path)
-        return JSONResponse(body, status_code=exc.status_code, media_type=PROBLEM_JSON)
+        # Las cabeceras de la excepción se conservan (por ejemplo Allow en un 405, RFC 9110).
+        return JSONResponse(body, status_code=exc.status_code, media_type=PROBLEM_JSON, headers=exc.headers)
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:

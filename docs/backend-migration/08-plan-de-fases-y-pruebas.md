@@ -35,7 +35,7 @@ En paralelo y desde ya: las correcciones de seguridad urgentes (U1–U8 de [03](
 | Seguridad base | Verificar el JWT de n8n (mismo secreto), `require(...)`, `@public`, catálogo de permisos con bitset | Pendiente (falta el secreto JWT) |
 | Puertos de integración | Interfaces en `core/ports` (correo, mensajería, archivos, PDF, calendario, LLM, transcripción, eventos), fakes en `integrations/fake`, registro por configuración (por tenant en la fase 2), base HTTP con reintentos y pasos registrados; primer adaptador real: Event Pusher vía outbox. El resto, cuando lo pida un módulo | Hecho (`f0-feat0.11`) |
 | Contrato y front | Cliente generado en `src/services/v1/` (`pnpm api:client`), adaptadores en `api.ts` encendidos por `GET /v1/meta`, vuelta atrás por operación, `api.ts` entiende RFC 9457, vitest (`pnpm test:unit`) | Hecho (`f0-feat0.8`) |
-| CI | Ruff (`S608`, `DTZ`), mypy estricto, pytest, vitest, `api:client --check`, Schemathesis, typecheck y lint del front. Antes se corrigen los errores de lint que ya tiene el front (61 al 14/12), para que la CI arranque en verde | Pendiente (`f0-feat0.12`) |
+| CI | `.github/workflows/ci.yml`: backend (Ruff con `S608`/`DTZ`, formato, mypy estricto, pytest con contrato Schemathesis e integración con testcontainers), front (`next typegen`, typecheck, lint, vitest, mapa del asistente, i18n) y cliente `/v1` al día. Sin secretos ni acceso a DEV. Lint del front de 61 errores a 0; las reglas del React Compiler (no se usa) quedan como advertencia | Hecho (`f0-feat0.12`) |
 
 ## 3. Fase 1 · Módulos en DEV
 

@@ -1,0 +1,84 @@
+# CI de Invoke IA (f0-feat0.12, decisión D13): backend (apps/api) y front en cada PR y en las ramas
+# principales. No usa secretos ni toca ninguna base ni n8n: lo que necesita DEV (paridad, tests devdb, E2E)
+# corre localmente con `pnpm test:migration`.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, background-migration]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (ruff, mypy, pytest, Schemathesis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      N8N_BASE_URL: http://n8n.invalid
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Ruff (incluye S608 SQL armado como texto y DTZ fechas sin zona)
+        run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+      # Unitarios, contrato (Schemathesis contra /v1) e integración (Postgres con testcontainers: el runner
+      # tiene Docker). Los devdb se saltean solos: no hay base.
+      - run: uv run pytest -q
+
+  frontend:
+    name: Front (typecheck, lint, vitest, mapa del asistente, i18n)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # i18n:check compara placeholders contra la rama base
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tipos de Next (next-env.d.ts y rutas)
+        run: pnpm exec next typegen
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test:unit
+      - run: pnpm knowledge:check
+      - run: pnpm i18n:check
+
+  contract-client:
+    name: Cliente /v1 al día con el OpenAPI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - run: pnpm api:client --check
