@@ -75,7 +75,7 @@ The app never connects to Postgres: browser → n8n → Postgres.
 
 ## Testing
 
-Playwright only (`e2e/`), no unit-test runner.
+Playwright for E2E (`e2e/`); vitest for front unit tests (`pnpm test:unit`, `src/**/*.test.ts`); pytest for the backend (`pnpm api:test`).
 
 - `.env.local` must define `E2E_USER` and `E2E_PASS`; `playwright.config.ts` loads it. Base URL is `E2E_BASE_URL` (default `http://localhost:3000`) + `/es`.
 - The `setup` project logs in and saves `e2e/.auth/user.json`; `chromium` and `mobile-chrome` depend on it. Workers are 1 and tests are not fully parallel.
@@ -93,3 +93,21 @@ Playwright only (`e2e/`), no unit-test runner.
 - New files are kebab-case (some legacy hooks/services are camelCase).
 - Backend mutations: use `useAsyncAction`/`useKeyedAsyncAction` (`src/hooks/use-async-action.ts`) plus `<Button loading>`; pass `REQUEST_TIMEOUT_MS.mutation` (30 s) or `.longRunning` (300 s) to `api.*`. On timeout, refresh instead of blindly retrying — the backend may have applied it. Load `ux-interaction-patterns`.
 - **Tailwind is v3**, configured in `tailwind.config.ts` with CSS variables in `src/app/globals.css`; don't apply the `tailwind-v4-shadcn` v4 setup. Use `ui-design-system` for tokens and component patterns.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
