@@ -3556,7 +3556,8 @@
         "options": {
           "allowedOrigins": "*",
           "rawBody": true
-        }
+        },
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -3566,7 +3567,13 @@
       ],
       "id": "73726ced-f467-4d7f-ae2c-f88f93a17d31",
       "name": "users_appointments_noauth",
-      "webhookId": "1839386e-e795-4387-809a-504b88e6fd49"
+      "webhookId": "1839386e-e795-4387-809a-504b88e6fd49",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -3595,7 +3602,8 @@
         "options": {
           "allowedOrigins": "*",
           "rawBody": true
-        }
+        },
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -3605,7 +3613,13 @@
       ],
       "id": "4b3710b6-7991-48fc-9c55-55f1dace750a",
       "name": "appointments/delete_noauth",
-      "webhookId": "a8c39cbb-a3e2-418f-b9db-a7b14333e627"
+      "webhookId": "a8c39cbb-a3e2-418f-b9db-a7b14333e627",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -11130,6 +11144,59 @@
       "name": "Push availability_changed (exception delete)",
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ff766b4c-e3a8-4d21-abd1-91e78b499e01",
+              "leftValue": "={{ (b => b.mode === 'create' && !b.id && !b.appointment_id && !b.quote_id && !b.order_id && (b.status === undefined || b.status === null || b.status === '' || b.status === 'pending'))($json.body || {}) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -13720,
+        1880
+      ],
+      "id": "8a094a14-969b-4b98-bb18-e1a1b6a4b29d",
+      "name": "Public booking guard (seguridad U2)",
+      "notes": "Reserva sin sesión: solo crear una cita nueva en estado pending. Sin id (no modifica ni cancela citas existentes) y sin quote_id/order_id (no confirma presupuestos ni crea órdenes)."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"message\": \"Solo se pueden crear reservas nuevas desde el portal\", \"code\": 400 } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -13500,
+        1720
+      ],
+      "id": "37d70208-72c6-4f9c-8689-bc9231c63a8a",
+      "name": "Respond 400 Public booking rejected"
     }
   ],
   "connections": {
@@ -12019,7 +12086,7 @@
       "main": [
         [
           {
-            "node": "Check Online Booking Enabled",
+            "node": "Public booking guard (seguridad U2)",
             "type": "main",
             "index": 0
           }
@@ -13866,6 +13933,24 @@
         [
           {
             "node": "Success34",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Public booking guard (seguridad U2)": {
+      "main": [
+        [
+          {
+            "node": "Check Online Booking Enabled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Public booking rejected",
             "type": "main",
             "index": 0
           }

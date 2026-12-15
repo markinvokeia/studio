@@ -20,7 +20,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "-- p_search_term text DEFAULT '',      -- $1\n-- p_filter_type text DEFAULT NULL,    -- $2: 'DOCTOR', 'PACIENTE', 'PROVEEDOR', 'ALL' o NULL\n-- p_date_from timestamp DEFAULT NULL, -- $3\n-- p_date_to timestamp DEFAULT NULL,   -- $4\n-- p_limit int DEFAULT 100,            -- $5\n-- p_page int DEFAULT 1                -- $6\n-- p_only_with_debt DEFAULT FALSE      -- $7\n-- p_only_active DEFAULT TRUE          -- $8\n-- p_only_staff DEFAULT FALSE          -- $9\n-- Seguridad (U9): columnas explícitas. get_users_filtered también devuelve password (hash),\n-- password_setup_token y token_expiry: con SELECT * llegaban al navegador de cualquier usuario.\nSELECT\n  id, email, phone_number, internal_id, name, created_at,\n  updated_at, is_active, facebook_psid, instagram_sender_id, linkedin_member_id, telegram_user_id,\n  identity_document, identity_document_type, preferred_platform_id, last_login_timestamp, color, is_sales,\n  birthday, notes, address, alternative_phone, bank_account, mutual_society_id,\n  is_dependant, responsible_contact_id, calendar_source_id, can_browse_calendars, doctor_id, sex,\n  active_sede_id, total_invoiced, total_paid, current_debt, available_balance, responsible_contact_name,\n  responsible_phone_number, matched_by_responsible, total\nFROM get_users_filtered($1, $2, $3, $4, $5, $6, $7, $8, $9);",
+        "query": "-- p_search_term text DEFAULT '',      -- $1\n-- p_filter_type text DEFAULT NULL,    -- $2: 'DOCTOR', 'PACIENTE', 'PROVEEDOR', 'ALL' o NULL\n-- p_date_from timestamp DEFAULT NULL, -- $3\n-- p_date_to timestamp DEFAULT NULL,   -- $4\n-- p_limit int DEFAULT 100,            -- $5\n-- p_page int DEFAULT 1                -- $6\n-- p_only_with_debt DEFAULT FALSE      -- $7\n-- p_only_active DEFAULT TRUE          -- $8\n-- p_only_staff DEFAULT FALSE          -- $9\nSELECT * FROM get_users_filtered($1, $2, $3, $4, $5, $6, $7, $8, $9);",
         "options": {
           "queryReplacement": "={{ [ $json.query.search || null, $json.query.filter_type || null, $json.query.date_from || null, $json.query.date_to || null, $json.query.limit || 100, $json.query.page || 1, $json.query.only_debtors || false, $json.query.only_active || true, $json.query.only_staff || false ] }}"
         }
@@ -3675,7 +3675,8 @@
         "responseData": "allEntries",
         "options": {
           "allowedOrigins": "*"
-        }
+        },
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -3685,7 +3686,13 @@
       ],
       "id": "00fa9192-12c2-49d8-8403-ae9c85a1c0dd",
       "name": "users/doctors_noauth",
-      "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7"
+      "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -3694,7 +3701,8 @@
         "responseData": "allEntries",
         "options": {
           "allowedOrigins": "*"
-        }
+        },
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -3704,7 +3712,13 @@
       ],
       "id": "87b5c73d-baaa-4180-a0d3-182f08c2ab69",
       "name": "users/patients_noauth",
-      "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7"
+      "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
