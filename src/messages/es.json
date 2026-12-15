@@ -15512,6 +15512,10 @@
       "cancelDescription": "La solicitud {number} queda cancelada. No se puede deshacer.",
       "cancelReason": "Motivo",
       "cancelReasonRequired": "Indicá el motivo.",
+      "reasonPick": "Elegir motivo",
+      "reasonRequired": "Elegí el motivo.",
+      "noteOptional": "Detalle (opcional)",
+      "noteRequired": "Explicá cuál es el motivo.",
       "cancelConfirm": "Cancelar solicitud",
       "statusError": "No se pudo cambiar el estado",
       "statusChanged": {

@@ -1,5 +1,5 @@
 {
- "version": "289f7ec5a22d3b98",
+ "version": "2ec2192cd8aba395",
  "locale": "en",
  "journey": [
   {
@@ -9675,7 +9675,7 @@
     "The form has three steps, always at the top: Order, Works (one tab per work) and Review. “Next” never blocks: the request can be saved incomplete from any step with “Save and exit” (only the dentist and a product for each work are required). Steps and tabs show in amber how many items are missing; it can be validated, from Review, only when nothing is.",
     "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
     "Without a required date, each work takes its product's standard turnaround.",
-    "Awaiting clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
+    "Awaiting clarification means waiting for the dentist's reply; the list shows the reason and for how many days. Requesting it requires choosing a reason, and “Other reason” also needs an explanation in the details.",
     "To correct a validated request, reopen it first. An assigned or cancelled request can't be reopened.",
     "A validated request is sent to production with “Assign to production”: choose a person in charge for each work, and one work order (OT) is created per work. The whole request is assigned, not single works. Validating and assigning are separate permissions.",
     "It is different from “Lab Orders” (Patients menu), where the clinic tracks works sent to external labs.",

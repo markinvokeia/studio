@@ -24,19 +24,29 @@ interface ClarifyDialogProps {
   onConfirm: (data: { reason: LabClarificationReason; note: string }) => void;
 }
 
-/** Pedir aclaración: motivo y detalle. */
+/** Pedir aclaración: motivo (sin elegir de antemano) y detalle, obligatorio con «Otro motivo». */
 export function LabRequestClarifyDialog({ open, onOpenChange, initialReason, initialNote, isPending, onConfirm }: ClarifyDialogProps) {
   const t = useTranslations('LabRequestsPage.detail');
   const tReason = useTranslations('LabRequestsPage.reason');
-  const [reason, setReason] = React.useState<LabClarificationReason>('missing_scan');
+  const [reason, setReason] = React.useState<LabClarificationReason | ''>('');
   const [note, setNote] = React.useState('');
+  const [showErrors, setShowErrors] = React.useState(false);
 
   // Cada vez que se abre arranca con lo guardado, no con lo que quedó escrito antes.
   const [wasOpen, setWasOpen] = React.useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) { setReason(initialReason ?? 'missing_scan'); setNote(initialNote ?? ''); }
+    if (open) { setReason(initialReason ?? ''); setNote(initialNote ?? ''); setShowErrors(false); }
   }
+
+  const noteRequired = reason === 'other';
+  const reasonInvalid = showErrors && !reason;
+  const noteInvalid = showErrors && noteRequired && !note.trim();
+
+  const submit = () => {
+    if (!reason || (noteRequired && !note.trim())) { setShowErrors(true); return; }
+    onConfirm({ reason, note });
+  };
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!isPending) onOpenChange(next); }}>
@@ -48,19 +58,23 @@ export function LabRequestClarifyDialog({ open, onOpenChange, initialReason, ini
         <div className="space-y-3 px-6 py-4">
           <div className="space-y-1.5">
             <Label htmlFor="lab-clarify-reason">{t('reason')}</Label>
-            <Select value={reason} onValueChange={(v) => { if (v) setReason(v as LabClarificationReason); }} disabled={isPending}>
-              <SelectTrigger id="lab-clarify-reason"><SelectValue /></SelectTrigger>
+            <Select value={reason} onValueChange={(v) => { if (v) { setReason(v as LabClarificationReason); setShowErrors(false); } }} disabled={isPending}>
+              <SelectTrigger id="lab-clarify-reason" aria-invalid={reasonInvalid || undefined} aria-describedby={reasonInvalid ? 'lab-clarify-reason-error' : undefined}>
+                <SelectValue placeholder={t('reasonPick')} />
+              </SelectTrigger>
               <SelectContent>{LAB_CLARIFICATION_REASONS.map((r) => <SelectItem key={r} value={r}>{tReason(r)}</SelectItem>)}</SelectContent>
             </Select>
+            {reasonInvalid && <p id="lab-clarify-reason-error" role="alert" className="text-sm text-destructive">{t('reasonRequired')}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="lab-clarify-note">{t('note')}</Label>
-            <Textarea id="lab-clarify-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} disabled={isPending} />
+            <Label htmlFor="lab-clarify-note">{t(noteRequired ? 'note' : 'noteOptional')}</Label>
+            <Textarea id="lab-clarify-note" rows={3} value={note} aria-required={noteRequired || undefined} aria-invalid={noteInvalid || undefined} aria-describedby={noteInvalid ? 'lab-clarify-note-error' : undefined} onChange={(e) => setNote(e.target.value)} disabled={isPending} />
+            {noteInvalid && <p id="lab-clarify-note-error" role="alert" className="text-sm text-destructive">{t('noteRequired')}</p>}
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>{t('back')}</Button>
-          <Button onClick={() => onConfirm({ reason, note })} loading={isPending}>{t('clarifyConfirm')}</Button>
+          <Button onClick={submit} loading={isPending}>{t('clarifyConfirm')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -15512,6 +15512,10 @@
       "cancelDescription": "Request {number} will be cancelled. This cannot be undone.",
       "cancelReason": "Reason",
       "cancelReasonRequired": "Give the reason.",
+      "reasonPick": "Choose a reason",
+      "reasonRequired": "Choose the reason.",
+      "noteOptional": "Details (optional)",
+      "noteRequired": "Explain what the reason is.",
       "cancelConfirm": "Cancel request",
       "statusError": "The status could not be changed",
       "statusChanged": {

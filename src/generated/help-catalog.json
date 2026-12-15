@@ -1,5 +1,5 @@
 {
- "version": "773e45de9b8fc943",
+ "version": "bcf08dbd4338ed75",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -9770,7 +9770,7 @@
     "El formulario tiene tres pasos, siempre arriba: Pedido, Trabajos (una pestaña por trabajo) y Revisar. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso con «Guardar y salir» (lo único obligatorio es el odontólogo y que cada trabajo tenga su producto). Los pasos y las pestañas marcan en ámbar cuántos datos faltan; solo se puede validar, desde Revisar, cuando no falta nada.",
     "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
-    "En espera de aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
+    "En espera de aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días. Al pedirla hay que elegir el motivo, y con «Otro motivo» también explicarlo en el detalle.",
     "Para corregir una solicitud validada primero hay que reabrirla. Una asignada o cancelada ya no se puede reabrir.",
     "Una solicitud validada se asigna a producción con «Asignar a producción»: se elige un responsable por trabajo y se crea una orden de trabajo (OT) por cada uno. Se asigna la solicitud entera, no trabajos sueltos. Validar y asignar son permisos distintos.",
     "Es distinto de «Órdenes de Laboratorio» (menú Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos.",

@@ -345,6 +345,7 @@ stateDiagram-v2
   - en cada línea: el producto, las especificaciones obligatorias según el producto y su `visible_when`, que ninguna opción sea incompatible según `allowed_option_codes` y `option_rules`, los archivos obligatorios y las indicaciones.
 - El **pagador por concepto** también es obligatorio en L01.1, pero se suma cuando se cierre GAP-08. El motivo `missing_payer` ya queda reservado.
 - **«Preaviso de CI»** (Pipeline) no entra en esta tarea, porque depende de crear la NP automáticamente desde la orden de estudio.
+- **Motivo de la aclaración:** se elige siempre (no viene uno marcado) y con «Otro motivo» el detalle es obligatorio. Lo comprueba también el servidor (migración 201).
 - **Plazo de la aclaración (GAP-02):** se guarda `clarification_since` y la bandeja muestra los días en espera. El aviso y la cancelación automáticos esperan el protocolo que apruebe Ventas.
 
 ### 6.1 Asignación a producción
