@@ -1,0 +1,244 @@
+{
+  "components": {
+    "schemas": {
+      "GatewayRoutes": {
+        "properties": {
+          "everything_else": {
+            "title": "Everything Else",
+            "type": "string"
+          },
+          "python": {
+            "items": {
+              "$ref": "#/components/schemas/RouteInfo"
+            },
+            "title": "Python",
+            "type": "array"
+          }
+        },
+        "required": [
+          "python",
+          "everything_else"
+        ],
+        "title": "GatewayRoutes",
+        "type": "object"
+      },
+      "Meta": {
+        "properties": {
+          "api": {
+            "default": "invokeia",
+            "description": "Identifica al backend nuevo (n8n no responde esta ruta)",
+            "title": "Api",
+            "type": "string"
+          },
+          "operations": {
+            "description": "operationId de cada ruta /v1 encendida; el front enciende el adaptador con ese nombre",
+            "items": {
+              "type": "string"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "operations"
+        ],
+        "title": "Meta",
+        "type": "object"
+      },
+      "RouteInfo": {
+        "properties": {
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "method",
+          "path",
+          "name",
+          "tags"
+        ],
+        "title": "RouteInfo",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "bearerFormat": "JWT",
+        "description": "El JWT del login (el mismo que guarda el front en localStorage).",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "\nBackend de **Invoke IA**. Reemplaza a los workflows de n8n ruta por ruta, con el mismo contrato\nnuevo bajo `/v1` (REST). Las rutas viejas (`/webhook/<ruta>`) las sigue atendiendo n8n de DEV por el gateway.\n\n### Cómo leer esta documentación\n\n- Acá están **solo las rutas ya migradas a Python**. El resto lo atiende n8n a través del gateway:\n  ver `GET /_gateway/routes`.\n- Cada ruta indica el **workflow y los nodos de n8n** que reemplaza, el **permiso** que exige y las\n  diferencias a propósito con n8n (por ejemplo, correcciones de seguridad).\n\n### Autenticación\n\n`Authorization: Bearer <token>` (el mismo JWT que hoy emite el login). Usar el botón **Authorize**\npara probar las rutas desde esta página.\n\n### Cabeceras de todas las respuestas\n\n| Cabecera | Valor |\n| --- | --- |\n| `X-Served-By` | `api` (Python) o `n8n` (reenviado por el gateway) |\n| `X-Request-Id` | Id del request, para buscarlo en los logs y en el registro de ejecución |\n\n### Errores\n\n**RFC 9457** (`application/problem+json`): `{ \"type\", \"title\", \"status\", \"detail\", \"code\", \"instance\",\n\"request_id\", \"errors\"? }`. Los errores de validación son **422** con `errors: [{ \"field\", \"message\" }]`.\nMientras haya páginas que lo lean, también viaja `message` (= `detail`).\n\n### Front\n\n`GET /v1/meta` lista las operaciones encendidas. El front genera su cliente de este OpenAPI\n(`pnpm api:client`, en `src/services/v1/schema.d.ts`) y cada ruta vieja migrada tiene un adaptador en\n`src/services/legacy-adapters/` que llama a `/v1` y devuelve la forma de siempre.\n",
+    "title": "Invoke IA API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/_gateway/routes": {
+      "get": {
+        "operationId": "routes__gateway_routes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayRoutes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Qué rutas atiende Python y cuáles n8n",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/_health": {
+      "get": {
+        "operationId": "alive__health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Alive  Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "El servicio está arriba",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/_health/db": {
+      "get": {
+        "operationId": "db__health_db_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Db  Health Db Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Conexión a la base (versión de Postgres)",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/_health/live": {
+      "get": {
+        "operationId": "live__health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live  Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "El proceso responde (no mira dependencias)",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/_health/ready": {
+      "get": {
+        "operationId": "ready__health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listo para atender: base y Redis",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/v1/meta": {
+      "get": {
+        "operationId": "meta",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Operaciones REST que atiende este backend",
+        "tags": [
+          "sistema"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Salud del servicio y estado de la migración.",
+      "name": "sistema"
+    }
+  ]
+}

@@ -53,13 +53,14 @@ getMasterSec()       // Gate de administración de licencias
 
 | Variable de entorno | Getter | Uso |
 |---------------------|--------|-----|
-| `NEXT_PUBLIC_API_URL` | `getApiUrl()` | URL base del backend n8n |
+| `NEXT_PUBLIC_API_URL` | `getApiUrl()` | URL base del backend: n8n, o el backend nuevo (`apps/api`), que atiende `/v1` y reenvía `/webhook/*` a n8n |
 | `NEXT_PUBLIC_LICENSE_KEY` | `getLicenseKey()` | Cifrado de licencias |
 | `NEXT_PUBLIC_MASTER_SEC` | `getMasterSec()` | Gate admin de licencias |
 | `NEXT_PUBLIC_CLIENT_ID` | `getClientId()` | Identificador de cliente para SSE |
 | `NEXT_PUBLIC_EVENT_PUSHER_KEY` | `getEventPusherKey()` | API key para el stream de eventos SSE |
 | `NEXT_PUBLIC_EVENT_PUSHER_URL` | `getEventPusherUrl()` | Origen del servidor de eventos SSE. Vacío = ruta relativa `/events/stream` contra el mismo origen (reverse proxy). Si se define, solo el origen, sin `/events/stream`. Cross-origin requiere CORS en el event-pusher: `Access-Control-Allow-Origin`, `Access-Control-Allow-Headers: X-Api-Key`, `Access-Control-Allow-Methods: GET` |
 | `NEXT_PUBLIC_APP_ENV` | `getAppEnv()` | Ambiente del despliegue: `production`, `staging`, `qa` o `test` |
+| `NEXT_PUBLIC_V1_ADAPTERS` | `getV1AdaptersOverride()` | Freno de emergencia de los adaptadores del REST nuevo. Vacío = automático (los que anuncia `GET /v1/meta`); `off` = ninguno; `-users.list,-users.get` = todos menos esos |
 | `NEXT_PUBLIC_SHOW_TEST_ENV_BANNER` | `getTestEnvironmentIndicator()` | `true` muestra la franja "Ambiente de pruebas" en test/qa/staging (ver abajo) |
 
 ### Franja de ambiente de pruebas

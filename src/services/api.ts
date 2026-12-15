@@ -1,11 +1,15 @@
 import { getWebhookBaseUrl } from '@/lib/runtime-config';
+import { getAuthToken } from '@/services/auth-token';
+import {
+    createApiRequestError,
+    createTimeoutError,
+    errorMessageFrom,
+    readErrorBody,
+    type ApiRequestError,
+} from '@/services/http-errors';
+import { resolveLegacyAdapter } from '@/services/legacy-adapters';
 
-export interface ApiRequestError extends Error {
-    status?: number;
-    data?: unknown;
-    isHttpError?: boolean;
-    isTimeout?: boolean;
-}
+export type { ApiRequestError } from '@/services/http-errors';
 
 /** Suggested `timeoutMs` values: CRUD mutations vs. AI flows, exports and bulk operations. */
 export const REQUEST_TIMEOUT_MS = {
@@ -31,13 +35,6 @@ export const isTimeoutError = (error: unknown): boolean =>
 export const isAbortError = (error: unknown): boolean =>
     error instanceof DOMException && error.name === 'AbortError';
 
-const getToken = (): string | null => {
-    if (typeof window !== 'undefined') {
-        return localStorage.getItem('token');
-    }
-    return null;
-};
-
 const buildUrl = (endpoint: string, params?: Record<string, string>, query?: Record<string, string>): string => {
     let url = endpoint;
     if (params) {
@@ -53,20 +50,6 @@ const buildUrl = (endpoint: string, params?: Record<string, string>, query?: Rec
     return url;
 };
 
-const createApiRequestError = (message: string, status: number, data: unknown): ApiRequestError => {
-    const error = new Error(message) as ApiRequestError;
-    error.status = status;
-    error.data = data;
-    error.isHttpError = true;
-    return error;
-};
-
-const createTimeoutError = (timeoutMs: number): ApiRequestError => {
-    const error = new Error(`Request timed out after ${timeoutMs}ms`) as ApiRequestError;
-    error.isTimeout = true;
-    return error;
-};
-
 const apiRequest = async (
     method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
     endpoint: string,
@@ -76,7 +59,14 @@ const apiRequest = async (
     responseType: 'json' | 'blob' = 'json',
     options: ApiRequestOptions = {}
 ): Promise<any> => {
-    const token = getToken();
+    // Ruta vieja ya migrada: la atiende el REST nuevo (/v1) a través de su adaptador, que devuelve la misma
+    // forma que la página ya usa. Solo si el backend la anuncia en /v1/meta (contra n8n: nunca).
+    const adapter = await resolveLegacyAdapter(method, endpoint);
+    if (adapter) {
+        return adapter.handle({ data, params, query, responseType, options });
+    }
+
+    const token = getAuthToken();
     const url = buildUrl(endpoint, params, query);
 
     const headers: Record<string, string> = {
@@ -122,42 +112,12 @@ const apiRequest = async (
     try {
         const response = await fetch(url, config);
         if (!response.ok) {
-            // For 400 status codes, throw error with data for proper handling
-            if (response.status === 400) {
-                const text = await response.text();
-                let errorData;
-                try {
-                    errorData = text.trim() ? JSON.parse(text) : {};
-                } catch {
-                    errorData = {};
-                }
-                throw createApiRequestError(errorData?.message || errorData?.error || 'Validation error', response.status, errorData);
-            }
-            // For other status codes (401, 403, 404, 500+), throw errors as before
-            const text = await response.text();
-            let errorData;
-            try {
-                errorData = text.trim() ? JSON.parse(text) : {};
-            } catch {
-                errorData = {};
-            }
-
-            // Create detailed error message
-            let errorMessage = `HTTP error! status: ${response.status}`;
-
-            // Extract error message from different response formats
-            if (errorData.message) {
-                errorMessage = errorData.message;
-            } else if (errorData.error) {
-                errorMessage = errorData.error;
-            } else if (Array.isArray(errorData) && errorData[0]?.message) {
-                errorMessage = errorData[0].message;
-            } else if (Array.isArray(errorData) && errorData[0]?.error) {
-                errorMessage = errorData[0].error;
-            }
-
-            // Create error object with additional context
-            throw createApiRequestError(errorMessage, response.status, errorData);
+            // Cuerpo de error de n8n ({ message } / { error } / [{ message }]) o del backend nuevo (RFC 9457:
+            // { detail, title, code, request_id, errors }). La página recibe el mismo ApiRequestError.
+            const errorData = await readErrorBody(response);
+            const fallback = response.status === 400 ? 'Validation error' : `HTTP error! status: ${response.status}`;
+            const body = response.status === 400 && Array.isArray(errorData) ? {} : errorData;
+            throw createApiRequestError(errorMessageFrom(body, fallback), response.status, errorData);
         }
         if (responseType === 'blob') {
             return await response.blob();

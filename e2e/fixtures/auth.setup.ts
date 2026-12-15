@@ -13,10 +13,17 @@ setup('authenticate', async ({ page }) => {
   if (token) {
     // Sesión con un token dado (E2E_TOKEN en .env.local): sin pasar por el formulario de login.
     // El front arma la sesión igual que después de un login: lee el token y pide /auth/me.
-    await page.goto('/login');
-    await page.evaluate((t) => localStorage.setItem('token', t), token);
+    // El token se pone antes de que cargue la app (no desde /login seguido de otra navegación: esa
+    // navegación corta el /auth/me en vuelo y AuthContext toma el corte como sesión inválida y borra el token).
+    await page.addInitScript((t) => {
+      if (!localStorage.getItem('token')) localStorage.setItem('token', t);
+    }, token);
     await page.goto('/');
     await expectNotOnLogin(page);
+    // Sesión armada (AuthContext guarda el usuario después de /auth/me) antes de guardar el estado.
+    await page.waitForFunction(() => !!localStorage.getItem('user') && !!localStorage.getItem('token'), null, {
+      timeout: 30_000,
+    });
   } else {
     if (!email || !password) {
       throw new Error('Faltan E2E_TOKEN, o E2E_USER y E2E_PASS (en .env.local o .env)');
@@ -26,7 +33,8 @@ setup('authenticate', async ({ page }) => {
 
     // La página muestra un video de intro antes de mostrar el formulario.
     // Disparamos el evento 'ended' del video para saltar la espera.
-    await page.waitForSelector('video', { timeout: 10_000 });
+    // En pantallas angostas no hay video: se espera el video o el formulario, lo que aparezca primero.
+    await page.locator('video, #email').first().waitFor({ state: 'visible', timeout: 10_000 });
     await page.evaluate(() => {
       const video = document.querySelector('video');
       if (video) video.dispatchEvent(new Event('ended'));

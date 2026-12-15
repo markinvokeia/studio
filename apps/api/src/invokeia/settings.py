@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     jwt_secret: SecretStr | None = None
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
+    # Vuelta atrás por operación: el front deja de usar /v1 para estas (vuelve a n8n). Ej.: users.list
+    v1_disabled_operations: Annotated[list[str], NoDecode] = []
     gateway_timeout_s: float = 300.0
     log_level: str = "INFO"
     # Multitenant desde el día uno: mientras haya un solo cliente por base, el tenant sale de acá.
@@ -61,7 +63,7 @@ class Settings(BaseSettings):
     def _strip_slash(cls, v: str) -> str:
         return v.rstrip("/")
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "v1_disabled_operations", mode="before")
     @classmethod
     def _split_origins(cls, v: object) -> object:
         if isinstance(v, str):

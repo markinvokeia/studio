@@ -5,6 +5,8 @@
  *   0. Mismos datos             recrea dev-migration desde DEV + revisiones (pnpm api:db:clone --confirm)
  *   1. Calidad del backend      ruff + mypy                              (pnpm api:check)
  *   2. Unitarias del backend    pytest, sin red                          (pnpm api:test)
+ *      y del front              vitest: adaptadores, cliente /v1, errores (pnpm test:unit)
+ *      cliente /v1 al día       OpenAPI y tipos generados                (pnpm api:client --check)
  *   3. Paridad n8n ↔ local      mismo pedido a los dos, misma respuesta  (pnpm api:parity)
  *   4. E2E en modo local        specs de e2e/migration-suite.json        (playwright, front → backend local)
  *
@@ -15,7 +17,7 @@
  *
  *   pnpm test:migration                       # todo, etiqueta 'latest'
  *   pnpm test:migration -- --label 03-docs-e2e
- *   pnpm test:migration -- --skip e2e         # saltear pasos: sync, check, unit, parity, e2e (separados por coma)
+ *   pnpm test:migration -- --skip e2e         # saltear pasos: sync, check, unit, front-unit, client, parity, e2e (separados por coma)
  *
  * Salida: apps/api/parity-reports/<etiqueta>-suite.{md,json} (+ <etiqueta>.{md,json} de la paridad y
  * <etiqueta>.playwright.json de Playwright). Esos JSON son los que se cargan en la planilla de seguimiento.
@@ -63,6 +65,8 @@ run('check', 'uv', ['run', 'ruff', 'check', '.'], { cwd: API });
 run('check-mypy', 'uv', ['run', 'mypy', 'src'], { cwd: API });
 const unitXml = path.join(REPORTS, `${label}.junit.xml`);
 run('unit', 'uv', ['run', 'pytest', '-q', '-p', 'no:cacheprovider', `--junitxml=${unitXml}`], { cwd: API });
+run('front-unit', 'pnpm', ['-s', 'test:unit']);
+run('client', 'node', ['scripts/migration/gen-v1-client.mjs', '--check']);
 
 // 3
 if (!skip.has('parity') && !(await up(`${LOCAL_API}/_health`))) {

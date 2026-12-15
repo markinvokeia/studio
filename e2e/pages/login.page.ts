@@ -13,9 +13,12 @@ export class LoginPage {
     await this.skipIntroVideo();
   }
 
-  /** Dispara el evento 'ended' del video de intro para mostrar el formulario de inmediato. */
+  /**
+   * Dispara el evento 'ended' del video de intro para mostrar el formulario de inmediato.
+   * En pantallas angostas (mobile-chrome) la página no monta el video: se espera el que aparezca primero.
+   */
   async skipIntroVideo() {
-    await this.page.waitForSelector('video', { timeout: 10_000 });
+    await this.page.locator('video, #email').first().waitFor({ state: 'visible', timeout: 10_000 });
     await this.page.evaluate(() => {
       const video = document.querySelector('video');
       if (video) video.dispatchEvent(new Event('ended'));

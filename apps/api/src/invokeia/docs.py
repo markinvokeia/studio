@@ -36,9 +36,15 @@ para probar las rutas desde esta página.
 
 ### Errores
 
-Misma forma que lee `src/services/api.ts`:
-`{ "message", "error", "code", "request_id", "details"? }`. Los errores de validación son **400**
-(no 422).
+**RFC 9457** (`application/problem+json`): `{ "type", "title", "status", "detail", "code", "instance",
+"request_id", "errors"? }`. Los errores de validación son **422** con `errors: [{ "field", "message" }]`.
+Mientras haya páginas que lo lean, también viaja `message` (= `detail`).
+
+### Front
+
+`GET /v1/meta` lista las operaciones encendidas. El front genera su cliente de este OpenAPI
+(`pnpm api:client`, en `src/services/v1/schema.d.ts`) y cada ruta vieja migrada tiene un adaptador en
+`src/services/legacy-adapters/` que llama a `/v1` y devuelve la forma de siempre.
 """
 
 TAGS: list[dict[str, Any]] = [

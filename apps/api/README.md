@@ -74,6 +74,17 @@ Con el backend arriba (`pnpm api:dev`):
 Solo aparecen las rutas **ya implementadas en Python**. En producción (`APP_ENV=production`) la
 documentación se apaga sola, para no publicar el mapa de la API.
 
+## El front y el REST nuevo
+
+- **Contrato:** cada ruta migrada va bajo `/v1` con un `operation_id` con punto (`users.list`).
+  `pnpm api:client` vuelca el OpenAPI a `apps/api/openapi.json` y genera los tipos del front
+  (`src/services/v1/schema.d.ts`); la suite falla si quedaron viejos.
+- **`GET /v1/meta`** lista las operaciones encendidas. El front enciende el adaptador de una ruta vieja
+  (`src/services/legacy-adapters/`) solo si su operación figura ahí; contra n8n la ruta no existe y todo
+  sigue yendo a `/webhook`.
+- **Vuelta atrás por operación:** `V1_DISABLED_OPERATIONS=users.list` en `.env` (la página vuelve a n8n en
+  ≤ 5 min, sin tocar el front). En el front, `NEXT_PUBLIC_V1_ADAPTERS=off` es el freno de emergencia.
+
 ## Worker, Redis y outbox
 
 | Comando | Qué hace |

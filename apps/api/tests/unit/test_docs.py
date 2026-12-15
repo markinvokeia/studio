@@ -55,6 +55,12 @@ def test_en_produccion_la_documentacion_se_apaga(monkeypatch: pytest.MonkeyPatch
 def test_gateway_routes_lista_lo_migrado(monkeypatch: pytest.MonkeyPatch) -> None:
     body = _client(monkeypatch, "local").get("/_gateway/routes").json()
     assert body["python"] == [
-        {"method": "POST", "path": "/v1/api/auth/login", "name": "Login", "tags": ["auth"]}
+        {"method": "POST", "path": "/v1/api/auth/login", "name": "Login", "tags": ["auth"]},
+        {
+            "method": "GET",
+            "path": "/v1/meta",
+            "name": "Operaciones REST que atiende este backend",
+            "tags": ["sistema"],
+        },
     ]
     assert body["everything_else"] == "n8n (gateway)"

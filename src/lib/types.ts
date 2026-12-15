@@ -5645,3 +5645,20 @@ export interface PatientFile {
   sessionId?: string;
   sessionDate?: string;
 }
+
+/** Error del backend nuevo (RFC 9457, `application/problem+json`). Ver docs/backend-migration/11 (D10). */
+export interface ProblemDetails {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  /** Código estable del error (`appointment.overlap`, `auth.forbidden`…): para decidir en el código. */
+  code?: string;
+  instance?: string;
+  /** Id del request: el mismo de la cabecera X-Request-Id y del registro de ejecución del backend. */
+  request_id?: string;
+  /** Errores de validación (422), por campo. */
+  errors?: Array<{ field: string; message: string }>;
+  /** Copia de `detail` mientras haya páginas que lean `message`. */
+  message?: string;
+}

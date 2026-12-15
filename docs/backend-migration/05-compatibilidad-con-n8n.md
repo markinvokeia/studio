@@ -27,14 +27,24 @@ Hoy las páginas y los servicios del front llaman `api.get/post(API_ROUTES.X, �
 ```
 página ──► api.post(API_ROUTES.APPOINTMENTS_UPSERT, body)      (sin cambios)
              │
-             ▼  src/services/api.ts
-        ¿la ruta está en legacyAdapters?
-             ├─ no ─► fetch(`${apiUrl}/webhook/...`)            (gateway → n8n de DEV)
-             └─ sí ─► adapter.call(v1Client, body)               (REST nuevo)
-                       └─ adapter.toLegacy(respuesta)            (la forma que la página ya usa)
+             ▼  src/services/api.ts → resolveLegacyAdapter(método, ruta)
+        ¿la ruta tiene adaptador y GET /v1/meta anuncia su operación?
+             ├─ no ─► fetch(`${apiUrl}/webhook/...`)            (gateway → n8n de DEV, o n8n directo)
+             └─ sí ─► adapter.handle({ data, params, query })   (llama a /v1 con el cliente generado)
+                       └─ devuelve la forma que la página ya usa
 ```
 
-- `src/services/legacy-adapters/<módulo>.ts`: un adaptador por ruta vieja migrada. Recibe lo que la página manda, llama al cliente generado y devuelve la respuesta con la forma de antes. Los errores RFC 9457 se pasan a la forma que lee `api.ts`.
+Implementado en `f0-feat0.8`:
+
+| Pieza | Dónde | Qué hace |
+| --- | --- | --- |
+| Registro | `src/services/legacy-adapters/index.ts` | `ADAPTERS`: cada adaptador declara `operation` (operationId de `/v1`, p. ej. `users.list`), `method`, `route` (la plantilla de `API_ROUTES` que pasa la página, o un patrón) y `replaces` (workflow y nodos de n8n). Las rutas sin adaptador no pagan nada: ni siquiera consultan `/v1/meta` |
+| Encendido | `src/services/legacy-adapters/capabilities.ts` | Consulta `GET /v1/meta` una vez (5 min de caché; 1 min si falla). **Contra n8n esa ruta no existe: ningún adaptador se enciende y todo va a `/webhook`**, así que en el front lo único que cambia es `NEXT_PUBLIC_API_URL` |
+| Vuelta atrás | Backend: `V1_DISABLED_OPERATIONS=users.list,…` · Front: `NEXT_PUBLIC_V1_ADAPTERS=off` o `-users.list` | La operación apagada deja de figurar en `/v1/meta` y la página vuelve a n8n sin desplegar el front (en ≤ 5 min) |
+| Cliente generado | `src/services/v1/schema.d.ts` (de `apps/api/openapi.json`) + `src/services/v1/client.ts` | `pnpm api:client` vuelca el OpenAPI de FastAPI y genera los tipos (`openapi-typescript`); `v1Client()` es `openapi-fetch` con el token del usuario. `callV1()` aplica `timeoutMs`/`signal` como `api.ts`. `pnpm api:client --check` falla si el contrato cambió sin regenerar |
+| Errores | `src/services/http-errors.ts` | `api.ts` y `callV1()` arman el mismo `ApiRequestError`: `message` (de `message`/`detail`/`error`/`title`), `status`, `data`, y si es RFC 9457 además `problem`, `code` y `requestId` |
+| Tests | `pnpm test:unit` (vitest) | Ruta migrada → `/v1` y forma vieja; contra n8n → `/webhook`; apagado en backend y en front; error RFC 9457 → `ApiRequestError`; token; timeout |
+
 - Si una ruta vieja quedó **fusionada** en otra operación (por ejemplo, `link_invoice` ahora va dentro de `POST /v1/appointments`), su adaptador resuelve el caso: o la página ya manda todo junto, o el adaptador hace la llamada que corresponde. Solo cuando no hay forma limpia se toca la página, lo mínimo.
 - Lo nuevo que se escriba en el front usa el cliente generado directo, sin adaptador.
 - Cada adaptador tiene tests unitarios (entrada vieja → llamada REST → salida vieja) y fecha de baja: cuando la página se toca por otro motivo, pasa al cliente generado y el adaptador se borra.

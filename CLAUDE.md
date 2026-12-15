@@ -20,6 +20,9 @@ pnpm api:dev          # Python backend (apps/api) on :8000; migrated routes in P
 pnpm dev:local        # Front on :3000 pointing to the local backend (only NEXT_PUBLIC_API_URL changes)
 pnpm api:test         # Backend unit tests · pnpm api:parity: n8n DEV vs local, same responses · pnpm api:check: ruff + mypy
 pnpm api:worker       # Taskiq worker (outbox + jobs) · pnpm api:scheduler: crons (one instance) · pnpm infra:up: local Redis
+pnpm api:client       # Regenerate the /v1 TS client (apps/api/openapi.json → src/services/v1/schema.d.ts); --check fails if stale
+pnpm api:db:clone     # Recreate dev-migration from DEV + Alembic revisions (--confirm) · pnpm migration:dates: classify naive date columns
+pnpm test:unit        # Front unit tests (vitest: src/**/*.test.ts)
 ```
 
 **Before committing:** Always run `pnpm typecheck && pnpm lint`. The pre-commit hook (`.githooks/pre-commit`, set by `pnpm install`) regenerates the product map and blocks the commit if an assistant guide broke; when `src/messages/` is staged it also runs `i18n:check --staged` and blocks on missing keys or mismatched placeholders.

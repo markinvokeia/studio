@@ -7,6 +7,7 @@ export interface RuntimeConfig {
   eventPusherUrl: string;
   appEnv: string;
   showTestEnvBanner: string;
+  v1Adapters: string;
 }
 
 declare global {
@@ -31,6 +32,7 @@ function getRuntimeConfig(): Partial<RuntimeConfig> {
     eventPusherUrl: process.env.NEXT_PUBLIC_EVENT_PUSHER_URL,
     appEnv: process.env.NEXT_PUBLIC_APP_ENV,
     showTestEnvBanner: process.env.NEXT_PUBLIC_SHOW_TEST_ENV_BANNER,
+    v1Adapters: process.env.NEXT_PUBLIC_V1_ADAPTERS,
   };
 }
 
@@ -40,6 +42,15 @@ export function getApiUrl(): string {
 
 export function getWebhookBaseUrl(): string {
   return `${getApiUrl()}/webhook`;
+}
+
+/**
+ * Freno de emergencia de los adaptadores del REST nuevo (`src/services/legacy-adapters/`).
+ * Vacío = automático (se encienden las operaciones que anuncia `GET /v1/meta`); `off` = ninguno;
+ * `-users.list,-users.get` = todos menos esos. Ver docs/backend-migration/05.
+ */
+export function getV1AdaptersOverride(): string {
+  return (getRuntimeConfig().v1Adapters || process.env.NEXT_PUBLIC_V1_ADAPTERS || '').trim();
 }
 
 export function getLicenseKey(): string {

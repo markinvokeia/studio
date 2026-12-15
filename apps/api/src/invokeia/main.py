@@ -22,6 +22,7 @@ from invokeia.core.redis import ping as redis_ping
 from invokeia.docs import gateway_router, install_bearer_scheme, openapi_kwargs
 from invokeia.gateway.middleware import GatewayMiddleware
 from invokeia.gateway.proxy import close_client, proxy_to_n8n
+from invokeia.meta import meta_router
 from invokeia.settings import get_settings
 
 # Routers de los módulos migrados (se agregan acá, en orden de migración).
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
         app.include_router(gateway_router(app))
     for router in V1_ROUTERS:
         app.include_router(router, prefix="/v1")
+    app.include_router(meta_router(app), prefix="/v1")
 
     @app.api_route(
         "/webhook/{path:path}",

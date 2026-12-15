@@ -34,7 +34,7 @@ En paralelo y desde ya: las correcciones de seguridad urgentes (U1–U8 de [03](
 | **Modelo de fechas** | `core/dates`, regla `DTZ`, zona en clínica/sede (revisión `0005`, en `dev-migration`), clasificación de columnas ([12](12-modelo-de-fechas.md)) | Hecho (`f0-feat0.7`); la zona del tenant llega con la fase 2 |
 | Seguridad base | Verificar el JWT de n8n (mismo secreto), `require(...)`, `@public`, catálogo de permisos con bitset | Pendiente (falta el secreto JWT) |
 | Puertos de integración | Interfaces en `core/ports` y el primer adaptador de cada uno cuando lo pida un módulo | Pendiente |
-| Contrato y front | Cliente generado en `src/services/v1/`, mecanismo de adaptadores en `api.ts`, `api.ts` entiende RFC 9457 | Pendiente |
+| Contrato y front | Cliente generado en `src/services/v1/` (`pnpm api:client`), adaptadores en `api.ts` encendidos por `GET /v1/meta`, vuelta atrás por operación, `api.ts` entiende RFC 9457, vitest (`pnpm test:unit`) | Hecho (`f0-feat0.8`) |
 | CI | Ruff (`S608`, `DTZ`), mypy estricto, pytest, Schemathesis, typecheck y lint del front | Pendiente |
 
 ## 3. Fase 1 · Módulos en DEV
