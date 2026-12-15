@@ -21,6 +21,7 @@ import { useAuth } from '@/context/AuthContext';
 import { usePatientPortal } from '@/hooks/usePatientPortal';
 import { usePermissions } from '@/hooks/usePermissions';
 import { routeToHelpScope } from '@/lib/help/help-id';
+import { consumeReturnTo } from '@/services/session-events';
 import { cn } from '@/lib/utils';
 import { navItems, type NavItem } from '@/config/nav';
 import { DASHBOARD_PERMISSIONS, LICENSING_PERMISSIONS } from '@/constants/permissions';
@@ -97,7 +98,12 @@ export function PrivateRoute({
         // efecto, disparado por el mismo cambio de `user`, mandaba a `/`. El
         // ganador era impredecible y por eso el paciente caía en la raíz.
         const cameFromPatientLogin = pathname === `/${locale}/patient-login`;
-        router.replace(cameFromPatientLogin || isPatientOnly ? `/${locale}/my-profile` : `/${locale}`);
+        // Si la sesión había vencido en una pantalla, se vuelve a esa pantalla (U4).
+        const returnTo = consumeReturnTo();
+        const fallback = cameFromPatientLogin || isPatientOnly ? `/${locale}/my-profile` : `/${locale}`;
+        const backToStaffPage = returnTo && !cameFromPatientLogin && !isPatientOnly && !returnTo.includes('/my-profile');
+        const backToPatientPage = returnTo && (cameFromPatientLogin || isPatientOnly) && returnTo.includes('/my-profile');
+        router.replace(backToStaffPage || backToPatientPage ? returnTo : fallback);
       } else if (user && isPatientOnly && !isPatientPortalPage) {
         // Confinamiento duro, sólo para quien no tiene ningún rol de staff: no
         // accede a ninguna página del dashboard aunque escriba la URL a mano.

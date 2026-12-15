@@ -8,6 +8,7 @@ import {
     type ApiRequestError,
 } from '@/services/http-errors';
 import { resolveLegacyAdapter } from '@/services/legacy-adapters';
+import { isSessionRejected, notifySessionExpired } from '@/services/session-events';
 
 export type { ApiRequestError } from '@/services/http-errors';
 
@@ -114,7 +115,11 @@ const apiRequest = async (
         if (!response.ok) {
             // Cuerpo de error de n8n ({ message } / { error } / [{ message }]) o del backend nuevo (RFC 9457:
             // { detail, title, code, request_id, errors }). La página recibe el mismo ApiRequestError.
-            const errorData = await readErrorBody(response);
+            const { data: errorData, text: errorText } = await readErrorBody(response);
+            // Token vencido o inválido: AuthContext cierra la sesión y lleva al login (U4).
+            if (token && isSessionRejected(response.status, errorText)) {
+                notifySessionExpired(token);
+            }
             const fallback = response.status === 400 ? 'Validation error' : `HTTP error! status: ${response.status}`;
             const body = response.status === 400 && Array.isArray(errorData) ? {} : errorData;
             throw createApiRequestError(errorMessageFrom(body, fallback), response.status, errorData);

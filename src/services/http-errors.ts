@@ -58,12 +58,12 @@ export const errorMessageFrom = (data: unknown, fallback: string): string => {
     return fallback;
 };
 
-/** Lee el cuerpo de una respuesta de error como JSON (o `{}` si no lo es). */
-export const readErrorBody = async (response: Response): Promise<unknown> => {
+/** Cuerpo de una respuesta de error: el texto tal cual y, si es JSON, ya parseado (si no, `{}`). */
+export const readErrorBody = async (response: Response): Promise<{ data: unknown; text: string }> => {
     const text = await response.text();
     try {
-        return text.trim() ? JSON.parse(text) : {};
+        return { data: text.trim() ? JSON.parse(text) : {}, text };
     } catch {
-        return {};
+        return { data: {}, text };
     }
 };

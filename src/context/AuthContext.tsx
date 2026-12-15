@@ -1,10 +1,11 @@
 'use client';
 
-import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { API_ROUTES } from '@/constants/routes';
 import { AuthUser, Sede } from '@/lib/types';
-import api from '@/services/api';
+import api, { type ApiRequestError } from '@/services/api';
+import { onSessionExpired, rememberReturnTo } from '@/services/session-events';
 
 export type ActiveSede = {
   id: string;
@@ -52,15 +53,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sedes, setSedes] = useState<Sede[]>([]);
   const [activeSedeId, setActiveSedeId] = useState<string | null>(null);
 
+  // Si el último /auth/me falló porque el backend rechazó el token (no por la red).
+  const authRejectedRef = useRef(false);
+
   const fetchAuthUser = async (): Promise<AuthUser | null> => {
+    authRejectedRef.current = false;
     try {
       const data = await api.get(API_ROUTES.AUTH_ME);
       return data as AuthUser;
     } catch (error) {
       console.error('Failed to fetch auth user:', error);
+      const apiError = error as ApiRequestError;
+      // /auth/me solo pide un token válido: 401/403 = el backend rechazó el token.
+      authRejectedRef.current =
+        apiError?.isHttpError === true && (apiError.status === 401 || apiError.status === 403);
       return null;
     }
   };
+
+  const clearSession = () => {
+    setUser(null);
+    setActiveCashSession(null);
+    setSedes([]);
+    setActiveSedeId(null);
+    localStorage.removeItem('user');
+    localStorage.removeItem('token');
+  };
+
+  // Token vencido o inválido en cualquier llamada (U4): se cierra la sesión sin pedir logout al backend
+  // (el token ya no sirve) y PrivateRoute lleva al login. Se recuerda la ruta para volver después.
+  useEffect(
+    () =>
+      onSessionExpired(() => {
+        const { pathname, search } = window.location;
+        if (!/\/(login|patient-login|reset-password|set-first-password)(\/|$)/.test(pathname)) {
+          rememberReturnTo(pathname + search);
+        }
+        clearSession();
+      }),
+    [],
+  );
 
   // Memoizados: este provider se vuelve a renderizar con cada consulta de la
   // sesión de caja (p. ej. al volver a la pestaña). Si estos valores fueran
@@ -161,7 +193,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           localStorage.setItem('user', JSON.stringify(basicUser));
           await loadSedes();
           await loadActiveSede();
-        } else {
+        } else if (authRejectedRef.current) {
+          // Solo si el backend rechazó el token. Antes se borraba ante cualquier error (también un corte
+          // de red o una navegación a mitad del pedido) y la persona quedaba deslogueada sin motivo.
           localStorage.removeItem('token');
         }
       }
@@ -232,12 +266,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Logout request failed:", error);
     } finally {
-      setUser(null);
-      setActiveCashSession(null);
-      setSedes([]);
-      setActiveSedeId(null);
-      localStorage.removeItem('user');
-      localStorage.removeItem('token');
+      clearSession();
     }
   };
 

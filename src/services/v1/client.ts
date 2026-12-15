@@ -4,6 +4,7 @@ import { getApiUrl } from '@/lib/runtime-config';
 import type { ApiRequestOptions } from '@/services/api';
 import { getAuthToken } from '@/services/auth-token';
 import { createApiRequestError, createTimeoutError, errorMessageFrom } from '@/services/http-errors';
+import { notifySessionExpired } from '@/services/session-events';
 
 import type { paths } from './schema';
 
@@ -80,6 +81,9 @@ export async function callV1<T>(
         const call = run(controller?.signal);
         const { data, error, response } = await (aborted ? Promise.race([call, aborted]) : call);
         if (!response.ok) {
+            // El backend nuevo responde 401 con token inválido o vencido.
+            const token = getAuthToken();
+            if (response.status === 401 && token) notifySessionExpired(token);
             throw createApiRequestError(
                 errorMessageFrom(error, `HTTP error! status: ${response.status}`),
                 response.status,
