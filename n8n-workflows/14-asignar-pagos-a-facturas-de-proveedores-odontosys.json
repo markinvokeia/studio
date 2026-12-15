@@ -1,0 +1,2528 @@
+{
+  "id": "lTjK6sERAUQ7qCEf",
+  "name": "14 · Asignar Pagos a Facturas de Proveedores (Odontosys)",
+  "active": true,
+  "versionId": "56a65383-e9d5-4852-b2ff-ae4485aeb7fc",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "791fdf46-0f58-438a-9463-e714737c515c",
+      "name": "Clic to Import Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Facturas de compra impagadas / parcialmente pagadas\n-- JOIN con users para obtener users.external_id (= ID_PROVEEDOR en el Excel)\n-- COALESCE(external_id, internal_id) para compatibilidad con importaciones anteriores\nSELECT\n  i.id::text                                        AS invoice_id,\n  i.user_id::text                                   AS user_id,\n  i.doc_no,\n  ROUND(i.total,       2)::float                    AS total,\n  ROUND(i.paid_amount, 2)::float                    AS paid_amount,\n  ROUND(i.total - i.paid_amount, 2)::float          AS pending,\n  i.payment_state,\n  i.currency,\n  COALESCE(i.notes, '')                             AS notes,\n  (i.created_at::date)::text                        AS created_at,\n  COALESCE(u.internal_id, '')        AS supplier_external_id,\n  u.name                                            AS supplier_name,\n  COALESCE(u.email, '')                             AS supplier_email,\n  i.external_id\nFROM   public.invoices i\nJOIN   public.users u ON u.id = i.user_id\nWHERE  i.is_sales      = false\n  AND  i.type          = 'invoice'\n  AND  i.status        = 'booked'\n  AND  i.payment_state IN ('unpaid', 'partially_paid')\nORDER BY COALESCE(u.internal_id, ''), i.created_at ASC",
+        "options": {}
+      },
+      "id": "2c4964a2-4645-4345-83d7-f17f9484a3ba",
+      "name": "Postgres: Obtener facturas impagadas",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -1904,
+        -80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "ce886336-6f06-4063-b5b5-90438b63c6c2",
+      "name": "Aggregate: Facturas",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -1680,
+        -80
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1czUfHr8tQgIP0V-cDAK3a4i5QTVI4MQg1ncGgzXm-pA",
+          "mode": "list",
+          "cachedResultName": "MARK-pago_a_proveedores"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1322876576,
+          "mode": "list",
+          "cachedResultName": "pago_a_proveedores"
+        },
+        "combineFilters": "OR",
+        "options": {}
+      },
+      "id": "f552c043-99b9-44c5-9370-990648c7d723",
+      "name": "Leer pago_a_proveedores (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1456,
+        -80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "LFJDvWZCGZC83ojw",
+          "name": "Google Sheets account 2"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function toISODate(raw) {\n  if (!raw) return null;\n  const s = String(raw).trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const parts = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);\n  if (parts) {\n    const [, m, d, y] = parts;\n    return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;\n  }\n  const dt = new Date(s);\n  if (!isNaN(dt)) return dt.toISOString().slice(0, 10);\n  return s.slice(0, 10);\n}\n\nconst ROUND2 = v => Math.round((v + Number.EPSILON) * 100) / 100;\n\nconst API_BASE  = 'https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/'.replace(/\\/$/, '');\n// Seguridad: antes había un JWT fijo acá. Ahora se usa el de quien dispara el proceso.\nconst API_TOKEN = (() => {\n  try {\n    const headers = $('create-payments-import').first().json.headers || {};\n    const token = String(headers.authorization || '').replace(/^Bearer\\s+/i, '');\n    if (token) return token;\n  } catch (e) { /* ejecutado sin el webhook */ }\n  throw new Error('Falta el token: este proceso llama a otros webhooks con la sesión de quien lo dispara (POST /webhook/create-payments-import con Authorization: Bearer). El token fijo se quitó por seguridad.');\n})();\n\nasync function apiFetch(path, opts = {}) {\n  const url = path.startsWith('http') ? path : `${API_BASE}${path}`;\n  const method = (opts.method ?? 'GET').toUpperCase();\n  const reqOpts = {\n    method,\n    url,\n    headers: { Authorization: `Bearer ${API_TOKEN}`, ...(opts.headers ?? {}) },\n  };\n  if (opts.body) {\n    reqOpts.body = typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body;\n    reqOpts.json = true;\n  }\n  return await helpers.httpRequest(reqOpts);\n}\n\n// ─── 1. Métodos de pago ───────────────────────────────────────────────────────\nconst METHOD_MAP = [\n  [['efectivo', 'contado', 'cash'],                        'cash'],\n  [['tarjeta', 'crédito', 'credito', 'débito', 'debito'],  'card'],\n  [['transferencia', 'depósito', 'deposito', 'transfer'],  'transfer'],\n  [['cheque', 'check'],                                    'check'],\n];\nfunction mapMethodCode(raw) {\n  const s = String(raw ?? '').toLowerCase();\n  return METHOD_MAP.find(([keys]) => keys.some(k => s.includes(k)))?.[1] ?? 'cash';\n}\n\nlet paymentMethods = [];\ntry {\n  const pmData = await apiFetch('/metodospago/all');\n  paymentMethods = Array.isArray(pmData) ? pmData : (pmData.payment_methods ?? pmData.data ?? []);\n} catch (_) {}\n\nfunction resolveMethod(code) {\n  const match = paymentMethods.find(pm =>\n    (pm.code ?? '').toLowerCase() === code ||\n    (pm.name ?? '').toLowerCase().includes(code)\n  );\n  const fallback = paymentMethods[0];\n  return match\n    ? { id: String(match.id), name: match.name }\n    : { id: fallback ? String(fallback.id) : null, name: fallback?.name ?? code };\n}\n\n// ─── 2. Facturas desde Postgres ───────────────────────────────────────────────\nconst pgData = $('Aggregate: Facturas').first().json.data ?? [];\n\nconst invoices = pgData.map(i => ({\n  id:              String(i.invoice_id),\n  user_id:         String(i.user_id),\n  supplier_ext_id: String(i.supplier_external_id ?? ''),\n  supplier_name:   String(i.supplier_name ?? ''),\n  supplier_email:  String(i.supplier_email ?? ''),\n  doc_no:          String(i.doc_no ?? ''),\n  total:           ROUND2(parseFloat(i.total)       || 0),\n  paid_amount:     ROUND2(parseFloat(i.paid_amount) || 0),\n  pending:         ROUND2(parseFloat(i.pending)     || 0),\n  currency:        i.currency || 'UYU',\n  notes:           String(i.notes ?? ''),\n  created_at:      String(i.created_at ?? ''),\n})).filter(i => i.pending > 0.001 && i.supplier_ext_id !== '');\n\n// ─── 3. Filas del sheet ───────────────────────────────────────────────────────\nconst excelPayments = $input.all()\n  .map(i => i.json)\n  .filter(r => parseFloat(String(r['IMPORTE'] ?? '0').replace(',', '.')) > 0)\n  .map(r => ({\n    supplier_ext_id: String(r['ID_PROVEEDOR'] ?? '').trim(),\n    invoice_ref:     String(r['ID_FACTURA']   ?? '').trim(),\n    payment_date:    toISODate(String(r['FECHA'] ?? '')),\n    method_code:     mapMethodCode(r['FORMA_DE_PAGO']),\n    method_raw:      String(r['FORMA_DE_PAGO'] ?? ''),\n    description:     String(r['CONCEPTO']      ?? '').trim(),\n    amount:          ROUND2(parseFloat(String(r['IMPORTE']).replace(',', '.'))),\n    odontosys_id:    String(r['ID_RECIBO']     ?? '').trim(),\n  }))\n  .sort((a, b) => {\n    if (a.supplier_ext_id !== b.supplier_ext_id) return a.supplier_ext_id.localeCompare(b.supplier_ext_id);\n    return (a.payment_date ?? '').localeCompare(b.payment_date ?? '');\n  });\n\n// ─── 4. Agrupar por proveedor ─────────────────────────────────────────────────\nconst invBySupp = {};\nfor (const inv of invoices) {\n  if (!invBySupp[inv.supplier_ext_id]) invBySupp[inv.supplier_ext_id] = [];\n  invBySupp[inv.supplier_ext_id].push({ ...inv, _remaining: inv.pending });\n}\n\nconst payBySupp = {};\nfor (const pay of excelPayments) {\n  if (!payBySupp[pay.supplier_ext_id]) payBySupp[pay.supplier_ext_id] = [];\n  payBySupp[pay.supplier_ext_id].push(pay);\n}\n\n// ─── 5. Waterfall ─────────────────────────────────────────────────────────────\nconst paymentUpdates     = [];\nconst invoiceNoteUpdates = {};\n\nconst stats = {\n  processed_suppliers: 0,\n  payments_created:    0,\n  credits_created:     0,\n  invoices_fully_paid: 0,\n  invoices_partial:    0,\n  invoices_untouched:  0,\n  errors:              [],\n};\n\nfunction supplierOf(extId) {\n  const first = (invBySupp[extId] ?? [])[0];\n  return first\n    ? { id: first.user_id, name: first.supplier_name, email: first.supplier_email }\n    : null;\n}\n\nconst allExtIds = new Set([...Object.keys(invBySupp), ...Object.keys(payBySupp)]);\n\nfor (const suppExtId of allExtIds) {\n  if (!suppExtId) continue;\n\n  const suppInv  = invBySupp[suppExtId] ?? [];\n  const suppPays = payBySupp[suppExtId] ?? [];\n  const supplier = supplierOf(suppExtId);\n\n  if (!suppPays.length) {\n    stats.invoices_untouched += suppInv.length;\n    continue;\n  }\n\n  if (!supplier) {\n    stats.errors.push(`Proveedor «${suppExtId}» no tiene facturas — ${suppPays.length} pago(s) ignorados`);\n    continue;\n  }\n\n  stats.processed_suppliers++;\n  let invIdx = 0;\n\n  for (const pay of suppPays) {\n    let payRemaining = pay.amount;\n    const method     = resolveMethod(pay.method_code);\n\n    while (payRemaining > 0.001 && invIdx < suppInv.length) {\n      const inv      = suppInv[invIdx];\n      const allocAmt = ROUND2(Math.min(payRemaining, inv._remaining));\n      if (allocAmt <= 0.001) { invIdx++; continue; }\n\n      const payNotes =\n        `[Odontosys import] ${pay.payment_date}` +\n        ` | ${allocAmt} ${inv.currency}` +\n        ` | ${pay.method_raw || pay.method_code}` +\n        (pay.description ? ` | ${pay.description}` : '') +\n        ` | ID_RECIBO: ${pay.odontosys_id}`;\n\n      try {\n        const result = await apiFetch('/create-payments-import', {\n          method: 'POST',\n          body: JSON.stringify({\n            cash_session_id: null,\n            user:        { id: '00000000-0000-0000-0000-000000000000', name: 'Importación Odontosys', email: 'system@invokeia.com' },\n            client_user: { id: supplier.id, name: supplier.name, email: supplier.email },\n            query: {\n              invoice_id:        parseInt(inv.id, 10),\n              payment_date:      pay.payment_date,\n              amount:            allocAmt,\n              converted_amount:  allocAmt,\n              method:            method.name,\n              payment_method_id: method.id,\n              status:            'completed',\n              user_id:           supplier.id,\n              invoice_currency:  inv.currency,\n              payment_currency:  inv.currency,\n              exchange_rate:     1,\n              is_sales:          false,\n              total_paid:        allocAmt,\n              notes:             payNotes,\n              is_historical:     true,\n              external_id:       pay.odontosys_id,\n            },\n          }),\n        });\n\n        const docNo =\n          result?.doc_no ??\n          result?.payment_doc_no ??\n          result?.payment?.doc_no ??\n          result?.data?.doc_no ??\n          null;\n\n        if (docNo && pay.odontosys_id) {\n          paymentUpdates.push({ doc_no: String(docNo), external_id: pay.odontosys_id });\n        }\n        stats.payments_created++;\n\n        if (!invoiceNoteUpdates[inv.id]) {\n          invoiceNoteUpdates[inv.id] = { doc_no: inv.doc_no, current_notes: inv.notes, additions: [] };\n        }\n        invoiceNoteUpdates[inv.id].additions.push(\n          `• ${pay.payment_date}: ${allocAmt} ${inv.currency}` +\n          ` (${pay.method_raw || pay.method_code})` +\n          (pay.description ? ` – ${pay.description}` : '') +\n          ` [ID_RECIBO: ${pay.odontosys_id}]`\n        );\n\n        inv._remaining = ROUND2(inv._remaining - allocAmt);\n        payRemaining   = ROUND2(payRemaining   - allocAmt);\n        if (inv._remaining <= 0.001) { stats.invoices_fully_paid++; invIdx++; }\n\n      } catch (e) {\n        stats.errors.push(`Pago ${pay.odontosys_id} → Factura ${inv.doc_no} (${supplier.name}): ${e.message}`);\n        payRemaining = 0;\n      }\n    }\n\n    // Excedente → crédito prepago\n    if (payRemaining > 0.001) {\n      stats.credits_created++;\n      try {\n        const creditRes = await apiFetch('/create-payments-import', {\n          method: 'POST',\n          body: JSON.stringify({\n            cash_session_id: null,\n            user:        { id: '00000000-0000-0000-0000-000000000000', name: 'Importación Odontosys', email: 'system@invokeia.com' },\n            client_user: { id: supplier.id, name: supplier.name, email: supplier.email },\n            query: {\n              payment_date:      pay.payment_date,\n              amount:            payRemaining,\n              method:            method.name,\n              payment_method_id: method.id,\n              status:            'completed',\n              user_id:           supplier.id,\n              is_sales:          false,\n              is_prepaid:        true,\n              invoice_currency:  inv.currency ?? 'UYU',\n              payment_currency:  inv.currency ?? 'UYU',\n              exchange_rate:     1,\n              notes:             `[Crédito excedente Odontosys] ${pay.description || ''} | ID_RECIBO: ${pay.odontosys_id} | Excedente: ${payRemaining}`.trim(),\n              is_historical:     true,\n              external_id:       `${pay.odontosys_id}__credito`,\n            },\n          }),\n        });\n        const docNo = creditRes?.doc_no ?? creditRes?.payment_doc_no ?? creditRes?.data?.doc_no ?? null;\n        if (docNo) paymentUpdates.push({ doc_no: String(docNo), external_id: `${pay.odontosys_id}__credito` });\n      } catch (e) {\n        stats.errors.push(`Crédito excedente ${pay.odontosys_id} (${supplier.name}): ${e.message}`);\n      }\n    }\n  }\n\n  for (let i = invIdx; i < suppInv.length; i++) {\n    if (suppInv[i]._remaining > 0.001) stats.invoices_partial++;\n  }\n}\n\n// ─── 6. Notas de facturas ─────────────────────────────────────────────────────\nconst IMPORT_HDR = '─── Pagos importados desde Odontosys ───';\nconst finalNoteUpdates = Object.entries(invoiceNoteUpdates).map(([invId, d]) => ({\n  invoice_id: invId,\n  doc_no:     d.doc_no,\n  new_notes:  (d.current_notes ? d.current_notes + '\\n\\n' : '') +\n              IMPORT_HDR + '\\n' +\n              d.additions.join('\\n'),\n}));\n\n// ─── 7. Salida ────────────────────────────────────────────────────────────────\nreturn [{\n  json: {\n    summary: {\n      status:              stats.errors.length === 0 ? 'OK' : 'OK_con_errores',\n      processed_suppliers: stats.processed_suppliers,\n      payments_created:    stats.payments_created,\n      credits_created:     stats.credits_created,\n      invoices_fully_paid: stats.invoices_fully_paid,\n      invoices_partial:    stats.invoices_partial,\n      invoices_untouched:  stats.invoices_untouched,\n      errors_count:        stats.errors.length,\n      errors:              stats.errors,\n    },\n    paymentUpdates,\n    invoiceNoteUpdates: finalNoteUpdates,\n  },\n}];\n"
+      },
+      "id": "0177a32f-fb1e-4109-bca6-73cd083339d9",
+      "name": "Asignación + Crear Pagos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1232,
+        -80
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Separar paymentUpdates en items individuales para el nodo Postgres\nconst updates = $input.first().json.paymentUpdates ?? [];\nreturn updates\n  .filter(u => u.doc_no)\n  .map(u => ({ json: { doc_no: u.doc_no, external_id: u.external_id } }));"
+      },
+      "id": "873d30a6-b78c-4614-819a-84afea4c6be6",
+      "name": "Split: actualizaciones de pagos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1008,
+        -272
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Separar invoiceNoteUpdates en items individuales para el nodo Postgres\nconst updates = $input.first().json.invoiceNoteUpdates ?? [];\nreturn updates\n  .filter(u => u.invoice_id && u.new_notes)\n  .map(u => ({ json: { invoice_id: u.invoice_id, new_notes: u.new_notes } }));"
+      },
+      "id": "b36b6bea-85f2-4248-ad84-bcfc34d22463",
+      "name": "Split: notas de facturas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1008,
+        112
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resumen legible del proceso\nconst main = $('Asignación + Crear Pagos').first().json;\nconst s    = main.summary ?? {};\n\nconst lines = [\n  '═══════════════════════════════════════════════════',\n  '  RESUMEN IMPORTACIÓN PAGOS PROVEEDORES (Odontosys)',\n  '═══════════════════════════════════════════════════',\n  `Estado:                      ${s.status}`,\n  `Proveedores procesados:      ${s.processed_suppliers}`,\n  `Pagos creados:               ${s.payments_created}`,\n  `Créditos/prepagos creados:   ${s.credits_created}`,\n  `Facturas totalmente pagadas: ${s.invoices_fully_paid}`,\n  `Facturas parcialmente pagadas: ${s.invoices_partial}`,\n  `Facturas sin pagos disponibles: ${s.invoices_untouched}`,\n  `Errores:                     ${s.errors_count}`,\n  '',\n  `Actualizaciones pendientes:`,\n  `  • payments.external_id:    ${(main.paymentUpdates ?? []).length} registros`,\n  `  • invoices.notes:          ${(main.invoiceNoteUpdates ?? []).length} facturas`,\n];\n\nif (s.errors?.length) {\n  lines.push('', 'Detalle de errores:');\n  for (const e of s.errors) lines.push(`  • ${e}`);\n}\n\nreturn [{ json: { resumen: lines.join('\\n'), detalles: s } }];"
+      },
+      "id": "61ac5139-03fb-40b7-8352-a6847e38a244",
+      "name": "Resumen Final",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1008,
+        -80
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Marcar el pago con el ID_PAGO del sistema Odontosys\n-- payments.doc_no es NOT NULL UNIQUE → clave segura para el UPDATE\nUPDATE public.payments\nSET    external_id = $2\nWHERE  doc_no      = $1\nRETURNING id, doc_no, external_id",
+        "options": {
+          "queryReplacement": "={{ [$json.doc_no, $json.external_id] }}"
+        }
+      },
+      "id": "c43ded1f-18f4-481f-82be-81c959db788f",
+      "name": "Postgres: Actualizar payments.external_id",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -784,
+        -272
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Adjuntar el detalle de pagos importados en las notas de la factura\nUPDATE public.invoices\nSET    notes = $2\nWHERE  id    = $1::integer\nRETURNING id, doc_no",
+        "options": {
+          "queryReplacement": "={{ [$json.invoice_id, $json.new_notes] }}"
+        }
+      },
+      "id": "374d2e51-ee49-4dca-89af-bef53a89a153",
+      "name": "Postgres: Actualizar invoices.notes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -784,
+        112
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT i.*,   \n       (SELECT COALESCE(SUM(CASE WHEN p.currency = i.currency THEN p.amount ELSE p.converted_amount END), 0) FROM payments p WHERE p.invoice_id = i.id) as paid_amount, o.doc_no AS order_doc_no\nFROM invoices i\nLEFT JOIN orders o ON i.order_id = o.id\nWHERE i.id = $1",
+        "options": {
+          "queryReplacement": "={{ [$json.invoice_id] }}"
+        }
+      },
+      "id": "f7dae713-867b-4140-8929-3c04e865d3af",
+      "name": "Obtener Info Factura",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1680,
+        1968
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validar si el pago es válido\nconst invoice = $('Obtener Info Factura').first().json;\nconst input = $('Validar Entrada').first().json;\nconst conversion = input.conversion; \nconst paymentAmount = Number(conversion ? input.converted_amount: input.payment_amount);\nconst totalPaid = Number(input.total_paid);\nconst remainingAmount = Number(invoice.total) - Number(invoice.paid_amount);\n\nif (totalPaid <= 0) {\n  return [{\n    json: {\n      error: true,\n      message: \"El monto del pago debe ser mayor a 0\"\n    }\n  }];\n}\n\n// if (totalPaid > remainingAmount) {\n//   return [{\n//     json: {\n//       error: true,\n//       message: `El pago ($${totalPaid}) excede el monto pendiente ($${remainingAmount})`\n//     }\n//   }];\n// }\n\nif (invoice.payment_state === 'paid') {\n  return [{\n    json: {\n      error: true,\n      message: \"Esta factura ya está completamente pagada\"\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    invoice: invoice,\n    payment_amount: totalPaid,\n    total_paid: Number(invoice.paid_amount) + Number(totalPaid), \n    remainingAmount: remainingAmount,\n    remaining_after_payment: remainingAmount - totalPaid,\n    will_be_fully_paid: (Number(remainingAmount) - Number(totalPaid)) <= 0.01\n  }\n}];"
+      },
+      "id": "f202c6f4-890e-4fe4-8a33-2d6c279e5c98",
+      "name": "Validar Pago",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1456,
+        1968
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "has-error",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            },
+            {
+              "id": "2123459e-6a6f-4293-b41a-ce2318e28905",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "b4c65949-676d-4c72-a9d1-7bac7f13d7e1",
+      "name": "¿Pago Válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1232,
+        1968
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "payments",
+          "mode": "list",
+          "cachedResultName": "payments"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "is_sales": "={{ $('Validar Entrada').first().json.is_sales }}",
+            "is_historical": true,
+            "invoice_id": "={{ $json.invoice_id || null}}",
+            "amount": "={{ $json.payment_amount }}",
+            "payment_method_id": "={{ $('Validar Entrada').first().json.payment_method_id }}",
+            "cash_session_id": "={{ $('Validar Entrada').first().json.cash_session_id }}",
+            "exchange_rate": "={{ $('Validar Entrada').first().json.exchange_rate || 1 }}",
+            "converted_amount": "={{ $json.converted_amount }}",
+            "method": "={{ $('Validar Entrada').first().json.payment_method }}",
+            "created_at": "={{ $('Validar Entrada').first().json.payment_date || $now.toISO() }}",
+            "currency": "={{ $('Validar Entrada').first().json.currency || 'UYU' }}",
+            "invoice_currency": "={{ $json.invoice_currency }}",
+            "user_id": "={{ $('Validar Entrada').first().json.prepaid ? $('Validar Entrada').first().json.user.id : $('Obtener Info Factura').first().json.user_id }}",
+            "notes": "={{ $('Validar Entrada').first().json.notes }}",
+            "external_id": "={{ $('Validar Entrada').first().json.external_id || '' }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payment_method_id",
+              "displayName": "payment_method_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cash_session_id",
+              "displayName": "cash_session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "is_sales",
+              "displayName": "is_sales",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_currency",
+              "displayName": "invoice_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exchange_rate",
+              "displayName": "exchange_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "converted_amount",
+              "displayName": "converted_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "doc_no",
+              "displayName": "doc_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "is_historical",
+              "displayName": "is_historical",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "external_id",
+              "displayName": "external_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "skipOnConflict": true
+        }
+      },
+      "id": "0848dad6-292f-4a25-96ff-0d4c60288133",
+      "name": "Registrar Pago",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        784,
+        2112
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const query = $json.query;\n\nconst input = $input.first().json;\n// Validar datos de entrada desde el trigger\nconst invoice_id = input.invoice_id || query?.invoice_id || '';\nconst cash_session_id = input.cash_session_id || query?.cash_session_id || null;\nconst payment_date = query?.payment_date || input.payment_date  || '';\nconst payment_amount = input.amount || query?.amount || query?.paid_amount || query?.payment_amount || 0;\nconst payment_method = query?.method || input.method  || '';\nconst payment_method_id = query?.payment_method_id || input.payment_method_id  || 1 ;\nconst user = input.user || query?.user || {};\nconst currency = input.payment_currency || query?.payment_currency || 'UYU';\nconst invoice_currency = input.invoice_currency || query?.invoice_currency || 'UYU';\nconst exchange_rate = input?.exchange_rate || query?.exchange_rate  || 1 ;\nconst converted_amount = input.converted_amount || query?.converted_amount || payment_amount;\nconst credit_payment = input.credit_payment\nconst prepaid = !invoice_id || invoice_id === '' ? true : false\nconst total_paid = query?.total_paid || payment_amount;\nconst notes = query?.notes || '';\nconst is_historical = query?.is_historical\nconst external_id = query?.external_id\nconst is_sales = query?.is_sales\n\n// Validaciones básicas\n// if (!invoice_id || invoice_id === '') {\n//   return [{ json: { error: true, message: 'Numero de factura es requerido' } }];\n// }\n\nif (!payment_date || payment_date === '') {\n  return [{ json: { error: true, message: 'La fecha del pago es requerida' } }];\n}\n\nif ((!total_paid || total_paid === '') && credit_payment?.length === 0) {\n  return [{ json: { error: true, message: 'El monto del pago es requerido' } }];\n}\n\nif ((!payment_method || payment_method === '') && credit_payment?.length === 0) {\n  return [{ json: { error: true, message: 'El método de pago es requerido' } }];\n}\n\nreturn [{\n  json: {\n    invoice_id,\n    payment_date,\n    payment_amount,\n    payment_method,\n    payment_method_id,\n    cash_session_id,    \n    user: user,\n    currency,\n    invoice_currency,\n    exchange_rate,\n    converted_amount,\n    conversion: currency !== invoice_currency,\n    credit_payment,\n    prepaid,\n    total_paid,\n    notes,\n    is_historical,\n    is_sales,\n    external_id\n  }\n}];"
+      },
+      "id": "01a29825-96eb-4611-a63c-04b2fc5f5f86",
+      "name": "Validar Entrada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2128,
+        2128
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"success\": false,\n  \"message\": \"{{ $json.message }}\",\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1008,
+        2256
+      ],
+      "id": "cd59e2b6-6781-423d-b147-58a8aa0bece6",
+      "name": "Pago No pudo ser creado"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT u.name, u.email\nFROM users u\nWHERE u.id = $1",
+        "options": {
+          "queryReplacement": "={{ $('Obtener Info Factura').first().json.user_id }}"
+        }
+      },
+      "id": "439f6829-7be2-4115-adf9-10d7f0cdabf0",
+      "name": "Obtener Info Paciente",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1456,
+        1680
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"success\": true,\n  \"message\": \"Pago procesado exitosamente\",\n  \"payment_id\": {{ $('Validar Entrada').first().json.payment_amount > 0 ? $('Registrar Pago').first().json.id : null }},\n  \"amount\": {{ $('Validar Entrada').first().json.total_paid }},\n  \"invoice_id\": {{ $('Validar Entrada').first().json.invoice_id || \"null\" }},\n  \"invoice_status\": \"{{ $('Validar Entrada').first().json.invoice_id ? $('Get invoice status').first().json.status : null }}\",\n  \"remaining_balance\": {{ $('Validar Entrada').first().json.invoice_id ? $('Validar Pago').item.json.remaining_after_payment : 0 }},\n  \"quote_payment_status\": \"{{ $('Validar Entrada').first().json.invoice_id ? ($('get_quotes_status').item.json.payment_status || null) : null }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2128,
+        1680
+      ],
+      "id": "49b6344e-bdf2-478d-8153-0b8a7b770f03",
+      "name": "Pago Confirmado"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "cash_movements",
+          "mode": "list",
+          "cachedResultName": "cash_movements"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "is_sales": "={{ $('Registrar Pago').first().json.is_sales }}",
+            "cash_session_id": "={{ $('Validar Entrada').first().json.cash_session_id }}",
+            "payment_method_id": "={{ $('Validar Entrada').first().json.payment_method_id }}",
+            "amount": "={{ $('Registrar Pago').first().json.amount }}",
+            "payment_id": "={{ $('Registrar Pago').first().json.id }}",
+            "type": "={{ $('When Executed by Another Workflow1').first().json.type || 'INFLOW' }}",
+            "description": "={{ $('mov_description').first().json.invoice_description }}\n{{ $('mov_description').first().json.order_description }}",
+            "created_at": "={{ $('Validar Entrada').first().json.payment_date.toDateTime().toISO() }}",
+            "user_id": "={{ $('Validar Entrada').first().json.prepaid ? $('Validar Entrada').first().json.user.id : $('Obtener Info Factura').first().json.user_id }}",
+            "currency": "={{ $('Validar Entrada').first().json.currency || 'UYU' }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "cash_session_id",
+              "displayName": "cash_session_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payment_method_id",
+              "displayName": "payment_method_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payment_id",
+              "displayName": "payment_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "is_sales",
+              "displayName": "is_sales",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "is_trx",
+              "displayName": "is_trx",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source_type",
+              "displayName": "source_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4f54b2d4-1c62-4080-97fe-4193248bc999",
+      "name": "Registrar Movimiento Caja",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1456,
+        2032
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "63c6b619-bcb6-4529-99c5-ddd8624f1b00",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "8c90588b-4da4-496f-93aa-ee862284f306",
+              "name": "amount",
+              "value": "={{ $('Validar Entrada').first().json.total_paid }}",
+              "type": "number"
+            },
+            {
+              "id": "2b74dfb1-bac2-4b73-b62e-e44229a76163",
+              "name": "invoiceId",
+              "value": "={{ $('Validar Pago').first().json.invoice.doc_no }}",
+              "type": "string"
+            },
+            {
+              "id": "a29aebbf-8c33-48e7-ade7-7177ef15130e",
+              "name": "=paymentMethod",
+              "value": "={{ $('Validar Entrada').first().json.payment_method || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "57077220-dd56-4531-b8de-b3859d2b6e40",
+              "name": "=currentDateTime",
+              "value": "={{ $now.format('dd/MM/yyyy HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "be69b2c3-a827-4336-bdab-5576f9efe76d",
+              "name": "=status",
+              "value": "={{ $('Get invoice status').first().json.payment_state }}",
+              "type": "string"
+            },
+            {
+              "id": "327978ae-bc01-4678-8e17-d4aedc21bb62",
+              "name": "=remainingAfterPayment",
+              "value": "={{ $('Validar Pago').first().json.remaining_after_payment }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        1680
+      ],
+      "id": "35ee3ced-f021-4e25-89e6-ae1f6d0fd193",
+      "name": "Set data"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT i.id, i.status, i.payment_state\nFROM invoices i\nWHERE i.id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Obtener Info Factura').first().json.id] }}"
+        }
+      },
+      "id": "0fdef940-5946-48e3-929a-3e2ca639a818",
+      "name": "Get invoice status",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1008,
+        1680
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "861335fe-b423-46a2-a748-fcfee89859d2",
+              "leftValue": "={{ $('Validar Entrada').first().json.credit_payment }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "0b04abd4-daa1-425a-8274-e89b9cdba0a9",
+              "leftValue": "={{ $('Validar Entrada').first().json.credit_payment?.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1008,
+        1872
+      ],
+      "id": "b4172e5e-cf63-4de5-9296-54b29e0a5c67",
+      "name": "¿Pago con credito?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "377018f3-36f3-411a-820f-c54d3d765974",
+              "name": "credit_payments",
+              "value": "={{ $('Validar Entrada').first().json.credit_payment }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        1648
+      ],
+      "id": "9d4e78e8-392f-43fd-bcc5-4fd359e7a18c",
+      "name": "Set credit_payments"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3d776ce7-fbb7-4b0d-9df3-4827451fe370",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "payment",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -112,
+        1344
+      ],
+      "id": "2eab6630-6b06-464f-aca8-eba4245ec12a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "credit_payments",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        1648
+      ],
+      "id": "ffe86802-deba-410e-9ed6-eab7178304c8",
+      "name": "Split Out credit_payments"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -336,
+        1648
+      ],
+      "id": "9d537cec-b849-47b7-ba68-70d97c80a663",
+      "name": "Loop Over payment Items"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "26f7d19e-60e8-4fb2-b9ae-5ebc420e7478",
+              "leftValue": "={{ $json.prepaid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "57b36154-7d89-4db3-898d-7a4dfd4c161c",
+              "leftValue": "={{ $json.prepaid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1904,
+        2032
+      ],
+      "id": "6fed7869-3a99-499f-9fed-a06105a624e9",
+      "name": "If not prepaid"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const paymentData = $('payment_values').item.json;\nconst isPrepaid = paymentData.prepaid;\nconst invoiceType = paymentData.invoice_type;\n\nlet invoiceDescription;\nlet orderDescription;\n\nif (isPrepaid) {\n    invoiceDescription = 'PREPAGO';\n    orderDescription = '';\n} else {\n    const invoiceInfo = $('Obtener Info Factura').item.json;\n    const orderDocNo = invoiceInfo?.order_doc_no || 'N/A';\n    invoiceDescription = `Pago factura: ${invoiceInfo.doc_no}`;\n    orderDescription = `Orden: ${orderDocNo}`;\n\n    if (invoiceType === 'credit_note') {\n      invoiceDescription = `Nota de crédito: ${invoiceInfo.doc_no}`;\n      orderDescription = '';\n    }\n}\n\nreturn {\n    invoice_description: invoiceDescription,\n    order_description: orderDescription\n  };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        2032
+      ],
+      "id": "f2a32f05-674a-4e99-b857-3b742fdcbbff",
+      "name": "mov_description"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9ca69f10-d1c8-4b8b-8cf0-1d22a1874194",
+              "leftValue": "={{ $('payment_values').first().json.invoice_type }}",
+              "rightValue": "credit_note",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        2224
+      ],
+      "id": "b25a5aad-a070-4703-8046-449abc5363ae",
+      "name": "If credit_note"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "payment_allocations",
+          "mode": "list",
+          "cachedResultName": "payment_allocations"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payment_id": "={{ $('Registrar Pago').first().json.id }}",
+            "invoice_id": "={{ $('Validar Entrada').first().json.invoice_id }}",
+            "amount": "={{ $('Validar Entrada').first().json.payment_amount }}",
+            "target_amount": "={{ $('Validar Entrada').first().json.payment_amount / $('Validar Entrada').first().json.exchange_rate }}",
+            "exchange_rate": "={{ $('Validar Entrada').first().json.exchange_rate }}",
+            "allocated_currency": "={{ $('Validar Entrada').first().json.currency }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "payment_id",
+              "displayName": "payment_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "allocated_currency",
+              "displayName": "allocated_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "target_amount",
+              "displayName": "target_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exchange_rate",
+              "displayName": "exchange_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1904,
+        2256
+      ],
+      "id": "8c8039b3-e321-43cd-a9f6-e21679471a2a",
+      "name": "Insert payment allocations1",
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "57b36154-7d89-4db3-898d-7a4dfd4c161c",
+              "leftValue": "={{ $('Validar Entrada').first().json.prepaid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        1840
+      ],
+      "id": "da0b5e5a-75dc-47ca-96f9-523e40128a26",
+      "name": "If not prepaid1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "559f8715-0db1-476c-8693-ac0ff52c580d",
+              "leftValue": "={{ $('Validar Entrada').first().json.payment_amount }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "1bde35c2-1eb7-4747-944c-cf5c04a55eeb",
+              "leftValue": "={{ Number($('Validar Entrada').first().json.payment_amount) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -112,
+        1680
+      ],
+      "id": "250604fe-bf82-4a76-ab52-792a560ee5d8",
+      "name": "only_credit_payment"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('Validar Entrada').first().json;\n\n// Datos base de la entrada\nconst is_sales = inputData.is_sales;\nconst exchangeRate = inputData.exchange_rate || 1;\nconst currency = inputData.currency;\nlet invoiceId = inputData.invoice_id;\nlet paidAmount = inputData.payment_amount;\nlet totalPaid = inputData.total_paid;\n\nlet outputs = [];\n\n// 1. SI NO HAY INVOICE_ID, ES TRATADO COMO PRE-PAGO DIRECTO\nif (!invoiceId) {\n  // Según pto 2: La moneda de la factura es la del pago\n  let invoiceCurrency = currency;\n  // Según pto 4: Recalcular monto convertido\n  let convertedAmount = paidAmount * exchangeRate;\n\n  // Según pto 3: Lógica de signos (is_sales = false es compra/egreso, invertimos)\n  if (is_sales === false) {\n    paidAmount = -Math.abs(paidAmount);\n    convertedAmount = -Math.abs(convertedAmount);\n  }\n\n  outputs.push({\n    invoice_id: null,\n    payment_amount: paidAmount,\n    invoice_currency: invoiceCurrency,\n    converted_amount: convertedAmount,\n    prepaid: true,\n    invoice_type: ''\n  });\n\n} else {\n  // 2. CASO CON FACTURA (Se obtienen datos de nodos externos)\n  const remainingAmount = $('Validar Pago').first().json.remainingAmount;\n  const invoiceData = $('Obtener Info Factura').first().json;\n  const invoiceCurrency = invoiceData.currency || 'UYU';\n  const invoiceType = invoiceData.type;\n  \n  let convertedAmount = 0;\n\n  // Cálculo de conversión estándar para el pago\n  if (invoiceCurrency !== currency && invoiceCurrency !== 'UYU') {\n    convertedAmount = paidAmount / exchangeRate;\n  } else {\n    convertedAmount = paidAmount * exchangeRate;\n  }\n\n  // A. SI HAY EXCEDENTE (Pago > Deuda) se genera un pago y un prepago\n  if (totalPaid > remainingAmount) {\n    let convertedAmountInfavor = totalPaid - remainingAmount;\n    let amountInfavor = 0;\n\n    // Ajustar el \"monto a favor\" según moneda\n    if (invoiceCurrency !== currency && invoiceCurrency !== 'UYU') {\n      amountInfavor = convertedAmountInfavor * exchangeRate;\n    } else {\n      amountInfavor = convertedAmountInfavor / exchangeRate;\n    }\n\n    // El pago real a la factura es el total menos el excedente\n    paidAmount = paidAmount - amountInfavor;\n\n    // Aplicar lógica de signos (Facturas de compra o Notas de crédito de venta)\n    if ((invoiceType === 'invoice' && is_sales === false) || (invoiceType === 'credit_note' && is_sales === true)) {\n      paidAmount = -Math.abs(paidAmount);\n      amountInfavor = -Math.abs(amountInfavor);\n      convertedAmount = -Math.abs(convertedAmount);\n      convertedAmountInfavor = -Math.abs(convertedAmountInfavor);\n    }\n\n    // Salida 1: El pago aplicado a la factura\n    outputs.push({\n      invoice_id: invoiceId,\n      payment_amount: paidAmount,\n      invoice_currency: invoiceCurrency,\n      converted_amount: convertedAmount - convertedAmountInfavor,\n      prepaid: false,\n      invoice_type: invoiceType\n    });\n\n    // Salida 2: El excedente como nuevo Prepago\n    outputs.push({\n      invoice_id: null,\n      payment_amount: amountInfavor,\n      invoice_currency: null,\n      converted_amount: convertedAmountInfavor,\n      prepaid: true,\n      invoice_type: ''\n    });\n\n  } else {\n    // B. PAGO NORMAL O MENOR A LA DEUDA\n    if ((invoiceType === 'invoice' && is_sales === false) || (invoiceType === 'credit_note' && is_sales === true)) {\n      paidAmount = -Math.abs(paidAmount);\n      convertedAmount = -Math.abs(convertedAmount);\n    }\n\n    outputs.push({\n      invoice_id: invoiceId,\n      payment_amount: paidAmount,\n      invoice_currency: invoiceCurrency,\n      converted_amount: convertedAmount,\n      prepaid: false,\n      invoice_type: invoiceType\n    });\n  }\n}\n\nreturn {\n  outputs: outputs\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        2064
+      ],
+      "id": "30b54636-ba75-4a25-ab99-48326453258c",
+      "name": "list_payments"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        560,
+        2064
+      ],
+      "id": "c23cfa34-da58-4551-b8c1-d94937805d5c",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "outputs",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        336,
+        2064
+      ],
+      "id": "840bb6d8-0b48-44bf-90b1-35b19e4429ef",
+      "name": "payment_values"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT q.id, q.payment_status, q.total\nFROM quotes q\nJOIN orders o ON o.quote_id = q.id\nJOIN invoices i ON i.order_id = o.id\nWHERE i.id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Obtener Info Factura').first().json.id] }}"
+        }
+      },
+      "id": "63f597de-9b24-4927-9b4f-bad8258cf31e",
+      "name": "get_quotes_status",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1232,
+        1680
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "iuqte7TCM_EiFbvt1bBZA",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/iuqte7TCM_EiFbvt1bBZA",
+          "cachedResultName": "Send Email to User"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "subject": "=✅ Pago Recibido - Factura #{{ $('Validar Entrada').first().json.invoice_id }}",
+            "data": "={{ $json }}",
+            "cc": "={{ ['mark@invokeia.com'] }}",
+            "template": "payment-received-email",
+            "channel": "email",
+            "category": "billing",
+            "user_id": "={{ $('Obtener Info Factura').first().json.user_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "template",
+              "displayName": "template",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            },
+            {
+              "id": "attachement",
+              "displayName": "attachement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "cc",
+              "displayName": "cc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "bcc",
+              "displayName": "bcc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1904,
+        1680
+      ],
+      "id": "b31f877c-eda8-4917-ab2e-532b5428f2ae",
+      "name": "Send email1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a1bf3c2c-d45b-40a5-9a74-001d82697602",
+              "leftValue": "={{ $('Validar Entrada').first().json.is_historical }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1008,
+        2112
+      ],
+      "id": "49f7d094-42a6-4a1a-830d-49f5826145ff",
+      "name": "NOT is historical?"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "payment_allocations",
+          "mode": "list",
+          "cachedResultName": "payment_allocations"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payment_id": "={{ $json.source_id }}",
+            "invoice_id": "={{ $('Validar Entrada').first().json.invoice_id }}",
+            "amount": "={{ $json.amount }}",
+            "target_amount": "={{ $('Validar Entrada').first().json.invoice_currency === $json.currency ? $json.amount : ($('Validar Entrada').first().json.invoice_currency !== 'UYU' ? $json.amount / ($json.exchange_rate || 1) : $json.amount * ($json.exchange_rate || 1)) }}",
+            "exchange_rate": "={{ $json.exchange_rate }}",
+            "allocated_currency": "={{ $json.currency }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "payment_id",
+              "displayName": "payment_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "allocated_currency",
+              "displayName": "allocated_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "target_amount",
+              "displayName": "target_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exchange_rate",
+              "displayName": "exchange_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        112,
+        1312
+      ],
+      "id": "9011bd6c-5433-48b3-82b5-29b45fe07898",
+      "name": "Insert payment allocations",
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "invoice_allocations",
+          "mode": "list",
+          "cachedResultName": "invoice_allocations"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "source_id": "={{ $json.source_id }}",
+            "target_id": "={{ $('Validar Entrada').first().json.invoice_id }}",
+            "amount": "={{ $json.amount }}",
+            "target_amount": "={{ $('Validar Entrada').first().json.invoice_currency === $json.currency ? $json.amount : ($('Validar Entrada').first().json.invoice_currency !== 'UYU' ? $json.amount / ($json.exchange_rate || 1) : $json.amount * ($json.exchange_rate || 1)) }}",
+            "exchange_rate": "={{ $json.exchange_rate }}",
+            "allocated_currency": "={{ $json.currency }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "target_id",
+              "displayName": "target_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "created_by",
+              "displayName": "created_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "allocated_currency",
+              "displayName": "allocated_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "target_amount",
+              "displayName": "target_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exchange_rate",
+              "displayName": "exchange_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        112,
+        1504
+      ],
+      "id": "f50ee017-711f-464f-9245-2dc17a35cc9b",
+      "name": "Insert invoice allocations",
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n    item.json = {\n        \"query\": item.json.body.query,\n        \"user\": item.json.body.client_user,\n        \"cash_session_id\": item.json.body.cash_session_id,\n        \"credit_payment\": []\n    }\n}\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2320,
+        2112
+      ],
+      "id": "4862bcf6-c8b5-4131-8ca7-e08ac0d41adb",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "create-payments-import",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {},
+        "authentication": "jwtAuth"
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2544,
+        2112
+      ],
+      "id": "4e501314-accf-428b-a36d-698efa9a3a8d",
+      "name": "create-payments-import",
+      "webhookId": "63d926a2-ede8-4a66-96c6-c5af8c8e6b50",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 14 · Asignar Pagos a Facturas de Proveedores\n\n**Prerequisitos (ejecutar primero):**\n```sql\n-- Script: 040_20260609_external_id_payments_users.sql\nALTER TABLE payments ADD COLUMN IF NOT EXISTS external_id TEXT;\nALTER TABLE users    ADD COLUMN IF NOT EXISTS external_id TEXT;\n```\n\n**Mapeo de identificadores:**\n- `ID_PROVEEDOR` del sheet → `users.external_id` (no `users.id`)\n- `ID_RECIBO` del sheet → `payments.external_id` (después de crear el pago)\n\n**Columnas esperadas en el Google Sheet `pago_a_proveedores`:**\n`ID_PROVEEDOR`, `ID_FACTURA`, `FECHA`, `IMPORTE`, `FORMA_DE_PAGO`, `CONCEPTO`, `ID_RECIBO`\n\n**Escenarios manejados:**\n1. Más facturas que pagos → waterfall: un pago cubre varias facturas\n2. Más pagos que facturas → varios pagos cubren una factura\n3. Pago parcial → factura queda `partially_paid`\n4. Pago excedente → crédito prepago con el proveedor\n\n**Credenciales necesarias:**\n- `googleSheetsOAuth2Api` → para leer el sheet de pagos\n- Variables de entorno: `INVOKEIA_API_URL`, `INVOKEIA_API_TOKEN`",
+        "height": 400,
+        "width": 740
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -368,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "45d22231-3381-493f-aaf7-45a22e63c088",
+      "name": "Documentación1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Facturas de compra impagadas / parcialmente pagadas\n-- JOIN con users para obtener users.internal_id (= ID_PROVEEDOR en el sheet)\nSELECT\n  i.id::text                                        AS invoice_id,\n  i.user_id::text                                   AS user_id,\n  i.doc_no,\n  ROUND(i.total,       2)::float                    AS total,\n  ROUND(i.paid_amount, 2)::float                    AS paid_amount,\n  ROUND(i.total - i.paid_amount, 2)::float          AS pending,\n  i.payment_state,\n  i.currency,\n  COALESCE(i.notes, '')                             AS notes,\n  (i.created_at::date)::text                        AS created_at,\n  COALESCE(u.internal_id, '')                       AS supplier_external_id,\n  u.name                                            AS supplier_name,\n  COALESCE(u.email, '')                             AS supplier_email\nFROM   public.invoices i\nJOIN   public.users u ON u.id = i.user_id\nWHERE  i.is_sales      = false\n  AND  i.type          = 'invoice'\n  AND  i.status        = 'booked'\n  AND  i.payment_state IN ('unpaid', 'partially_paid')\nORDER BY COALESCE(u.internal_id, ''), i.created_at ASC",
+        "options": {}
+      },
+      "id": "7c77de9b-5c2b-4df1-8ed8-5be55b71bab5",
+      "name": "Postgres: Obtener facturas impagadas1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        192,
+        928
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "86d87ba5-502d-438d-ac74-245c5ebc6339",
+      "name": "Aggregate: Facturas1",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        416,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1czUfHr8tQgIP0V-cDAK3a4i5QTVI4MQg1ncGgzXm-pA",
+          "mode": "list",
+          "cachedResultName": "MARK-pago_a_proveedores"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1322876576,
+          "mode": "list",
+          "cachedResultName": "pago_a_proveedores"
+        },
+        "combineFilters": "OR",
+        "options": {}
+      },
+      "id": "53d0416e-07f0-4fdf-ba1d-1fa507204c80",
+      "name": "Leer pago_a_proveedores (Google Sheets)1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        640,
+        928
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "LFJDvWZCGZC83ojw",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ─────────────────────────────────────────────────────────────────────────────\n// NODO: Asignación waterfall + crear pagos vía webhook /create-payments-import\n//\n// Entradas:\n//   $input.all()                               → filas del Excel\n//   $('Aggregate: Facturas1').first().json.data → facturas impagadas desde Postgres\n//\n// Mapeo clave:\n//   Excel[ID_PROVEEDOR]  ↔  users.external_id  (NO users.id)\n//   Excel[ID_RECIBO]     →  payments.external_id  (se actualiza en nodo Postgres)\n// ─────────────────────────────────────────────────────────────────────────────\n\nfunction toISODate(raw) {\n  if (!raw) return null;\n  const s = String(raw).trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const parts = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);\n  if (parts) {\n    const [, m, d, y] = parts;\n    return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;\n  }\n  const dt = new Date(s);\n  if (!isNaN(dt)) return dt.toISOString().slice(0, 10);\n  return s.slice(0, 10);\n}\n\nconst ROUND2 = v => Math.round((v + Number.EPSILON) * 100) / 100;\n\nconst API_BASE  = 'https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/'.replace(/\\/$/, '');\n// Seguridad: antes había un JWT fijo acá. Ahora se usa el de quien dispara el proceso.\nconst API_TOKEN = (() => {\n  try {\n    const headers = $('create-payments-import').first().json.headers || {};\n    const token = String(headers.authorization || '').replace(/^Bearer\\s+/i, '');\n    if (token) return token;\n  } catch (e) { /* ejecutado sin el webhook */ }\n  throw new Error('Falta el token: este proceso llama a otros webhooks con la sesión de quien lo dispara (POST /webhook/create-payments-import con Authorization: Bearer). El token fijo se quitó por seguridad.');\n})();\n\nasync function apiFetch(path, opts = {}) {\n  const url = path.startsWith('http') ? path : `${API_BASE}${path}`;\n  const method = (opts.method ?? 'GET').toUpperCase();\n  const reqOpts = {\n    method,\n    url,\n    headers: { Authorization: `Bearer ${API_TOKEN}`, ...(opts.headers ?? {}) },\n  };\n  if (opts.body) {\n    reqOpts.body = typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body;\n    reqOpts.json = true;\n  }\n  return await helpers.httpRequest(reqOpts);\n}\n\n// ─── 1. Métodos de pago (única llamada API — solo lectura de catálogo) ─────────\nconst METHOD_MAP = [\n  [['efectivo', 'contado', 'cash'],                        'cash'],\n  [['tarjeta', 'crédito', 'credito', 'débito', 'debito'],  'card'],\n  [['transferencia', 'depósito', 'deposito', 'transfer'],  'transfer'],\n  [['cheque', 'check'],                                    'check'],\n];\nfunction mapMethodCode(raw) {\n  const s = String(raw ?? '').toLowerCase();\n  return METHOD_MAP.find(([keys]) => keys.some(k => s.includes(k)))?.[1] ?? 'cash';\n}\n\nlet paymentMethods = [];\ntry {\n  const pmData = await apiFetch('/metodospago/all');\n  paymentMethods = Array.isArray(pmData) ? pmData : (pmData.payment_methods ?? pmData.data ?? []);\n} catch (_) {}\n\nfunction resolveMethod(code) {\n  const match = paymentMethods.find(pm =>\n    (pm.code ?? '').toLowerCase() === code ||\n    (pm.name ?? '').toLowerCase().includes(code)\n  );\n  const fallback = paymentMethods[0];\n  return match\n    ? { id: String(match.id), name: match.name }\n    : { id: fallback ? String(fallback.id) : null, name: fallback?.name ?? code };\n}\n\n// ─── 2. Facturas impagadas desde Postgres ─────────────────────────────────────\n// Postgres devuelve: invoice_id, user_id, doc_no, total, paid_amount, pending,\n//                   currency, notes, created_at, supplier_external_id,\n//                   supplier_name, supplier_email\nconst pgData   = $('Aggregate: Facturas1').first().json.data ?? [];\n\nconst invoices = pgData.map(i => ({\n  id:               String(i.invoice_id),\n  user_id:          String(i.user_id),\n  supplier_ext_id:  String(i.supplier_external_id ?? ''),\n  supplier_name:    String(i.supplier_name ?? ''),\n  supplier_email:   String(i.supplier_email ?? ''),\n  doc_no:           String(i.doc_no ?? ''),\n  total:            ROUND2(parseFloat(i.total)       || 0),\n  paid_amount:      ROUND2(parseFloat(i.paid_amount) || 0),\n  pending:          ROUND2(parseFloat(i.pending)     || 0),\n  currency:         i.currency || 'UYU',\n  notes:            String(i.notes ?? ''),\n  created_at:       String(i.created_at ?? ''),\n})).filter(i => i.pending > 0.001 && i.supplier_ext_id !== '');\n\n// ─── 3. Filas del Excel ───────────────────────────────────────────────────────\nconst excelPayments = $input.all()\n  .map(i => i.json)\n  .filter(r => parseFloat(String(r['IMPORTE'] ?? '0').replace(',', '.')) > 0)\n  .map(r => ({\n    supplier_ext_id: String(r['ID_PROVEEDOR'] ?? '').trim(),\n    invoice_ref:     String(r['ID_FACTURA']   ?? '').trim(),\n    payment_date:    toISODate(String(r['FECHA'] ?? '')),\n    method_code:     mapMethodCode(r['FORMA_DE_PAGO']),\n    method_raw:      String(r['FORMA_DE_PAGO'] ?? ''),\n    description:     String(r['CONCEPTO']      ?? '').trim(),\n    amount:          ROUND2(parseFloat(String(r['IMPORTE']).replace(',', '.'))),\n    odontosys_id:    String(r['ID_RECIBO']     ?? '').trim(),\n  }))\n  .sort((a, b) => {\n    if (a.supplier_ext_id !== b.supplier_ext_id) return a.supplier_ext_id.localeCompare(b.supplier_ext_id);\n    return a.payment_date.localeCompare(b.payment_date);\n  });\n\n// ─── 4. Agrupar por proveedor ─────────────────────────────────────────────────\nconst invBySupp = {};\nfor (const inv of invoices) {\n  if (!invBySupp[inv.supplier_ext_id]) invBySupp[inv.supplier_ext_id] = [];\n  invBySupp[inv.supplier_ext_id].push({ ...inv, _remaining: inv.pending });\n}\n\nconst payBySupp = {};\nfor (const pay of excelPayments) {\n  if (!payBySupp[pay.supplier_ext_id]) payBySupp[pay.supplier_ext_id] = [];\n  payBySupp[pay.supplier_ext_id].push(pay);\n}\n\n// ─── 5. Waterfall: asignar pagos → facturas + crear pagos vía webhook ─────────\nconst paymentUpdates     = [];   // { doc_no, external_id }   → UPDATE payments\nconst invoiceNoteUpdates = {};   // invoice_id → { doc_no, current_notes, additions[] }\n\nconst stats = {\n  processed_suppliers: 0,\n  payments_created:    0,\n  credits_created:     0,\n  invoices_fully_paid: 0,\n  invoices_partial:    0,\n  invoices_untouched:  0,\n  errors:              [],\n};\n\n// Obtener supplier info (user_id, name, email) del primer invoice del grupo\nfunction supplierOf(extId) {\n  const first = (invBySupp[extId] ?? [])[0];\n  return first\n    ? { id: first.user_id, name: first.supplier_name, email: first.supplier_email }\n    : null;\n}\n\nconst allExtIds = new Set([...Object.keys(invBySupp), ...Object.keys(payBySupp)]);\n\nfor (const suppExtId of allExtIds) {\n  if (!suppExtId) continue;\n\n  const suppInv  = invBySupp[suppExtId]  ?? [];\n  const suppPays = payBySupp[suppExtId]  ?? [];\n  const supplier = supplierOf(suppExtId);\n\n  // Sin pagos en el Excel: facturas sin tocar\n  if (!suppPays.length) {\n    stats.invoices_untouched += suppInv.length;\n    continue;\n  }\n\n  // Proveedor no encontrado en invoices (solo aparece en Excel)\n  if (!supplier) {\n    stats.errors.push(`Proveedor external_id «${suppExtId}» no tiene facturas en el sistema — ${suppPays.length} pago(s) ignorados`);\n    continue;\n  }\n\n  // Sin facturas: todos los pagos se convierten en crédito prepago\n  if (!suppInv.length) {\n    for (const pay of suppPays) {\n      const method = resolveMethod(pay.method_code);\n      try {\n        const res = await apiFetch('/create-payments-import', {\n          method: 'POST',\n          body: JSON.stringify({\n            cash_session_id: null,\n            user:        { id: '00000000-0000-0000-0000-000000000000', name: 'Importación Odontosys', email: 'system@invokeia.com' },\n            client_user: { id: supplier.id, name: supplier.name, email: supplier.email },\n            query: {\n              payment_date:      pay.payment_date,\n              amount:            pay.amount,\n              method:            method.name,\n              payment_method_id: method.id,\n              status:            'completed',\n              user_id:           supplier.id,\n              is_sales:          false,\n              is_prepaid:        true,\n              invoice_currency:  'UYU',\n              payment_currency:  'UYU',\n              exchange_rate:     1,\n              notes:             `[Crédito Odontosys – sin factura] ${pay.description || ''} | ID_RECIBO: ${pay.odontosys_id}`.trim(),\n              is_historical:     true,\n            },\n          }),\n        });\n        const docNo = res?.doc_no ?? res?.payment_doc_no ?? res?.payment?.doc_no ?? res?.data?.doc_no ?? null;\n        if (docNo && pay.odontosys_id) paymentUpdates.push({ doc_no: String(docNo), external_id: pay.odontosys_id });\n        stats.credits_created++;\n      } catch (e) {\n        stats.errors.push(`Crédito (sin factura) OID ${pay.odontosys_id} → «${supplier.name}»: ${e.message}`);\n      }\n    }\n    continue;\n  }\n\n  stats.processed_suppliers++;\n\n  // Pool de pagos con saldo disponible (se va descontando a medida que se asignan)\n  const payPool = suppPays.map(p => ({ ...p, _remaining: p.amount }));\n  let payIdx = 0;\n\n  // ── Waterfall factura-primero ─────────────────────────────────────────────\n  // Para cada factura, consumir pagos disponibles hasta cubrirla o agotar el pool\n  for (const inv of suppInv) {\n    const pendingAtStart = inv._remaining;\n\n    while (inv._remaining > 0.001 && payIdx < payPool.length) {\n      const pay = payPool[payIdx];\n\n      if (pay._remaining <= 0.001) { payIdx++; continue; }\n\n      const allocAmt = ROUND2(Math.min(inv._remaining, pay._remaining));\n      if (allocAmt <= 0.001) { payIdx++; continue; }\n\n      const method   = resolveMethod(pay.method_code);\n      const payNotes =\n        `[Odontosys import] Factura ${inv.doc_no} | ${pay.payment_date}` +\n        ` | ${allocAmt} ${inv.currency} | ${pay.method_raw || pay.method_code}` +\n        (pay.description ? ` | ${pay.description}` : '') +\n        ` | ID_RECIBO: ${pay.odontosys_id}`;\n\n      try {\n        const result = await apiFetch('/create-payments-import', {\n          method: 'POST',\n          body: JSON.stringify({\n            cash_session_id: null,\n            user:        { id: '00000000-0000-0000-0000-000000000000', name: 'Importación Odontosys', email: 'system@invokeia.com' },\n            client_user: { id: supplier.id, name: supplier.name, email: supplier.email },\n            query: {\n              invoice_id:        parseInt(inv.id, 10),\n              payment_date:      pay.payment_date,\n              amount:            allocAmt,\n              converted_amount:  allocAmt,\n              method:            method.name,\n              payment_method_id: method.id,\n              status:            'completed',\n              user_id:           supplier.id,\n              invoice_currency:  inv.currency,\n              payment_currency:  inv.currency,\n              exchange_rate:     1,\n              is_sales:          false,\n              total_paid:        allocAmt,\n              notes:             payNotes,\n              is_historical:     true,\n              external_id:       pay.odontosys_id,\n            },\n          }),\n        });\n\n        const docNo =\n          result?.doc_no ??\n          result?.payment_doc_no ??\n          result?.payment?.doc_no ??\n          result?.data?.doc_no ??\n          null;\n\n        if (docNo) paymentUpdates.push({ doc_no: String(docNo), external_id: pay.odontosys_id });\n        stats.payments_created++;\n\n        // Descontar de ambos lados\n        pay._remaining = ROUND2(pay._remaining - allocAmt);\n        inv._remaining = ROUND2(inv._remaining  - allocAmt);\n\n        // Nota en la factura: qué ID_RECIBO la pagó (y cuánto)\n        if (!invoiceNoteUpdates[inv.id]) {\n          invoiceNoteUpdates[inv.id] = { doc_no: inv.doc_no, current_notes: inv.notes, additions: [] };\n        }\n        invoiceNoteUpdates[inv.id].additions.push(\n          `• ${pay.payment_date}: ${allocAmt} ${inv.currency}` +\n          ` (${pay.method_raw || pay.method_code})` +\n          (pay.description ? ` – ${pay.description}` : '') +\n          ` [ID_RECIBO: ${pay.odontosys_id}]`\n        );\n\n        if (pay._remaining <= 0.001) payIdx++;\n\n      } catch (e) {\n        stats.errors.push(`ID_RECIBO ${pay.odontosys_id} → Factura ${inv.doc_no} (${supplier.name}): ${e.message}`);\n        payIdx++;  // saltar este pago, probar el siguiente para esta misma factura\n      }\n    }\n\n    if (inv._remaining <= 0.001)           stats.invoices_fully_paid++;\n    else if (inv._remaining < pendingAtStart) stats.invoices_partial++;\n    else                                     stats.invoices_untouched++;\n  }\n\n  // ── Pagos sobrantes → créditos prepago ───────────────────────────────────\n  for (const pay of payPool) {\n    if (pay._remaining <= 0.001) continue;\n    const method = resolveMethod(pay.method_code);\n    stats.credits_created++;\n    try {\n      const creditRes = await apiFetch('/create-payments-import', {\n        method: 'POST',\n        body: JSON.stringify({\n          cash_session_id: null,\n          user:        { id: '00000000-0000-0000-0000-000000000000', name: 'Importación Odontosys', email: 'system@invokeia.com' },\n          client_user: { id: supplier.id, name: supplier.name, email: supplier.email },\n          query: {\n            payment_date:      pay.payment_date,\n            amount:            pay._remaining,\n            method:            method.name,\n            payment_method_id: method.id,\n            status:            'completed',\n            user_id:           supplier.id,\n            is_sales:          false,\n            is_prepaid:        true,\n            invoice_currency:  'UYU',\n            payment_currency:  'UYU',\n            exchange_rate:     1,\n            notes:             `[Crédito Odontosys] ${pay.description || ''} | ID_RECIBO: ${pay.odontosys_id} | Monto: ${pay._remaining}`.trim(),\n            is_historical:     true,\n            external_id:       `${pay.odontosys_id}__credito`,\n          },\n        }),\n      });\n      const docNo = creditRes?.doc_no ?? creditRes?.payment_doc_no ?? creditRes?.data?.doc_no ?? null;\n      if (docNo) paymentUpdates.push({ doc_no: String(docNo), external_id: `${pay.odontosys_id}__credito` });\n    } catch (e) {\n      stats.errors.push(`Crédito ID_RECIBO ${pay.odontosys_id} (${supplier.name}): ${e.message}`);\n    }\n  }\n}\n\n// ─── 6. Preparar invoice note updates (texto final por factura) ───────────────\nconst IMPORT_HDR  = '─── Pagos importados desde Odontosys ───';\nconst finalNoteUpdates = Object.entries(invoiceNoteUpdates).map(([invId, d]) => ({\n  invoice_id: invId,\n  doc_no:     d.doc_no,\n  new_notes:  (d.current_notes ? d.current_notes + '\\n\\n' : '') +\n              IMPORT_HDR + '\\n' +\n              d.additions.join('\\n'),\n}));\n\n// ─── 7. Salida ────────────────────────────────────────────────────────────────\nreturn [{\n  json: {\n    summary: {\n      status:              stats.errors.length === 0 ? 'OK' : 'OK_con_errores',\n      processed_suppliers: stats.processed_suppliers,\n      payments_created:    stats.payments_created,\n      credits_created:     stats.credits_created,\n      invoices_fully_paid: stats.invoices_fully_paid,\n      invoices_partial:    stats.invoices_partial,\n      invoices_untouched:  stats.invoices_untouched,\n      errors_count:        stats.errors.length,\n      errors:              stats.errors,\n    },\n    paymentUpdates,         // [{ doc_no, external_id }]\n    invoiceNoteUpdates: finalNoteUpdates, // [{ invoice_id, doc_no, new_notes }]\n  },\n}];"
+      },
+      "id": "6bcb1807-5739-4e55-8275-c4c22a3d4d91",
+      "name": "Asignación + Crear Pagos1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Separar paymentUpdates en items individuales para el nodo Postgres\nconst updates = $input.first().json.paymentUpdates ?? [];\nreturn updates\n  .filter(u => u.doc_no)\n  .map(u => ({ json: { doc_no: u.doc_no, external_id: u.external_id } }));"
+      },
+      "id": "74f4b9f6-0518-4029-a96f-c7d706269088",
+      "name": "Split: actualizaciones de pagos1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Separar invoiceNoteUpdates en items individuales para el nodo Postgres\nconst updates = $input.first().json.invoiceNoteUpdates ?? [];\nreturn updates\n  .filter(u => u.invoice_id && u.new_notes)\n  .map(u => ({ json: { invoice_id: u.invoice_id, new_notes: u.new_notes } }));"
+      },
+      "id": "185da04e-dcaa-4c7a-a530-ffe2d27c014a",
+      "name": "Split: notas de facturas1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resumen legible del proceso\nconst main = $('Asignación + Crear Pagos1').first().json;\nconst s    = main.summary ?? {};\n\nconst lines = [\n  '═══════════════════════════════════════════════════',\n  '  RESUMEN IMPORTACIÓN PAGOS PROVEEDORES (Odontosys)',\n  '═══════════════════════════════════════════════════',\n  `Estado:                      ${s.status}`,\n  `Proveedores procesados:      ${s.processed_suppliers}`,\n  `Pagos creados:               ${s.payments_created}`,\n  `Créditos/prepagos creados:   ${s.credits_created}`,\n  `Facturas totalmente pagadas: ${s.invoices_fully_paid}`,\n  `Facturas parcialmente pagadas: ${s.invoices_partial}`,\n  `Facturas sin pagos disponibles: ${s.invoices_untouched}`,\n  `Errores:                     ${s.errors_count}`,\n  '',\n  `Actualizaciones pendientes:`,\n  `  • payments.external_id:    ${(main.paymentUpdates ?? []).length} registros`,\n  `  • invoices.notes:          ${(main.invoiceNoteUpdates ?? []).length} facturas`,\n];\n\nif (s.errors?.length) {\n  lines.push('', 'Detalle de errores:');\n  for (const e of s.errors) lines.push(`  • ${e}`);\n}\n\nreturn [{ json: { resumen: lines.join('\\n'), detalles: s } }];"
+      },
+      "id": "96e3363d-9ded-443e-a92a-63185f17c3f9",
+      "name": "Resumen Final1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Marcar el pago con el ID_RECIBO del sistema Odontosys\n-- payments.doc_no es NOT NULL UNIQUE → clave segura para el UPDATE\nUPDATE public.payments\nSET    external_id = $2\nWHERE  doc_no      = $1\nRETURNING id, doc_no, external_id",
+        "options": {
+          "queryReplacement": "={{ [$json.doc_no, $json.external_id] }}"
+        }
+      },
+      "id": "f48b17a2-e84c-49e4-b1bb-fe7e421f4233",
+      "name": "Postgres: Actualizar payments.external_id1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1744,
+        768
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Adjuntar el detalle de pagos importados en las notas de la factura\nUPDATE public.invoices\nSET    notes = $2\nWHERE  id    = $1::integer\nRETURNING id, doc_no",
+        "options": {
+          "queryReplacement": "={{ [$json.invoice_id, $json.new_notes] }}"
+        }
+      },
+      "id": "d5dedf36-b439-4905-8e5e-58ae723d3dc4",
+      "name": "Postgres: Actualizar invoices.notes1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1744,
+        1088
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GZddusU6tEEP8srD",
+          "name": "Import test database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "**⚠️ Prerequisito: ejecutar script 040**\n\nAntes de correr este workflow:\n```sql\nALTER TABLE payments\n  ADD COLUMN IF NOT EXISTS external_id TEXT;\nALTER TABLE users\n  ADD COLUMN IF NOT EXISTS external_id TEXT;\n```\n\nSi los proveedores se importaron con el\nworkflow 11 (que usa `internal_id`),\npoblar `external_id` con ese valor:\n```sql\nUPDATE users\nSET external_id = internal_id\nWHERE is_sales = false\n  AND external_id IS NULL\n  AND internal_id IS NOT NULL;\n```",
+        "height": 260,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        96,
+        -32
+      ],
+      "typeVersion": 1,
+      "id": "712f07e3-b06d-4ba7-a1d5-d32b0d8789ee",
+      "name": "Prerequisito Postgres1"
+    }
+  ],
+  "connections": {
+    "Clic to Import Manually": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Obtener facturas impagadas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: Obtener facturas impagadas": {
+      "main": [
+        [
+          {
+            "node": "Aggregate: Facturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate: Facturas": {
+      "main": [
+        [
+          {
+            "node": "Leer pago_a_proveedores (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer pago_a_proveedores (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Asignación + Crear Pagos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asignación + Crear Pagos": {
+      "main": [
+        [
+          {
+            "node": "Resumen Final",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split: actualizaciones de pagos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split: notas de facturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split: actualizaciones de pagos": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Actualizar payments.external_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split: notas de facturas": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Actualizar invoices.notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Info Factura": {
+      "main": [
+        [
+          {
+            "node": "Validar Pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Pago": {
+      "main": [
+        [
+          {
+            "node": "¿Pago Válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pago Válido?": {
+      "main": [
+        [
+          {
+            "node": "¿Pago con credito?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pago No pudo ser creado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Pago": {
+      "main": [
+        [
+          {
+            "node": "NOT is historical?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Entrada": {
+      "main": [
+        [
+          {
+            "node": "If not prepaid",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pago No pudo ser creado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Info Paciente": {
+      "main": [
+        [
+          {
+            "node": "Set data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Movimiento Caja": {
+      "main": [
+        [
+          {
+            "node": "If credit_note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set data": {
+      "main": [
+        [
+          {
+            "node": "Send email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get invoice status": {
+      "main": [
+        [
+          {
+            "node": "get_quotes_status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pago con credito?": {
+      "main": [
+        [
+          {
+            "node": "Set credit_payments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "list_payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set credit_payments": {
+      "main": [
+        [
+          {
+            "node": "Split Out credit_payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Insert payment allocations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert invoice allocations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out credit_payments": {
+      "main": [
+        [
+          {
+            "node": "Loop Over payment Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over payment Items": {
+      "main": [
+        [
+          {
+            "node": "only_credit_payment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If not prepaid": {
+      "main": [
+        [
+          {
+            "node": "Obtener Info Factura",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "list_payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mov_description": {
+      "main": [
+        [
+          {
+            "node": "Registrar Movimiento Caja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If credit_note": {
+      "main": [
+        [
+          {
+            "node": "Insert payment allocations1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert payment allocations1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If not prepaid1": {
+      "main": [
+        [
+          {
+            "node": "Get invoice status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pago Confirmado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "only_credit_payment": {
+      "main": [
+        [
+          {
+            "node": "Get invoice status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "list_payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "list_payments": {
+      "main": [
+        [
+          {
+            "node": "payment_values",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "If not prepaid1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar Pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "payment_values": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_quotes_status": {
+      "main": [
+        [
+          {
+            "node": "Obtener Info Paciente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email1": {
+      "main": [
+        [
+          {
+            "node": "Pago Confirmado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NOT is historical?": {
+      "main": [
+        [
+          {
+            "node": "mov_description",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If credit_note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert payment allocations": {
+      "main": [
+        [
+          {
+            "node": "Loop Over payment Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert invoice allocations": {
+      "main": [
+        [
+          {
+            "node": "Loop Over payment Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validar Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create-payments-import": {
+      "main": [
+        [
+          {
+            "node": "When Executed by Another Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: Obtener facturas impagadas1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate: Facturas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate: Facturas1": {
+      "main": [
+        [
+          {
+            "node": "Leer pago_a_proveedores (Google Sheets)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer pago_a_proveedores (Google Sheets)1": {
+      "main": [
+        [
+          {
+            "node": "Asignación + Crear Pagos1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asignación + Crear Pagos1": {
+      "main": [
+        [
+          {
+            "node": "Resumen Final1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split: actualizaciones de pagos1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split: notas de facturas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split: actualizaciones de pagos1": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Actualizar payments.external_id1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split: notas de facturas1": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Actualizar invoices.notes1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}

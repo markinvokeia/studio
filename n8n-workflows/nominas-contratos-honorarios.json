@@ -1,0 +1,438 @@
+{
+  "id": "QCGSI3uWAJ5zII3y",
+  "name": "Nóminas - Contratos Honorarios",
+  "active": true,
+  "versionId": "53233dc3-be76-47c9-8b9d-9db493ad79b6",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "payroll/contracts",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ab10afa1-1c81-49b4-b472-f69f89f38958",
+      "name": "GET /payroll/contracts",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -208
+      ],
+      "webhookId": "88dea408-f26a-4608-8025-2cff8b6ba472",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT dc.*, u.name AS employee_name, u.email AS employee_email\nFROM payroll_contracts dc\nLEFT JOIN users u ON dc.user_id = u.id\nWHERE ($1::integer IS NULL OR dc.clinic_id = $1::integer)\n  AND ($2::boolean IS NULL OR dc.is_active = $2::boolean)\nORDER BY u.name, dc.valid_from DESC",
+        "options": {
+          "queryReplacement": "={{ 1 }},{{ $json.is_active ?? true }}"
+        }
+      },
+      "id": "da463d4b-9944-466d-91dc-c118cf4975e0",
+      "name": "List Contracts",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        -208
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $input.all().map(i => i.json) } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "bad38f35-138f-48b9-8d63-3b31c8d8b1b7",
+      "name": "Respond Contract List",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payroll/contracts/upsert",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "54d2c80b-d30f-4a25-94aa-18d8c4d977ca",
+      "name": "POST /payroll/contracts/upsert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        112
+      ],
+      "webhookId": "3c4ae65e-012b-4662-bbb3-3650176a2280",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nreturn [{ json: {\n  id:                   b.id || null,\n  user_id:              b.user_id || null,\n  clinic_id:            b.clinic_id ? String(b.clinic_id) : 1,\n  contract_type:        b.contract_type || 'honorarios',\n  calculation_type:     b.calculation_type || 'porcentaje',\n  base_salary:          b.base_salary != null ? String(b.base_salary) : '',\n  hourly_rate:          b.hourly_rate != null ? String(b.hourly_rate) : '',\n  percentage_rate:      b.percentage_rate != null ? String(b.percentage_rate) : '',\n  percentage_threshold: b.percentage_threshold != null ? String(b.percentage_threshold) : '',\n  percentage_basis:     b.percentage_basis || '',\n  per_session_rate:     b.per_session_rate != null ? String(b.per_session_rate) : '',\n  currency:             b.currency || 'UYU',\n  valid_from:           b.valid_from || null,\n  valid_until:          b.valid_until || null,\n  is_active:            b.is_active !== false,\n  notes:                b.notes || '',\n  created_by:           b.created_by || $input.first().json.jwtPayload.userId || '',\n  contract_document_id:   b.contract_document_id || null,\n  contract_document_name: b.contract_document_name || null\n} }];"
+      },
+      "id": "78970687-6f55-43f4-bfd7-760341a48ce4",
+      "name": "Parse Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO payroll_contracts\n  (id, user_id, clinic_id, contract_type, calculation_type,\n   base_salary, hourly_rate, percentage_rate, percentage_threshold, percentage_basis,\n   per_session_rate, currency, valid_from, valid_until, is_active, notes, created_by, contract_document_id, contract_document_name)\nVALUES\n   (COALESCE($1, gen_random_uuid()),\n   $2::uuid,\n   NULLIF($3,'')::integer,\n   $4::contract_type_enum,\n   $5::calculation_type_enum,\n   NULLIF($6,'')::decimal,\n   NULLIF($7,'')::decimal,\n   NULLIF($8,'')::decimal,\n   NULLIF($9,'')::decimal,\n   NULLIF($10,'')::percentage_basis_enum,\n   NULLIF($11,'')::decimal,\n   COALESCE(NULLIF($12,''), 'UYU'),\n   $13::date,\n   NULLIF($14,'')::date,\n   $15::boolean,\n   $16,\n   $17,\n  $18,\n  $19)\nON CONFLICT (id) DO UPDATE SET\n  contract_type        = EXCLUDED.contract_type,\n  calculation_type     = EXCLUDED.calculation_type,\n  base_salary          = EXCLUDED.base_salary,\n  hourly_rate          = EXCLUDED.hourly_rate,\n  percentage_rate      = EXCLUDED.percentage_rate,\n  percentage_threshold = EXCLUDED.percentage_threshold,\n  percentage_basis     = EXCLUDED.percentage_basis,\n  per_session_rate     = EXCLUDED.per_session_rate,\n  currency             = EXCLUDED.currency,\n  valid_from           = EXCLUDED.valid_from,\n  valid_until          = EXCLUDED.valid_until,\n  is_active            = EXCLUDED.is_active,\n  notes                = EXCLUDED.notes,\n  contract_document_id = EXCLUDED.contract_document_id,\n  contract_document_name = EXCLUDED.contract_document_name\nRETURNING id, user_id, contract_type, is_active",
+        "options": {
+          "queryReplacement": "={{ (() => [\n  $json.id || null,\n  $json.user_id || null,\n  $json.clinic_id || null,\n  $json.contract_type || null,\n  $json.calculation_type || null,\n  $json.base_salary || null,\n  $json.hourly_rate || null,\n  $json.percentage_rate || null,\n  $json.percentage_threshold || null,\n  $json.percentage_basis || null,\n  $json.per_session_rate || null,\n  $json.currency || null,\n  $json.valid_from || null,\n  $json.valid_until || null,\n  $json.is_active ?? true,\n  $json.notes || null,\n  $json.created_by || null,\n  $json.contract_document_id || null,\n  $json.contract_document_name || null\n])() }}"
+        }
+      },
+      "id": "835c86e5-e2c7-4939-9dd0-8be4ee1b9b2f",
+      "name": "Upsert Contract",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        224,
+        112
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $json, success: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "3b313805-b556-4234-9ab5-11a35cc637a5",
+      "name": "Respond Contract Upsert",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payroll/contracts/delete",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "jwtAuth"
+      },
+      "id": "539d5f22-d525-4b4d-920c-4f4dcbf33ef9",
+      "name": "POST /payroll/contracts/delete",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        272
+      ],
+      "webhookId": "2ae6ed27-3816-4a94-8fca-69b861812925",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE doctor_contracts SET is_active = false, valid_until = COALESCE(valid_until, CURRENT_DATE) WHERE id = $1::uuid RETURNING id",
+        "options": {
+          "queryReplacement": "={{ $json.query.doctor_id }}"
+        }
+      },
+      "id": "b095d726-f867-4a02-b55d-d048f19d15fb",
+      "name": "Delete Contract",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        272
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $json, success: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b9b98d04-70cb-490f-bb01-69243e16851c",
+      "name": "Respond Contract Delete",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT dc.*, u.name AS user_name\nFROM payroll_contracts dc\nLEFT JOIN users u ON dc.user_id = u.id\nWHERE dc.user_id = $1::uuid\nORDER BY dc.valid_from DESC",
+        "options": {
+          "queryReplacement": "={{ $json.query.user_id }}"
+        }
+      },
+      "id": "f5ebaf82-808d-4061-987c-0c84eec01a79",
+      "name": "List Contracts By Doctor",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        -48
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "path": "payroll/contracts/by-doctor",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "53605da4-18ae-4c8e-a1fe-535ede7775b6",
+      "name": "GET /payroll/contracts/by-doctor1",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -48
+      ],
+      "webhookId": "a6a50af0-57de-48be-b700-422b3d431523",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $input.all().map(i => i.json) } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "40c4b808-c630-4653-bdbc-663914f82599",
+      "name": "Respond Contracts By Doctor1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        768,
+        -32
+      ],
+      "id": "2f609e4b-e6a7-469b-9610-e720ef65b239",
+      "name": "Error1"
+    }
+  ],
+  "connections": {
+    "GET /payroll/contracts": {
+      "main": [
+        [
+          {
+            "node": "List Contracts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Contracts": {
+      "main": [
+        [
+          {
+            "node": "Respond Contract List",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /payroll/contracts/upsert": {
+      "main": [
+        [
+          {
+            "node": "Parse Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Contract": {
+      "main": [
+        [
+          {
+            "node": "Upsert Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Contract": {
+      "main": [
+        [
+          {
+            "node": "Respond Contract Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /payroll/contracts/delete": {
+      "main": [
+        [
+          {
+            "node": "Delete Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Contract": {
+      "main": [
+        [
+          {
+            "node": "Respond Contract Delete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Contracts By Doctor": {
+      "main": [
+        [
+          {
+            "node": "Respond Contracts By Doctor1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /payroll/contracts/by-doctor1": {
+      "main": [
+        [
+          {
+            "node": "List Contracts By Doctor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "tags": []
+}

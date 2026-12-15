@@ -1,0 +1,271 @@
+{
+  "id": "AwVlGVOQEcJqJGqa",
+  "name": "Validate User Token",
+  "active": true,
+  "versionId": "4d094a8b-90c3-4521-ba3c-f1668beb9076",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "verify",
+        "token": "={{ $json.token.split(\" \")[1] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        -1536,
+        240
+      ],
+      "id": "d1e1d06a-49bc-4360-8215-8aec9aa9cb0c",
+      "name": "Decode Token",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.payload }}",
+              "rightValue": true,
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "id": "c489ffd9-140c-4029-a584-a0ed7c28bab9"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "53eb6d49-c496-462a-8776-1f1922bcc9a5",
+      "name": "Token Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1328,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  u.id, u.email, p.platform_name\nFROM\n  public.users as u\nLEFT JOIN\n  public.notification_platforms p ON u.preferred_platform_id = p.platform_id\nWHERE\n  u.email = $1 LIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ $json.payload.email }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1120,
+        128
+      ],
+      "id": "b5fb52ea-99b5-42cc-8c86-34f882481d26",
+      "name": "Lookup User",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "token"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1744,
+        240
+      ],
+      "id": "57edb096-66bc-42b1-97aa-5c4ea0b839f2",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6bc812ac-7c01-40de-950c-82047aa8e656",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "b908bddf-8423-4ccd-bdae-7a3c8d620ec0",
+              "name": "message",
+              "value": "User found",
+              "type": "string"
+            },
+            {
+              "id": "a7c113eb-3037-4db6-a9f3-25800631fd94",
+              "name": "data",
+              "value": "={{ $json }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -880,
+        32
+      ],
+      "id": "8998d30c-15ac-4287-ac44-d57da008d7f7",
+      "name": "OK: User returned"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6bc812ac-7c01-40de-950c-82047aa8e656",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "b908bddf-8423-4ccd-bdae-7a3c8d620ec0",
+              "name": "message",
+              "value": "User not found",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -880,
+        224
+      ],
+      "id": "940434ad-f390-44ec-9659-7ac432ebe3b2",
+      "name": "Error: User not found"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6bc812ac-7c01-40de-950c-82047aa8e656",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "b908bddf-8423-4ccd-bdae-7a3c8d620ec0",
+              "name": "message",
+              "value": "Invalid user token",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1120,
+        336
+      ],
+      "id": "16284aad-20ec-4ba5-9d13-3bcde9d7ef2c",
+      "name": "Error: Invalid token"
+    }
+  ],
+  "connections": {
+    "Decode Token": {
+      "main": [
+        [
+          {
+            "node": "Token Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Invalid token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Valid?": {
+      "main": [
+        [
+          {
+            "node": "Lookup User",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Invalid token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup User": {
+      "main": [
+        [
+          {
+            "node": "OK: User returned",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: User not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Decode Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

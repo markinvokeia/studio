@@ -1,5 +1,8 @@
 {
+  "id": "gcOD3BHAeB8hCnhF",
   "name": "Prescriptions — Templates & Patient Prescriptions",
+  "active": true,
+  "versionId": "68d4bf76-07b7-47eb-9838-e49640479f45",
   "nodes": [
     {
       "parameters": {
@@ -21,7 +24,8 @@
       "parameters": {
         "path": "prescription-templates",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -31,7 +35,13 @@
       ],
       "id": "9d44fdc3-439e-4730-977b-be611036bf27",
       "name": "RXT List — Webhook",
-      "webhookId": "rxt-list"
+      "webhookId": "rxt-list",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -119,7 +129,8 @@
         "httpMethod": "POST",
         "path": "prescription-templates/upsert",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -129,7 +140,13 @@
       ],
       "id": "df567568-6b33-4b2f-a7e0-6dee56b85913",
       "name": "RXT Upsert — Webhook",
-      "webhookId": "rxt-upsert"
+      "webhookId": "rxt-upsert",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -224,7 +241,8 @@
         "httpMethod": "DELETE",
         "path": "prescription-templates/delete",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -234,7 +252,13 @@
       ],
       "id": "bc0a0bc6-b95b-4012-a94f-aa5222c069e0",
       "name": "RXT Delete — Webhook",
-      "webhookId": "rxt-delete"
+      "webhookId": "rxt-delete",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -320,7 +344,8 @@
       "parameters": {
         "path": "patient-prescriptions",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -330,7 +355,13 @@
       ],
       "id": "e5fe9e17-0934-45e4-9308-0ba6e562f57d",
       "name": "RX List — Webhook",
-      "webhookId": "rx-list"
+      "webhookId": "rx-list",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -416,7 +447,8 @@
         "httpMethod": "POST",
         "path": "patient-prescriptions/upsert",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -426,7 +458,13 @@
       ],
       "id": "efeab373-5979-42e9-b58d-d4313d683f87",
       "name": "RX Upsert — Webhook",
-      "webhookId": "rx-upsert"
+      "webhookId": "rx-upsert",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -542,7 +580,8 @@
         "httpMethod": "DELETE",
         "path": "patient-prescriptions/delete",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -552,7 +591,13 @@
       ],
       "id": "10b9a949-bbbf-4573-b568-62897cc599b0",
       "name": "RX Delete — Webhook",
-      "webhookId": "rx-delete"
+      "webhookId": "rx-delete",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -619,170 +664,6 @@
       "name": "RX Delete — Respond"
     }
   ],
-  "pinData": {
-    "RXT List — Webhook": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIyODNmMDljNy03YmE2LTRlZWQtYWQ1Ni03YjNiZTBjMTk5MDkiLCJlbWFpbCI6InJhaWRlbEBpbnZva2VpYS5jb20iLCJleHBpcmVzSW4iOiIyNGgiLCJpYXQiOjE3ODY2MzgyOTF9.86hnrJnvYvIZB4LDv-bNmEL670Ey-kkhiX_p5JOPHHc",
-            "cache-control": "no-cache",
-            "origin": "http://localhost:3000",
-            "pragma": "no-cache",
-            "priority": "u=1, i",
-            "referer": "http://localhost:3000/es",
-            "sec-ch-ua": "\"Not;A=Brand\";v=\"8\", \"Chromium\";v=\"150\", \"Google Chrome\";v=\"150\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"macOS\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "x-forwarded-for": "179.25.97.57",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "d4e738525fe6",
-            "x-real-ip": "179.25.97.57"
-          },
-          "params": {},
-          "query": {},
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/prescription-templates",
-          "executionMode": "production"
-        },
-        "pairedItem": {
-          "item": 0
-        }
-      }
-    ],
-    "RX List — Webhook": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIyODNmMDljNy03YmE2LTRlZWQtYWQ1Ni03YjNiZTBjMTk5MDkiLCJlbWFpbCI6InJhaWRlbEBpbnZva2VpYS5jb20iLCJleHBpcmVzSW4iOiIyNGgiLCJpYXQiOjE3ODY2MzgyOTF9.86hnrJnvYvIZB4LDv-bNmEL670Ey-kkhiX_p5JOPHHc",
-            "cache-control": "no-cache",
-            "origin": "http://localhost:3000",
-            "pragma": "no-cache",
-            "priority": "u=1, i",
-            "referer": "http://localhost:3000/es",
-            "sec-ch-ua": "\"Not;A=Brand\";v=\"8\", \"Chromium\";v=\"150\", \"Google Chrome\";v=\"150\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"macOS\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "x-forwarded-for": "179.25.97.57",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "d4e738525fe6",
-            "x-real-ip": "179.25.97.57"
-          },
-          "params": {},
-          "query": {
-            "patient_id": "8e43a7e9-838d-4e08-941d-a4ffcaac2fdd"
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/patient-prescriptions",
-          "executionMode": "production"
-        },
-        "pairedItem": {
-          "item": 0
-        }
-      }
-    ],
-    "RX Upsert — Webhook": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
-            "content-length": "5692",
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIyODNmMDljNy03YmE2LTRlZWQtYWQ1Ni03YjNiZTBjMTk5MDkiLCJlbWFpbCI6InJhaWRlbEBpbnZva2VpYS5jb20iLCJleHBpcmVzSW4iOiIyNGgiLCJpYXQiOjE3ODY2MzgyOTF9.86hnrJnvYvIZB4LDv-bNmEL670Ey-kkhiX_p5JOPHHc",
-            "cache-control": "no-cache",
-            "content-type": "application/json",
-            "origin": "http://localhost:3000",
-            "pragma": "no-cache",
-            "priority": "u=1, i",
-            "referer": "http://localhost:3000/es",
-            "sec-ch-ua": "\"Not;A=Brand\";v=\"8\", \"Chromium\";v=\"150\", \"Google Chrome\";v=\"150\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"macOS\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "x-forwarded-for": "179.25.97.57",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "d4e738525fe6",
-            "x-real-ip": "179.25.97.57"
-          },
-          "params": {},
-          "query": {},
-          "body": {
-            "patient_id": "8e43a7e9-838d-4e08-941d-a4ffcaac2fdd",
-            "fecha": "2026-08-19",
-            "doctor_id": "57233abc-341a-4a90-bf7d-21c2d589ee0e",
-            "doctor_name": "Dr Manuel Vilano",
-            "template_id": "a7f3c1d2-5b8e-4a91-9c3d-6e2f8b4a1c70",
-            "template_name": "Receta médica estándar",
-            "diagnostico": "Dolor de muela",
-            "items": [
-              {
-                "medicamento_id": "41",
-                "medicamento_texto": "Ibuprofeno",
-                "presentacion": "Advil",
-                "dosis": "1 comprimido",
-                "via_administracion": "Oral",
-                "frecuencia": "Cada 12 horas",
-                "duracion_dias": 10,
-                "cantidad": "20",
-                "fecha_inicio": "2026-08-19",
-                "fecha_fin": "2026-08-28",
-                "indicaciones": "",
-                "registrar_en_anamnesis": true,
-                "orden": 0
-              },
-              {
-                "medicamento_id": "48",
-                "medicamento_texto": "Morfina",
-                "presentacion": "100mg",
-                "dosis": "1",
-                "via_administracion": "Oral",
-                "frecuencia": "Diario",
-                "duracion_dias": 3,
-                "cantidad": "10",
-                "fecha_inicio": "2026-08-19",
-                "fecha_fin": "2026-08-21",
-                "indicaciones": "Solo si mucho dolor",
-                "registrar_en_anamnesis": true,
-                "orden": 1
-              }
-            ],
-            "content_html": "\n<div style=\"font-family:Helvetica,Arial,sans-serif;color:#111827;max-width:720px;margin:0 auto;\">\n\n  <!-- ── Membrete ─────────────────────────────────────────────────── -->\n  <div style=\"display:flex;align-items:center;gap:1rem;padding-bottom:0.75rem;border-bottom:3px solid #1f2937;\">\n    <img src=\"{{clinic_logo}}\" alt=\"\" style=\"height:4rem;max-width:130px;object-fit:contain;flex-shrink:0;\" onerror=\"this.style.display='none'\" />\n    <div style=\"flex:1;min-width:0;\">\n      <p style=\"margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-0.01em;\">{{clinic_name}}</p>\n      <p style=\"margin:0.1rem 0 0;font-size:0.75rem;color:#4b5563;\">{{clinic_address}}</p>\n      <p style=\"margin:0;font-size:0.75rem;color:#4b5563;\">Tel. {{clinic_phone}} · {{clinic_email}}</p>\n      <p style=\"margin:0;font-size:0.7rem;color:#6b7280;\">RUT {{clinic_rut}}</p>\n    </div>\n  </div>\n\n  <!-- ── Título ───────────────────────────────────────────────────── -->\n  <div style=\"background:#1f2937;color:#ffffff;padding:0.4rem 0.75rem;margin-top:0;\">\n    <p style=\"margin:0;font-size:0.95rem;font-weight:700;letter-spacing:0.12em;text-align:center;\">RECETA MÉDICA</p>\n  </div>\n\n  <!-- ── Identificación del paciente ──────────────────────────────── -->\n  <table style=\"width:100%;border-collapse:collapse;margin-top:0.9rem;font-size:0.8125rem;\">\n    <tr>\n      <td style=\"padding:2px 0;width:50%;\"><span style=\"color:#6b7280;\">Paciente:</span> <strong>{{patient_name}}</strong></td>\n      <td style=\"padding:2px 0;width:50%;\"><span style=\"color:#6b7280;\">C.I.:</span> <strong>{{patient_document}}</strong></td>\n    </tr>\n    <tr>\n      <td style=\"padding:2px 0;\"><span style=\"color:#6b7280;\">Edad:</span> {{patient_age}} años</td>\n      <td style=\"padding:2px 0;\"><span style=\"color:#6b7280;\">Fecha de nac.:</span> {{patient_birthday}}</td>\n    </tr>\n    <tr>\n      <td style=\"padding:2px 0;\"><span style=\"color:#6b7280;\">Mutualista:</span> {{patient_mutual_society}}</td>\n      <td style=\"padding:2px 0;\"><span style=\"color:#6b7280;\">Fecha:</span> <strong>{{date}}</strong></td>\n    </tr>\n    <tr>\n      <td colspan=\"2\" style=\"padding:2px 0;\"><span style=\"color:#6b7280;\">Domicilio:</span> {{patient_address}}</td>\n    </tr>\n  </table>\n\n  <!-- ── Diagnóstico ──────────────────────────────────────────────── -->\n  <div style=\"margin-top:0.9rem;padding:0.5rem 0.7rem;background:#f3f4f6;border-left:3px solid #9ca3af;\">\n    <p style=\"margin:0;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;color:#6b7280;\">Diagnóstico</p>\n    <p style=\"margin:0.15rem 0 0;font-size:0.8125rem;\">{{diagnosis}}</p>\n  </div>\n\n  <!-- ── Rp. ──────────────────────────────────────────────────────── -->\n  <div style=\"margin-top:1.1rem;min-height:15rem;\">\n    <p style=\"margin:0 0 0.4rem;font-size:1.5rem;font-weight:700;font-style:italic;line-height:1;\">Rp.</p>\n    {{medications_list}}\n  </div>\n\n  <!-- ── Indicaciones generales ───────────────────────────────────── -->\n  <div style=\"margin-top:0.9rem;\">\n    <p style=\"margin:0;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;color:#6b7280;\">Indicaciones</p>\n    <p style=\"margin:0.15rem 0 0;font-size:0.8125rem;white-space:pre-wrap;\">{{notes}}</p>\n  </div>\n\n  <!-- ── Firma ────────────────────────────────────────────────────── -->\n  {{doctor_signature}}\n\n  <!-- ── Pie ──────────────────────────────────────────────────────── -->\n  <div style=\"margin-top:2rem;padding-top:0.5rem;border-top:1px solid #d1d5db;text-align:center;\">\n    <p style=\"margin:0;font-size:0.7rem;color:#6b7280;\">\n      {{clinic_name}} · {{clinic_address}} · Tel. {{clinic_phone}}\n    </p>\n    <p style=\"margin:0.15rem 0 0;font-size:0.65rem;color:#9ca3af;\">\n      Esta receta es personal e intransferible. Consulte a su médico ante cualquier efecto adverso.\n    </p>\n  </div>\n\n</div>\n"
-          },
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/patient-prescriptions/upsert",
-          "executionMode": "production"
-        },
-        "pairedItem": {
-          "item": 0
-        }
-      }
-    ]
-  },
   "connections": {
     "RXT List — Webhook": {
       "main": [
@@ -1060,18 +941,10 @@
       ]
     }
   },
-  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "68d4bf76-07b7-47eb-9838-e49640479f45",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"
-  },
-  "nodeGroups": [],
-  "id": "gcOD3BHAeB8hCnhF",
   "tags": []
 }

@@ -1,0 +1,303 @@
+{
+  "id": "Dwt3WdobiGtSwEcH",
+  "name": "Is Cash session active workflow",
+  "active": true,
+  "versionId": "46971dc4-771c-4912-a952-39ff7093677b",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT *\nFROM public.cash_sessions\nWHERE user_id = $1 AND status = 'OPEN'\nLIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ $json.payload.userId }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -960,
+        176
+      ],
+      "id": "2656a0c2-31a6-49f6-bd88-78d247b60c15",
+      "name": "Select open cash_sessions",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"authorization\": \"Bearer <token>\",\n  \"user_id\": \"<uuid del usuario>\"\n}"
+      },
+      "id": "c6a26d26-d6d8-491a-8247-b403aa76d40d",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -1440,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c17649ba-e749-45d6-b3f5-113f045b11ff",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1024,
+        -128
+      ],
+      "id": "919c2085-4ebd-4a03-88b8-cf14a8b1c627",
+      "name": "If cash-session-open"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"message\": \"Not Found\",\n  \"code\": 404\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        -32
+      ],
+      "id": "95dbdda2-5cda-48fc-9934-1733669d94e3",
+      "name": "cash-session-not-found"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "84900b52-c892-4800-8dc8-64820fe9d27b",
+              "name": "message",
+              "value": "La sesión está abierta",
+              "type": "string"
+            },
+            {
+              "id": "ddc813cb-ea86-4a02-bbf4-fee1360d57e9",
+              "name": "code",
+              "value": 200,
+              "type": "number"
+            },
+            {
+              "id": "568f607c-fc4b-4eb8-81d4-957b827df0ad",
+              "name": "data",
+              "value": "={{ $json }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        -224
+      ],
+      "id": "5dac17ec-550d-4373-8741-f1a9cf5b5bdc",
+      "name": "cash-session-open"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.payload }}",
+              "rightValue": true,
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "id": "c489ffd9-140c-4029-a584-a0ed7c28bab9"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a570904c-e044-40ad-89cb-fd58859d32ed",
+      "name": "Token Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1216,
+        272
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "verify",
+        "token": "={{ $json.headers.authorization.replaceAll('Bearer ','') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        -1408,
+        272
+      ],
+      "id": "750e4006-02af-4d80-ae83-efce55631956",
+      "name": "JWT",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"message\": {{ { \"message\": $json.message || \"Invalid or expired token\" } }},\n  \"code\": 401\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -960,
+        416
+      ],
+      "id": "c4a47f9b-a212-4d04-a588-1247e832cfc3",
+      "name": "Error: Invalid Token",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    cs.id,\n    cs.status,\n    cs.user_id,\n    cs.opening_details,\n    cs.opened_at,\n\n    (\n        SELECT json_agg(json_build_object(\n            'currency', csc.currency,\n            'opening_amount', csc.opening_amount,\n            'cash_on_hand', (\n                csc.opening_amount + \n                COALESCE((\n                    SELECT SUM(cm.amount)\n                    FROM public.cash_movements cm\n                    INNER JOIN public.payment_methods pm ON cm.payment_method_id = pm.id\n                    WHERE cm.cash_session_id = cs.id \n                      AND cm.currency = csc.currency\n                      AND pm.code = 'CASH'\n                ), 0)\n            )\n        ))\n        FROM public.cash_session_currencies csc\n        WHERE csc.cash_session_id = cs.id\n    ) AS current_balances\n\nFROM public.cash_sessions cs\nWHERE cs.user_id = $1 \n  AND cs.status = 'OPEN'\nLIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ $json.user_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1232,
+        -128
+      ],
+      "id": "ace742cb-5ac1-4fe6-8e33-bd1b01855c78",
+      "name": "Select open cash_sessions1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Select open cash_sessions1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If cash-session-open": {
+      "main": [
+        [
+          {
+            "node": "cash-session-open",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "cash-session-not-found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Valid?": {
+      "main": [
+        [
+          {
+            "node": "Select open cash_sessions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Invalid Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JWT": {
+      "main": [
+        [
+          {
+            "node": "Token Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select open cash_sessions1": {
+      "main": [
+        [
+          {
+            "node": "If cash-session-open",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

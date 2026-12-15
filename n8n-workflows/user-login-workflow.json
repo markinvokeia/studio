@@ -1,0 +1,362 @@
+{
+  "id": "1lmVYtOtcyLoyzgi",
+  "name": "User Login Workflow",
+  "active": true,
+  "versionId": "9fb97e62-2a0d-46b4-9eba-3b3e5b9caf76",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "api/auth/login",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "8c5fa83b-6ee5-4d44-9cef-733df6cc44d1",
+      "name": "Webhook Login",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -624,
+        -48
+      ],
+      "webhookId": "login-webhook"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, name, email, password FROM users WHERE email ILIKE $1 and is_active = true;",
+        "options": {
+          "queryReplacement": "={{ $json.body.email }}"
+        }
+      },
+      "id": "3299e6e3-8481-4757-ba34-fe7fc01bed3f",
+      "name": "Lookup User",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -416,
+        -48
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "id": "23a073e4-548c-41c9-8696-c93bd5cd8cdc"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c680996a-d1fd-4a97-8ad1-86f16daea99e",
+      "name": "User Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -224,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Get input data\nconst email = $('Webhook Login').first().json.body.email;\nconst password = $('Webhook Login').first().json.body.password;\nconst hash = $('Crypto').first().json.hash;\nconst userData = $('Lookup User').first().json;\n\nif (!email || !password) {\n  return {\n    json: {\n      valid: false,\n      message: 'Email and password are required'\n    }\n  };\n}\n\nif (!userData || !userData.password) {\n  return {\n    json: {\n      valid: false,\n      message: 'Invalid credentials'\n    }\n  };\n}\n\n// Compare password with hash\ntry {\n  const isValid = (userData.password || '') === hash;\n  \n  if (isValid) {\n    return {\n      json: {\n        valid: true,\n        user: {\n          id: userData.id,\n          name: userData.name,\n          email: userData.email\n        }\n      }\n    };\n  } else {\n    return {\n      json: {\n        valid: false,\n        message: 'Invalid credentials'\n      }\n    };\n  }\n} catch (error) {\n  return {\n    json: {\n      valid: false,\n      message: 'Authentication error',\n      error: error.message\n    }\n  };\n}"
+      },
+      "id": "120eba06-51cd-464b-86b3-79f05fc9bfe0",
+      "name": "Verify Password",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6bb66c33-01a8-4da4-974e-f80ea3c99eec",
+      "name": "Password Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get user data\n//const userData = $('Lookup User').first().json;\n\n/*// JWT secret - in production, use environment variable\nconst JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';\n\n// Generate JWT token\nconst token = jwt.sign(\n  {\n    userId: userData.id,\n    email: userData.email\n  },\n  JWT_SECRET,\n  {\n    expiresIn: '24h'\n  }\n);*/\n\nreturn {\n  json: {\n    user: $('Lookup User').first().json,\n    token: $input.first().json.token\n  }\n};"
+      },
+      "id": "c44b9d64-8940-4fad-b23f-695cf3aa4316",
+      "name": "Generate JWT Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "97f9c675-4095-43e7-b066-d954f250b1f1",
+      "name": "Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        992,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"message\": $json.message || \"Invalid credentials\" } }}",
+        "options": {
+          "responseCode": 401,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "daf7c4d2-2b50-4938-a54b-b0f483116f34",
+      "name": "Error: Invalid Credentials",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        576,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"message\": \"Invalid credentials\" } }}",
+        "options": {
+          "responseCode": 401,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "27f5c4a5-8e49-4264-91ee-18f00138b895",
+      "name": "Error: User Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        192,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "type": "SHA256",
+        "value": "={{ $('Webhook Login').first().json.body.password || '' }}",
+        "dataPropertyName": "hash",
+        "encoding": "base64"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -144
+      ],
+      "id": "4b4612bc-3faa-41bf-a883-0291e49cc575",
+      "name": "Crypto"
+    },
+    {
+      "parameters": {
+        "useJson": true,
+        "claimsJson": "={\n  \"userId\": \"{{ $('Lookup User').first().json.id }}\",\n  \"email\": \"{{ $('Lookup User').first().json.email }}\",\n  \"expiresIn\": \"24h\",\n  \"exp\": {{ Math.floor(Date.now() / 1000) + 24 * 60 * 60 }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -256
+      ],
+      "id": "643a7fe6-0bec-465c-846e-0e321b8f6787",
+      "name": "JWT",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Login": {
+      "main": [
+        [
+          {
+            "node": "Lookup User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup User": {
+      "main": [
+        [
+          {
+            "node": "User Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "User Exists?": {
+      "main": [
+        [
+          {
+            "node": "Crypto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: User Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Password": {
+      "main": [
+        [
+          {
+            "node": "Password Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Password Valid?": {
+      "main": [
+        [
+          {
+            "node": "JWT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Invalid Credentials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate JWT Token": {
+      "main": [
+        [
+          {
+            "node": "Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crypto": {
+      "main": [
+        [
+          {
+            "node": "Verify Password",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JWT": {
+      "main": [
+        [
+          {
+            "node": "Generate JWT Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}

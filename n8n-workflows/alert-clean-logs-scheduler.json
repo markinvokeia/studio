@@ -1,0 +1,224 @@
+{
+  "id": "LW6VsuIcJyCZm8jS2CGJQ",
+  "name": "Alert Clean Logs Scheduler",
+  "active": true,
+  "versionId": "a73307f3-61d4-447c-b888-2b793be453d4",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -928,
+        -64
+      ],
+      "id": "71854b8d-cb2a-4e4a-a31f-434f660d9578",
+      "name": "Everyday"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT *\nFROM public.alert_system_config\nWHERE config_key ILIKE 'retention' || '%' ;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -720,
+        -64
+      ],
+      "id": "b308d03e-c337-4018-8815-f2cc884963fe",
+      "name": "Select alert system config",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst originalStructure = {};\n\nitems.forEach(item => {\n  const { config_key, config_value, config_type } = item.json;\n  \n  // Separamos \"scheduler.enabled\" en [\"scheduler\", \"enabled\"]\n  const [category, key] = config_key.split('.');\n  \n  if (!originalStructure[category]) {\n    originalStructure[category] = {};\n  }\n\n  // Convertimos el valor de texto a su tipo real según config_type\n  let parsedValue = config_value;\n  if (config_type === 'BOOLEAN') {\n    parsedValue = config_value === 'true';\n  } else if (config_type === 'NUMBER') {\n    parsedValue = Number(config_value);\n  }\n\n  originalStructure[category][key] = parsedValue;\n});\n\nreturn { json: originalStructure };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        -64
+      ],
+      "id": "cb02678e-2128-4d5f-9ef9-e2007b5a660b",
+      "name": "Transform data"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM public.alert_instances ai\nWHERE ai.created_at < NOW() - make_interval(days => $1::int)\n  AND ai.status IN ('COMPLETED', 'IGNORED');",
+        "options": {
+          "queryReplacement": "={{ $json.retention.alerts }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -304,
+        -240
+      ],
+      "id": "bf341a6e-a316-4e75-9b17-8f98fe4c7630",
+      "name": "Clean alert instances",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM public.alert_actions ac\nWHERE ac.performed_at < NOW() - make_interval(days => $1::int);",
+        "options": {
+          "queryReplacement": "={{ $json.retention.communicationLogs }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -304,
+        -64
+      ],
+      "id": "808ff966-14c8-41a9-8e4d-1de0c8a90d62",
+      "name": "Clean communication logs",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM public.alert_schedule_runs asr\nWHERE asr.run_date < NOW() - make_interval(days => $1::int);",
+        "options": {
+          "queryReplacement": "={{ $json.retention.executionLogs }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -304,
+        128
+      ],
+      "id": "e5e162ab-9eeb-43a7-b809-116051d056b8",
+      "name": "Clean runs",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -80,
+        -80
+      ],
+      "id": "652def01-1885-4bb3-ba35-49fbb731726f",
+      "name": "Merge"
+    }
+  ],
+  "connections": {
+    "Select alert system config": {
+      "main": [
+        [
+          {
+            "node": "Transform data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Everyday": {
+      "main": [
+        [
+          {
+            "node": "Select alert system config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transform data": {
+      "main": [
+        [
+          {
+            "node": "Clean alert instances",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Clean communication logs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Clean runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean communication logs": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Clean alert instances": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean runs": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "tags": []
+}

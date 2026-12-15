@@ -1,20 +1,23 @@
 {
+  "id": "r15SVik8ybCWb5pW",
   "name": "BROU USD-UYU Exchange Rate (Gemini AI)",
+  "active": true,
+  "versionId": "e67278c0-ae0c-47cb-b22d-9fd1a7a95f8b",
   "nodes": [
     {
       "parameters": {
         "content": "## Sesiones de Cajas",
         "height": 3024,
-        "width": 2800,
+        "width": 3008,
         "color": 6
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -480,
-        1008
+        960,
+        816
       ],
       "typeVersion": 1,
-      "id": "eb7dab12-f280-4cb8-b329-f5bda8a668f7",
+      "id": "ba3144ce-a1a8-420f-ab27-09e1bebbe415",
       "name": "Sticky Note1"
     },
     {
@@ -26,10 +29,10 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -1200,
-        960
+        32,
+        816
       ],
-      "id": "0a3454d6-ded6-4791-a03c-a2017496a808",
+      "id": "aecf8d26-7bf8-45e5-b40b-d157f3e4f378",
       "name": "Sticky Note26"
     },
     {
@@ -39,10 +42,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -752,
-        1776
+        480,
+        1632
       ],
-      "id": "1299bc8b-fae1-42fe-8ffc-6b1f9cf26a6c",
+      "id": "ece1aa15-538c-4bae-a1df-78c7db01b576",
       "name": "Code2"
     },
     {
@@ -58,10 +61,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -1152,
-        1088
+        80,
+        944
       ],
-      "id": "0ede504c-3eb6-4966-b7ca-7c3902823151",
+      "id": "b27c2c59-d39c-49b4-a235-1ff96e02260f",
       "name": "cash_points/upsert",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -85,10 +88,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -1152,
-        1520
+        80,
+        1376
       ],
-      "id": "2c782e63-96b1-4bb3-b4dd-452a429a2277",
+      "id": "f8827175-6aa5-4e18-9bbd-a53de368c019",
       "name": "cash_points/delete",
       "webhookId": "6894d4fa-789c-408c-a11b-171c9f70eda7",
       "credentials": {
@@ -111,10 +114,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -1152,
-        1776
+        80,
+        1632
       ],
-      "id": "c04dfc6c-2798-472f-b447-3e9b1a42940f",
+      "id": "45b50b56-c755-41af-8a6e-aa4af50ee6a2",
       "name": "cash_points/search",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -135,10 +138,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -944,
-        1776
+        288,
+        1632
       ],
-      "id": "e83b1b21-e652-4f38-ba28-a7915cf9c20a",
+      "id": "4e6d7045-db4d-417a-8e46-19aeee2545bb",
       "name": "Select cash_points",
       "credentials": {
         "postgres": {
@@ -176,10 +179,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -944,
-        1520
+        288,
+        1376
       ],
-      "id": "9910740a-72a8-4e80-9fc8-37345732dcc6",
+      "id": "aff49afb-08a5-43dc-93e3-bcffb4d0dc6a",
       "name": "Delete rows in cash_points",
       "alwaysOutputData": false,
       "credentials": {
@@ -219,10 +222,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -928,
-        1072
+        304,
+        928
       ],
-      "id": "036ab5ac-8d62-49ae-ad7b-28498cc903e5",
+      "id": "0218c734-175f-43d8-9d70-4d738e62b5f0",
       "name": "If exist cash_points"
     },
     {
@@ -236,10 +239,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -656,
-        1440
+        576,
+        1296
       ],
-      "id": "410a36b9-158b-4861-a4de-8731dc4a46a6",
+      "id": "c8453895-2d4a-4bb5-8ed0-9a92a25570da",
       "name": "cash_points delete success"
     },
     {
@@ -252,10 +255,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -656,
-        1616
+        576,
+        1472
       ],
-      "id": "5746c003-a24f-40cb-8d54-f0ab300b8d76",
+      "id": "96be0212-29fe-4fac-a42b-8d5a59b1ebae",
       "name": "cash_points delete error"
     },
     {
@@ -269,10 +272,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -496,
-        1056
+        736,
+        912
       ],
-      "id": "2470351f-37e4-40df-b7e1-07f1532e94cb",
+      "id": "4ce2089f-11ae-4c5e-84f9-e9852980baa0",
       "name": "cash_points upsert success"
     },
     {
@@ -285,10 +288,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        -496,
-        1248
+        736,
+        1104
       ],
-      "id": "6ba8c296-0a69-437e-ac65-be5253bc0c03",
+      "id": "b462a0df-ceb1-4253-8e89-dfd6a297708e",
       "name": "cash_points upsert error"
     },
     {
@@ -387,10 +390,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -736,
-        1040
+        496,
+        896
       ],
-      "id": "52ada78c-b1c5-41e4-9996-25e82ea700df",
+      "id": "96e0d25f-c5b8-4d5d-8eb0-d43c1f972525",
       "name": "Update rows in cash_points",
       "alwaysOutputData": false,
       "credentials": {
@@ -496,10 +499,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -736,
-        1232
+        496,
+        1088
       ],
-      "id": "7eb29d4c-bd61-4e39-8811-d050f3ec628c",
+      "id": "3b30cb0c-7f61-4253-9e18-8845d626f466",
       "name": "Insert rows in cash_points",
       "alwaysOutputData": false,
       "credentials": {
@@ -522,10 +525,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -208,
-        1072
+        1232,
+        880
       ],
-      "id": "6be62c55-ec87-4e36-84bd-406a986bbe1b",
+      "id": "a3237fb3-d462-4a84-a32e-475b3376f5db",
       "name": "cash-session/active",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -548,10 +551,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -208,
-        1328
+        1232,
+        1136
       ],
-      "id": "04e6e283-a691-41cd-a3ea-5a516716d60c",
+      "id": "32678dfe-a4c2-4fee-a02c-8306376de395",
       "name": "cash-session/open",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -610,11 +613,11 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        32,
-        1072
+        1472,
+        880
       ],
       "name": "Call Cash-session-active-workflow",
-      "id": "e4d9ccb7-ad28-41ee-95f5-0ec7ad7aea53"
+      "id": "a137cbc3-4c53-4048-9540-b8247604cff9"
     },
     {
       "parameters": {
@@ -663,11 +666,11 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        32,
-        1328
+        1472,
+        1136
       ],
       "name": "Call Cash-session-active-workflow1",
-      "id": "8eae91f8-e57f-4513-96c6-7c09ccb765fd",
+      "id": "3a288338-9ed8-408c-b886-71ba7301940e",
       "disabled": true
     },
     {
@@ -827,10 +830,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        496,
-        1440
+        1936,
+        1248
       ],
-      "id": "e7eda461-26af-4186-a2c8-74662c26ab7e",
+      "id": "5e500e79-b045-47b3-9f90-db304d367433",
       "name": "Insert rows in cash-session",
       "alwaysOutputData": false,
       "credentials": {
@@ -871,10 +874,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1264,
-        1360
+        2704,
+        1168
       ],
-      "id": "1745117f-4501-4bf3-b550-6ee9241dc3fd",
+      "id": "4c9481b7-6174-42a8-9ccc-ae58c701038b",
       "name": "cash-session-success",
       "disabled": true
     },
@@ -887,10 +890,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        736,
-        1536
+        2176,
+        1344
       ],
-      "id": "9fcc27a1-a736-4226-90f6-d4d29e6cb2ff",
+      "id": "24655b1b-9bcd-476c-9680-24fa80a738ac",
       "name": "cash-session-error",
       "disabled": true
     },
@@ -931,10 +934,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        272,
-        1328
+        1712,
+        1136
       ],
-      "id": "e6a752c0-ef21-4193-8126-8bb7017ae089",
+      "id": "f8dd9822-8f76-4857-9c93-35e7bdc81e35",
       "name": "If cash-session-open",
       "disabled": true
     },
@@ -947,10 +950,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        496,
-        1232
+        1936,
+        1040
       ],
-      "id": "8c654768-12ff-4363-a874-d036874ff8b7",
+      "id": "ee0c9dc9-c23d-4049-a6d3-b6f38e0d47bf",
       "name": "error cash-session is open",
       "disabled": true
     },
@@ -967,10 +970,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -208,
-        1888
+        1232,
+        1696
       ],
-      "id": "55f62e53-4703-4e77-893a-8f665409c2aa",
+      "id": "22d322bb-c3a8-4996-953e-d372b8917fa8",
       "name": "cash-session/close",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -989,10 +992,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -944,
-        2064
+        288,
+        1920
       ],
-      "id": "7df8dff5-8a07-4464-980c-2693748b2082",
+      "id": "f55b5a9d-d12e-473d-b8ae-570ab54b2e33",
       "name": "Execute a SQL query",
       "alwaysOutputData": true,
       "credentials": {
@@ -1016,10 +1019,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -1152,
-        2064
+        80,
+        1920
       ],
-      "id": "37a2ddd8-1a24-4959-837e-e0eb83f7e677",
+      "id": "49e92621-e3a7-4367-8d4e-ff4ee39aa2b3",
       "name": "cash_points/status",
       "webhookId": "9e026276-49db-48b7-ab9a-8fb74b566313",
       "credentials": {
@@ -1036,10 +1039,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        208,
-        2256
+        1648,
+        2064
       ],
-      "id": "64e41183-2648-463d-bbe7-72bb3481fcad",
+      "id": "ac2d6fbf-7916-4794-bb28-51735fd89737",
       "name": "Code3"
     },
     {
@@ -1055,10 +1058,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -208,
-        2256
+        1232,
+        2064
       ],
-      "id": "8aeda319-e43e-4ce1-a615-86357fbde8f3",
+      "id": "f46b517a-d0f1-4a8a-aed6-6617067ff84b",
       "name": "cash-session/search",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -1079,10 +1082,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        0,
-        2256
+        1440,
+        2064
       ],
-      "id": "e5523894-c5e0-45c3-98f0-8ec2c0cf4e5a",
+      "id": "40e23329-a2e8-4ff6-809f-1e29b1a256df",
       "name": "Select cash-session",
       "credentials": {
         "postgres": {
@@ -1102,10 +1105,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -944,
-        2336
+        288,
+        2192
       ],
-      "id": "11e53409-bd51-4a93-bffc-bbcc2a3354c9",
+      "id": "27dca62c-d709-49c8-a2d8-a468ad7e79b9",
       "name": "Execute a SQL query1",
       "alwaysOutputData": true,
       "credentials": {
@@ -1129,10 +1132,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -1152,
-        2336
+        80,
+        2192
       ],
-      "id": "0f8e4cd5-46a6-4c7f-aeca-d933ed7be148",
+      "id": "0cebe946-38c3-47cc-8129-bfb0d090dd16",
       "name": "cash-session/movements",
       "webhookId": "9e026276-49db-48b7-ab9a-8fb74b566313",
       "credentials": {
@@ -1150,11 +1153,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -1200,
-        2272
+        32,
+        2128
       ],
       "typeVersion": 1,
-      "id": "9b8cf448-a4f8-4a31-9a18-4c0ac1b3ce5d",
+      "id": "f3a0c1ec-a111-45d2-aaaf-0e8703d94e16",
       "name": "Sticky Note2"
     },
     {
@@ -1165,11 +1168,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -1200,
-        1984
+        32,
+        1840
       ],
       "typeVersion": 1,
-      "id": "69833825-054f-49b0-a84f-19d06031d35b",
+      "id": "8b5d4ecd-8bb4-4c42-85c9-616a4bb46969",
       "name": "Sticky Note"
     },
     {
@@ -1189,10 +1192,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        272,
-        1072
+        1712,
+        880
       ],
-      "id": "52fe2466-cc9e-4dd8-ad38-9178d716bc2d",
+      "id": "3440503c-8aad-46cc-b539-8f0556f03b6c",
       "name": "is_active"
     },
     {
@@ -1350,10 +1353,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1904,
-        1808
+        3344,
+        1616
       ],
-      "id": "ee8ba591-0dc6-4d93-af42-300b864ba6de",
+      "id": "6eee862d-4ed7-41e9-8150-16782384db4c",
       "name": "Close Cash Session",
       "alwaysOutputData": true,
       "credentials": {
@@ -1393,10 +1396,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2320,
-        1712
+        3760,
+        1520
       ],
-      "id": "bd89490b-29ac-4562-83b4-6173b64b5445",
+      "id": "5c9d74bf-7655-403d-83f8-751e926da24c",
       "name": "cash-session-success1"
     },
     {
@@ -1408,10 +1411,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2112,
-        1904
+        3552,
+        1712
       ],
-      "id": "c695e86b-46b9-4fef-968a-b75b9e503b52",
+      "id": "cc124203-1773-4c2d-95ed-dab519053776",
       "name": "cash-session-error1"
     },
     {
@@ -1421,10 +1424,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        2256
+        2480,
+        2064
       ],
-      "id": "69c8dfd7-4af6-414c-ac2e-69c24d9a738f",
+      "id": "be663672-0b42-4e58-8e85-e2a4abdd6d84",
       "name": "Code"
     },
     {
@@ -1434,17 +1437,24 @@
         "responseData": "allEntries",
         "options": {
           "allowedOrigins": "*"
-        }
+        },
+        "authentication": "jwtAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        640,
-        2256
+        2080,
+        2064
       ],
-      "id": "b023578c-3834-47b1-87ab-dcfe071b59e2",
+      "id": "8f2ef8ba-f31f-40e2-ba8d-2b5894016d07",
       "name": "cash-session/totales",
-      "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c"
+      "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -1457,10 +1467,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        832,
-        2256
+        2272,
+        2064
       ],
-      "id": "ec19ba18-ca66-4b8f-ba8c-06c384954c59",
+      "id": "cd91e3c4-cbbd-4761-a9be-241fe659386f",
       "name": "Get session movements1",
       "alwaysOutputData": true,
       "credentials": {
@@ -1481,10 +1491,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2848,
-        992
+        4320,
+        896
       ],
-      "id": "ac6b2012-6ee2-44d5-b67a-cf2508b08d84",
+      "id": "d4b28600-6fa4-484c-a395-64df8e07e943",
       "name": "Execute a SQL query2",
       "alwaysOutputData": true,
       "credentials": {
@@ -1503,11 +1513,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        2656,
-        1296
+        4128,
+        1200
       ],
       "typeVersion": 1,
-      "id": "445ee4fe-00bf-42ff-b499-e8fb4af1b4de",
+      "id": "be77e6e4-ed11-4dad-9a0d-3ad1e8559800",
       "name": "Sticky Note3",
       "disabled": true
     },
@@ -1524,10 +1534,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        2640,
-        992
+        4112,
+        896
       ],
-      "id": "fc748e67-9ef2-457c-949b-b25536bfd90e",
+      "id": "a618f17a-f909-4f85-b086-46c8adde220f",
       "name": "cash-session/day-rates",
       "webhookId": "9e026276-49db-48b7-ab9a-8fb74b566313",
       "credentials": {
@@ -1548,13 +1558,13 @@
           }
         }
       },
-      "id": "412d6ef9-1850-46fa-b10a-ef37eac7efa2",
+      "id": "782ebbd2-b5e4-4be7-889f-fab3cd8c92e4",
       "name": "Fetch BROU Cotizaciones",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2944,
-        1376
+        4416,
+        1280
       ],
       "disabled": true
     },
@@ -1562,13 +1572,13 @@
       "parameters": {
         "jsCode": "// Obtener el HTML de la respuesta\nconst html = $input.first().json.data;\n\n// Función para extraer cotización USD\nfunction extractUSDRate(htmlContent) {\n  // El BROU usa una tabla con class que contiene las cotizaciones\n  // Buscamos la fila de USD (Dólar USA)\n  \n  let compra = null;\n  let venta = null;\n  \n  // Regex para encontrar la fila de USD y extraer compra/venta\n  // El patrón busca: texto \"USD\" o \"Dólar\" seguido de valores numéricos\n  const usdPattern = /(?:USD|D[óo]lar\\s*(?:USA|Estadounidense|Americano)).*?([\\d]+[,.]?[\\d]*).*?([\\d]+[,.]?[\\d]*)/gis;\n  \n  // Alternativa: buscar en estructura de tabla\n  // Patrón para tablas del BROU\n  const tableRowPattern = /<tr[^>]*>.*?(?:USD|DOLAR|Dólar).*?<\\/tr>/gis;\n  const valuePattern = />\\s*([\\d]{2}[,.]\\d{1,4})\\s*</g;\n  \n  // Buscar filas que contengan USD\n  const rows = htmlContent.match(tableRowPattern);\n  \n  if (rows && rows.length > 0) {\n    for (const row of rows) {\n      // Verificar que sea USD (no otra moneda)\n      if (/USD|D[óo]lar\\s*(USA|Estadounidense|Americano|Billete)?/i.test(row)) {\n        const values = [];\n        let match;\n        \n        // Extraer todos los valores numéricos de la fila\n        const numPattern = />\\s*([\\d]{2}[,.]\\d{1,4})\\s*</g;\n        while ((match = numPattern.exec(row)) !== null) {\n          values.push(parseFloat(match[1].replace(',', '.')));\n        }\n        \n        // Los dos primeros valores típicamente son compra y venta\n        if (values.length >= 2) {\n          // Compra es generalmente el menor, venta el mayor\n          compra = Math.min(values[0], values[1]);\n          venta = Math.max(values[0], values[1]);\n          break;\n        }\n      }\n    }\n  }\n  \n  // Fallback: búsqueda más simple\n  if (!compra || !venta) {\n    const simplePattern = /USD[^\\d]*([\\d]{2}[,.]\\d+)[^\\d]*([\\d]{2}[,.]\\d+)/i;\n    const simpleMatch = htmlContent.match(simplePattern);\n    if (simpleMatch) {\n      const v1 = parseFloat(simpleMatch[1].replace(',', '.'));\n      const v2 = parseFloat(simpleMatch[2].replace(',', '.'));\n      compra = Math.min(v1, v2);\n      venta = Math.max(v1, v2);\n    }\n  }\n  \n  return { compra, venta };\n}\n\n// Función para generar HTML de la tabla\nfunction generateTableHTML(htmlContent, compra, venta) {\n  // Extraer todas las cotizaciones para la tabla completa\n  const currencies = [];\n  \n  // Patrones para diferentes monedas\n  const currencyPatterns = [\n    { name: 'Dólar USA', code: 'USD', pattern: /(?:USD|Dólar\\s*USA)[^\\d]*([\\d]{2}[,.]\\d+)[^\\d]*([\\d]{2}[,.]\\d+)/i },\n    { name: 'Euro', code: 'EUR', pattern: /(?:EUR|Euro)[^\\d]*([\\d]{2}[,.]\\d+)[^\\d]*([\\d]{2}[,.]\\d+)/i },\n    { name: 'Peso Argentino', code: 'ARS', pattern: /(?:Peso\\s*Argentino|ARS)[^\\d]*([\\d]+[,.]\\d+)[^\\d]*([\\d]+[,.]\\d+)/i },\n    { name: 'Real', code: 'BRL', pattern: /(?:Real|BRL)[^\\d]*([\\d]+[,.]\\d+)[^\\d]*([\\d]+[,.]\\d+)/i },\n  ];\n  \n  for (const curr of currencyPatterns) {\n    const match = htmlContent.match(curr.pattern);\n    if (match) {\n      currencies.push({\n        name: curr.name,\n        code: curr.code,\n        compra: parseFloat(match[1].replace(',', '.')),\n        venta: parseFloat(match[2].replace(',', '.'))\n      });\n    }\n  }\n  \n  // Si no encontramos nada, al menos incluir USD con los valores extraídos\n  if (currencies.length === 0 && compra && venta) {\n    currencies.push({\n      name: 'Dólar USA',\n      code: 'USD',\n      compra: compra,\n      venta: venta\n    });\n  }\n  \n  // Generar HTML de la tabla\n  const tableHTML = `\n<style>\n  .brou-cotizaciones {\n    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;\n    border-collapse: collapse;\n    width: 100%;\n    max-width: 500px;\n    margin: 0 auto;\n    box-shadow: 0 2px 8px rgba(0,0,0,0.1);\n    border-radius: 8px;\n    overflow: hidden;\n  }\n  .brou-cotizaciones thead {\n    background: linear-gradient(135deg, #1a5276 0%, #2980b9 100%);\n    color: white;\n  }\n  .brou-cotizaciones th {\n    padding: 14px 16px;\n    text-align: left;\n    font-weight: 600;\n    text-transform: uppercase;\n    font-size: 12px;\n    letter-spacing: 0.5px;\n  }\n  .brou-cotizaciones td {\n    padding: 12px 16px;\n    border-bottom: 1px solid #e0e0e0;\n  }\n  .brou-cotizaciones tbody tr:hover {\n    background-color: #f5f9fc;\n  }\n  .brou-cotizaciones tbody tr:last-child td {\n    border-bottom: none;\n  }\n  .brou-cotizaciones .currency-name {\n    font-weight: 500;\n    color: #2c3e50;\n  }\n  .brou-cotizaciones .currency-code {\n    color: #7f8c8d;\n    font-size: 11px;\n    margin-left: 6px;\n  }\n  .brou-cotizaciones .rate {\n    font-family: 'SF Mono', Monaco, monospace;\n    font-weight: 600;\n    color: #27ae60;\n  }\n  .brou-cotizaciones .rate-venta {\n    color: #e74c3c;\n  }\n  .brou-header {\n    text-align: center;\n    padding: 16px;\n    background: #f8f9fa;\n    border-bottom: 2px solid #1a5276;\n  }\n  .brou-header h3 {\n    margin: 0;\n    color: #1a5276;\n    font-size: 16px;\n  }\n  .brou-header small {\n    color: #7f8c8d;\n    font-size: 11px;\n  }\n  .brou-footer {\n    text-align: center;\n    padding: 10px;\n    background: #f8f9fa;\n    font-size: 11px;\n    color: #7f8c8d;\n  }\n</style>\n<div class=\"brou-container\">\n  <table class=\"brou-cotizaciones\">\n    <thead>\n      <tr>\n        <th>Moneda</th>\n        <th>Compra</th>\n        <th>Venta</th>\n      </tr>\n    </thead>\n    <tbody>\n      ${currencies.map(c => `\n      <tr>\n        <td>\n          <span class=\"currency-name\">${c.name}</span>\n          <span class=\"currency-code\">${c.code}</span>\n        </td>\n        <td class=\"rate\">${c.compra.toFixed(2)}</td>\n        <td class=\"rate rate-venta\">${c.venta.toFixed(2)}</td>\n      </tr>\n      `).join('')}\n    </tbody>\n  </table>\n  <div class=\"brou-footer\">\n    Fuente: BROU | Actualizado: ${new Date().toLocaleString('es-UY', { timeZone: 'America/Montevideo' })}\n  </div>\n</div>\n`;\n  \n  return tableHTML.trim();\n}\n\n// Ejecutar extracción\nconst { compra, venta } = extractUSDRate(html);\nconst tableHtml = generateTableHTML(html, compra, venta);\n\n// Retornar resultado en el formato solicitado\nreturn [{\n  json: {\n    compra: compra,\n    venta: venta,\n    html: tableHtml\n  }\n}];"
       },
-      "id": "7796c697-3311-4ae5-acfa-440f18b79baf",
+      "id": "f15087a4-dd11-4837-93e4-c70ef8e2504e",
       "name": "Parse USD Exchange Rate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3536,
-        1376
+        5008,
+        1280
       ],
       "disabled": true
     },
@@ -1591,13 +1601,13 @@
           }
         }
       },
-      "id": "70c8d8dd-dcba-4427-b23e-248b1b8469aa",
+      "id": "42701da3-7e82-4aaa-8ebc-ea9c9c9999dc",
       "name": "cotizacion-usd",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        2720,
-        1376
+        4192,
+        1280
       ],
       "webhookId": "1149d38b-0334-44bb-a0e7-50640515ff0e",
       "disabled": true
@@ -1610,10 +1620,10 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        3152,
-        1376
+        4624,
+        1280
       ],
-      "id": "16c92b47-1cce-460b-a7b9-bbcdf9d3008c",
+      "id": "99548de7-764d-4f31-ba29-8ab76d3a36ed",
       "name": "Basic LLM Chain",
       "disabled": true
     },
@@ -1624,10 +1634,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        3152,
-        1552
+        4624,
+        1456
       ],
-      "id": "72c5c16e-5c11-4764-a6e1-9bb77efe41e4",
+      "id": "17259a0c-df1f-4a40-bbcf-2e787e1dca8f",
       "name": "Google Gemini Chat Model",
       "credentials": {
         "googlePalmApi": {
@@ -1648,13 +1658,13 @@
           }
         }
       },
-      "id": "9a0116f8-4c60-422f-9f30-df815784e7de",
+      "id": "415e7109-8cfd-4b46-9e54-befe07d58258",
       "name": "Fetch BROU Page",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2864,
-        1808
+        4336,
+        1712
       ]
     },
     {
@@ -1666,26 +1676,26 @@
           "systemPromptTemplate": "Eres un experto en extracción de datos financieros de páginas web bancarias.\n\nAnaliza el contenido HTML que proviene del Banco República Oriental del Uruguay (BROU) y extrae las cotizaciones de monedas.\n\nINSTRUCCIONES:\n1. Busca en el HTML la tabla de cotizaciones de monedas\n2. Para CADA moneda encontrada, extrae:\n   - Nombre de la moneda (ej: \"Dólar USA\", \"Euro\", \"Peso Argentino\", \"Real\")\n   - Código ISO (ej: \"USD\", \"EUR\", \"ARS\", \"BRL\")\n   - Valor de COMPRA (el precio al que el banco compra la moneda)\n   - Valor de VENTA (el precio al que el banco vende la moneda)\n\n3. IMPORTANTE sobre los valores:\n   - Convierte los valores a números decimales\n   - Usa PUNTO como separador decimal (42.15, no 42,15)\n   - El valor de COMPRA es siempre MENOR que el de VENTA\n   - Si ves valores como \"42,150\" o \"42.150\" es 42.15 (cuarenta y dos con quince centésimos)\n\n4. Para USD específicamente:\n   - Copia el valor de compra a \"usd_compra\"\n   - Copia el valor de venta a \"usd_venta\"\n\n5. Si encuentras una fecha de actualización, extráela en formato YYYY-MM-DD\n\nRECUERDA: El BROU es un banco uruguayo. Los valores están en Pesos Uruguayos (UYU). Un dólar vale aproximadamente entre 40-45 UYU."
         }
       },
-      "id": "72bc5219-c8db-414d-a597-068567e8e833",
+      "id": "097db7f2-684f-4d73-88e7-57f0a94655f5",
       "name": "Extract Exchange Rates",
       "type": "@n8n/n8n-nodes-langchain.informationExtractor",
       "typeVersion": 1.2,
       "position": [
-        3072,
-        1808
+        4544,
+        1712
       ]
     },
     {
       "parameters": {
         "jsCode": "// Obtener datos extraídos por Gemini\nconst extracted = $input.first().json.datos_completos;\n\n// Mapeo de códigos de moneda a banderas emoji\nconst currencyFlags = {\n  USD: { emoji: \"🇺🇸\", name: \"Estados Unidos\" },\n  EUR: { emoji: \"🇪🇺\", name: \"Unión Europea\" },\n  ARS: { emoji: \"🇦🇷\", name: \"Argentina\" },\n  BRL: { emoji: \"🇧🇷\", name: \"Brasil\" },\n  GBP: { emoji: \"🇬🇧\", name: \"Reino Unido\" },\n  CHF: { emoji: \"🇨🇭\", name: \"Suiza\" },\n  JPY: { emoji: \"🇯🇵\", name: \"Japón\" },\n  CNY: { emoji: \"🇨🇳\", name: \"China\" },\n  MXN: { emoji: \"🇲🇽\", name: \"México\" },\n  CLP: { emoji: \"🇨🇱\", name: \"Chile\" },\n  PYG: { emoji: \"🇵🇾\", name: \"Paraguay\" },\n  UYU: { emoji: \"🇺🇾\", name: \"Uruguay\" },\n  CAD: { emoji: \"🇨🇦\", name: \"Canadá\" },\n  AUD: { emoji: \"🇦🇺\", name: \"Australia\" },\n  NZD: { emoji: \"🇳🇿\", name: \"Nueva Zelanda\" },\n  SEK: { emoji: \"🇸🇪\", name: \"Suecia\" },\n  NOK: { emoji: \"🇳🇴\", name: \"Noruega\" },\n  DKK: { emoji: \"🇩🇰\", name: \"Dinamarca\" },\n  COP: { emoji: \"🇨🇴\", name: \"Colombia\" },\n  PEN: { emoji: \"🇵🇪\", name: \"Perú\" },\n  BOB: { emoji: \"🇧🇴\", name: \"Bolivia\" },\n  VES: { emoji: \"🇻🇪\", name: \"Venezuela\" },\n  KRW: { emoji: \"🇰🇷\", name: \"Corea del Sur\" },\n  INR: { emoji: \"🇮🇳\", name: \"India\" },\n  RUB: { emoji: \"🇷🇺\", name: \"Rusia\" },\n  ZAR: { emoji: \"🇿🇦\", name: \"Sudáfrica\" },\n  ILS: { emoji: \"🇮🇱\", name: \"Israel\" },\n  TRY: { emoji: \"🇹🇷\", name: \"Turquía\" },\n  HKD: { emoji: \"🇭🇰\", name: \"Hong Kong\" },\n  SGD: { emoji: \"🇸🇬\", name: \"Singapur\" },\n  default: { emoji: \"💱\", name: \"Moneda\" },\n};\n\n// Función para obtener la bandera\nconst getFlag = (codigo) => {\n  const code = (codigo || \"\").toUpperCase();\n  return currencyFlags[code] || currencyFlags[\"default\"];\n};\n\n// Extraer valores USD\nlet compra = extracted.usd_compra;\nlet venta = extracted.usd_venta;\n\n// Fallback: buscar en array de cotizaciones\nif (!compra || !venta) {\n  const usdCotizacion = extracted.cotizaciones?.find(\n    (c) =>\n      c.codigo === \"USD\" ||\n      c.moneda?.toLowerCase().includes(\"dólar\") ||\n      c.moneda?.toLowerCase().includes(\"dolar\"),\n  );\n  if (usdCotizacion) {\n    compra = compra || usdCotizacion.compra;\n    venta = venta || usdCotizacion.venta;\n  }\n}\n\nconst cotizaciones = extracted.cotizaciones || [];\n\n// Generar HTML de la tabla con banderas\nconst generateHTML = (data, compraUSD, ventaUSD) => {\n  if (!data || data.length === 0) {\n    return '<div class=\"brou-error\">No se encontraron cotizaciones</div>';\n  }\n\n  const rows = data\n    .map((c) => {\n      const isUSD =\n        c.codigo === \"USD\" || c.moneda?.toLowerCase().includes(\"dólar\");\n      const compraVal =\n        typeof c.compra === \"number\" ? c.compra.toFixed(2) : c.compra;\n      const ventaVal =\n        typeof c.venta === \"number\" ? c.venta.toFixed(2) : c.venta;\n      const flag = getFlag(c.codigo);\n\n      return `\n      <tr${isUSD ? ' class=\"highlighted\"' : \"\"}>\n        <td class=\"currency-cell\">\n          <span class=\"flag-icon\" title=\"${flag.name}\">${flag.emoji}</span>\n          <div class=\"currency-info\">\n            <span class=\"currency-name\">${c.moneda || \"N/A\"}</span>\n            <span class=\"currency-code\">${c.codigo || \"\"}</span>\n          </div>\n        </td>\n        <td class=\"rate rate-compra\">${compraVal}</td>\n        <td class=\"rate rate-venta\">${ventaVal}</td>\n      </tr>`;\n    })\n    .join(\"\");\n\n  return `\n<style>\n  .brou-container {\n    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\n    max-width: 580px;\n    margin: 0 auto;\n  }\n  .brou-cotizaciones {\n    border-collapse: collapse;\n    width: 100%;\n    box-shadow: 0 4px 24px rgba(0,0,0,0.12);\n    border-radius: 16px;\n    overflow: hidden;\n    background: white;\n  }\n  .brou-cotizaciones thead {\n    background: linear-gradient(135deg, #1e3a5f 0%, #2d6a9f 100%);\n    color: white;\n  }\n  .brou-cotizaciones th {\n    padding: 18px 24px;\n    text-align: left;\n    font-weight: 600;\n    text-transform: uppercase;\n    font-size: 11px;\n    letter-spacing: 1.2px;\n  }\n  .brou-cotizaciones th:not(:first-child) {\n    text-align: right;\n  }\n  .brou-cotizaciones td {\n    padding: 16px 24px;\n    border-bottom: 1px solid #f0f0f0;\n    vertical-align: middle;\n  }\n  .brou-cotizaciones td:not(:first-child) {\n    text-align: right;\n  }\n  .brou-cotizaciones tbody tr {\n    transition: background-color 0.15s ease;\n  }\n  .brou-cotizaciones tbody tr:hover {\n    background-color: #fafbfc;\n  }\n  .brou-cotizaciones tbody tr.highlighted {\n    background: linear-gradient(90deg, #eef6ff 0%, #f5faff 100%);\n  }\n  .brou-cotizaciones tbody tr.highlighted:hover {\n    background: linear-gradient(90deg, #e3f0ff 0%, #eef6ff 100%);\n  }\n  .brou-cotizaciones tbody tr.highlighted .currency-name {\n    color: #1e3a5f;\n  }\n  .brou-cotizaciones tbody tr:last-child td {\n    border-bottom: none;\n  }\n  .brou-cotizaciones .currency-cell {\n    display: flex;\n    align-items: center;\n    gap: 14px;\n  }\n  .brou-cotizaciones .flag-icon {\n    font-size: 32px;\n    line-height: 1;\n    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));\n  }\n  .brou-cotizaciones .currency-info {\n    display: flex;\n    flex-direction: column;\n    gap: 3px;\n  }\n  .brou-cotizaciones .currency-name {\n    font-weight: 600;\n    color: #1e293b;\n    font-size: 14px;\n    line-height: 1.3;\n  }\n  .brou-cotizaciones .currency-code {\n    color: #64748b;\n    font-size: 11px;\n    font-weight: 600;\n    letter-spacing: 0.5px;\n  }\n  .brou-cotizaciones .rate {\n    font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Consolas', monospace;\n    font-weight: 700;\n    font-size: 17px;\n    letter-spacing: -0.5px;\n  }\n  .brou-cotizaciones .rate-compra {\n    color: #10b981;\n  }\n  .brou-cotizaciones .rate-venta {\n    color: #ef4444;\n  }\n  .brou-footer {\n    text-align: center;\n    padding: 18px 24px;\n    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);\n    font-size: 12px;\n    color: #64748b;\n    border-top: 1px solid #e2e8f0;\n  }\n  .brou-footer a {\n    color: #2563eb;\n    text-decoration: none;\n    font-weight: 600;\n  }\n  .brou-footer a:hover {\n    text-decoration: underline;\n  }\n  .brou-footer .update-time {\n    margin-top: 6px;\n    font-size: 11px;\n    color: #94a3b8;\n  }\n  .brou-footer .brou-logo {\n    font-size: 10px;\n    margin-top: 8px;\n    padding-top: 8px;\n    border-top: 1px solid #e2e8f0;\n    color: #94a3b8;\n  }\n  .brou-error {\n    padding: 40px;\n    text-align: center;\n    color: #ef4444;\n    background: #fef2f2;\n    border-radius: 16px;\n  }\n  @media (max-width: 480px) {\n    .brou-cotizaciones th,\n    .brou-cotizaciones td {\n      padding: 12px 16px;\n    }\n    .brou-cotizaciones .flag-icon {\n      font-size: 26px;\n    }\n    .brou-cotizaciones .rate {\n      font-size: 15px;\n    }\n  }\n</style>\n<div class=\"brou-container\">\n  <table class=\"brou-cotizaciones\">\n    <thead>\n      <tr>\n        <th>Moneda</th>\n        <th>Compra</th>\n        <th>Venta</th>\n      </tr>\n    </thead>\n    <tbody>${rows}\n    </tbody>\n  </table>\n  <div class=\"brou-footer\">\n    <div>Fuente: <a href=\"https://www.brou.com.uy/cotizaciones\" target=\"_blank\" rel=\"noopener\">Banco República (BROU)</a></div>\n    <div class=\"update-time\">Actualizado: ${new Date().toLocaleString(\"es-UY\", {\n      timeZone: \"America/Montevideo\",\n      weekday: \"long\",\n      year: \"numeric\",\n      month: \"long\",\n      day: \"numeric\",\n      hour: \"2-digit\",\n      minute: \"2-digit\",\n    })}</div>\n    <div class=\"brou-logo\">🇺🇾 Cotizaciones en Pesos Uruguayos (UYU)</div>\n  </div>\n</div>\n`.trim();\n};\n\n// Construir respuesta final\nlet html = null\nif (!$(\"/cotizaciones\").first().json.query.rendered || $(\"/cotizaciones\").first().json.query.rendered === \"true\") {\n  html = generateHTML(cotizaciones, compra, venta);\n}\n\nreturn [\n  {\n    json: {\n      compra: compra,\n      venta: venta,\n      html: html,\n    },\n  },\n];\n"
       },
-      "id": "72c948e9-a3a5-471a-94ca-b3b1eab01beb",
+      "id": "f2b0e48e-9aa1-4f1e-9440-7013539dad3b",
       "name": "Format Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3072,
-        2144
+        4544,
+        2048
       ]
     },
     {
@@ -1708,13 +1718,13 @@
           }
         }
       },
-      "id": "fd41e9bf-bc78-42f3-a6f7-e49801b2237f",
+      "id": "c2f41e1f-5e8f-415a-875a-fc82f2598fdb",
       "name": "/cotizaciones",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        2656,
-        2144
+        4128,
+        2048
       ],
       "webhookId": "cotizacion-usd-brou",
       "credentials": {
@@ -1743,13 +1753,13 @@
           }
         }
       },
-      "id": "5c75639f-1ee5-4c68-9e86-bfd2dcf7c766",
+      "id": "de3a39b1-20cb-402d-8a36-eb4991512a70",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        3808,
-        1312
+        5280,
+        1216
       ],
       "webhookId": "cotizacion-usd-brou",
       "disabled": true
@@ -1765,13 +1775,13 @@
           }
         }
       },
-      "id": "e4a66f36-017a-4fb8-a71a-fff78d3469d2",
+      "id": "00679514-051c-4421-8741-87a27bf550df",
       "name": "Fetch BROU Page1",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4032,
-        1312
+        5504,
+        1216
       ],
       "disabled": true
     },
@@ -1784,13 +1794,13 @@
           "systemPromptTemplate": "Eres un experto en extracción de datos financieros de páginas web bancarias.\n\nAnaliza el contenido HTML que proviene del Banco República Oriental del Uruguay (BROU) y extrae las cotizaciones de monedas.\n\nINSTRUCCIONES:\n1. Busca en el HTML la tabla de cotizaciones de monedas\n2. Para CADA moneda encontrada, extrae:\n   - Nombre de la moneda (ej: \"Dólar USA\", \"Euro\", \"Peso Argentino\", \"Real\")\n   - Código ISO (ej: \"USD\", \"EUR\", \"ARS\", \"BRL\")\n   - Valor de COMPRA (el precio al que el banco compra la moneda)\n   - Valor de VENTA (el precio al que el banco vende la moneda)\n\n3. IMPORTANTE sobre los valores:\n   - Convierte los valores a números decimales\n   - Usa PUNTO como separador decimal (42.15, no 42,15)\n   - El valor de COMPRA es siempre MENOR que el de VENTA\n   - Si ves valores como \"42,150\" o \"42.150\" es 42.15 (cuarenta y dos con quince centésimos)\n\n4. Para USD específicamente:\n   - Copia el valor de compra a \"usd_compra\"\n   - Copia el valor de venta a \"usd_venta\"\n\n5. Si encuentras una fecha de actualización, extráela en formato YYYY-MM-DD\n\nRECUERDA: El BROU es un banco uruguayo. Los valores están en Pesos Uruguayos (UYU). Un dólar vale aproximadamente entre 40-45 UYU."
         }
       },
-      "id": "1d89f26a-4bbc-448b-9842-8bb82a96e992",
+      "id": "8a0ce116-39e9-42a4-93d4-ff567c9f0f3b",
       "name": "Extract Exchange Rates1",
       "type": "@n8n/n8n-nodes-langchain.informationExtractor",
       "typeVersion": 1.2,
       "position": [
-        4320,
-        1312
+        5792,
+        1216
       ],
       "disabled": true
     },
@@ -1800,13 +1810,13 @@
           "temperature": 0
         }
       },
-      "id": "30fcbe1f-1bba-4a18-b321-a1905f4c60ff",
+      "id": "aae923e4-1923-4a66-bbfd-550c018b5435",
       "name": "Google Gemini Chat Model2",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        4320,
-        1536
+        5792,
+        1440
       ],
       "disabled": true
     },
@@ -1814,13 +1824,13 @@
       "parameters": {
         "jsCode": "// Obtener datos extraídos por Gemini\nconst extracted = $input.first().json;\n\n// Mapeo de códigos de moneda a banderas emoji\nconst currencyFlags = {\n  'USD': { emoji: '🇺🇸', name: 'Estados Unidos' },\n  'EUR': { emoji: '🇪🇺', name: 'Unión Europea' },\n  'ARS': { emoji: '🇦🇷', name: 'Argentina' },\n  'BRL': { emoji: '🇧🇷', name: 'Brasil' },\n  'GBP': { emoji: '🇬🇧', name: 'Reino Unido' },\n  'CHF': { emoji: '🇨🇭', name: 'Suiza' },\n  'JPY': { emoji: '🇯🇵', name: 'Japón' },\n  'CNY': { emoji: '🇨🇳', name: 'China' },\n  'MXN': { emoji: '🇲🇽', name: 'México' },\n  'CLP': { emoji: '🇨🇱', name: 'Chile' },\n  'PYG': { emoji: '🇵🇾', name: 'Paraguay' },\n  'UYU': { emoji: '🇺🇾', name: 'Uruguay' },\n  'CAD': { emoji: '🇨🇦', name: 'Canadá' },\n  'AUD': { emoji: '🇦🇺', name: 'Australia' },\n  'NZD': { emoji: '🇳🇿', name: 'Nueva Zelanda' },\n  'SEK': { emoji: '🇸🇪', name: 'Suecia' },\n  'NOK': { emoji: '🇳🇴', name: 'Noruega' },\n  'DKK': { emoji: '🇩🇰', name: 'Dinamarca' },\n  'COP': { emoji: '🇨🇴', name: 'Colombia' },\n  'PEN': { emoji: '🇵🇪', name: 'Perú' },\n  'BOB': { emoji: '🇧🇴', name: 'Bolivia' },\n  'VES': { emoji: '🇻🇪', name: 'Venezuela' },\n  'KRW': { emoji: '🇰🇷', name: 'Corea del Sur' },\n  'INR': { emoji: '🇮🇳', name: 'India' },\n  'RUB': { emoji: '🇷🇺', name: 'Rusia' },\n  'ZAR': { emoji: '🇿🇦', name: 'Sudáfrica' },\n  'ILS': { emoji: '🇮🇱', name: 'Israel' },\n  'TRY': { emoji: '🇹🇷', name: 'Turquía' },\n  'HKD': { emoji: '🇭🇰', name: 'Hong Kong' },\n  'SGD': { emoji: '🇸🇬', name: 'Singapur' },\n  'default': { emoji: '💱', name: 'Moneda' }\n};\n\n// Función para obtener la bandera\nconst getFlag = (codigo) => {\n  const code = (codigo || '').toUpperCase();\n  return currencyFlags[code] || currencyFlags['default'];\n};\n\n// Extraer valores USD\nlet compra = extracted.usd_compra;\nlet venta = extracted.usd_venta;\n\n// Fallback: buscar en array de cotizaciones\nif (!compra || !venta) {\n  const usdCotizacion = extracted.cotizaciones?.find(c => \n    c.codigo === 'USD' || \n    c.moneda?.toLowerCase().includes('dólar') ||\n    c.moneda?.toLowerCase().includes('dolar')\n  );\n  if (usdCotizacion) {\n    compra = compra || usdCotizacion.compra;\n    venta = venta || usdCotizacion.venta;\n  }\n}\n\nconst cotizaciones = extracted.cotizaciones || [];\n\n// Generar HTML de la tabla con banderas\nconst generateHTML = (data, compraUSD, ventaUSD) => {\n  if (!data || data.length === 0) {\n    return '<div class=\"brou-error\">No se encontraron cotizaciones</div>';\n  }\n\n  const rows = data.map(c => {\n    const isUSD = c.codigo === 'USD' || c.moneda?.toLowerCase().includes('dólar');\n    const compraVal = typeof c.compra === 'number' ? c.compra.toFixed(2) : c.compra;\n    const ventaVal = typeof c.venta === 'number' ? c.venta.toFixed(2) : c.venta;\n    const flag = getFlag(c.codigo);\n    \n    return `\n      <tr${isUSD ? ' class=\"highlighted\"' : ''}>\n        <td class=\"currency-cell\">\n          <span class=\"flag-icon\" title=\"${flag.name}\">${flag.emoji}</span>\n          <div class=\"currency-info\">\n            <span class=\"currency-name\">${c.moneda || 'N/A'}</span>\n            <span class=\"currency-code\">${c.codigo || ''}</span>\n          </div>\n        </td>\n        <td class=\"rate rate-compra\">${compraVal}</td>\n        <td class=\"rate rate-venta\">${ventaVal}</td>\n      </tr>`;\n  }).join('');\n\n  return `\n<style>\n  .brou-container {\n    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\n    max-width: 580px;\n    margin: 0 auto;\n  }\n  .brou-cotizaciones {\n    border-collapse: collapse;\n    width: 100%;\n    box-shadow: 0 4px 24px rgba(0,0,0,0.12);\n    border-radius: 16px;\n    overflow: hidden;\n    background: white;\n  }\n  .brou-cotizaciones thead {\n    background: linear-gradient(135deg, #1e3a5f 0%, #2d6a9f 100%);\n    color: white;\n  }\n  .brou-cotizaciones th {\n    padding: 18px 24px;\n    text-align: left;\n    font-weight: 600;\n    text-transform: uppercase;\n    font-size: 11px;\n    letter-spacing: 1.2px;\n  }\n  .brou-cotizaciones th:not(:first-child) {\n    text-align: right;\n  }\n  .brou-cotizaciones td {\n    padding: 16px 24px;\n    border-bottom: 1px solid #f0f0f0;\n    vertical-align: middle;\n  }\n  .brou-cotizaciones td:not(:first-child) {\n    text-align: right;\n  }\n  .brou-cotizaciones tbody tr {\n    transition: background-color 0.15s ease;\n  }\n  .brou-cotizaciones tbody tr:hover {\n    background-color: #fafbfc;\n  }\n  .brou-cotizaciones tbody tr.highlighted {\n    background: linear-gradient(90deg, #eef6ff 0%, #f5faff 100%);\n  }\n  .brou-cotizaciones tbody tr.highlighted:hover {\n    background: linear-gradient(90deg, #e3f0ff 0%, #eef6ff 100%);\n  }\n  .brou-cotizaciones tbody tr.highlighted .currency-name {\n    color: #1e3a5f;\n  }\n  .brou-cotizaciones tbody tr:last-child td {\n    border-bottom: none;\n  }\n  .brou-cotizaciones .currency-cell {\n    display: flex;\n    align-items: center;\n    gap: 14px;\n  }\n  .brou-cotizaciones .flag-icon {\n    font-size: 32px;\n    line-height: 1;\n    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));\n  }\n  .brou-cotizaciones .currency-info {\n    display: flex;\n    flex-direction: column;\n    gap: 3px;\n  }\n  .brou-cotizaciones .currency-name {\n    font-weight: 600;\n    color: #1e293b;\n    font-size: 14px;\n    line-height: 1.3;\n  }\n  .brou-cotizaciones .currency-code {\n    color: #64748b;\n    font-size: 11px;\n    font-weight: 600;\n    letter-spacing: 0.5px;\n  }\n  .brou-cotizaciones .rate {\n    font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Consolas', monospace;\n    font-weight: 700;\n    font-size: 17px;\n    letter-spacing: -0.5px;\n  }\n  .brou-cotizaciones .rate-compra {\n    color: #10b981;\n  }\n  .brou-cotizaciones .rate-venta {\n    color: #ef4444;\n  }\n  .brou-footer {\n    text-align: center;\n    padding: 18px 24px;\n    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);\n    font-size: 12px;\n    color: #64748b;\n    border-top: 1px solid #e2e8f0;\n  }\n  .brou-footer a {\n    color: #2563eb;\n    text-decoration: none;\n    font-weight: 600;\n  }\n  .brou-footer a:hover {\n    text-decoration: underline;\n  }\n  .brou-footer .update-time {\n    margin-top: 6px;\n    font-size: 11px;\n    color: #94a3b8;\n  }\n  .brou-footer .brou-logo {\n    font-size: 10px;\n    margin-top: 8px;\n    padding-top: 8px;\n    border-top: 1px solid #e2e8f0;\n    color: #94a3b8;\n  }\n  .brou-error {\n    padding: 40px;\n    text-align: center;\n    color: #ef4444;\n    background: #fef2f2;\n    border-radius: 16px;\n  }\n  @media (max-width: 480px) {\n    .brou-cotizaciones th,\n    .brou-cotizaciones td {\n      padding: 12px 16px;\n    }\n    .brou-cotizaciones .flag-icon {\n      font-size: 26px;\n    }\n    .brou-cotizaciones .rate {\n      font-size: 15px;\n    }\n  }\n</style>\n<div class=\"brou-container\">\n  <table class=\"brou-cotizaciones\">\n    <thead>\n      <tr>\n        <th>Moneda</th>\n        <th>Compra</th>\n        <th>Venta</th>\n      </tr>\n    </thead>\n    <tbody>${rows}\n    </tbody>\n  </table>\n  <div class=\"brou-footer\">\n    <div>Fuente: <a href=\"https://www.brou.com.uy/cotizaciones\" target=\"_blank\" rel=\"noopener\">Banco República (BROU)</a></div>\n    <div class=\"update-time\">Actualizado: ${new Date().toLocaleString('es-UY', { \n      timeZone: 'America/Montevideo',\n      weekday: 'long',\n      year: 'numeric',\n      month: 'long',\n      day: 'numeric',\n      hour: '2-digit',\n      minute: '2-digit'\n    })}</div>\n    <div class=\"brou-logo\">🇺🇾 Cotizaciones en Pesos Uruguayos (UYU)</div>\n  </div>\n</div>\n`.trim();\n};\n\n// Construir respuesta final\nconst html = generateHTML(cotizaciones, compra, venta);\n\nreturn [{\n  json: {\n    compra: compra,\n    venta: venta,\n    html: html\n  }\n}];"
       },
-      "id": "e6a19dc3-8047-4bee-b729-0c2416e3c593",
+      "id": "31f44f36-03c4-4175-b74a-8b110bf35b1c",
       "name": "Format Response1",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4656,
-        1312
+        6128,
+        1216
       ],
       "disabled": true
     },
@@ -1837,10 +1847,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -1152,
-        2608
+        80,
+        2464
       ],
-      "id": "0ad86b47-ea8a-4718-93a0-37304c515f1f",
+      "id": "dd00b621-8440-4655-9dfa-e5bd3620f7e7",
       "name": "cash-session/declare",
       "webhookId": "9e026276-49db-48b7-ab9a-8fb74b566313",
       "credentials": {
@@ -1861,10 +1871,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -944,
-        2608
+        288,
+        2464
       ],
-      "id": "914ce7b1-5581-4f63-a312-59a7d9699758",
+      "id": "1964f5e7-ed77-4dc7-b6c7-207c164384cb",
       "name": "Get session declaration",
       "alwaysOutputData": true,
       "credentials": {
@@ -1888,10 +1898,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -208,
-        2544
+        1232,
+        2352
       ],
-      "id": "24db045b-8c60-40e5-a074-304cd83d422f",
+      "id": "0277bd6c-68fc-4057-80ee-f55f3fc0fda6",
       "name": "cash-session/prefill",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -1912,10 +1922,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        0,
-        2544
+        1440,
+        2352
       ],
-      "id": "860e448d-05eb-44f0-8a2c-140a012f9bd0",
+      "id": "ede2f9e1-2c7a-4660-8eb0-5af1cd36e2b3",
       "name": "Select last closed cash-session",
       "alwaysOutputData": true,
       "credentials": {
@@ -1939,10 +1949,10 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        2656,
-        1808
+        4128,
+        1712
       ],
-      "id": "27902302-da2a-466e-bf36-d0333dcaa6cd",
+      "id": "8ff2e41c-cc7e-4d89-a632-a2ff2577efa5",
       "name": "Everyday @ 7:50 AM"
     },
     {
@@ -2005,10 +2015,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        3424,
-        1808
+        4896,
+        1712
       ],
-      "id": "e489b058-f7e6-4cdd-b37a-937a2346ad3b",
+      "id": "2f3c6f29-58c6-49e8-a112-4bd283d5dfb1",
       "name": "Save cotization",
       "credentials": {
         "postgres": {
@@ -2045,10 +2055,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2864,
-        2144
+        4336,
+        2048
       ],
-      "id": "e41c5ee1-8bb3-4bff-9754-5b1ff9ded4a8",
+      "id": "59da8f0d-ad5a-4213-8cb8-24b816ee2fd5",
       "name": "Get last cotization",
       "credentials": {
         "postgres": {
@@ -2066,11 +2076,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        2576,
-        1728
+        4048,
+        1632
       ],
       "typeVersion": 1,
-      "id": "fdd983a0-7ced-435e-9a24-3581aeec4ddd",
+      "id": "28256daa-7126-46ee-9184-f2f2f8ee65a2",
       "name": "Sticky Note4"
     },
     {
@@ -2080,10 +2090,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        736,
-        1360
+        2176,
+        1168
       ],
-      "id": "dc6c88ec-40e4-42f3-bbc0-a5235c7a588b",
+      "id": "f7a2ea22-9276-49f3-8806-8bb16edd8136",
       "name": "Code in JavaScript1",
       "disabled": true
     },
@@ -2225,10 +2235,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        912,
-        1360
+        2352,
+        1168
       ],
-      "id": "cdbd22ec-fce3-4c95-8a1e-7df3b97d0342",
+      "id": "629550e4-24b4-479e-b2e4-62058214ff90",
       "name": "Insert rows in a table",
       "credentials": {
         "postgres": {
@@ -2249,10 +2259,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        848,
-        1792
+        2288,
+        1600
       ],
-      "id": "786bfe2f-faf0-4cfd-baa8-a973872dffa1",
+      "id": "cb4cc194-a035-420c-be52-231969b26038",
       "name": "Update currencies",
       "credentials": {
         "postgres": {
@@ -2272,10 +2282,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        0,
-        1888
+        1440,
+        1696
       ],
-      "id": "848a08fc-d032-481a-943a-32ee58916693",
+      "id": "7073c686-d471-468b-a15f-e1370974d2ef",
       "name": "Get Session with Openings",
       "credentials": {
         "postgres": {
@@ -2295,10 +2305,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        432,
-        1792
+        1872,
+        1600
       ],
-      "id": "f3c20930-1bdb-44a8-a969-e0a99c6a581b",
+      "id": "3626794d-4fc7-4060-aa75-ef47f708887d",
       "name": "Get Movements Summary",
       "alwaysOutputData": true,
       "credentials": {
@@ -2315,10 +2325,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1088,
-        1360
+        2528,
+        1168
       ],
-      "id": "dd19fddb-9788-401e-8954-3a7c457f6397",
+      "id": "c923fae0-0387-4b40-b565-b287e4d66fb8",
       "name": "Merge info",
       "disabled": true
     },
@@ -2350,10 +2360,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        208,
-        1888
+        1648,
+        1696
       ],
-      "id": "031673ee-322e-438b-b2ed-4abb0e23db46",
+      "id": "5c5ab982-cb45-40e1-9fd4-e65172013bcd",
       "name": "Has opened cash session?"
     },
     {
@@ -2365,10 +2375,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        432,
-        1984
+        1872,
+        1792
       ],
-      "id": "f391051b-2da0-4a5c-be36-e837a740b233",
+      "id": "409e0ec9-bb45-400b-b0d2-84e968b6869d",
       "name": "cash-session-error2"
     },
     {
@@ -2379,11 +2389,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -1200,
-        2528
+        32,
+        2384
       ],
       "typeVersion": 1,
-      "id": "7cee65a2-dead-452d-a51f-fca764f9bb1c",
+      "id": "caadbe37-cd48-4ba3-ad91-25fe3a4edca7",
       "name": "Sticky Note5"
     },
     {
@@ -2393,10 +2403,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1056,
-        1792
+        2496,
+        1600
       ],
-      "id": "b680d6b8-93f6-40fd-9d19-4a93348000e4",
+      "id": "5f7e03f1-6746-470a-87be-df5e7542ac1b",
       "name": "Get Request Images1",
       "alwaysOutputData": true
     },
@@ -2438,10 +2448,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1264,
-        1792
+        2704,
+        1600
       ],
-      "id": "1c93ddfd-a9da-4fa1-800f-2e5d283bb383",
+      "id": "a9f31037-1242-4ece-808f-4d18ff4f37f5",
       "name": "Has images?1"
     },
     {
@@ -2451,10 +2461,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        208,
-        2544
+        1648,
+        2352
       ],
-      "id": "142ae44f-3f21-4b96-a6e5-693e076de8e3",
+      "id": "3cd17f09-0108-45ea-a306-fe5a84bc98be",
       "name": "Code in JavaScript2"
     },
     {
@@ -2469,10 +2479,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -208,
-        2832
+        1232,
+        2640
       ],
-      "id": "d5ecdd04-9abd-4123-b8d3-4dfb95c26cae",
+      "id": "768dc6cd-80dd-48b8-bad0-0df1179aee94",
       "name": "cash-session/print",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -2493,10 +2503,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        0,
-        2832
+        1440,
+        2640
       ],
-      "id": "eb2e9a67-d7b0-4c6f-a400-a14199c38866",
+      "id": "2d9f12a5-b39e-4688-8ce3-2399b0518241",
       "name": "Get cash session details",
       "credentials": {
         "postgres": {
@@ -2533,10 +2543,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        640,
-        2832
+        2080,
+        2640
       ],
-      "id": "349ac61d-d260-4752-a7b1-8225d550829b",
+      "id": "02f0b7a3-4bb9-4c86-9a18-ced3b1bfd328",
       "name": "Success build?"
     },
     {
@@ -2558,10 +2568,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        848,
-        2736
+        2288,
+        2544
       ],
-      "id": "56cb26c2-87fd-43f0-8931-a36a3eba4278",
+      "id": "43f0a725-f715-4f31-98ab-22cc8d5d3265",
       "name": "OK: PDF"
     },
     {
@@ -2581,10 +2591,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        848,
-        2928
+        2288,
+        2736
       ],
-      "id": "42b0e531-3c79-4bed-8a51-f01b3aece699",
+      "id": "ef569167-c9b4-40f1-a89f-c98899a7473f",
       "name": "Error"
     },
     {
@@ -2615,10 +2625,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        624,
-        3200
+        2064,
+        3008
       ],
-      "id": "8f31037b-1c58-46a8-81e6-0ee799d4e0a7",
+      "id": "528602c7-62f6-409f-8383-467247114861",
       "name": "Success build?1"
     },
     {
@@ -2667,10 +2677,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        416,
-        3200
+        1856,
+        3008
       ],
-      "id": "c6dafb18-3750-40cf-9123-85d9c412f02e",
+      "id": "08bc1dde-6150-41ef-9b33-8f6db0159b76",
       "name": "Build Invoice Email1"
     },
     {
@@ -2692,10 +2702,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        832,
-        3104
+        2272,
+        2912
       ],
-      "id": "7176df8f-4c3a-49f4-b871-82eae779c1fc",
+      "id": "fbf98dc6-a408-4dcc-8738-f5405c522a93",
       "name": "OK: PDF1"
     },
     {
@@ -2715,10 +2725,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        832,
-        3296
+        2272,
+        3104
       ],
-      "id": "85200a30-e10e-4a5a-9469-83502d7114e3",
+      "id": "259edeb8-e85b-493b-ad79-bfc4cade6561",
       "name": "Error1"
     },
     {
@@ -2733,10 +2743,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -208,
-        3296
+        1232,
+        3104
       ],
-      "id": "cf91e2e9-0cf1-4ff4-9244-cf5fbd528648",
+      "id": "f816c7f3-3c40-4b84-b863-a59c4dc80a5d",
       "name": "cash-session/open/print",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -2757,10 +2767,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        0,
-        3296
+        1440,
+        3104
       ],
-      "id": "172080ed-559b-4717-ad5a-bdeefbc4cb24",
+      "id": "35494e40-4cda-420d-bb94-b625727e3b31",
       "name": "Get Open Cash Session Details",
       "alwaysOutputData": true,
       "credentials": {
@@ -2798,10 +2808,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        208,
-        3296
+        1648,
+        3104
       ],
-      "id": "b537505a-335c-4c40-b5af-d03bff9cebd2",
+      "id": "9fda80b4-4340-4d3e-a3c2-8e9d6caa0ac8",
       "name": "Exists?"
     },
     {
@@ -2823,10 +2833,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        416,
-        3392
+        1856,
+        3200
       ],
-      "id": "31ad012b-b93e-405b-8d88-fd4c28934bbc",
+      "id": "aebeb4f2-0716-4469-b091-e3eb7851f34f",
       "name": "Error2"
     },
     {
@@ -2857,10 +2867,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        624,
-        3648
+        2064,
+        3456
       ],
-      "id": "b96a9575-d625-4c38-af27-3f2914bc33e2",
+      "id": "2c1e67f0-ff54-4bc6-8130-85166f160ac0",
       "name": "Success build?2"
     },
     {
@@ -2909,10 +2919,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        416,
-        3648
+        1856,
+        3456
       ],
-      "id": "2f9eecfe-7086-4b9f-b330-3657cd3fb37c",
+      "id": "01fdab95-e1e5-46ae-849d-8c41681b5c2b",
       "name": "Build Invoice Email2"
     },
     {
@@ -2934,10 +2944,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        832,
-        3552
+        2272,
+        3360
       ],
-      "id": "df073e82-0352-46ed-a47c-e759226051bf",
+      "id": "d72800d0-e3a1-469f-944d-e3a7e8226411",
       "name": "OK: PDF2"
     },
     {
@@ -2957,10 +2967,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        832,
-        3744
+        2272,
+        3552
       ],
-      "id": "edf16d15-f342-44f4-b1c8-61e881fd2617",
+      "id": "1846f220-8c10-480e-9f61-b7ec2286e880",
       "name": "Error3"
     },
     {
@@ -2991,10 +3001,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        208,
-        3744
+        1648,
+        3552
       ],
-      "id": "b4ef3e58-334e-424b-9c7d-bbf10ee2133f",
+      "id": "06df9cb9-46a4-431f-8c8a-46965b93beec",
       "name": "Exists?1"
     },
     {
@@ -3016,10 +3026,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        416,
-        3840
+        1856,
+        3648
       ],
-      "id": "2f6b7f18-e27f-448b-959d-be3312814e47",
+      "id": "30cacddd-f161-4c1e-bc2a-d24d4296750f",
       "name": "Error4"
     },
     {
@@ -3034,10 +3044,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -208,
-        3744
+        1232,
+        3552
       ],
-      "id": "6f3ee0dc-7d3c-4eec-a696-2b4efeb8abae",
+      "id": "04a93c85-4faa-47e6-8669-7b4e94e16700",
       "name": "cash-session/close/print",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -3058,10 +3068,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        0,
-        3744
+        1440,
+        3552
       ],
-      "id": "1715ac87-e06b-450e-9f2b-1a65d3661b24",
+      "id": "d97d7be6-fcf8-4b67-9d12-857cbfb4a7a7",
       "name": "Get Close Cash Session Details",
       "alwaysOutputData": true,
       "credentials": {
@@ -3098,10 +3108,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        208,
-        2832
+        1648,
+        2640
       ],
-      "id": "6d4944b9-c97d-419d-a0dc-d1b8359b9c53",
+      "id": "f523e6bf-3c3a-4cbe-aa59-2439f19efca2",
       "name": "is open?"
     },
     {
@@ -3150,10 +3160,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        432,
-        2912
+        1872,
+        2720
       ],
-      "id": "bbf1490f-1e97-4d00-9fc8-2e1c688acf31",
+      "id": "818c8a2a-56cd-4a37-a23e-eae6fe5246d6",
       "name": "Build Closed Session"
     },
     {
@@ -3202,10 +3212,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        432,
-        2752
+        1872,
+        2560
       ],
-      "id": "95bbdbbc-6dda-40a8-bb06-1c78ea2ea137",
+      "id": "b74275fd-3f73-464d-9c2c-bd9bc7421e0f",
       "name": "Build Open Session"
     },
     {
@@ -3265,10 +3275,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        1472,
-        1696
+        2912,
+        1504
       ],
-      "id": "bfbd83d1-ac32-4f5d-a50e-eb86a68a65bf",
+      "id": "61fe50ab-0ada-4096-a732-d4ee5fe8685b",
       "name": "Call 'Attachements CRUD'"
     },
     {
@@ -3299,10 +3309,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1680,
-        1696
+        3120,
+        1504
       ],
-      "id": "ee778618-350a-4596-98db-b84d9b1df2e9",
+      "id": "e4f836eb-9ceb-4e13-aa74-2d1ef42cad2f",
       "name": "Success?"
     },
     {
@@ -3314,13 +3324,13 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "3a5c0176-40dd-49b4-8e8c-29d3c05c9cd4",
+      "id": "34aed567-36c5-4b98-a415-c6db6b93b444",
       "name": "LIST /cotizaciones-history",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        2656,
-        2416
+        4128,
+        2320
       ],
       "webhookId": "cotizacion-usd-brou",
       "credentials": {
@@ -3341,10 +3351,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2864,
-        2416
+        4336,
+        2320
       ],
-      "id": "a9e0ff78-c311-4fbf-9214-655f709d3297",
+      "id": "3d33dd90-290a-46c0-b076-976627fb6823",
       "name": "Select cotization history",
       "credentials": {
         "postgres": {
@@ -3370,10 +3380,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        3072,
-        2416
+        4544,
+        2320
       ],
-      "id": "03a24be3-e3b4-445a-a3de-7bfb55a03ed5",
+      "id": "12c98e19-0529-4aee-ac07-d3fd589c25be",
       "name": "Ok"
     },
     {
@@ -3387,10 +3397,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2112,
-        1712
+        3552,
+        1520
       ],
-      "id": "3e29a75f-efab-4066-9c60-7512a8e211b3",
+      "id": "fcdbb545-0434-4c99-a12e-b1283781c2ee",
       "name": "Execute a SQL query3",
       "credentials": {
         "postgres": {
@@ -3410,10 +3420,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        16,
-        4128
+        320,
+        2768
       ],
-      "id": "ea744661-1ed8-4f19-8f19-6a25f3bbe7fa",
+      "id": "0777fc66-e49e-42a7-8fc8-2501f1cba333",
       "name": "Get cash session details1",
       "credentials": {
         "postgres": {
@@ -3434,10 +3444,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -192,
-        4128
+        112,
+        2768
       ],
-      "id": "5e5f4645-b9c9-4413-8e0e-e4b858a1175a",
+      "id": "e0a4afab-83c1-456e-a8c6-1f2142b8cb74",
       "name": "GET cash-session/details",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -3455,11 +3465,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -272,
-        4016
+        32,
+        2656
       ],
       "typeVersion": 1,
-      "id": "b7f5ec67-f8c2-4ef6-aada-11b10d73655b",
+      "id": "a4870e99-dce1-4099-9329-e3ea5cd9dad9",
       "name": "Sticky Note6"
     },
     {
@@ -3479,19 +3489,19 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        224,
-        4128
+        528,
+        2768
       ],
-      "id": "49809f40-5386-4f29-924f-3b1c32cc5599",
+      "id": "f2e27128-ccd5-456b-a58c-893e7f6f8009",
       "name": "OK"
     },
     {
       "parameters": {
         "model": {
           "__rl": true,
-          "value": "gpt-5.6-luna",
+          "value": "gpt-6-luna",
           "mode": "list",
-          "cachedResultName": "gpt-5.6-luna"
+          "cachedResultName": "gpt-6-luna"
         },
         "builtInTools": {},
         "options": {}
@@ -3499,10 +3509,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        3072,
-        1968
+        4544,
+        1872
       ],
-      "id": "3e7fe003-e1d0-47ed-9350-01b24b40c115",
+      "id": "43ee4454-ab55-44dd-ae23-b721a64571a6",
       "name": "OpenAI Chat Model",
       "credentials": {
         "openAiApi": {
@@ -3524,10 +3534,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        2592,
-        2832
+        4064,
+        2736
       ],
-      "id": "f77b50d2-a255-402c-9c9a-b7077c3f59a8",
+      "id": "3838e310-a77a-4e56-ad82-f4f7baccf379",
       "name": "cash-session/open1",
       "webhookId": "2dea130a-06e3-41b8-8d50-71b48d63ad3c",
       "credentials": {
@@ -3584,11 +3594,11 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2832,
-        2832
+        4304,
+        2736
       ],
       "name": "Call Cash-session-active-workflow2",
-      "id": "443f14be-5826-49bd-8439-e7c5103ff31d"
+      "id": "06564333-f3f8-426c-ab6b-51a9601607b9"
     },
     {
       "parameters": {
@@ -3747,10 +3757,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        3296,
-        2944
+        4768,
+        2848
       ],
-      "id": "0e91581b-fed4-438c-90df-365c3084bb7d",
+      "id": "0ce7069d-90f0-40e1-8b69-580671cc5b02",
       "name": "Insert rows in cash-session1",
       "alwaysOutputData": false,
       "credentials": {
@@ -3790,10 +3800,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        4064,
-        2864
+        5536,
+        2768
       ],
-      "id": "a26babba-58cc-4618-9523-e4a4061859f5",
+      "id": "3a85e3cc-84d2-4d45-a970-d444ddde3d1e",
       "name": "cash-session-success2"
     },
     {
@@ -3805,10 +3815,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3536,
-        3040
+        5008,
+        2944
       ],
-      "id": "eaebcd5b-f0c5-460a-a095-fa3656716beb",
+      "id": "d65d5273-0c17-41d7-b84e-210752de8958",
       "name": "cash-session-error3"
     },
     {
@@ -3848,10 +3858,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3072,
-        2832
+        4544,
+        2736
       ],
-      "id": "66a9a942-8d12-4537-b8a9-b50e3cbe35f8",
+      "id": "9b78e7d9-0f97-46b9-9b27-416dc307cd3e",
       "name": "If cash-session-open1"
     },
     {
@@ -3863,10 +3873,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3296,
-        2736
+        4768,
+        2640
       ],
-      "id": "4a91cc0a-097a-440a-8ea9-c69b9f7cbb71",
+      "id": "1a87d06d-7c75-477b-811f-fe7c98076521",
       "name": "error cash-session is open1"
     },
     {
@@ -3876,10 +3886,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3536,
-        2864
+        5008,
+        2768
       ],
-      "id": "b39e39cc-c97e-44c6-abd9-15e89dbdbf2d",
+      "id": "c3a5aaaa-dbf5-47e2-b9c3-22a562d5025f",
       "name": "Code in JavaScript"
     },
     {
@@ -4020,10 +4030,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        3712,
-        2864
+        5184,
+        2768
       ],
-      "id": "9a5e14d7-b895-4ec5-9769-2eef6bdb303d",
+      "id": "936056c9-54fb-4012-85a8-dde702dcda75",
       "name": "Insert rows in a table1",
       "credentials": {
         "postgres": {
@@ -4039,10 +4049,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3888,
-        2864
+        5360,
+        2768
       ],
-      "id": "9db8086d-15ca-427c-8eea-b2315486365f",
+      "id": "e93756c2-1f3d-49c3-81c0-1b84490fde8f",
       "name": "Merge info1"
     },
     {
@@ -4052,606 +4062,13 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        640,
-        1792
+        2080,
+        1600
       ],
-      "id": "2576b320-2b70-4222-b0b1-36c8eab2b859",
+      "id": "73701ee8-04f4-44bb-be4e-13fdc85f5406",
       "name": "Code in JavaScript3"
     }
   ],
-  "pinData": {
-    "cash-session/totales": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
-            "accept": "*/*",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "origin": "https://6000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev",
-            "priority": "u=1, i",
-            "referer": "https://6000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev/",
-            "sec-ch-ua": "\"Google Chrome\";v=\"141\", \"Not?A_Brand\";v=\"8\", \"Chromium\";v=\"141\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"macOS\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "x-forwarded-for": "186.49.44.207",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "6c8052c64eb2",
-            "x-real-ip": "186.49.44.207"
-          },
-          "params": {},
-          "query": {
-            "cash_session_id": "7"
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/totales",
-          "executionMode": "production"
-        }
-      }
-    ],
-    "cash-session/declare": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36",
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.8",
-            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIyODNmMDljNy03YmE2LTRlZWQtYWQ1Ni03YjNiZTBjMTk5MDkiLCJlbWFpbCI6InJhaWRlbEBpbnZva2VpYS5jb20iLCJleHBpcmVzSW4iOiIyNGgiLCJpYXQiOjE3NzA2NDY0Mzh9.BjPNyHWNOxqn0pixt78YJ1F6jSWHL0UPv8_unLaS3TI",
-            "origin": "http://localhost:3000",
-            "priority": "u=1, i",
-            "referer": "http://localhost:3000/",
-            "sec-ch-ua": "\"Not(A:Brand\";v=\"8\", \"Chromium\";v=\"144\", \"Brave\";v=\"144\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "177.5.0.122",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "05c9532e790b",
-            "x-real-ip": "177.5.0.122"
-          },
-          "params": {},
-          "query": {
-            "cash_session_id": "140"
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/declare",
-          "executionMode": "production",
-          "jwtPayload": {
-            "userId": "283f09c7-7ba6-4eed-ad56-7b3be0c19909",
-            "email": "raidel@invokeia.com",
-            "expiresIn": "24h",
-            "iat": 1770646438
-          }
-        }
-      }
-    ],
-    "/cotizaciones": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-            "accept": "*/*",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.6",
-            "if-none-match": "W/\"2113-5v1vOrDWAfiN2g/f2pZSNDAzn6c\"",
-            "origin": "https://6000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev",
-            "priority": "u=1, i",
-            "referer": "https://6000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev/",
-            "sec-ch-ua": "\"Brave\";v=\"143\", \"Chromium\";v=\"143\", \"Not A(Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "177.3.104.248",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "6c8052c64eb2",
-            "x-real-ip": "177.3.104.248"
-          },
-          "params": {},
-          "query": {},
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cotizaciones",
-          "executionMode": "production"
-        }
-      }
-    ],
-    "cash-session/movements": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36",
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.5",
-            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIyODNmMDljNy03YmE2LTRlZWQtYWQ1Ni03YjNiZTBjMTk5MDkiLCJlbWFpbCI6InJhaWRlbEBpbnZva2VpYS5jb20iLCJleHBpcmVzSW4iOiIyNGgiLCJpYXQiOjE3NzA2NDY0Mzh9.BjPNyHWNOxqn0pixt78YJ1F6jSWHL0UPv8_unLaS3TI",
-            "origin": "http://localhost:3000",
-            "priority": "u=1, i",
-            "referer": "http://localhost:3000/",
-            "sec-ch-ua": "\"Chromium\";v=\"146\", \"Not-A.Brand\";v=\"24\", \"Brave\";v=\"146\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "187.7.185.217",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "05c9532e790b",
-            "x-real-ip": "187.7.185.217"
-          },
-          "params": {},
-          "query": {
-            "cash_session_id": "154"
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/movements",
-          "executionMode": "production",
-          "jwtPayload": {
-            "userId": "283f09c7-7ba6-4eed-ad56-7b3be0c19909",
-            "email": "raidel@invokeia.com",
-            "expiresIn": "24h",
-            "iat": 1770646438
-          }
-        }
-      }
-    ],
-    "cash_points/status": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-            "accept": "*/*",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "if-none-match": "W/\"46f-XfPWfb4x0k2QfMw35wrfdGC2q0A\"",
-            "origin": "https://6000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev",
-            "priority": "u=1, i",
-            "referer": "https://6000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev/",
-            "sec-ch-ua": "\"Brave\";v=\"143\", \"Chromium\";v=\"143\", \"Not A(Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "189.31.201.10",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "6c8052c64eb2",
-            "x-real-ip": "189.31.201.10"
-          },
-          "params": {},
-          "query": {},
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash_points/status",
-          "executionMode": "production"
-        }
-      }
-    ],
-    "cash-session/print": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-            "content-length": "29926",
-            "accept": "*/*",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "content-type": "multipart/form-data; boundary=----WebKitFormBoundary0dYyLCzRG2HC5Bct",
-            "origin": "https://9000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev",
-            "priority": "u=1, i",
-            "referer": "https://9000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev/",
-            "sec-ch-ua": "\"Brave\";v=\"143\", \"Chromium\";v=\"143\", \"Not A(Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "189.31.201.10",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "6c8052c64eb2",
-            "x-real-ip": "189.31.201.10"
-          },
-          "params": {},
-          "query": {
-            "cash_session_id": 103
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/close",
-          "executionMode": "production"
-        }
-      }
-    ],
-    "cash-session/open/print": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-            "content-length": "29926",
-            "accept": "*/*",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "content-type": "multipart/form-data; boundary=----WebKitFormBoundary0dYyLCzRG2HC5Bct",
-            "origin": "https://9000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev",
-            "priority": "u=1, i",
-            "referer": "https://9000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev/",
-            "sec-ch-ua": "\"Brave\";v=\"143\", \"Chromium\";v=\"143\", \"Not A(Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "189.31.201.10",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "6c8052c64eb2",
-            "x-real-ip": "189.31.201.10"
-          },
-          "params": {},
-          "query": {
-            "cash_session_id": 119
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/close",
-          "executionMode": "production"
-        }
-      }
-    ],
-    "cash-session/close/print": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-            "content-length": "29926",
-            "accept": "*/*",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "content-type": "multipart/form-data; boundary=----WebKitFormBoundary0dYyLCzRG2HC5Bct",
-            "origin": "https://9000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev",
-            "priority": "u=1, i",
-            "referer": "https://9000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev/",
-            "sec-ch-ua": "\"Brave\";v=\"143\", \"Chromium\";v=\"143\", \"Not A(Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "189.31.201.10",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "6c8052c64eb2",
-            "x-real-ip": "189.31.201.10"
-          },
-          "params": {},
-          "query": {
-            "cash_session_id": 158
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/close",
-          "executionMode": "production"
-        }
-      }
-    ],
-    "LIST /cotizaciones-history": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-            "accept": "*/*",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.6",
-            "if-none-match": "W/\"2113-5v1vOrDWAfiN2g/f2pZSNDAzn6c\"",
-            "origin": "https://6000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev",
-            "priority": "u=1, i",
-            "referer": "https://6000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev/",
-            "sec-ch-ua": "\"Brave\";v=\"143\", \"Chromium\";v=\"143\", \"Not A(Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "177.3.104.248",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "6c8052c64eb2",
-            "x-real-ip": "177.3.104.248"
-          },
-          "params": {},
-          "query": {
-            "page": 1,
-            "limit": 10
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cotizaciones",
-          "executionMode": "production"
-        }
-      }
-    ],
-    "cash-session/search": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36",
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.5",
-            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIyODNmMDljNy03YmE2LTRlZWQtYWQ1Ni03YjNiZTBjMTk5MDkiLCJlbWFpbCI6InJhaWRlbEBpbnZva2VpYS5jb20iLCJleHBpcmVzSW4iOiIyNGgiLCJpYXQiOjE3NzQ0NDI5MTF9.TSy3SYuiUDz8wJapPeiSXV3xltjfLxzQ9AVK4c6-fDY",
-            "origin": "http://localhost:3000",
-            "priority": "u=1, i",
-            "referer": "http://localhost:3000/",
-            "sec-ch-ua": "\"Chromium\";v=\"146\", \"Not-A.Brand\";v=\"24\", \"Brave\";v=\"146\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "187.7.185.217",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "05c9532e790b",
-            "x-real-ip": "187.7.185.217"
-          },
-          "params": {},
-          "query": {
-            "page": "1",
-            "limit": "10",
-            "search": ""
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/search",
-          "executionMode": "production",
-          "jwtPayload": {
-            "userId": "283f09c7-7ba6-4eed-ad56-7b3be0c19909",
-            "email": "raidel@invokeia.com",
-            "expiresIn": "24h",
-            "iat": 1774442911
-          }
-        }
-      }
-    ],
-    "cash-session/prefill": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.5",
-            "authorization": {
-              "__redacted": true,
-              "reason": "node_defined_field",
-              "canReveal": false
-            },
-            "cache-control": "no-cache",
-            "origin": "http://localhost:3000",
-            "pragma": "no-cache",
-            "priority": "u=1, i",
-            "referer": "http://localhost:3000/",
-            "sec-ch-ua": "\"Brave\";v=\"149\", \"Chromium\";v=\"149\", \"Not)A;Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "189.11.23.59",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "05c9532e790b",
-            "x-real-ip": "189.11.23.59"
-          },
-          "params": {},
-          "query": {
-            "cash_point_id": "4"
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/prefill",
-          "executionMode": "production",
-          "jwtPayload": {
-            "userId": "283f09c7-7ba6-4eed-ad56-7b3be0c19909",
-            "email": "raidel@invokeia.com",
-            "expiresIn": "24h",
-            "iat": 1780079815
-          }
-        },
-        "pairedItem": {
-          "item": 0
-        }
-      }
-    ],
-    "GET cash-session/details": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-            "content-length": "29926",
-            "accept": "*/*",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "content-type": "multipart/form-data; boundary=----WebKitFormBoundary0dYyLCzRG2HC5Bct",
-            "origin": "https://9000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev",
-            "priority": "u=1, i",
-            "referer": "https://9000-firebase-studio-1756657738244.cluster-j6d3cbsvdbe5uxnhqrfzzeyj7i.cloudworkstations.dev/",
-            "sec-ch-ua": "\"Brave\";v=\"143\", \"Chromium\";v=\"143\", \"Not A(Brand\";v=\"24\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "sec-gpc": "1",
-            "x-forwarded-for": "189.31.201.10",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "6c8052c64eb2",
-            "x-real-ip": "189.31.201.10"
-          },
-          "params": {},
-          "query": {
-            "cash_session_id": 103
-          },
-          "body": {},
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/close",
-          "executionMode": "production"
-        }
-      }
-    ],
-    "cash-session/open": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
-            "content-length": "404",
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIyODNmMDljNy03YmE2LTRlZWQtYWQ1Ni03YjNiZTBjMTk5MDkiLCJlbWFpbCI6InJhaWRlbEBpbnZva2VpYS5jb20iLCJleHBpcmVzSW4iOiIyNGgiLCJpYXQiOjE3ODg5NTUxNjF9.gR-Rv6_Aa8ldtsgHSGQ4jBiSFJ99XGbLWfgtvljhy64",
-            "cache-control": "no-cache",
-            "content-type": "application/json",
-            "origin": "http://localhost:3000",
-            "pragma": "no-cache",
-            "priority": "u=1, i",
-            "referer": "http://localhost:3000/es-ES/cashier",
-            "sec-ch-ua": "\"Chromium\";v=\"152\", \"Not?A_Brand\";v=\"24\", \"Google Chrome\";v=\"152\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"macOS\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "x-forwarded-for": "179.24.144.231",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "eda8517699da",
-            "x-real-ip": "179.24.144.231"
-          },
-          "params": {},
-          "query": {},
-          "body": {
-            "cash_point_id": "4",
-            "currency": "USD",
-            "date_rate": 34,
-            "user_id": "283f09c7-7ba6-4eed-ad56-7b3be0c19909",
-            "status": "OPEN",
-            "opening_amount": {
-              "EUR": 905,
-              "USD": 0
-            },
-            "opening_details": "{\"currency\":\"USD\",\"date_rate\":34,\"eur\":{\"5\":1,\"10\":1,\"20\":2,\"50\":1,\"100\":1,\"200\":1,\"500\":1,\"total\":905},\"usd\":{\"total\":0},\"opened_by\":\"Raidelis Fonseca\",\"opened_at\":\"2026-09-23T18:52:47.194Z\"}"
-          },
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/open",
-          "executionMode": "production",
-          "jwtPayload": {
-            "userId": "283f09c7-7ba6-4eed-ad56-7b3be0c19909",
-            "email": "raidel@invokeia.com",
-            "expiresIn": "24h",
-            "iat": 1788955161
-          }
-        },
-        "pairedItem": {
-          "item": 0
-        }
-      }
-    ],
-    "cash-session/close": [
-      {
-        "json": {
-          "headers": {
-            "host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
-            "content-length": "877",
-            "accept": "application/json",
-            "accept-encoding": "gzip, deflate, br, zstd",
-            "accept-language": "en-US,en;q=0.9",
-            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIyODNmMDljNy03YmE2LTRlZWQtYWQ1Ni03YjNiZTBjMTk5MDkiLCJlbWFpbCI6InJhaWRlbEBpbnZva2VpYS5jb20iLCJleHBpcmVzSW4iOiIyNGgiLCJpYXQiOjE3ODg5NTUxNjF9.gR-Rv6_Aa8ldtsgHSGQ4jBiSFJ99XGbLWfgtvljhy64",
-            "cache-control": "no-cache",
-            "content-type": "multipart/form-data; boundary=----WebKitFormBoundary8Pliqpy0DbsTyHy0",
-            "origin": "http://localhost:3000",
-            "pragma": "no-cache",
-            "priority": "u=1, i",
-            "referer": "http://localhost:3000/es-ES/cashier",
-            "sec-ch-ua": "\"Chromium\";v=\"152\", \"Not?A_Brand\";v=\"24\", \"Google Chrome\";v=\"152\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"macOS\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "cross-site",
-            "x-forwarded-for": "179.24.144.231",
-            "x-forwarded-host": "n8n-project-n8n.7ig1i3.easypanel.host",
-            "x-forwarded-port": "443",
-            "x-forwarded-proto": "https",
-            "x-forwarded-server": "eda8517699da",
-            "x-real-ip": "179.24.144.231"
-          },
-          "params": {},
-          "query": {},
-          "body": {
-            "cash_session_id": "187",
-            "declared_cash_eur": "1250",
-            "declared_cash_usd": "0",
-            "declared_cash": "{\"EUR\":1250,\"USD\":0}",
-            "notes": "",
-            "closing_denominations": "{\"eur\":{\"50\":1,\"200\":1,\"500\":2,\"total\":1250},\"usd\":{\"total\":0}}",
-            "bank_deposit_denominations": "{\"eur\":{},\"usd\":{}}"
-          },
-          "webhookUrl": "https://n8n-project-n8n.7ig1i3.easypanel.host/webhook/cash-session/close",
-          "executionMode": "production",
-          "jwtPayload": {
-            "userId": "283f09c7-7ba6-4eed-ad56-7b3be0c19909",
-            "email": "raidel@invokeia.com",
-            "expiresIn": "24h",
-            "iat": 1788955161
-          }
-        },
-        "pairedItem": {
-          "item": 0
-        }
-      }
-    ]
-  },
   "connections": {
     "cash_points/upsert": {
       "main": [
@@ -5653,20 +5070,12 @@
       ]
     }
   },
-  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate",
     "timezone": "America/Montevideo",
     "callerPolicy": "workflowsFromSameOwner",
-    "availableInMCP": false
+    "availableInMCP": false,
+    "binaryMode": "separate"
   },
-  "versionId": "fc11000f-5339-408e-809a-1a4261497849",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "495c3cde11c05270c3f134769756f56ef19d9d5b8640237c6146a638fc28118e"
-  },
-  "nodeGroups": [],
-  "id": "r15SVik8ybCWb5pW",
   "tags": []
 }

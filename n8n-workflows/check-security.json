@@ -1,0 +1,319 @@
+{
+  "id": "djfPFma06yHSw21o",
+  "name": "Check security",
+  "active": true,
+  "versionId": "371ebc2b-dd1e-4c70-be3d-09e7915a584f",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e62a68b9-f70d-4509-a660-8c093093dc90",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1072,
+        -304
+      ],
+      "id": "66c2ab45-e9d2-419e-8962-c393ccdb3130",
+      "name": "OK: Success"
+    },
+    {
+      "parameters": {
+        "operation": "verify",
+        "token": "={{ $json.token.split(\" \")[1] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "8950b193-a7b9-44dd-8547-4287a7d4b3d0",
+      "name": "Decode Token",
+      "alwaysOutputData": true,
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.payload }}",
+              "rightValue": true,
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "id": "c489ffd9-140c-4029-a584-a0ed7c28bab9"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8a9d0469-7474-426f-b4ed-400dd40b9021",
+      "name": "Token Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "token"
+            },
+            {
+              "name": "resource"
+            },
+            {
+              "name": "action"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "03f22cb7-6634-4665-a9c6-6c39de007248",
+      "name": "Authorization"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * \nFROM v_user_permissions \nWHERE user_id = $1 \nAND resource = $2 \nAND (action = $3 OR action = '*');",
+        "options": {
+          "queryReplacement": "={{ [$json.payload.userId, $('Authorization').item.json.resource, $('Authorization').item.json.action] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        624,
+        -192
+      ],
+      "id": "018a401e-248e-4f9d-b068-57fba12a8a37",
+      "name": "Check user permission",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e62a68b9-f70d-4509-a660-8c093093dc90",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "e53d3529-8d54-41aa-8745-175e024eca77",
+              "name": "error",
+              "value": "{\"description\": \"Don't have permission to do this action\"}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1072,
+        -112
+      ],
+      "id": "b307577f-1786-45e4-ba0f-d985e128992b",
+      "name": "Error: Not has permission"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6bc812ac-7c01-40de-950c-82047aa8e656",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "b908bddf-8423-4ccd-bdae-7a3c8d620ec0",
+              "name": "error",
+              "value": "{\"description\": \"Invalid user token\"}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        16
+      ],
+      "id": "22afbcef-466d-4bf1-b6f1-60945b73f1f0",
+      "name": "Error: Invalid token"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e581247f-362d-4fa3-bd5d-61964d15cf7c",
+              "leftValue": "={{ $json.user_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        -208
+      ],
+      "id": "1a3e4c72-6433-4623-a99d-778dc4b98a19",
+      "name": "Has permission?"
+    }
+  ],
+  "connections": {
+    "Decode Token": {
+      "main": [
+        [
+          {
+            "node": "Token Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Invalid token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Valid?": {
+      "main": [
+        [
+          {
+            "node": "Check user permission",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Invalid token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorization": {
+      "main": [
+        [
+          {
+            "node": "Decode Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check user permission": {
+      "main": [
+        [
+          {
+            "node": "Has permission?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Not has permission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has permission?": {
+      "main": [
+        [
+          {
+            "node": "OK: Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: Not has permission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

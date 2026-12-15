@@ -1,0 +1,887 @@
+{
+  "id": "OyYhgqs_eE93dtSUG0vmP",
+  "name": "Import Data General",
+  "active": true,
+  "versionId": "7b64b425-bf03-4463-8bc2-ff5de0a1a8bd",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{ json: {\n  _index:  item._index,\n  _entity: item._entity,\n  _status: 'skipped',\n  _error:  `Entidad '${item._entity}' no soportada`,\n  _name:   item.name || item.title || item.id || ''\n} }];"
+      },
+      "id": "d92484e9-7daf-4349-85c8-a600cbf6a2af",
+      "name": "Entidad No Soportada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        2560
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "system/data-import",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "jwtAuth"
+      },
+      "id": "29ce6434-6497-4555-b495-b24e8c751c32",
+      "name": "POST /system/data-import",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        1952
+      ],
+      "webhookId": "7a760c58-d092-424b-999b-511cbad84897",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrae entity + records del body\nconst body = $input.first().json.body || $input.first().json;\nconst entity = String(body.entity || '').toLowerCase().trim();\nconst records = Array.isArray(body.records) ? body.records : [];\n\nif (!entity) {\n  throw new Error('El campo \"entity\" es obligatorio');\n}\nif (records.length === 0) {\n  throw new Error('No se recibieron registros para importar');\n}\n\n// Agrega metadatos de tracking a cada registro\nreturn records.map((record, index) => ({\n  json: {\n    ...record,\n    _index: index + 1,\n    _entity: entity,\n    _status: 'pending',\n    _error: null,\n  }\n}));"
+      },
+      "id": "c24c9d43-83c0-42a6-a840-c60a3efafd5c",
+      "name": "Preparar Registros",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        1952
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "d4a12bf6-921b-4937-a044-0aa10987e281",
+      "name": "Loop por Registro",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -224,
+        1952
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Recibe todos los items procesados del loop y genera el resumen\nconst items = $input.all();\n\nconst inserted = items.filter(i => i.json._status === 'inserted').length;\nconst updated  = items.filter(i => i.json._status === 'updated').length;\nconst skipped  = items.filter(i => i.json._status === 'skipped').length;\nconst errors   = items.filter(i => i.json._status === 'error').length;\nconst total    = items.length;\n\nconst error_details = items\n  .filter(i => i.json._status === 'error')\n  .map(i => ({\n    row:   i.json._index,\n    name:  i.json._name  || '',\n    error: i.json._error || 'Error desconocido',\n  }));\n\nreturn [{ json: { total, inserted, updated, skipped, errors, error_details } }];"
+      },
+      "id": "01eac0d0-656d-414c-8e2e-03dc7e980928",
+      "name": "Agregar Resultados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "3d57e9f6-2fc1-486d-ac47-d98ad1fe33c3",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._entity }}",
+                    "rightValue": "patients",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "46e52822-2f32-4c5c-9bdd-3d208cd88493"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "patients"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._entity }}",
+                    "rightValue": "services",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "services"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "bfd51e7a-7e28-4887-a219-eb101a2c100e",
+                    "leftValue": "={{ $json._entity }}",
+                    "rightValue": "quotes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "quotes"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "1bfa64af-054c-40f8-b642-6fa9a6d52bc3",
+                    "leftValue": "={{ $json._entity }}",
+                    "rightValue": "invoices",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "invoices"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "2d6539de-358a-4083-b1c8-36f7f0c77281",
+                    "leftValue": "={{ $json._entity }}",
+                    "rightValue": "payments",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "payments"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "778b9f0c-9e29-4740-b9a1-d83e62a914c8",
+                    "leftValue": "={{ $json._entity }}",
+                    "rightValue": "appointments",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "appointments"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "c1a43854-965f-4439-9715-5d0d42fd66bc",
+                    "leftValue": "={{ $json._entity }}",
+                    "rightValue": "clinical_sessions",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "clinical_sessions"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "9ebf95d9-635d-4621-ba83-17b243a834bf",
+                    "leftValue": "={{ $json._entity }}",
+                    "rightValue": "mutual_societies",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mutual_societies"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "3d3eca03-0cf4-413c-be74-6b7ccd3eabdd",
+      "name": "Switch: Entidad",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        -16,
+        1920
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "LlNWQwqKdzkJN9s46Te-Y",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/LlNWQwqKdzkJN9s46Te-Y",
+          "cachedResultName": "Import Patients"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $json }}"
+          },
+          "matchingColumns": [
+            "data"
+          ],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        1696
+      ],
+      "id": "798a0590-60a5-4d45-8121-68724301ffda",
+      "name": "Importar pacientes"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "H7qPz2NT_tvkIFl1La2VL",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/H7qPz2NT_tvkIFl1La2VL",
+          "cachedResultName": "Import Services"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $json }}"
+          },
+          "matchingColumns": [
+            "data"
+          ],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        1808
+      ],
+      "id": "7ccd018d-527d-4059-b77b-d45630505195",
+      "name": "Importar servicios"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "qI_HqpxZtLxQO4phfCfqK",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/qI_HqpxZtLxQO4phfCfqK",
+          "cachedResultName": "Import Quotes"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $json }}"
+          },
+          "matchingColumns": [
+            "data"
+          ],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        1920
+      ],
+      "id": "89a4b070-da6d-46ea-bbe8-28743174764b",
+      "name": "Importar presupuestos"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "QdX7vjmlBd0gc7NfI753n",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/QdX7vjmlBd0gc7NfI753n",
+          "cachedResultName": "Import Invoices"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $json }}"
+          },
+          "matchingColumns": [
+            "data"
+          ],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        2032
+      ],
+      "id": "c1791125-4a7b-4543-bbf7-162c8f8fa352",
+      "name": "Importar facturas"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "jhXFFbt84va5YTalztb13",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/jhXFFbt84va5YTalztb13",
+          "cachedResultName": "Import Payments"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $json }}"
+          },
+          "matchingColumns": [
+            "data"
+          ],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        2144
+      ],
+      "id": "51794d50-465a-4587-85af-7f41da64f268",
+      "name": "Importar pagos"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "jzOcMYG70GZdYKsusV2t_",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/jzOcMYG70GZdYKsusV2t_",
+          "cachedResultName": "Import Appointments"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $json }}"
+          },
+          "matchingColumns": [
+            "data"
+          ],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        2256
+      ],
+      "id": "ee4cfc60-2930-47ae-b4ae-330caa419db1",
+      "name": "Importar citas"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "TfaG7IfdhweL2BlQXG87Z",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/TfaG7IfdhweL2BlQXG87Z",
+          "cachedResultName": "Import Clinical Sessions"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $json }}"
+          },
+          "matchingColumns": [
+            "data"
+          ],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        2352
+      ],
+      "id": "efb044ef-b203-40e2-8f58-062f85041891",
+      "name": "Importar sesiones clínicas"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "N1EQnYqgzx3hD4aA",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/N1EQnYqgzx3hD4aA",
+          "cachedResultName": "Import Mutual Societies"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $json }}"
+          },
+          "matchingColumns": [
+            "data"
+          ],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        2496
+      ],
+      "id": "4312aeee-8081-46c9-9c8a-708c07ff5063",
+      "name": "Importar sociedades mutuales"
+    }
+  ],
+  "connections": {
+    "Entidad No Soportada": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /system/data-import": {
+      "main": [
+        [
+          {
+            "node": "Preparar Registros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Registros": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop por Registro": {
+      "main": [
+        [
+          {
+            "node": "Agregar Resultados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch: Entidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agregar Resultados": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch: Entidad": {
+      "main": [
+        [
+          {
+            "node": "Importar pacientes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Importar servicios",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Importar presupuestos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Importar facturas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Importar pagos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Importar citas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Importar sesiones clínicas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Importar sociedades mutuales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Entidad No Soportada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Importar pacientes": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Importar servicios": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Importar presupuestos": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Importar facturas": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Importar pagos": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Importar citas": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Importar sesiones clínicas": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Importar sociedades mutuales": {
+      "main": [
+        [
+          {
+            "node": "Loop por Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "tags": []
+}

@@ -1,0 +1,1181 @@
+{
+  "id": "yx0ejJa8OW10R8UV",
+  "name": "Nóminas - Configuración y Catálogos",
+  "active": true,
+  "versionId": "4beeec9c-fd99-4cb9-925b-d5631be04945",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "payroll/settings",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b2055bfd-aff1-437d-b3b2-39ae7af2af1c",
+      "name": "GET /payroll/settings",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        -64
+      ],
+      "webhookId": "e291e903-6cc7-4a72-acd4-3c5598955a79",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT setting_key, setting_value, description, updated_at FROM payroll_settings ORDER BY setting_key",
+        "options": {}
+      },
+      "id": "bb4be4ec-bd02-45ea-a2e0-fe303efb787a",
+      "name": "Fetch Settings",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        144,
+        -64
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nconst settings = {};\nfor (const r of rows) {\n  settings[r.json.setting_key] = r.json.setting_value;\n}\nreturn [{ json: { data: settings, rows: rows.map(r => r.json) } }];"
+      },
+      "id": "6422afc8-a047-4827-a732-7c8d2d433188",
+      "name": "Build Settings Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "d6b7f410-28dd-4743-bd88-d9c07bf20f46",
+      "name": "Respond Settings",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payroll/settings/update",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e8a09ec8-b1a4-4fbd-87fd-c295a324a5e6",
+      "name": "POST /payroll/settings/update",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        128
+      ],
+      "webhookId": "6c906612-bcf2-4c0b-bee2-624ddc95af05",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst { settings, updated_by } = body;\nif (!settings || !Array.isArray(settings) || settings.length === 0) {\n  throw new Error('settings must be a non-empty array of {key, value} objects');\n}\nconst keys = settings.map(s => s.key);\nconst values = settings.map(s => JSON.stringify(s.value));\nreturn [{ json: { keys, values, updated_by: updated_by || '' } }];"
+      },
+      "id": "c9dfe050-27cb-494b-ab82-f44cd91570ce",
+      "name": "Parse Settings Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE payroll_settings ps\nSET\n  setting_value = upd.val::jsonb,\n  updated_at    = NOW(),\n  updated_by    = NULLIF($3, '')::uuid\nFROM (\n  SELECT unnest($1::text[]) AS k, unnest($2::text[]) AS val\n) upd\nWHERE ps.setting_key = upd.k\nRETURNING ps.setting_key, ps.setting_value",
+        "options": {
+          "queryReplacement": "={{ [$json.keys, $json.values, $json.updated_by] }}"
+        }
+      },
+      "id": "dc759410-8f09-4ad7-b612-57706a0d6609",
+      "name": "Update Setting",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        368,
+        128
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $input.all().map(i => i.json), success: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "9ef8da9d-ff8a-4b6e-b3aa-47f10e64891e",
+      "name": "Respond Settings Update",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "path": "payroll/categories",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "66181fed-fe00-443e-b255-d65462740096",
+      "name": "GET /payroll/categories",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        304
+      ],
+      "webhookId": "063aa48a-1a90-4390-bc61-a9b37cee03e2",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM payroll_categories ORDER BY nombre",
+        "options": {}
+      },
+      "id": "df54b81d-1599-4231-bcef-c69b64f98f67",
+      "name": "Fetch Categories",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        144,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $input.all().map(i => i.json) } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "6f940eb4-08c1-4756-a87d-f02ec62e198c",
+      "name": "Respond Categories",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payroll/categories/upsert",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "jwtAuth"
+      },
+      "id": "4b1ccaf0-eba8-4faa-ad46-c2efc414a669",
+      "name": "POST /payroll/categories/upsert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        464
+      ],
+      "webhookId": "988df4a8-0d42-4a34-97e0-f5db056831a5",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nreturn [{ json: {\n  id:                 b.id || '',\n  codigo:             b.codigo || '',\n  nombre:             b.nombre || '',\n  subgrupo:           b.subgrupo || '',\n  descripcion:        b.descripcion || '',\n  salario_minimo_uyu: b.salario_minimo_uyu ?? 0,\n  vigente_desde:      b.vigente_desde || '',\n  vigente_hasta:      b.vigente_hasta || ''\n} }];"
+      },
+      "id": "78ee21ba-1531-4330-9163-8a62816c9e71",
+      "name": "Parse Category",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO payroll_categories (id, codigo, nombre, subgrupo, descripcion, salario_minimo_uyu, vigente_desde, vigente_hasta)\nVALUES (COALESCE(NULLIF($1,'')::uuid, gen_random_uuid()), $2, $3, NULLIF($4,''), NULLIF($5,''), $6::decimal, $7::date, NULLIF($8,'')::date)\nON CONFLICT (id) DO UPDATE SET\n  codigo             = EXCLUDED.codigo,\n  nombre             = EXCLUDED.nombre,\n  subgrupo           = EXCLUDED.subgrupo,\n  descripcion        = EXCLUDED.descripcion,\n  salario_minimo_uyu = EXCLUDED.salario_minimo_uyu,\n  vigente_desde      = EXCLUDED.vigente_desde,\n  vigente_hasta      = EXCLUDED.vigente_hasta\nRETURNING id, codigo, nombre",
+        "options": {
+          "queryReplacement": "={{\n[$json.id , $json.codigo , $json.nombre, $json.subgrupo ,$json.descripcion , $json.salario_minimo_uyu , $json.vigente_desde, $json.vigente_hasta\n]\n}}"
+        }
+      },
+      "id": "86285382-d402-4055-9295-c90ddc7d1ea3",
+      "name": "Upsert Category",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        368,
+        464
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $json, success: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "f3bae3cf-4823-445b-bb70-45c6956c64b8",
+      "name": "Respond Category Upsert",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "path": "payroll/calendar",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a0b996d8-c138-4059-b62a-487d8463b4f6",
+      "name": "GET /payroll/calendar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        640
+      ],
+      "webhookId": "9f671c61-cbf5-4b83-b234-7c66e0db3dce",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM payroll_work_calendar WHERE ($1::integer IS NULL OR EXTRACT(YEAR FROM fecha) = $1) ORDER BY fecha",
+        "options": {
+          "queryReplacement": "={{ [$json.fecha] }}"
+        }
+      },
+      "id": "7b59f198-585b-4c51-ba63-0aa53b18c065",
+      "name": "Fetch Calendar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        144,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $input.all().map(i => i.json) } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "cf580935-c608-4491-bd1e-b2e0c9a29ba9",
+      "name": "Respond Calendar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payroll/calendar/upsert-event",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "2bd4bc5f-016d-4005-85f8-98f44f19e802",
+      "name": "POST /payroll/calendar/upsert-event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        800
+      ],
+      "webhookId": "ce608ab2-719c-4677-bc8b-670f26e5ceb5",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nreturn [{ json: {\n  id: body.id || '',\n  event_date: body.event_date || '',\n  event_type: body.event_type || 'feriado_nacional',\n  description: body.description || '',\n  clinic_id: body.clinic_id ? String(body.clinic_id) : '',\n  created_by: body.created_by || ''\n} }];"
+      },
+      "id": "4f4ab0e8-02a2-4ca0-9d88-bcaeb8d5ce49",
+      "name": "Parse Calendar Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO payroll_work_calendar (id, event_date, event_type, description, clinic_id, created_by)\nVALUES (COALESCE(NULLIF($1,'')::uuid, gen_random_uuid()), $2::date, $3::work_event_type_enum, NULLIF($4,''), NULLIF($5,'')::integer, NULLIF($6,'')::uuid)\nON CONFLICT (id) DO UPDATE SET\n  event_date = EXCLUDED.event_date,\n  event_type = EXCLUDED.event_type,\n  description = EXCLUDED.description,\n  clinic_id = EXCLUDED.clinic_id\nRETURNING id, event_date, event_type",
+        "options": {}
+      },
+      "id": "d48f86c6-eb3c-43bc-8f47-4c04525cb03a",
+      "name": "Upsert Calendar Event",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        368,
+        800
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $json, success: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "d18a5288-c65a-4592-a58d-b1370b241dbd",
+      "name": "Respond Calendar Upsert",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payroll/calendar/delete-event",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "375ada52-a408-4868-a29e-317581ab524d",
+      "name": "POST /payroll/calendar/delete-event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        960
+      ],
+      "webhookId": "97ee347d-4c27-4232-9473-1e01bcf08229",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM payroll_work_calendar WHERE id = $1::uuid RETURNING id",
+        "options": {}
+      },
+      "id": "3681f154-7656-47ae-832e-bdc5fee21451",
+      "name": "Delete Calendar Event",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        144,
+        960
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $json, success: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "0a45eb48-cb2a-41d0-957f-b7f5a165c3e0",
+      "name": "Respond Calendar Delete",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payroll/categories/delete",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "77cc5e3b-dc5f-4be7-b838-a54ca959ce0a",
+      "name": "POST /payroll/categories/delete",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        1120
+      ],
+      "webhookId": "44f15a36-309e-4f08-a91a-b66fadea644d",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE from payroll_categories WHERE id = $1::uuid RETURNING id, nombre",
+        "options": {
+          "queryReplacement": "={{ $json.body.id }}"
+        }
+      },
+      "id": "fc76700e-6732-41f4-ab81-f44ac49ef3c8",
+      "name": "Delete Category",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        144,
+        1120
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $json, success: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "513dd117-8d0e-461b-aada-6cd09ddf5737",
+      "name": "Respond Category Delete",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "path": "payroll/concepts",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a6cc3113-64d4-4d25-bea0-3081c78026d6",
+      "name": "GET /payroll/concepts",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        1280
+      ],
+      "webhookId": "5536f8c6-4b5b-49fd-a1f7-255a62068a60",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM payroll_concepts WHERE ($1::boolean IS NULL OR activo = $1::boolean) ORDER BY codigo",
+        "options": {
+          "queryReplacement": "={{ [$json.is_active || true] }}"
+        }
+      },
+      "id": "87797c7a-6295-41f1-94c9-e2dc71934dde",
+      "name": "Fetch Concepts",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        144,
+        1280
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $input.all().map(i => i.json) } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "03e57578-3b5a-404e-9f1a-7440b7029e3e",
+      "name": "Respond Concepts List",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payroll/concepts/upsert",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f940d465-9cca-4ec1-9208-aa9b74970c70",
+      "name": "POST /payroll/concepts/upsert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        1440
+      ],
+      "webhookId": "46f6a925-95dd-4128-b3d1-b4fc4cebd983",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payroll/concepts/delete",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "fa5d44f3-5a12-402f-a2f1-dc468d514500",
+      "name": "POST /payroll/concepts/delete",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        1600
+      ],
+      "webhookId": "ac1ebf75-4dea-459c-9c90-fdd49d5c0d8a",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE payroll_concepts SET activo = false WHERE id = $1::uuid RETURNING id, nombre",
+        "options": {
+          "queryReplacement": "={{ $json.body.id }}"
+        }
+      },
+      "id": "ecdcfbbf-74e7-4c54-a1bb-7a4b5bf9f824",
+      "name": "Delete Concept",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        144,
+        1600
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $json, success: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "55b6ff25-7902-45e1-9172-d9b4b5431e0e",
+      "name": "Respond Concept Delete",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        608
+      ],
+      "id": "b3fe80c3-d1a2-4a7b-b2ff-ae25a8d32a76",
+      "name": "Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nreturn [{ json: {\n  id:         b.id || null,\n  codigo:     b.codigo || '',\n  nombre:     b.nombre || '',\n  tipo:       b.tipo || 'haber',\n  grava_bps:  b.grava_bps === true,\n  grava_irpf: b.grava_irpf === true,\n  activo:     b.activo !== false\n} }];"
+      },
+      "id": "8becdd0c-768f-461a-8a61-0769351fd26d",
+      "name": "Parse Concept",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO payroll_concepts (id, codigo, nombre, tipo, grava_bps, grava_irpf, activo)\nVALUES (COALESCE($1, gen_random_uuid()), $2, $3, $4::payroll_concept_tipo_enum, $5::boolean, $6::boolean, $7::boolean)\nON CONFLICT (id) DO UPDATE SET\n  codigo     = EXCLUDED.codigo,\n  nombre     = EXCLUDED.nombre,\n  tipo       = EXCLUDED.tipo,\n  grava_bps  = EXCLUDED.grava_bps,\n  grava_irpf = EXCLUDED.grava_irpf,\n  activo     = EXCLUDED.activo\nRETURNING id, codigo, nombre",
+        "options": {
+          "queryReplacement": "={{\n[$json.id ,$json.codigo , $json.nombre, $json.tipo ,$json.grava_bps , $json.grava_irpf , $json.activo || true\n]\n}}"
+        }
+      },
+      "id": "6ab9223a-d55b-442e-99d3-dd593b62dd4b",
+      "name": "Upsert Concept",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        368,
+        1440
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { data: $json, success: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "fe66e1c1-1c5a-4bd9-80fd-1a8e6bbf066b",
+      "name": "Respond Concept Upsert1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        1440
+      ]
+    }
+  ],
+  "connections": {
+    "GET /payroll/settings": {
+      "main": [
+        [
+          {
+            "node": "Fetch Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Settings": {
+      "main": [
+        [
+          {
+            "node": "Build Settings Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Settings Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /payroll/settings/update": {
+      "main": [
+        [
+          {
+            "node": "Parse Settings Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Settings Update": {
+      "main": [
+        [
+          {
+            "node": "Update Setting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Setting": {
+      "main": [
+        [
+          {
+            "node": "Respond Settings Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /payroll/categories": {
+      "main": [
+        [
+          {
+            "node": "Fetch Categories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Categories": {
+      "main": [
+        [
+          {
+            "node": "Respond Categories",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /payroll/categories/upsert": {
+      "main": [
+        [
+          {
+            "node": "Parse Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Category": {
+      "main": [
+        [
+          {
+            "node": "Upsert Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Category": {
+      "main": [
+        [
+          {
+            "node": "Respond Category Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /payroll/calendar": {
+      "main": [
+        [
+          {
+            "node": "Fetch Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Calendar": {
+      "main": [
+        [
+          {
+            "node": "Respond Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /payroll/calendar/upsert-event": {
+      "main": [
+        [
+          {
+            "node": "Parse Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Upsert Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Respond Calendar Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /payroll/calendar/delete-event": {
+      "main": [
+        [
+          {
+            "node": "Delete Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Respond Calendar Delete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /payroll/categories/delete": {
+      "main": [
+        [
+          {
+            "node": "Delete Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Category": {
+      "main": [
+        [
+          {
+            "node": "Respond Category Delete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /payroll/concepts": {
+      "main": [
+        [
+          {
+            "node": "Fetch Concepts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Concepts": {
+      "main": [
+        [
+          {
+            "node": "Respond Concepts List",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /payroll/concepts/upsert": {
+      "main": [
+        [
+          {
+            "node": "Parse Concept",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /payroll/concepts/delete": {
+      "main": [
+        [
+          {
+            "node": "Delete Concept",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Concept": {
+      "main": [
+        [
+          {
+            "node": "Respond Concept Delete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Concept": {
+      "main": [
+        [
+          {
+            "node": "Upsert Concept",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Concept": {
+      "main": [
+        [
+          {
+            "node": "Respond Concept Upsert1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
