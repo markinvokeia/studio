@@ -117,11 +117,11 @@ export function useCalendarLiveRefresh(calendarIds: string[] = []) {
   }, [channelsKey]);
 
   const bufferRef = React.useRef<CalendarChangePayload[]>([]);
-  const timerRef = React.useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Timer propio para los cambios de disponibilidad: una sola escritura de
   // "Habilitar/Bloquear horario" hace VARIAS llamadas seguidas (crear/recortar/
   // borrar excepciones); se agrupan en un único aviso.
-  const availabilityTimerRef = React.useRef<ReturnType<typeof setTimeout>>();
+  const availabilityTimerRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   React.useEffect(() => () => {
     clearTimeout(timerRef.current);
     clearTimeout(availabilityTimerRef.current);

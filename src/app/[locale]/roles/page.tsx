@@ -425,7 +425,7 @@ export default function RolesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('deleteDialog.description', { name: deletingRole?.name })}
+              {t('deleteDialog.description', { name: deletingRole?.name ?? '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

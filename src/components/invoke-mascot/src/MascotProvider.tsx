@@ -606,7 +606,7 @@ export function MascotProvider({
   const readDuration = (text: string) => clamp(1800 + text.length * 55, 2500, 9000);
 
   // ---------- API pública (estable) ----------
-  const apiRef = React.useRef<MascotActions>();
+  const apiRef = React.useRef<MascotActions | undefined>(undefined);
   if (!apiRef.current) {
     apiRef.current = {
       setMood: async (m: MascotMood) => {

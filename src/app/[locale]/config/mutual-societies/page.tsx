@@ -419,7 +419,7 @@ export default function MutualSocietiesPage() {
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
                 title={t('deleteDialog.title')}
-                description={t('deleteDialog.description', { name: deletingMutualSociety?.name })}
+                description={t('deleteDialog.description', { name: deletingMutualSociety?.name ?? '' })}
                 cancelLabel={t('deleteDialog.cancel')}
                 confirmLabel={t('deleteDialog.confirm')}
                 onConfirm={() => { if (deletingMutualSociety) remove.run(deletingMutualSociety); }}

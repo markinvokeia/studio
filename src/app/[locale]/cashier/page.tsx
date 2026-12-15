@@ -450,7 +450,7 @@ function OpenSessionDashboard({ cashPoints, onStartOpening, onViewSession }: { c
                             </CardTitle>
                             <CardDescription>
                                 {cp.status === 'OPEN'
-                                    ? t('openSession.openBy', { user: cp.session?.user_name })
+                                    ? t('openSession.openBy', { user: cp.session?.user_name ?? '' })
                                     : t('openSession.closed')
                                 }
                             </CardDescription>
@@ -669,7 +669,7 @@ function ActiveSessionDashboard({ session, movements, onCloseSession, isWizardOp
             <CardHeader className="flex flex-row items-start justify-between">
                 <div>
                     <CardTitle>{t('activeSession.title')}</CardTitle>
-                    <CardDescription>{t('activeSession.description', { user: session.user_name, location: session.cash_point_name })}</CardDescription>
+                    <CardDescription>{t('activeSession.description', { user: session.user_name ?? '', location: session.cash_point_name ?? '' })}</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
                     <div className="text-right">

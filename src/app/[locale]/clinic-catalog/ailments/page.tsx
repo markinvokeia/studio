@@ -327,7 +327,7 @@ export default function AilmentsPage() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingAilment?.nombre })}</AlertDialogDescription>
+                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingAilment?.nombre ?? '' })}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('deleteDialog.cancel')}</AlertDialogCancel>

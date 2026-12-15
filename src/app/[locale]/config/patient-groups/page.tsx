@@ -508,7 +508,7 @@ export default function PatientGroupsPage() {
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
                 title={t('deleteDialog.title')}
-                description={t('deleteDialog.description', { name: deletingPatientGroup?.name })}
+                description={t('deleteDialog.description', { name: deletingPatientGroup?.name ?? '' })}
                 cancelLabel={t('deleteDialog.cancel')}
                 confirmLabel={t('deleteDialog.confirm')}
                 onConfirm={() => { if (deletingPatientGroup) remove.run(deletingPatientGroup); }}

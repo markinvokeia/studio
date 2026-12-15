@@ -512,7 +512,7 @@ export default function PermissionsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('deleteDialog.description', { name: deletingPermission?.name })}
+              {t('deleteDialog.description', { name: deletingPermission?.name ?? '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

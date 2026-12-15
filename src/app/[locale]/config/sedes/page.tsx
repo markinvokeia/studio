@@ -412,7 +412,7 @@ export default function SedesPage() {
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
                 title={t('SedesPage.deleteDialog.title')}
-                description={t('SedesPage.deleteDialog.description', { name: deletingSede?.name })}
+                description={t('SedesPage.deleteDialog.description', { name: deletingSede?.name ?? '' })}
                 cancelLabel={t('SedesPage.deleteDialog.cancel')}
                 confirmLabel={t('SedesPage.deleteDialog.delete')}
                 onConfirm={() => { if (deletingSede) remove.run(deletingSede); }}

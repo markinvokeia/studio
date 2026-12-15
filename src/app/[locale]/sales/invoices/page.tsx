@@ -948,7 +948,7 @@ export default function InvoicesPage() {
                             </div>
                             <div className="flex flex-col text-left">
                                 <AlertDialogTitle>{t('confirmInvoiceDialog.title')}</AlertDialogTitle>
-                                <AlertDialogDescription>{t('confirmInvoiceDialog.description', { id: confirmingInvoice?.id })}</AlertDialogDescription>
+                                <AlertDialogDescription>{t('confirmInvoiceDialog.description', { id: confirmingInvoice?.id ?? '' })}</AlertDialogDescription>
                             </div>
                         </div>
                     </AlertDialogHeader>

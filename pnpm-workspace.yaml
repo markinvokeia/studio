@@ -1,5 +1,7 @@
 allowBuilds:
   "@firebase/util": true
+  '@parcel/watcher': false
+  '@swc/core': false
   core-js: false
   protobufjs: true
   sharp: true

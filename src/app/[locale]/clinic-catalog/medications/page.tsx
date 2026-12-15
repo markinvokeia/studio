@@ -351,7 +351,7 @@ export default function MedicationsPage() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingMedication?.nombre_generico })}</AlertDialogDescription>
+                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingMedication?.nombre_generico ?? '' })}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('deleteDialog.cancel')}</AlertDialogCancel>

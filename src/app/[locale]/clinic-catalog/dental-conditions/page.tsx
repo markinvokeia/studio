@@ -329,7 +329,7 @@ export default function DentalConditionsPage() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingCondition?.nombre })}</AlertDialogDescription>
+                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingCondition?.nombre ?? '' })}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('deleteDialog.cancel')}</AlertDialogCancel>

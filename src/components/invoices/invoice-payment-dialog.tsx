@@ -441,7 +441,7 @@ export function InvoicePaymentDialog({
                     <DialogTitle>{t('paymentDialog.title')}</DialogTitle>
                     <DialogDescription>
                       {t('paymentDialog.description', {
-                        invoiceId: invoice?.doc_no || invoice?.id,
+                        invoiceId: (invoice?.doc_no || invoice?.id) ?? '',
                       })}
                     </DialogDescription>
                   </div>

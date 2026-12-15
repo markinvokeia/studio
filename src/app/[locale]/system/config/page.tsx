@@ -394,7 +394,7 @@ export default function SystemConfigPage() {
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
                 title={t('deleteDialog.title')}
-                description={t('deleteDialog.description', { key: deletingConfig?.key })}
+                description={t('deleteDialog.description', { key: deletingConfig?.key ?? '' })}
                 cancelLabel={t('deleteDialog.cancel')}
                 confirmLabel={t('deleteDialog.confirm')}
                 onConfirm={() => { if (deletingConfig) remove.run(deletingConfig); }}

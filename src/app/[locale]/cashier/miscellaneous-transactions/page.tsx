@@ -694,7 +694,7 @@ export default function MiscellaneousTransactionsPage() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('dialog.areYouSure')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            {t('dialog.deleteConfirmation', { number: deletingTransaction?.doc_no })}
+                            {t('dialog.deleteConfirmation', { number: deletingTransaction?.doc_no ?? '' })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

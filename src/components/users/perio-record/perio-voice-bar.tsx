@@ -86,7 +86,7 @@ interface ToggleKey {
 }
 
 export interface PerioVoiceBarProps {
-  inputRef: React.RefObject<HTMLInputElement>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
   /** Runs one phrase (dictated or typed) and says what was understood */
   onPhrase: (text: string) => VoiceFeedback;
   /** Runs what the AI interpreted for a phrase (written as dictated by the AI) */

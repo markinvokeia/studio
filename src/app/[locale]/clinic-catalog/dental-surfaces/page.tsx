@@ -296,7 +296,7 @@ export default function DentalSurfacesPage() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingSurface?.nombre })}</AlertDialogDescription>
+                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingSurface?.nombre ?? '' })}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('deleteDialog.cancel')}</AlertDialogCancel>

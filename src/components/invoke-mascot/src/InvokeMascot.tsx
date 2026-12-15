@@ -99,7 +99,7 @@ export function armRotations(
 function useStableId(): string {
   // useId existe desde React 18; en 17 se usa un contador.
   const anyReact = React as unknown as { useId?: () => string };
-  const fallback = React.useRef<string>();
+  const fallback = React.useRef<string | undefined>(undefined);
   if (anyReact.useId) {
     // eslint-disable-next-line react-hooks/rules-of-hooks
     return 'ivm' + anyReact.useId().replace(/[^a-zA-Z0-9]/g, '');

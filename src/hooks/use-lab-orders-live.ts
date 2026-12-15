@@ -25,7 +25,7 @@ export function useLabOrdersLive(onChange: (info: { stagesChanged: boolean }) =>
   const onChangeRef = React.useRef(onChange);
   React.useLayoutEffect(() => { onChangeRef.current = onChange; });
 
-  const timerRef = React.useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const stagesChangedRef = React.useRef(false);
   React.useEffect(() => () => clearTimeout(timerRef.current), []);
 

@@ -386,7 +386,7 @@ export default function MiscellaneousCategoriesPage() {
                             </div>
                             <div className="flex flex-col text-left">
                                 <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
-                                <AlertDialogDescription>{t('deleteDialog.description', { name: deletingCategory?.name })}</AlertDialogDescription>
+                                <AlertDialogDescription>{t('deleteDialog.description', { name: deletingCategory?.name ?? '' })}</AlertDialogDescription>
                             </div>
                         </div>
                     </AlertDialogHeader>

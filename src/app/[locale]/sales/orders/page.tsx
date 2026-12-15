@@ -323,7 +323,7 @@ export default function OrdersPage() {
                                         <ShoppingCart className="h-5 w-5" />
                                     </div>
                                     <div className="min-w-0 flex-1 text-left">
-                                        <CardTitle className="text-lg lg:text-xl truncate">{t('detailsFor', { name: selectedOrder.user_name })}</CardTitle>
+                                        <CardTitle className="text-lg lg:text-xl truncate">{t('detailsFor', { name: selectedOrder.user_name ?? '' })}</CardTitle>
                                         <CardDescription className="text-xs">{t('orderId')}: {selectedOrder.doc_no}</CardDescription>
                                     </div>
                                 </div>

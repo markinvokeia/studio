@@ -292,7 +292,7 @@ export function UserOrders({ userId, selectedQuote, patient, mode = 'sales', onD
 
       toast({
         title: t('OrdersPage.invoiceDialog.invoiceSuccess'),
-        description: t('OrdersPage.invoiceDialog.invoiceSuccessDesc', { orderId: selectedOrder.doc_no }),
+        description: t('OrdersPage.invoiceDialog.invoiceSuccessDesc', { orderId: selectedOrder.doc_no ?? '' }),
       });
 
       loadOrders(true);
@@ -489,7 +489,7 @@ export function UserOrders({ userId, selectedQuote, patient, mode = 'sales', onD
           <DialogHeader>
             <DialogTitle>{t('OrdersPage.invoiceDialog.title')}</DialogTitle>
             <DialogDescription>
-              {t('OrdersPage.invoiceDialog.description', { orderId: selectedOrder?.doc_no })}
+              {t('OrdersPage.invoiceDialog.description', { orderId: selectedOrder?.doc_no ?? '' })}
             </DialogDescription>
           </DialogHeader>
           {invoiceSubmissionError && (

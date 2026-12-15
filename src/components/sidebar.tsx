@@ -975,7 +975,7 @@ function MobileNav() {
 
 export function Sidebar() {
     const [hoveredItem, setHoveredItem] = React.useState<any>(null);
-    let leaveTimeout = React.useRef<NodeJS.Timeout>();
+    let leaveTimeout = React.useRef<NodeJS.Timeout | undefined>(undefined);
 
     const handleHover = (item: any) => {
         if (leaveTimeout.current) {

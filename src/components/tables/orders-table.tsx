@@ -148,7 +148,7 @@ export function OrdersTable({ orders, isLoading = false, onRowSelectionChange, o
 
       toast({
         title: tOrdersPage('invoiceDialog.invoiceSuccess'),
-        description: tOrdersPage('invoiceDialog.invoiceSuccessDesc', { orderId: selectedOrderForInvoice.doc_no }),
+        description: tOrdersPage('invoiceDialog.invoiceSuccessDesc', { orderId: selectedOrderForInvoice.doc_no ?? '' }),
       });
 
       if (onRefresh) {
@@ -383,7 +383,7 @@ export function OrdersTable({ orders, isLoading = false, onRowSelectionChange, o
           <DialogHeader>
             <DialogTitle>{tOrdersPage('invoiceDialog.title')}</DialogTitle>
             <DialogDescription>
-              {tOrdersPage('invoiceDialog.description', { orderId: selectedOrderForInvoice?.doc_no })}
+              {tOrdersPage('invoiceDialog.description', { orderId: selectedOrderForInvoice?.doc_no ?? '' })}
             </DialogDescription>
           </DialogHeader>
           {invoiceSubmissionError && (

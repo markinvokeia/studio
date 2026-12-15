@@ -491,7 +491,7 @@ export default function CalendarsPage() {
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
                 title={t('deleteDialog.title')}
-                description={t('deleteDialog.description', { name: deletingCalendar?.name })}
+                description={t('deleteDialog.description', { name: deletingCalendar?.name ?? '' })}
                 cancelLabel={t('deleteDialog.cancel')}
                 confirmLabel={t('deleteDialog.delete')}
                 onConfirm={() => { if (deletingCalendar) remove.run(deletingCalendar); }}

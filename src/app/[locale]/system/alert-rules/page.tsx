@@ -1279,7 +1279,7 @@ export default function AlertRulesPage() {
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
                 title={t('deleteDialog.title')}
-                description={t('deleteDialog.description', { name: deletingRule?.name })}
+                description={t('deleteDialog.description', { name: deletingRule?.name ?? '' })}
                 cancelLabel={t('deleteDialog.cancel')}
                 confirmLabel={remove.isPending ? t('deleteDialog.deleting') : t('deleteDialog.confirm')}
                 onConfirm={() => { if (deletingRule) remove.run(deletingRule); }}

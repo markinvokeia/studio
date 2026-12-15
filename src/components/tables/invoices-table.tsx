@@ -608,7 +608,7 @@ export function InvoicesTable({ invoices, isLoading = false, onRowSelectionChang
               <div className="flex flex-col text-left">
                 <AlertDialogTitle>{t('confirmInvoiceDialog.title')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {t('confirmInvoiceDialog.description', { id: confirmingInvoice?.id })}
+                  {t('confirmInvoiceDialog.description', { id: confirmingInvoice?.id ?? '' })}
                 </AlertDialogDescription>
               </div>
             </div>

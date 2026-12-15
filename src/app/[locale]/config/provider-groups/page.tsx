@@ -449,7 +449,7 @@ export default function ProviderGroupsPage() {
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
                 title={t('deleteDialog.title')}
-                description={t('deleteDialog.description', { name: deletingProviderGroup?.name })}
+                description={t('deleteDialog.description', { name: deletingProviderGroup?.name ?? '' })}
                 cancelLabel={t('deleteDialog.cancel')}
                 confirmLabel={t('deleteDialog.confirm')}
                 onConfirm={() => { if (deletingProviderGroup) remove.run(deletingProviderGroup); }}

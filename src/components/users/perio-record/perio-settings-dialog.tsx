@@ -36,8 +36,8 @@ export function PerioSettingsButton({ onSaved }: { onSaved?: (settings: PerioSet
     <div role="radiogroup" className="flex flex-col gap-1.5">
       {options.map((o) => (
         <button key={o} type="button" role="radio" aria-checked={form[key] === o} disabled={!canEdit || save.isPending} onClick={() => setForm({ ...form, [key]: o })} className={cn('rounded-xl border px-3 py-2 text-left text-[13px] disabled:opacity-70', form[key] === o && 'border-primary bg-primary/5')}>
-          <b className="block font-semibold">{t(`${key}.${o}`)}</b>
-          <small className="text-[12px] text-muted-foreground">{t(`${key}.${o}Help`)}</small>
+          <b className="block font-semibold">{t(`${key}.${o}` as string)}</b>
+          <small className="text-[12px] text-muted-foreground">{t(`${key}.${o}Help` as string)}</small>
         </button>
       ))}
     </div>

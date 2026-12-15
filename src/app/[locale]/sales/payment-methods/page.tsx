@@ -323,7 +323,7 @@ export default function PaymentMethodsPage() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingMethod?.name })}</AlertDialogDescription>
+                        <AlertDialogDescription>{t('deleteDialog.description', { name: deletingMethod?.name ?? '' })}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('deleteDialog.cancel')}</AlertDialogCancel>

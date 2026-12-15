@@ -477,7 +477,7 @@ export default function PrescriptionTemplatesPage() {
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
                 title={t('deleteDialog.title')}
-                description={t('deleteDialog.description', { name: deletingTemplate?.name })}
+                description={t('deleteDialog.description', { name: deletingTemplate?.name ?? '' })}
                 cancelLabel={t('deleteDialog.cancel')}
                 confirmLabel={t('deleteDialog.confirm')}
                 onConfirm={() => { if (deletingTemplate?.id) remove.run(deletingTemplate); }}

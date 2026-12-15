@@ -543,7 +543,7 @@ export default function AlertCategoriesPage() {
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
                 title={t('deleteDialog.title')}
-                description={t('deleteDialog.description', { name: deletingCategory?.name })}
+                description={t('deleteDialog.description', { name: deletingCategory?.name ?? '' })}
                 cancelLabel={t('deleteDialog.cancel')}
                 confirmLabel={t('deleteDialog.confirm')}
                 onConfirm={() => { if (deletingCategory) remove.run(deletingCategory); }}

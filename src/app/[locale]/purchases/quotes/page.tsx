@@ -730,7 +730,7 @@ function QuotesPageContent() {
             });
             toast({
                 title: t('actions.invoiceSuccess'),
-                description: t('actions.invoiceSuccessDesc', { orderId: selectedOrder.doc_no }),
+                description: t('actions.invoiceSuccessDesc', { orderId: selectedOrder.doc_no ?? '' }),
             });
             loadQuotes();
             loadOrders();
@@ -1231,7 +1231,7 @@ function QuotesPageContent() {
                                 <CardHeader className="flex-none px-6 py-4 border-b border-border/50">
                                     <DetailHeader
                                         icon={FileText}
-                                        title={t('detailsFor', { name: selectedQuote.user_name })}
+                                        title={t('detailsFor', { name: selectedQuote.user_name ?? '' })}
                                         subtitle={`${t('quoteId')}: ${selectedQuote.doc_no || selectedQuote.id}`}
                                         fields={[
                                             {
@@ -1926,7 +1926,7 @@ function QuotesPageContent() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('deleteQuoteDialog.title')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            {t('deleteQuoteDialog.description', { id: deletingQuote?.doc_no || deletingQuote?.id })}
+                            {t('deleteQuoteDialog.description', { id: (deletingQuote?.doc_no || deletingQuote?.id) ?? '' })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -2135,7 +2135,7 @@ function QuotesPageContent() {
                 <DialogContent className="max-w-md">
                     <DialogHeader>
                         <DialogTitle>{confirmingAction === 'confirm' ? t('confirmDialog.title') : t('confirmDialog.titleReject')}</DialogTitle>
-                        <DialogDescription>{t('confirmDialog.description', { id: confirmingQuote?.doc_no || confirmingQuote?.id, action: confirmingAction === 'confirm' ? t('confirmDialog.confirm') : t('confirmDialog.reject') })}</DialogDescription>
+                        <DialogDescription>{t('confirmDialog.description', { id: (confirmingQuote?.doc_no || confirmingQuote?.id) ?? '', action: confirmingAction === 'confirm' ? t('confirmDialog.confirm') : t('confirmDialog.reject') })}</DialogDescription>
                     </DialogHeader>
                     <div className="px-6 py-4">
                         <label htmlFor="confirm-notes" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{t('confirmDialog.notesLabel')}</label>

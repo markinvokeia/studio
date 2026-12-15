@@ -1866,7 +1866,7 @@ export function UserQuotes({ userId, onQuoteSelect, mode = 'sales', onDataChange
             <form onSubmit={quoteEditForm.handleSubmit(handleSubmitQuoteEdit, onInvalidSubmit)} className="flex flex-col flex-1 overflow-hidden" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') { e.preventDefault(); if ((e.target as HTMLInputElement).name?.startsWith('items.')) { loadServices(); appendEditItem({ service_id: '', quantity: 1, unit_price: 0, total: 0, tooth_number: '' as any }); } } }}>
               <DialogHeader>
                 <DialogTitle>{t('UserQuotes.dialogs.editQuote.title')}</DialogTitle>
-                <DialogDescription>{t('UserQuotes.dialogs.editQuote.description', { docNo: selectedQuote?.doc_no })}</DialogDescription>
+                <DialogDescription>{t('UserQuotes.dialogs.editQuote.description', { docNo: selectedQuote?.doc_no ?? '' })}</DialogDescription>
               </DialogHeader>
               <DialogBody className="space-y-4 py-4 px-6">
                 {/* Currency + Exchange rate */}
@@ -2118,7 +2118,7 @@ export function UserQuotes({ userId, onQuoteSelect, mode = 'sales', onDataChange
           <DialogHeader>
             <DialogTitle>{t('UserQuotes.dialogs.confirmAction.rejectTitle')}</DialogTitle>
             <DialogDescription>
-              {t('UserQuotes.dialogs.confirmAction.rejectDescription', { docNo: selectedQuote?.doc_no })}
+              {t('UserQuotes.dialogs.confirmAction.rejectDescription', { docNo: selectedQuote?.doc_no ?? '' })}
             </DialogDescription>
           </DialogHeader>
           <div className="px-6 py-4 space-y-2">
@@ -2146,7 +2146,7 @@ export function UserQuotes({ userId, onQuoteSelect, mode = 'sales', onDataChange
             <DialogTitle>{t('UserQuotes.dialogs.deleteQuote.title')}</DialogTitle>
           </DialogHeader>
           <DialogBody className="px-6 py-4">
-            <p className="text-sm text-muted-foreground">{t('UserQuotes.dialogs.deleteQuote.description', { docNo: selectedQuote?.doc_no })}</p>
+            <p className="text-sm text-muted-foreground">{t('UserQuotes.dialogs.deleteQuote.description', { docNo: selectedQuote?.doc_no ?? '' })}</p>
           </DialogBody>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDeletingQuote(false)}>{t('UserQuotes.dialogs.deleteQuote.cancel')}</Button>
@@ -2256,7 +2256,7 @@ export function UserQuotes({ userId, onQuoteSelect, mode = 'sales', onDataChange
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
             <DialogTitle>{t('UserQuotes.dialogs.deleteItem.title')}</DialogTitle>
-            <DialogDescription>{t('UserQuotes.dialogs.deleteItem.description', { itemName: deletingItem?.service_name })}</DialogDescription>
+            <DialogDescription>{t('UserQuotes.dialogs.deleteItem.description', { itemName: deletingItem?.service_name ?? '' })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeletingItem(null)}>{t('UserQuotes.dialogs.deleteItem.cancel')}</Button>

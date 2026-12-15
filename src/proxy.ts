@@ -18,7 +18,8 @@ const handleI18nRouting = createMiddleware({
   localeDetection: true,
 });
 
-export default function middleware(request: NextRequest) {
+// Next 16: `middleware` pasó a llamarse `proxy` (mismo comportamiento; corre en el runtime de Node).
+export default function proxy(request: NextRequest) {
   const response = handleI18nRouting(request);
 
   // next-intl reescribe NEXT_LOCALE con un año de vigencia cada vez que se visita

@@ -575,7 +575,7 @@ export default function ServicesPage() {
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
         title={t('deleteDialog.title')}
-        description={t('deleteDialog.description', { name: deletingService?.name })}
+        description={t('deleteDialog.description', { name: deletingService?.name ?? '' })}
         cancelLabel={t('deleteDialog.cancel')}
         confirmLabel={t('deleteDialog.confirm')}
         onConfirm={() => { if (deletingService) removeService.run(deletingService); }}
