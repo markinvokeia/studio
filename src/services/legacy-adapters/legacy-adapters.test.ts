@@ -123,7 +123,10 @@ describe('adaptadores de rutas viejas', () => {
         mockFetch(() => meta(['test.patients']));
         vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
             if (!(input instanceof Request)) return Promise.resolve(meta(['test.patients']));
-            return new Promise((_, reject) => input.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+            // Como el fetch real: si la señal ya llegó abortada, rechaza en el acto.
+            const aborted = () => new DOMException('aborted', 'AbortError');
+            if (input.signal.aborted) return Promise.reject(aborted());
+            return new Promise((_, reject) => input.signal.addEventListener('abort', () => reject(aborted())));
         });
         const error = (await api.get('/pacientes', undefined, undefined, { timeoutMs: 20 }).catch((e: unknown) => e)) as ApiRequestError;
         expect(error.isTimeout).toBe(true);

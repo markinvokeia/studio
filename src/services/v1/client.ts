@@ -65,8 +65,20 @@ export async function callV1<T>(
         if (signal.aborted) controller?.abort();
         else signal.addEventListener('abort', abortFromCaller, { once: true });
     }
+    // Se corta por la señal aunque el fetch de abajo no la respete (o se le pierda el enlace a la Request).
+    let stopListening = () => {};
+    const aborted = controller
+        ? new Promise<never>((_, reject) => {
+              const onAbort = () => reject(new DOMException('The operation was aborted.', 'AbortError'));
+              if (controller.signal.aborted) onAbort();
+              else controller.signal.addEventListener('abort', onAbort, { once: true });
+              stopListening = () => controller.signal.removeEventListener('abort', onAbort);
+          })
+        : null;
+    aborted?.catch(() => {});
     try {
-        const { data, error, response } = await run(controller?.signal);
+        const call = run(controller?.signal);
+        const { data, error, response } = await (aborted ? Promise.race([call, aborted]) : call);
         if (!response.ok) {
             throw createApiRequestError(
                 errorMessageFrom(error, `HTTP error! status: ${response.status}`),
@@ -79,6 +91,7 @@ export async function callV1<T>(
         if (timedOut && timeoutMs) throw createTimeoutError(timeoutMs);
         throw error;
     } finally {
+        stopListening();
         if (timeoutId) clearTimeout(timeoutId);
         signal?.removeEventListener('abort', abortFromCaller);
     }
