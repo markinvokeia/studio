@@ -1,5 +1,3 @@
-'use client';
-
 import type { LicensePayload } from '@/lib/types';
 
 const APP_SALT = new TextEncoder().encode('InvokeIA-License-v1');
