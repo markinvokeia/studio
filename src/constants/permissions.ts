@@ -851,6 +851,8 @@ export const LAB_REQUESTS_PERMISSIONS = {
   UPDATE:         'LAB_REQUESTS_UPDATE',
   /** Validar y reabrir una validada. */
   VALIDATE:       'LAB_REQUESTS_VALIDATE',
+  /** Asignar una validada a producción: crea sus órdenes de trabajo (script 198). */
+  ASSIGN:         'LAB_REQUESTS_ASSIGN',
   CANCEL:         'LAB_REQUESTS_CANCEL',
   CATALOG_MANAGE: 'LAB_CATALOG_MANAGE',
 } as const;

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CircleCheck, ClipboardList, ExternalLink, Maximize2, MessageCircleQuestion, Minimize2, Pencil, RotateCcw, TriangleAlert, X } from 'lucide-react';
+import { CircleCheck, ClipboardList, ExternalLink, Factory, Maximize2, MessageCircleQuestion, Minimize2, Pencil, RotateCcw, TriangleAlert, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -15,6 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 
+import { LabRequestAssignDialog } from './lab-request-assign-dialog';
 import { LabRequestFilesSection } from './lab-request-files';
 import { LabMissingList, LabRequestStatusBadge, LabSegmentBadge } from './lab-request-shared';
 
@@ -33,7 +34,7 @@ const SECTION_TITLE = 'text-xs font-semibold uppercase tracking-wide text-muted-
 const REASONS: LabClarificationReason[] = ['missing_scan', 'missing_indications', 'missing_data', 'missing_payer', 'other'];
 const EVENT_TYPES = [
   'created', 'updated', 'item_added', 'item_updated', 'item_removed', 'clarification_requested', 'clarification_resolved',
-  'validated', 'reopened', 'cancelled', 'attachment_added', 'attachment_removed',
+  'validated', 'reopened', 'cancelled', 'attachment_added', 'attachment_removed', 'work_order_created',
 ];
 
 export interface LabRequestDetailPanelProps {
@@ -82,6 +83,7 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
   // --- Cambios de estado -----------------------------------------------------
   const [clarifyOpen, setClarifyOpen] = React.useState(false);
   const [cancelOpen, setCancelOpen] = React.useState(false);
+  const [assignOpen, setAssignOpen] = React.useState(false);
   const [reason, setReason] = React.useState<LabClarificationReason>('missing_scan');
   const [note, setNote] = React.useState('');
   const [noteError, setNoteError] = React.useState(false);
@@ -121,6 +123,7 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
   const isOpen = detail?.status === 'received' || detail?.status === 'clarification';
   const canEdit = isOpen && hasPermission(LAB_REQUESTS_PERMISSIONS.UPDATE);
   const canValidate = hasPermission(LAB_REQUESTS_PERMISSIONS.VALIDATE);
+  const canAssign = detail?.status === 'validated' && hasPermission(LAB_REQUESTS_PERMISSIONS.ASSIGN);
   const canCancel = isOpen && hasPermission(LAB_REQUESTS_PERMISSIONS.CANCEL);
 
   const patientName = detail?.patient?.name ?? detail?.patient_name;
@@ -182,7 +185,7 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
               {detail.status === 'cancelled' && detail.cancellation_reason && (
                 <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{detail.cancellation_reason}</p>
               )}
-              {isOpen && detail.missing.length > 0 && (
+              {(isOpen || detail.status === 'validated') && detail.missing.length > 0 && (
                 <div className="space-y-1 rounded-lg bg-amber-500/10 p-2.5">
                   <p className="flex items-center gap-2 text-sm font-medium"><TriangleAlert className="h-4 w-4 text-amber-600" />{t('missingTitle')}</p>
                   <LabMissingList missing={detail.missing} />
@@ -202,6 +205,12 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
                   <Button data-help-id="lab-requests.btn.clarify" size="sm" variant="outline" className="gap-1.5" onClick={() => openDialog('clarify')} disabled={busy}>
                     <MessageCircleQuestion className="h-4 w-4" />
                     {t(detail.status === 'clarification' ? 'clarifyEdit' : 'clarify')}
+                  </Button>
+                )}
+                {canAssign && (
+                  <Button data-help-id="lab-requests.btn.assign" size="sm" className="gap-1.5" onClick={() => setAssignOpen(true)} disabled={busy || detail.missing.length > 0} title={detail.missing.length > 0 ? t('missingTitle') : undefined}>
+                    <Factory className="h-4 w-4" />
+                    {t('assign')}
                   </Button>
                 )}
                 {detail.status === 'validated' && canValidate && (
@@ -240,6 +249,13 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
                     <p className="font-semibold">{index + 1}. {item.product_name}{item.quantity > 1 && <span className="font-normal text-muted-foreground"> ×{item.quantity}</span>}</p>
                     {item.due_date && <p className="text-xs text-muted-foreground">{t('due', { date: formatDisplayDate(item.due_date) })}</p>}
                   </div>
+                  {item.work_order && (
+                    <p data-help-id="lab-requests.section.work-order" className="flex flex-wrap items-baseline gap-x-2 rounded-lg bg-primary/5 px-3 py-2">
+                      <span className="font-mono font-semibold">{item.work_order.number}</span>
+                      <span>{item.work_order.responsible_name}</span>
+                      <span className="text-xs text-muted-foreground">{t('since', { date: formatUtcDateTime(item.work_order.assigned_at) })}</span>
+                    </p>
+                  )}
                   {item.origin !== 'new' && <p className="text-xs font-medium text-amber-700 dark:text-amber-500">{tOrigin(item.origin)}</p>}
                   {item.specifications_text && <p className="break-words">{item.specifications_text}</p>}
                   {item.teeth.length > 0 && <p className="text-muted-foreground">{t('teeth', { teeth: item.teeth.join(', ') })}</p>}
@@ -305,6 +321,17 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
         </DialogContent>
       </Dialog>
 
+      {detail && (
+        <LabRequestAssignDialog
+          open={assignOpen}
+          onOpenChange={setAssignOpen}
+          request={detail}
+          onAssigned={apply}
+          onMissing={(missing) => setDetail((prev) => (prev ? { ...prev, missing } : prev))}
+          onStale={() => { reload(); onChanged(); }}
+        />
+      )}
+
       <ConfirmActionDialog
         open={cancelOpen}
         onOpenChange={setCancelOpen}
@@ -342,7 +369,7 @@ function EventRow({ event }: { event: LabRequestEvent }) {
   const tReason = useTranslations('LabRequestsPage.reason');
   const meta = event.metadata as Record<string, string | undefined>;
   const extra = [
-    meta.product, meta.file_name,
+    meta.work_order_number, meta.product, meta.responsible_name, meta.file_name,
     meta.reason && (REASONS as string[]).includes(meta.reason) ? tReason(meta.reason) : undefined,
     meta.note,
   ].filter(Boolean).join(' · ');

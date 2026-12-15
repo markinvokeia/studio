@@ -15252,8 +15252,9 @@
     },
     "status": {
       "received": "Received",
-      "clarification": "In clarification",
+      "clarification": "Awaiting clarification",
       "validated": "Validated",
+      "assigned": "Assigned",
       "cancelled": "Cancelled"
     },
     "channel": {
@@ -15479,6 +15480,15 @@
       "clarify": "Request clarification",
       "clarifyEdit": "Change reason",
       "reopen": "Reopen",
+      "assign": "Assign to production",
+      "assignTitle": "Assign to production",
+      "assignDescription": "{count, plural, one {The work order for request {number} will be created.} other {# work orders will be created for request {number}, one per work.}} After that it can no longer be edited, reopened or cancelled.",
+      "responsible": "Person in charge",
+      "responsiblePick": "Choose a person",
+      "responsibleRequired": "Choose the person in charge.",
+      "responsiblesEmpty": "Nobody has permission to receive work orders. Grant “Ser responsable de órdenes de trabajo del Laboratorio” in Roles.",
+      "assignConfirm": "Assign",
+      "assignError": "The request couldn't be assigned",
       "cancelRequest": "Cancel request",
       "clarifyTitle": "Request clarification",
       "clarifyDescription": "The request stays on hold until the dentist replies.",
@@ -15494,8 +15504,9 @@
       "statusError": "The status could not be changed",
       "statusChanged": {
         "received": "Request {number} set to Received",
-        "clarification": "Request {number} in clarification",
+        "clarification": "Request {number} awaiting clarification",
         "validated": "Request {number} validated",
+        "assigned": "Request {number} assigned to production",
         "cancelled": "Request {number} cancelled"
       }
     },
@@ -15509,6 +15520,7 @@
       "clarification_resolved": "Clarification resolved",
       "validated": "Validated",
       "reopened": "Reopened",
+      "work_order_created": "Work order created",
       "cancelled": "Cancelled",
       "attachment_added": "File added",
       "attachment_removed": "File deleted"
@@ -15549,6 +15561,10 @@
     "LAB_REQUEST_STUDY_ORDER_TAKEN": "That order already has request {number}.",
     "LAB_REQUEST_TOO_MANY_FILES": "You can upload up to {max} files at a time.",
     "LAB_REQUEST_UPLOAD_FAILED": "{count, plural, one {# file couldn't be saved} other {# files couldn't be saved}}. Try again with the missing ones.",
+    "LAB_REQUEST_ASSIGN_INCOMPLETE": "Request {number} is no longer complete: {count, plural, one {# item is missing} other {# items are missing}}. Reopen it to fix it.",
+    "LAB_REQUEST_NOT_VALIDATED": "Request {number} is not validated. Validate it before assigning it.",
+    "LAB_REQUEST_RESPONSIBLE_INVALID": "The person chosen for {product} is no longer available. Choose another.",
+    "LAB_REQUEST_RESPONSIBLE_REQUIRED": "Choose the person in charge of {product}.",
     "LAB_SERVER_ERROR": "The operation couldn't be completed. Try again.",
     "STUDY_ORDER_BOOKING_FAILED": "Couldn't book: the link expired or was already used, or the chosen time is no longer available.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "The link isn't valid or has expired.",

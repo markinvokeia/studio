@@ -1,5 +1,5 @@
 {
- "version": "3fafaeb7d9030ed9",
+ "version": "edd65d284880341a",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -939,6 +939,11 @@
   {
    "code": "LAB_ORDERS_VIEW_MENU",
    "constant": "LAB_ORDERS_PERMISSIONS.VIEW_MENU"
+  },
+  {
+   "code": "LAB_REQUESTS_ASSIGN",
+   "constant": "LAB_REQUESTS_PERMISSIONS.ASSIGN",
+   "description": "Asignar una validada a producción: crea sus órdenes de trabajo (script 198)."
   },
   {
    "code": "LAB_REQUESTS_CANCEL",
@@ -9392,6 +9397,20 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
+     "description": "Solo en Validada. Abre la ventana para elegir el responsable de cada trabajo.",
+     "id": "lab-requests.btn.assign",
+     "kind": "btn",
+     "label": "Asignar a producción",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Crea una orden de trabajo por trabajo y deja la solicitud Asignada. Después no se puede editar, reabrir ni cancelar.",
+     "id": "lab-requests.btn.assign-confirm",
+     "kind": "btn",
+     "label": "Asignar",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "description": "La cancela, con motivo obligatorio. No se puede deshacer.",
      "id": "lab-requests.btn.cancel",
      "kind": "btn",
@@ -9406,7 +9425,7 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Abre el formulario. Solo en Recibida o En aclaración.",
+     "description": "Abre el formulario. Solo en Recibida o En espera de aclaración.",
      "id": "lab-requests.btn.edit",
      "kind": "btn",
      "label": "Editar",
@@ -9553,6 +9572,13 @@
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
+     "description": "Quién se encarga de ese trabajo. Aparecen las personas con permiso para ser responsables de órdenes de trabajo.",
+     "id": "lab-requests.field.responsible",
+     "kind": "field",
+     "label": "Responsable",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "id": "lab-requests.field.sede",
      "kind": "field",
      "label": "Sede que recibe",
@@ -9586,7 +9612,7 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
-     "description": "Selector de estados, con cuántas solicitudes hay en cada uno; se puede marcar más de uno. «Ver solo pendientes» vuelve a Recibida y En aclaración.",
+     "description": "Selector de estados, con cuántas solicitudes hay en cada uno; se puede marcar más de uno. «Ver solo pendientes» vuelve a Recibida, En espera de aclaración y Validada.",
      "id": "lab-requests.filter.status",
      "kind": "filter",
      "label": "Estado",
@@ -9656,6 +9682,13 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
+     "description": "Número de la OT de ese trabajo, su responsable y desde cuándo.",
+     "id": "lab-requests.section.work-order",
+     "kind": "section",
+     "label": "Orden de trabajo",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
      "description": "Sede que recibe, canal, fecha requerida, convenio, orden de Clínica Imagen, archivos del pedido, links y notas internas.",
      "id": "lab-requests.step.order",
      "kind": "section",
@@ -9687,12 +9720,13 @@
    "status": "draft",
    "summary": "Bandeja de solicitudes de pedido de Imagen Lab.",
    "tips": [
-    "Al entrar se ven las solicitudes pendientes: Recibidas y En aclaración. En el selector «Estado» se marcan uno o varios estados para ver también Validadas o Canceladas.",
+    "Al entrar se ven las solicitudes pendientes: Recibidas, En espera de aclaración y Validadas sin asignar. En el selector «Estado» se marcan uno o varios estados para ver también Asignadas o Canceladas.",
     "El formulario es un asistente de pasos: Odontólogo y paciente, un paso por cada trabajo, Pedido y archivos, y Revisión. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso (lo único obligatorio es el odontólogo). En la lista de pasos, el punto ámbar marca dónde falta algo; solo se puede validar, desde la Revisión, cuando no falta nada.",
     "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
-    "En aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
-    "Para corregir una solicitud validada primero hay que reabrirla. Una cancelada no se puede reabrir.",
+    "En espera de aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
+    "Para corregir una solicitud validada primero hay que reabrirla. Una asignada o cancelada ya no se puede reabrir.",
+    "Una solicitud validada se asigna a producción con «Asignar a producción»: se elige un responsable por trabajo y se crea una orden de trabajo (OT) por cada uno. Se asigna la solicitud entera, no trabajos sueltos. Validar y asignar son permisos distintos.",
     "Es distinto de «Laboratorio» (Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos.",
     "Las derivaciones de Clínica Imagen se crean desde la orden de estudio confirmada, con «Derivar al laboratorio»."
    ],

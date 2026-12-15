@@ -3,12 +3,13 @@
   "summary": "Imagen Lab order request inbox.",
   "purpose": "Sales records here what dentists ask the lab for (direct orders and Clínica Imagen referrals): dentist, patient, works with instructions, date and files. Each request is validated once complete.",
   "tips": [
-    "On opening you see pending requests: Received and In clarification. In the “Status” selector, check one or more statuses to also see Validated or Cancelled.",
+    "On opening you see pending requests: Received, Awaiting clarification and Validated but not yet assigned. In the “Status” selector, check one or more statuses to also see Assigned or Cancelled.",
     "The form is a step wizard: Dentist and patient, one step per work, Order and files, and Review. “Next” never blocks: the request is saved incomplete from any step (only the dentist is required). In the step list, an amber dot marks where something is missing; it can be validated, from Review, only when nothing is.",
     "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
     "Without a required date, each work takes its product's standard turnaround.",
-    "In clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
-    "To correct a validated request, reopen it first. A cancelled one cannot be reopened.",
+    "Awaiting clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
+    "To correct a validated request, reopen it first. An assigned or cancelled request can't be reopened.",
+    "A validated request is sent to production with “Assign to production”: choose a person in charge for each work, and one work order (OT) is created per work. The whole request is assigned, not single works. Validating and assigning are separate permissions.",
     "It is different from the lab orders under Patients, where the clinic tracks works sent to external labs.",
     "Clínica Imagen referrals are created from the confirmed study order, with “Refer to laboratory”."
   ],
@@ -27,7 +28,7 @@
     },
     "lab-requests.filter.status": {
       "label": "Status",
-      "description": "Status selector, with how many requests each one has; more than one can be checked. “Show pending only” goes back to Received and In clarification."
+      "description": "Status selector, with how many requests each one has; more than one can be checked. “Show pending only” goes back to Received, Awaiting clarification and Validated."
     },
     "lab-requests.filter.sort": {
       "label": "Sort by",
@@ -51,7 +52,7 @@
     },
     "lab-requests.btn.edit": {
       "label": "Edit",
-      "description": "Opens the form. Only in Received or In clarification."
+      "description": "Opens the form. Only in Received or Awaiting clarification."
     },
     "lab-requests.btn.validate": {
       "label": "Validate",
@@ -68,6 +69,22 @@
     "lab-requests.btn.reopen": {
       "label": "Reopen",
       "description": "Returns a validated request to Received."
+    },
+    "lab-requests.btn.assign": {
+      "label": "Assign to production",
+      "description": "Only in Validated. Opens the window to choose the person in charge of each work."
+    },
+    "lab-requests.field.responsible": {
+      "label": "Person in charge",
+      "description": "Who handles that work. It lists the people allowed to be in charge of work orders."
+    },
+    "lab-requests.btn.assign-confirm": {
+      "label": "Assign",
+      "description": "Creates one work order per work and leaves the request Assigned. After that it can't be edited, reopened or cancelled."
+    },
+    "lab-requests.section.work-order": {
+      "label": "Work order",
+      "description": "The work order number, its person in charge and since when."
     },
     "lab-requests.btn.cancel": {
       "label": "Cancel request",

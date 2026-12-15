@@ -315,6 +315,10 @@ export const API_ROUTES = {
         SAVE: '/lab-requests/save',
         /** POST { id, status, reason?, note? } */
         STATUS: '/lab-requests/status',
+        /** GET → a quién se le puede asignar una orden de trabajo (script 198). */
+        RESPONSIBLES: '/lab-requests/responsibles',
+        /** POST { id, version, assignments: [{ item_id, responsible_id }] } → la solicitud con sus órdenes de trabajo. */
+        ASSIGN: '/lab-requests/assign',
         /** POST multipart request_id, item_id? + archivos → la solicitud. */
         ATTACHMENTS_UPLOAD: '/lab-requests/attachments/upload',
         /** POST { request_id, id } → la solicitud. */

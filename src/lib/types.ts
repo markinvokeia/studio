@@ -5694,7 +5694,7 @@ export interface LabRequestArticle {
   quantity: number;
 }
 
-export type LabRequestStatus = 'received' | 'clarification' | 'validated' | 'cancelled';
+export type LabRequestStatus = 'received' | 'clarification' | 'validated' | 'assigned' | 'cancelled';
 export type LabRequestChannel = 'whatsapp' | 'phone' | 'email' | 'in_person' | 'ci_referral';
 export type LabRequestOrigin = 'new' | 'repeat' | 'reprint';
 export type LabClarificationReason = 'missing_scan' | 'missing_indications' | 'missing_data' | 'missing_payer' | 'other';
@@ -5725,6 +5725,23 @@ export interface LabRequestLink {
   item_id?: string;
 }
 
+/** Orden de trabajo del laboratorio: una por trabajo de la solicitud (lab_work_orders). */
+export interface LabWorkOrder {
+  id: string;
+  number: string;
+  responsible_id: string;
+  responsible_name: string;
+  /** ISO UTC. */
+  assigned_at: string;
+  assigned_by_name: string | null;
+}
+
+/** A quién se le puede asignar una orden de trabajo. */
+export interface LabWorkOrderResponsible {
+  id: string;
+  name: string;
+}
+
 export interface LabRequestItem {
   id: string;
   product_id: number;
@@ -5743,6 +5760,8 @@ export interface LabRequestItem {
   attachments: LabRequestAttachment[];
   /** Línea de la orden de Clínica Imagen de la que sale. */
   study_order_item_id: string | null;
+  /** Null hasta que la solicitud se asigna a producción. */
+  work_order: LabWorkOrder | null;
 }
 
 /** Orden de estudio y su derivación al laboratorio (lab_study_order_referral). */

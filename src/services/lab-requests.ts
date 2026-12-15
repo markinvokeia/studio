@@ -2,7 +2,7 @@ import { API_ROUTES } from '@/constants/routes';
 import type {
   LabArticleOption, LabArticleProposal, LabCatalog, LabCustomerSegment, LabRequestArticle, LabRequestAttachment, LabRequestDetail, LabRequestFilters,
   LabRequestItem, LabRequestMissing, LabRequestSavePayload, LabRequestSearchResult, LabRequestStatus, LabSpecifications,
-  LabStudyOrderReferral,
+  LabStudyOrderReferral, LabWorkOrder, LabWorkOrderResponsible,
 } from '@/lib/types';
 import { api, type ApiRequestOptions } from '@/services/api';
 
@@ -46,6 +46,18 @@ function toArticle(raw: any): LabRequestArticle {
   };
 }
 
+function toWorkOrder(raw: any): LabWorkOrder | null {
+  if (!raw?.id) return null;
+  return {
+    id: String(raw.id),
+    number: raw.number ?? '',
+    responsible_id: raw.responsible_id ?? '',
+    responsible_name: raw.responsible_name ?? '',
+    assigned_at: toUtcIso(raw.assigned_at),
+    assigned_by_name: raw.assigned_by_name ?? null,
+  };
+}
+
 function toItem(raw: any): LabRequestItem {
   return {
     id: String(raw.id),
@@ -64,6 +76,7 @@ function toItem(raw: any): LabRequestItem {
     articles: list(raw.articles).map(toArticle),
     attachments: list(raw.attachments).map(toAttachment),
     study_order_item_id: raw.study_order_item_id ?? null,
+    work_order: toWorkOrder(raw.work_order),
   };
 }
 
@@ -146,6 +159,23 @@ export async function changeLabRequestStatus(
   return toDetail(dataOf(await api.post(API_ROUTES.LAB_REQUESTS.STATUS, { id, status, ...extra }, undefined, undefined, options)));
 }
 
+export async function fetchLabResponsibles(options?: ApiRequestOptions): Promise<LabWorkOrderResponsible[]> {
+  return list(dataOf(await api.get(API_ROUTES.LAB_REQUESTS.RESPONSIBLES, undefined, undefined, options)));
+}
+
+/**
+ * Asigna una solicitud validada a producción: crea una orden de trabajo por trabajo. Repetirla no
+ * crea otras: devuelve la solicitud con las que ya tiene.
+ */
+export async function assignLabRequest(
+  id: string,
+  version: number,
+  assignments: { item_id: string; responsible_id: string }[],
+  options?: ApiRequestOptions,
+): Promise<LabRequestDetail> {
+  return toDetail(dataOf(await api.post(API_ROUTES.LAB_REQUESTS.ASSIGN, { id, version, assignments }, undefined, undefined, options)));
+}
+
 /** Qué se derivó (o se puede derivar) al laboratorio de una orden de estudio. */
 export async function fetchLabReferral(studyOrderId: string, options?: ApiRequestOptions): Promise<LabStudyOrderReferral> {
   const data = dataOf(await api.get(API_ROUTES.LAB_REQUESTS.REFERRAL, { study_order_id: studyOrderId }, undefined, options));
@@ -168,10 +198,10 @@ export async function saveLabDoctorSegment(doctorId: string, segment: LabCustome
   return data?.segment ?? null;
 }
 
-/** Si el error es LAB_REQUEST_INCOMPLETE, qué falta. */
+/** Si el error es porque la solicitud está incompleta (al validar o al asignar), qué falta. */
 export function missingFromError(error: unknown): LabRequestMissing[] | null {
   const body = (error as { data?: any })?.data;
-  return body?.error_code === 'LAB_REQUEST_INCOMPLETE' ? list(body.data?.missing) : null;
+  return ['LAB_REQUEST_INCOMPLETE', 'LAB_REQUEST_ASSIGN_INCOMPLETE'].includes(body?.error_code) ? list(body.data?.missing) : null;
 }
 
 /** `itemId`: el archivo es de ese trabajo; sin él, de toda la solicitud. */

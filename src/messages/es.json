@@ -15252,8 +15252,9 @@
     },
     "status": {
       "received": "Recibida",
-      "clarification": "En aclaración",
+      "clarification": "En espera de aclaración",
       "validated": "Validada",
+      "assigned": "Asignada",
       "cancelled": "Cancelada"
     },
     "channel": {
@@ -15479,6 +15480,15 @@
       "clarify": "Pedir aclaración",
       "clarifyEdit": "Cambiar motivo",
       "reopen": "Reabrir",
+      "assign": "Asignar a producción",
+      "assignTitle": "Asignar a producción",
+      "assignDescription": "{count, plural, one {Se crea la orden de trabajo de la solicitud {number}.} other {Se crean # órdenes de trabajo para la solicitud {number}, una por trabajo.}} Después ya no se puede editar, reabrir ni cancelar.",
+      "responsible": "Responsable",
+      "responsiblePick": "Elegir responsable",
+      "responsibleRequired": "Elegí el responsable.",
+      "responsiblesEmpty": "Nadie tiene permiso para recibir órdenes de trabajo. Se da en Roles, con «Ser responsable de órdenes de trabajo del Laboratorio».",
+      "assignConfirm": "Asignar",
+      "assignError": "No se pudo asignar la solicitud",
       "cancelRequest": "Cancelar solicitud",
       "clarifyTitle": "Pedir aclaración",
       "clarifyDescription": "La solicitud queda en espera hasta que llegue la respuesta del odontólogo.",
@@ -15494,8 +15504,9 @@
       "statusError": "No se pudo cambiar el estado",
       "statusChanged": {
         "received": "Solicitud {number} en Recibida",
-        "clarification": "Solicitud {number} en aclaración",
+        "clarification": "Solicitud {number} en espera de aclaración",
         "validated": "Solicitud {number} validada",
+        "assigned": "Solicitud {number} asignada a producción",
         "cancelled": "Solicitud {number} cancelada"
       }
     },
@@ -15509,6 +15520,7 @@
       "clarification_resolved": "Aclaración resuelta",
       "validated": "Validada",
       "reopened": "Reabierta",
+      "work_order_created": "Orden de trabajo creada",
       "cancelled": "Cancelada",
       "attachment_added": "Archivo agregado",
       "attachment_removed": "Archivo borrado"
@@ -15549,6 +15561,10 @@
     "LAB_REQUEST_STUDY_ORDER_TAKEN": "Esa orden ya tiene la solicitud {number}.",
     "LAB_REQUEST_TOO_MANY_FILES": "Se pueden subir hasta {max} archivos a la vez.",
     "LAB_REQUEST_UPLOAD_FAILED": "{count, plural, one {No se pudo guardar # archivo} other {No se pudieron guardar # archivos}}. Probá de nuevo con los que faltan.",
+    "LAB_REQUEST_ASSIGN_INCOMPLETE": "La solicitud {number} ya no está completa: {count, plural, one {falta # dato} other {faltan # datos}}. Reabrila para corregirla.",
+    "LAB_REQUEST_NOT_VALIDATED": "La solicitud {number} no está validada. Hay que validarla antes de asignarla.",
+    "LAB_REQUEST_RESPONSIBLE_INVALID": "El responsable elegido para {product} ya no está disponible. Elegí otro.",
+    "LAB_REQUEST_RESPONSIBLE_REQUIRED": "Elegí el responsable de {product}.",
     "LAB_SERVER_ERROR": "No se pudo completar la operación. Probá de nuevo.",
     "STUDY_ORDER_BOOKING_FAILED": "No se pudo reservar: el link venció o ya se usó, o el horario elegido no está disponible.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "El link no es válido o ya venció.",

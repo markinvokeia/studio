@@ -28,9 +28,10 @@ Documento de diseño. Estado: **borrador para revisar** (2026-12-09).
 
 | Entra | No entra (otras tareas) |
 | --- | --- |
-| Catálogo del laboratorio: familias, productos, especificaciones y vínculo con los artículos de FacturApp | Orden de trabajo (OT), etapas de producción, tiempos por etapa, retrabajo |
+| Asignación a producción y creación de la orden de trabajo (OT), una por trabajo (ver §6.1) | Etapas de producción de la OT |
+| Catálogo del laboratorio: familias, productos, especificaciones y vínculo con los artículos de FacturApp | Tiempos por etapa, retrabajo y cancelación de una OT |
 | Solicitud de pedido (NP) con varias líneas, adjuntos y validación de completitud | Despacho, remito, facturación y cobro (GAP-07 y GAP-08) |
-| Estados de la NP hasta **Validada**, incluida la espera por aclaración | Sincronización con FacturApp (el modelo la deja preparada, ver §9) |
+| Estados de la NP hasta **Asignada**, incluida la espera por aclaración | Sincronización con FacturApp (el modelo la deja preparada, ver §9) |
 | Bandeja de Ventas y pantalla de administración del catálogo | Creación automática de la NP desde una orden de estudio de CI |
 | Segmento del odontólogo visible en la NP | Cálculo del segmento (modelo OCD, fase 3) |
 
@@ -269,7 +270,7 @@ erDiagram
 | `study_order_id` | uuid FK `study_orders` | Orden de CI de origen (opcional) |
 | `agreement_id` | FK `lab_agreements` | Convenio (opcional) |
 | `required_date` | date | Fecha requerida. `NULL` = plazo estándar de cada producto. |
-| `status` | varchar | `received`, `clarification`, `validated`, `cancelled` (ver §6) |
+| `status` | varchar | `received`, `clarification`, `validated`, `assigned`, `cancelled` (ver §6) |
 | `clarification_reason` | varchar | `missing_scan`, `missing_indications`, `missing_data`, `missing_payer`, `other` |
 | `clarification_note`, `clarification_since` | | Desde cuándo está en espera |
 | `internal_notes` | text | Notas de Ventas (no las ve el odontólogo) |
@@ -332,7 +333,8 @@ stateDiagram-v2
     received --> cancelled
     clarification --> cancelled
     validated --> received: reabrir para corregir
-    validated --> [*]: después pasa a OT (otra tarea)
+    validated --> assigned: se asigna a producción (crea las OT)
+    assigned --> [*]
 ```
 
 - Una NP **se puede guardar incompleta**: Ventas carga lo que llega y aclara después.
@@ -345,6 +347,20 @@ stateDiagram-v2
 - **«Preaviso de CI»** (Pipeline) no entra en esta tarea, porque depende de crear la NP automáticamente desde la orden de estudio.
 - **Plazo de la aclaración (GAP-02):** se guarda `clarification_since` y la bandeja muestra los días en espera. El aviso y la cancelación automáticos esperan el protocolo que apruebe Ventas.
 
+### 6.1 Asignación a producción
+
+`lab_request_assign(id, version, assignments, actor)` pasa una NP validada a **Asignada** y crea sus OT (`lab_work_orders`, migración 198) en una sola transacción.
+
+- **Una OT por trabajo.** La cantidad y el bimaxilar no la dividen. Lo garantiza un `UNIQUE` sobre `request_item_id`: repetir la asignación devuelve las OT que ya existen.
+- **Se asigna la NP entera.** Si a un trabajo le falta algo, la NP no se puede validar y esperan todos.
+- **Cada OT nace con un responsable**, elegido entre los usuarios con `LAB_WORK_ORDERS_RESPONSIBLE`.
+- Se vuelve a comprobar `lab_request_missing`, porque el catálogo pudo cambiar después de validar.
+- **Una NP asignada no se edita, no se reabre y no se cancela.** Cancelar una OT y cambiar su responsable quedan para la tarea de producción.
+- La OT no copia datos: odontólogo, paciente, especificaciones, indicaciones, entrega y archivos se leen del trabajo, que ya no cambia.
+- No se usa `lab_orders`: son los trabajos que una clínica manda a un laboratorio externo, con otro catálogo y otras etapas.
+
+Las tres reglas (OT por trabajo, NP entera, dos permisos) son la **propuesta en uso** para GAP-O2C-03 y falta que el laboratorio las firme en el acta G1.
+
 ---
 
 ## 7. Bandeja y pantallas
@@ -352,7 +368,7 @@ stateDiagram-v2
 ### Bandeja de solicitudes (`/lab-requests`)
 
 - **Lista** con columnas: número, fecha de recepción, odontólogo con su segmento, paciente, sede, canal, trabajos (resumen), fecha requerida o estándar, estado, días en aclaración y cantidad de adjuntos.
-- **Filtros:** estado (por defecto, Recibidas y En aclaración), canal, sede, odontólogo y rango de fechas.
+- **Filtros:** estado (por defecto, Recibidas, En espera de aclaración y Validadas sin asignar), canal, sede, odontólogo y rango de fechas.
 - **Búsqueda** por número, paciente, cédula u odontólogo.
 - **Detalle** en un panel lateral, siguiendo el patrón de órdenes de estudio: datos, líneas con sus especificaciones y artículos, adjuntos, historial y faltantes.
 
@@ -382,6 +398,8 @@ Familias, productos (plazo y archivos), especificaciones y opciones, la matriz p
 | `LAB_REQUESTS_VIEW_MENU` | Ver la bandeja |
 | `LAB_REQUESTS_CREATE` / `_UPDATE` | Cargar y editar |
 | `LAB_REQUESTS_VALIDATE` | Validar la NP (titular y suplente de GAP-03) |
+| `LAB_REQUESTS_ASSIGN` | Asignar a producción: crea las OT |
+| `LAB_WORK_ORDERS_RESPONSIBLE` | Poder ser responsable de una OT |
 | `LAB_REQUESTS_CANCEL` | Cancelar |
 | `LAB_CATALOG_MANAGE` | Administrar el catálogo |
 
@@ -395,6 +413,8 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
   1. **Migración 194** (`194_20261210_lab-product-catalog.sql`): esquema del catálogo, `facturapp_classifications`, funciones de condición, `lab_resolve_articles`, `lab_catalog_tree`, triggers de validación, auditoría y el permiso `LAB_CATALOG_MANAGE`.
   2. **Migración 195** (`195_20261210_lab-product-dictionary-draft.sql`): **borrador** del diccionario, armado a partir de la planilla y de los artículos de Imagen Labs. El Lab lo valida en `docs/imagenlab-diccionario-borrador.xlsx`.
   3. **Migración 196** (`196_20261210_lab-requests.sql`): esquema de la NP, sus funciones y los permisos.
+  4. **Migración 197** (`197_20261211_lab-referral.sql`): derivación desde la orden de estudio.
+  5. **Migración 198** (`198_20261215_lab-work-orders.sql`): asignación a producción y OT (§6.1).
 - **Funciones SQL:**
   - `lab_catalog_tree()`: familias → productos → especificaciones → opciones → reglas, para la cascada.
   - `lab_request_save(jsonb, actor)`: alta y edición; reescribe las líneas solo si cambiaron.
@@ -441,13 +461,13 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
 | D3 | Solo se vinculan a productos del lab los artículos del laboratorio. Los de la clínica son de la clínica, aunque se parezcan (09/12). |
 | D4 | El artículo se propone por reglas (producto, origen, especificaciones, convenio, piezas) y se puede corregir en cada línea. |
 | D5 | La NP se guarda incompleta y se valida solo si no falta nada. La validación vive en el servidor. |
-| D6 | Esta tarea cubre la NP y el catálogo. La OT, el despacho, el cobro y la sincronización con FacturApp quedan afuera. |
+| D6 | La primera entrega cubre la NP y el catálogo; la asignación y la creación de la OT se suman con la migración 198. Las etapas de la OT, el despacho, el cobro y la sincronización con FacturApp quedan afuera. |
 
 ### Pendientes (con la propuesta que se usa mientras tanto)
 
 | # | Pregunta | A quién | Propuesta |
 | --- | --- | --- | --- |
-| P1 | Bimaxilar: ¿una línea o dos? ¿Cómo cuenta para la OT? | Ventas y taller (GAP-00/03) | La opción «bimaxilar» del maxilar, en una sola línea |
+| P1 | Bimaxilar: ¿una línea o dos? ¿Cómo cuenta para la OT? | Ventas y taller (GAP-00/03) | La opción «bimaxilar» del maxilar, en una sola línea y una sola OT |
 | P2 | «Modelo de trabajo + mordida constructiva» | Ventas | Dos líneas, con un atajo para cargarlas juntas |
 | P3 | ¿Los pilares, bases y estuches se cobran con el trabajo? | Lab | Sí, como componentes (`extra`) de la línea |
 | P4 | ¿El escaneo que hace el lab (ES8, 2ESA) es una línea aparte? | Lab | Sí, como producto «Escaneo», porque puede tener otro pagador |
@@ -457,5 +477,5 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
 | P8 | ¿Existe la sede «Laboratorio»? ¿Una sede que no agenda afecta al calendario? | Técnico | Resuelto: no se crea la sede; la NP lleva `received_at_lab`. |
 | P9 | Tamaño máximo de un STL y cuándo se usa un link de Imagen Cloud | Lab y técnico | Subir el límite para STL; por encima de ese límite, link |
 | P10 | Artículos del ramo Imagen con grupo «Imagen/Lab» (G1, GQM, modelos SETIF, escaneos ES5 y ES6): ¿son de la clínica o están mal clasificados? | Administración | Tratarlos como de la clínica (D3) hasta que se confirme |
-| P11 | ¿Quién valida la NP? ¿Hay un suplente? | Ventas y producción (GAP-03) | Permiso `LAB_REQUESTS_VALIDATE`, que se asigna a los dos puestos |
+| P11 | ¿Quién valida la NP y quién la asigna? ¿Hay suplentes? ¿Se puede liberar un trabajo completo si otro espera? | Ventas y producción (GAP-03) | Ventas valida (`LAB_REQUESTS_VALIDATE`), coordinación asigna (`LAB_REQUESTS_ASSIGN`) y el suplente recibe el mismo permiso. Se asigna la NP entera (§6.1). |
 | P12 | Plazo de espera de una aclaración y aviso al odontólogo | Ventas (GAP-02) | Mostrar los días en espera, sin automatizar |

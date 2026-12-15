@@ -7,10 +7,12 @@ import { Badge } from '@/components/ui/badge';
 
 import type { LabCustomerSegment, LabRequestMissing, LabRequestStatus } from '@/lib/types';
 
-const STATUS_VARIANT: Record<LabRequestStatus, 'info' | 'warning' | 'success' | 'outline'> = {
+const STATUS_VARIANT: Record<LabRequestStatus, 'info' | 'warning' | 'success' | 'default' | 'outline'> = {
   received: 'info',
   clarification: 'warning',
   validated: 'success',
+  // Ya no la tiene Ventas: sigue en producción.
+  assigned: 'default',
   cancelled: 'outline',
 };
 

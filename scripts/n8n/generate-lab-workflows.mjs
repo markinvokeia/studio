@@ -12,6 +12,8 @@
  *     GET  /lab-requests/detail?id=
  *     POST /lab-requests/save                          datos de lab_request_save
  *     POST /lab-requests/status                        { id, status, reason?, note? }
+ *     GET  /lab-requests/responsibles                  a quién se le puede asignar una orden de trabajo
+ *     POST /lab-requests/assign                        { id, version, assignments: [{ item_id, responsible_id }] }
  *     POST /lab-requests/attachments/upload            multipart: request_id, item_id?, archivos
  *     POST /lab-requests/attachments/delete            { request_id, id }
  *     GET  /lab-requests/attachment?request_id=&id=    el archivo
@@ -19,7 +21,7 @@
  *     GET  /lab-requests/doctor-segment?doctor_id=     segmento del odontólogo
  *     POST /lab-requests/doctor-segment/save           { doctor_id, segment | null }
  *
- * La lógica está en las funciones de las migraciones 194, 196 y 197. Acá sólo se comprueba el permiso
+ * La lógica está en las funciones de las migraciones 194 y 196 a 198. Acá sólo se comprueba el permiso
  * (en el mismo SQL, con el userId del token) y se arma la respuesta:
  *   { code, message, data, error_code, params }
  *
@@ -60,6 +62,10 @@ const ERRORS = [
     { errorCode: 'LAB_DOCTOR_NOT_FOUND', http: 404, message: 'El odontólogo no existe' },
     { errorCode: 'LAB_REQUEST_INVALID_STATUS', http: 409, message: 'La solicitud {number} no admite ese cambio de estado' },
     { errorCode: 'LAB_REQUEST_INCOMPLETE', http: 422, message: 'La solicitud no se puede validar: faltan datos ({count})' },
+    { errorCode: 'LAB_REQUEST_NOT_VALIDATED', http: 409, message: 'La solicitud {number} no está validada' },
+    { errorCode: 'LAB_REQUEST_ASSIGN_INCOMPLETE', http: 422, message: 'La solicitud {number} ya no está completa: reabrila para corregirla' },
+    { errorCode: 'LAB_REQUEST_RESPONSIBLE_REQUIRED', http: 400, message: 'Elegí el responsable de {product}' },
+    { errorCode: 'LAB_REQUEST_RESPONSIBLE_INVALID', http: 400, message: 'El responsable de {product} ya no está disponible' },
     { errorCode: 'LAB_REQUEST_REASON_REQUIRED', http: 400, message: 'Indicá el motivo' },
     { errorCode: 'LAB_REQUEST_DOCTOR_REQUIRED', http: 400, message: 'Elegí el odontólogo' },
     { errorCode: 'LAB_REQUEST_INVALID_PRODUCT', http: 400, message: 'El producto del trabajo {line} no está disponible' },
@@ -161,6 +167,19 @@ SELECT CASE WHEN NOT (CASE
             THEN ${FORBIDDEN}
        ELSE public.lab_request_change_status(r.id, b.body ->> 'status', b.body ->> 'reason',
                                              b.body ->> 'note', ${USER}) END AS result
+  FROM (SELECT $2::jsonb AS body) b
+  LEFT JOIN public.lab_requests r ON r.id::text = lower(b.body ->> 'id');`;
+
+const ASSIGN = 'LAB_REQUESTS_ASSIGN';
+
+const RESPONSIBLES_SQL = `
+SELECT CASE WHEN ${can(ASSIGN)}
+       THEN jsonb_build_object('ok', true, 'data', public.lab_work_order_responsibles())
+       ELSE ${FORBIDDEN} END AS result;`;
+
+const ASSIGN_SQL = `
+SELECT CASE WHEN NOT ${can(ASSIGN)} THEN ${FORBIDDEN}
+       ELSE public.lab_request_assign(r.id, (b.body ->> 'version')::integer, b.body -> 'assignments', ${USER}) END AS result
   FROM (SELECT $2::jsonb AS body) b
   LEFT JOIN public.lab_requests r ON r.id::text = lower(b.body ->> 'id');`;
 
@@ -424,7 +443,7 @@ function workflow(name) {
     /** Webhook → una consulta → respuesta. */
     const simple = (method, path, query, param) => {
         const hook = webhook(method, path);
-        const q = pg(`SQL ${path}`, query, `={{ [ $json.jwtPayload?.userId ?? '', ${param} ] }}`, 260);
+        const q = pg(`SQL ${path}`, query, `={{ [ $json.jwtPayload?.userId ?? ''${param ? `, ${param}` : ''} ] }}`, 260);
         link(hook, q);
         link(q, RESPONSE);
     };
@@ -511,5 +530,7 @@ const query = (key) => `String($json.query?.${key} ?? '')`;
     w.simple('GET', 'lab-requests/referral', REFERRAL_SQL, query('study_order_id'));
     w.simple('GET', 'lab-requests/doctor-segment', SEGMENT_SQL, query('doctor_id'));
     w.simple('POST', 'lab-requests/doctor-segment/save', SEGMENT_SAVE_SQL, BODY);
+    w.simple('GET', 'lab-requests/responsibles', RESPONSIBLES_SQL);
+    w.simple('POST', 'lab-requests/assign', ASSIGN_SQL, BODY);
     w.save();
 }

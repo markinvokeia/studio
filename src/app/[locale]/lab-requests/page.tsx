@@ -38,9 +38,9 @@ import type {
   LabRequestChannel, LabRequestDetail, LabRequestFilters, LabRequestListItem, LabRequestSort, LabRequestStatus,
 } from '@/lib/types';
 
-const STATUSES: LabRequestStatus[] = ['received', 'clarification', 'validated', 'cancelled'];
-/** Lo que se ve al entrar: lo que Ventas todavía tiene que resolver. */
-const DEFAULT_STATUSES: LabRequestStatus[] = ['received', 'clarification'];
+const STATUSES: LabRequestStatus[] = ['received', 'clarification', 'validated', 'assigned', 'cancelled'];
+/** Lo que se ve al entrar: todo lo que todavía no pasó a producción. */
+const DEFAULT_STATUSES: LabRequestStatus[] = ['received', 'clarification', 'validated'];
 const CHANNELS: LabRequestChannel[] = ['whatsapp', 'phone', 'email', 'in_person', 'ci_referral'];
 const SORTS: LabRequestSort[] = ['received_desc', 'received_asc', 'due_asc'];
 const ALL = '__all__';
