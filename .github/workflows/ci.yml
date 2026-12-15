@@ -37,6 +37,8 @@ jobs:
         run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy src
+      - name: Catálogo de permisos al día (front ⊂ catálogo, enum generado)
+        run: uv run python ../../scripts/migration/gen-permissions-catalog.py --check
       # Unitarios, contrato (Schemathesis contra /v1) e integración (Postgres con testcontainers: el runner
       # tiene Docker). Los devdb se saltean solos: no hay base.
       - run: uv run pytest -q

@@ -138,6 +138,34 @@ y el outbox espera en Postgres hasta que el worker vuelve.
 idempotency_key=…)` dentro de la transacción del negocio y se despachan con `outbox.kick(id)` después del
 commit. Cada tipo tiene su handler en `src/invokeia/handlers/`. Para probar el circuito: `system.echo`.
 
+## Seguridad: token y permisos por endpoint
+
+Todo endpoint bajo `/v1` declara qué exige, y **la app no arranca** si alguno no declaró nada
+(`core/security/auth.py`, doc 03 §3):
+
+```python
+CanListUsers = Annotated[Principal, Depends(require(Perm.USERS_VIEW_LIST))]
+
+@router.get("/users", operation_id="users.list")
+async def list_users(user: CanListUsers): ...           # permiso (mode="any" para cualquiera de varios)
+
+@router.get("/auth/me", operation_id="auth.me")
+async def me(user: CurrentUser): ...                     # solo sesión válida
+
+@router.get("/public/clinic", operation_id="public.clinic")
+@public("Landing del portal, sin datos personales")      # público, con motivo
+async def clinic(): ...
+```
+
+- **Token:** el mismo JWT que emite n8n, verificado con `JWT_SECRET` (el de la credencial «JWT Auth account»).
+  Solo HS256. Los tokens de n8n no traen `exp` y n8n no los vence: acá vencen a `iat + expiresIn` (24 h).
+- **Permisos efectivos:** los de los roles activos del usuario, si el usuario está activo, leídos de la base
+  con caché de `AUTH_CACHE_SECONDS` (30 s). El token que figura en `token_blacklist` (logout) no vale.
+- **Respuestas:** 401 sin sesión válida (`auth.missing_token`, `auth.invalid_token`, `auth.token_expired`,
+  `auth.token_revoked`, `auth.user_inactive`) y 403 sin permiso (`auth.forbidden`, con `details.missing`).
+- **OpenAPI:** cada ruta muestra el candado, el permiso exigido (`x-permissions`) o el motivo de lo público.
+- **Catálogo:** `Perm` se genera desde `packages/permissions/catalog.json` con `pnpm api:perms`; nunca a mano.
+
 ## Núcleo: contexto, transacción, errores y registro de ejecución
 
 - **Contexto** (`core/context.py`): cada request tiene `request_id`, `tenant_id` (por ahora `DEFAULT_TENANT_ID`),

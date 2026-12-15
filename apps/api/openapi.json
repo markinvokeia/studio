@@ -50,6 +50,39 @@
         "title": "Meta",
         "type": "object"
       },
+      "Problem": {
+        "description": "Error RFC 9457 (application/problem+json)",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "type": "object"
+      },
       "RouteInfo": {
         "properties": {
           "method": {
@@ -228,10 +261,12 @@
             "description": "Successful Response"
           }
         },
+        "security": [],
         "summary": "Operaciones REST que atiende este backend",
         "tags": [
           "sistema"
-        ]
+        ],
+        "x-public-reason": "El front decide qué adaptadores encender; solo lista nombres de operaciones"
       }
     }
   },

@@ -1,0 +1,438 @@
+{
+ "etapa": "f0-feat0.10",
+ "fecha": "2026-12-15 13:23 UTC",
+ "commit": "a495472d",
+ "pasos": [
+  {
+   "name": "sync",
+   "status": "salteado"
+  },
+  {
+   "name": "check",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "All checks passed!"
+   ]
+  },
+  {
+   "name": "check-mypy",
+   "status": "ok",
+   "seconds": 1,
+   "tail": [
+    "Success: no issues found in 46 source files"
+   ]
+  },
+  {
+   "name": "check-perms",
+   "status": "ok",
+   "seconds": 0,
+   "tail": [
+    "Catálogo de permisos al día: v1, 579 códigos activos."
+   ]
+  },
+  {
+   "name": "unit",
+   "status": "ok",
+   "seconds": 36,
+   "tail": [
+    "    return self._jws.encode(",
+    "tests/integration/test_migrations.py::test_el_esquema_inicial_crea_la_base_de_dev",
+    "  /Users/markmolina/Dev/IIA/studio/apps/api/tests/integration/test_migrations.py:24: DeprecationWarning: testcontainers.postgres is deprecated, use testcontainers.community.postgres instead",
+    "    from testcontainers.postgres import PostgresContainer",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "120 passed, 3 skipped, 20 deselected, 5 warnings, 1 subtests passed in 35.15s"
+   ]
+  },
+  {
+   "name": "front-unit",
+   "status": "ok",
+   "seconds": 1,
+   "tail": [
+    " RUN  v5.1.2 /Users/markmolina/Dev/IIA/studio",
+    " Test Files  4 passed (4)",
+    "      Tests  19 passed (19)",
+    "   Start at  10:22:54",
+    "   Duration  217ms (tests 39%, import 26%, transform 26%, worker 8%)"
+   ]
+  },
+  {
+   "name": "client",
+   "status": "ok",
+   "seconds": 1,
+   "tail": [
+    "Cliente /v1 al día."
+   ]
+  },
+  {
+   "name": "parity",
+   "status": "ok",
+   "seconds": 12,
+   "tail": [
+    "=============================== warnings summary ===============================",
+    "tests/parity/test_auth_parity.py::test_backend_acepta_el_token_de_n8n_y_calcula_los_mismos_permisos",
+    "  /Users/markmolina/Dev/IIA/studio/apps/api/.venv/lib/python3.13/site-packages/jwt/api_jwt.py:370: InsecureKeyLengthWarning: The HMAC key is 13 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.",
+    "    decoded = self.decode_complete(",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "20 passed, 1 warning in 10.85s"
+   ]
+  },
+  {
+   "name": "e2e",
+   "status": "reutilizado",
+   "tail": [
+    "apps/api/parity-reports/f0-feat0.10.playwright.json"
+   ]
+  }
+ ],
+ "paridad": {
+  "total": 19,
+  "iguales": 19
+ },
+ "e2e": {
+  "total": 42,
+  "ok": 41,
+  "falla": 1,
+  "omitido": 0,
+  "fallas_conocidas": 1,
+  "fallas_nuevas": 0,
+  "tests": [
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 36,
+    "test": "Autenticación — Formulario de Login › muestra el formulario con campos \"Correo Electrónico\" y \"Contraseña\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 43,
+    "test": "Autenticación — Formulario de Login › el label del campo email es \"Correo Electrónico\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 48,
+    "test": "Autenticación — Formulario de Login › el label del campo contraseña es \"Contraseña\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 53,
+    "test": "Autenticación — Formulario de Login › enlace \"¿Olvidó su contraseña?\" está visible",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 58,
+    "test": "Autenticación — Formulario de Login › login exitoso con credenciales válidas redirige fuera de /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 63,
+    "test": "Autenticación — Formulario de Login › contraseña incorrecta muestra mensaje de error de credenciales",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 73,
+    "test": "Autenticación — Formulario de Login › email inexistente muestra mensaje de error",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 83,
+    "test": "Autenticación — Formulario de Login › enviar formulario vacío — HTML5 validation bloquea el envío",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 91,
+    "test": "Autenticación — Formulario de Login › campo email acepta texto y se puede limpiar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 108,
+    "test": "Autenticación — Recuperar Contraseña › clic en \"¿Olvidó su contraseña?\" muestra formulario de recuperación",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 120,
+    "test": "Autenticación — Recuperar Contraseña › botón \"Volver al inicio de sesión\" regresa al formulario de login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 129,
+    "test": "Autenticación — Recuperar Contraseña › recuperación valida email obligatorio y formato inválido",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 157,
+    "test": "Autenticación — Recuperar Contraseña › recuperación con email válido envía la solicitud sin romper la UI",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 184,
+    "test": "Protección de rutas › acceder a /patients sin sesión redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 189,
+    "test": "Protección de rutas › acceder a /sales/quotes sin sesión redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 194,
+    "test": "Protección de rutas › acceder a /system/users sin sesión redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 199,
+    "test": "Protección de rutas › acceder a /cashier sin sesión redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 204,
+    "test": "Protección de rutas › el token JWT no aparece expuesto en la URL después del login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 219,
+    "test": "Flujo set-first-password › la ruta /set-first-password es accesible sin sesión",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 228,
+    "test": "Seguridad básica del login › XSS en campo email no ejecuta script en el DOM",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 239,
+    "test": "Seguridad básica del login › campo password oculta los caracteres (type=password)",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/login.spec.ts",
+    "line": 250,
+    "test": "Logout › logout limpia la sesión y redirige a /login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 21,
+    "test": "Control de acceso — usuario autenticado › dashboard carga sin errores ni redirección a login",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 27,
+    "test": "Control de acceso — usuario autenticado › menú de navegación muestra \"Panel de Control\"",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 41,
+    "test": "Control de acceso — usuario autenticado › módulo \"Registro de Auditoría\" carga sin botón Crear (solo lectura)",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 49,
+    "test": "Control de acceso — usuario autenticado › módulo \"Registro de Errores\" carga sin botón Crear",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 55,
+    "test": "Control de acceso — usuario autenticado › módulo \"Registro de Acceso\" carga sin botón Crear",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 61,
+    "test": "Control de acceso — usuario autenticado › módulos read-only no muestran acciones de mutación por fila",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 73,
+    "test": "Control de acceso — usuario autenticado › rutas administrativas sensibles responden con control de acceso sin redirigir a error",
+    "status": "FALLA",
+    "conocida": "Preexistente (falla igual contra n8n): la página sigue en Loading… cuando el test mide",
+    "error": "Error: expect(received).toBeTruthy()"
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 87,
+    "test": "Control de acceso — usuario autenticado › header no expone el token JWT en elementos visibles del DOM",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 96,
+    "test": "XSS — validación en inputs de la aplicación › payload XSS en búsqueda de pacientes no ejecuta script en DOM",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 107,
+    "test": "XSS — validación en inputs de la aplicación › payload XSS en búsqueda de facturas no ejecuta script",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 118,
+    "test": "XSS — validación en inputs de la aplicación › payload XSS en búsqueda de servicios no ejecuta script",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 131,
+    "test": "Headers HTTP de seguridad › x-powered-by no expone tecnología de servidor sensible en producción",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 143,
+    "test": "Sesiones y tokens › localStorage contiene el token JWT después de autenticar",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 155,
+    "test": "Sesiones y tokens › token no aparece en la URL en ninguna ruta de la app",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/auth/security.spec.ts",
+    "line": 165,
+    "test": "Sesiones y tokens › cerrar sesión remueve acceso a ruta protegida al volver atrás",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /appointments: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /patients: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /sales/quotes: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   },
+   {
+    "spec": "tests/backend/gateway.spec.ts",
+    "line": 19,
+    "test": "Backend local · gateway › /config/clinics: todas las llamadas a la API pasan por el backend local",
+    "status": "OK",
+    "conocida": "",
+    "error": ""
+   }
+  ]
+ }
+}

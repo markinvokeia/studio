@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 
 from invokeia import main
+from invokeia.core.security import public
 from invokeia.settings import get_settings
 
 
@@ -17,6 +18,7 @@ def _client(monkeypatch: pytest.MonkeyPatch, app_env: str) -> TestClient:
     migrated = APIRouter(tags=["auth"])
 
     @migrated.post("/api/auth/login", summary="Login")
+    @public("prueba unitaria")
     async def login() -> dict[str, str]:
         return {}
 

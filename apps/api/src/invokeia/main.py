@@ -19,6 +19,7 @@ from invokeia.core.errors import install_error_handlers
 from invokeia.core.logging import configure_logging
 from invokeia.core.redis import close_redis
 from invokeia.core.redis import ping as redis_ping
+from invokeia.core.security.auth import assert_routes_protected
 from invokeia.docs import gateway_router, install_bearer_scheme, openapi_kwargs
 from invokeia.gateway.middleware import GatewayMiddleware
 from invokeia.gateway.proxy import close_client, proxy_to_n8n
@@ -103,6 +104,8 @@ def create_app() -> FastAPI:
     async def gateway(request: Request, path: str) -> Response:
         return await proxy_to_n8n(request, path)
 
+    # Doc 03 §3: ningún endpoint sin permiso, sesión o @public declarado. Falla al arrancar, no en producción.
+    assert_routes_protected(app)
     return app
 
 

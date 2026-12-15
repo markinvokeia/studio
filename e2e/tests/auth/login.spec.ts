@@ -19,6 +19,7 @@ const T = {
     emailNotFound: 'El correo electrónico ingresado no existe en nuestro sistema.',
   },
   logout: 'Cerrar Sesión',
+  logoutAnyway: 'Cerrar de Todos Modos',
 };
 
 // Estos tests NO usan storageState — prueban el flow de auth directamente
@@ -244,37 +245,39 @@ test.describe('Seguridad básica del login', () => {
 });
 
 test.describe('Logout', () => {
-  // Este test SÍ usa storageState (usa la sesión guardada por setup)
+  // Entra con su propio login (no usa el token compartido de los demás tests). El pedido de logout se
+  // intercepta: se verifica que salga con el token de esta sesión, sin escribir en token_blacklist de DEV.
   test('logout limpia la sesión y redirige a /login', async ({ page }) => {
-    await page.goto('/');
-    await expectNotOnLogin(page, 15_000);
+    test.skip(!VALID_USER || !VALID_PASS, 'Faltan E2E_USER / E2E_PASS');
+    const lp = new LoginPage(page);
+    await lp.goto();
+    await lp.login(VALID_USER, VALID_PASS);
+    await expectNotOnLogin(page);
 
-    // El botón de logout usa el texto exacto de la traducción: "Cerrar Sesión"
-    const logoutBtn = page.getByRole('menuitem', { name: T.logout })
-      .or(page.getByRole('button', { name: T.logout }))
-      .or(page.getByText(T.logout)).first();
+    // El indicador de desarrollo de Next (abajo a la izquierda) tapa el botón de la cuenta en `pnpm dev`.
+    await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
+    const name = await page.evaluate(() => JSON.parse(localStorage.getItem('user') ?? '{}').name as string);
+    const token = await page.evaluate(() => localStorage.getItem('token'));
+    expect(token).toBeTruthy();
+    const logoutAuth: string[] = [];
+    await page.route('**/api/auth/logout', async (route) => {
+      logoutAuth.push(route.request().headers()['authorization'] ?? '');
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' });
+    });
+    await page.getByRole('button', { name, exact: true }).locator('visible=true').first().click();
+    await page.getByRole('menuitem', { name: T.logout }).click();
 
-    if (await logoutBtn.isVisible().catch(() => false)) {
-      await logoutBtn.click();
-      await expect(page).toHaveURL(/login/, { timeout: 10_000 });
-      // Verificar que rutas protegidas redirigen de vuelta a login
-      await page.goto('/patients');
-      await expect(page).toHaveURL(/login/, { timeout: 10_000 });
-    } else {
-      // Abrir el menú de usuario primero (icono de avatar o botón "Mi Cuenta")
-      const accountBtn = page.getByRole('button', { name: 'Mi Cuenta' })
-        .or(page.getByLabel('Mi Cuenta'))
-        .or(page.locator('header [role="button"]').last());
-      if (await accountBtn.isVisible().catch(() => false)) {
-        await accountBtn.click();
-        await page.waitForTimeout(300);
-        const logoutItem = page.getByRole('menuitem', { name: T.logout })
-          .or(page.getByText(T.logout)).first();
-        if (await logoutItem.isVisible().catch(() => false)) {
-          await logoutItem.click();
-          await expect(page).toHaveURL(/login/, { timeout: 10_000 });
-        }
-      }
-    }
+    // Con una sesión de caja abierta, el front consulta la caja y pide confirmación antes de salir.
+    const anyway = page.getByRole('button', { name: T.logoutAnyway });
+    await expect(async () => {
+      if (await anyway.isVisible()) await anyway.click();
+      await expect(page).toHaveURL(/\/login(?:[/?#]|$)/, { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+    expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull();
+    await expect.poll(() => logoutAuth).toEqual([`Bearer ${token}`]);
+
+    // Una ruta protegida vuelve al login.
+    await page.goto('/patients');
+    await expect(page).toHaveURL(/\/login(?:[/?#]|$)/, { timeout: 10_000 });
   });
 });

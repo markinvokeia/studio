@@ -4,6 +4,7 @@
  *
  *   0. Mismos datos             recrea dev-migration desde DEV + revisiones (pnpm api:db:clone --confirm)
  *   1. Calidad del backend      ruff + mypy                              (pnpm api:check)
+ *      catálogo de permisos     al día con el front y el enum            (pnpm api:perms --check)
  *   2. Unitarias del backend    pytest, sin red                          (pnpm api:test)
  *      y del front              vitest: adaptadores, cliente /v1, errores (pnpm test:unit)
  *      cliente /v1 al día       OpenAPI y tipos generados                (pnpm api:client --check)
@@ -63,6 +64,7 @@ run('sync', 'uv', ['run', 'python', '../../scripts/db/clone-dev-migration.py', '
 // 1 y 2
 run('check', 'uv', ['run', 'ruff', 'check', '.'], { cwd: API });
 run('check-mypy', 'uv', ['run', 'mypy', 'src'], { cwd: API });
+run('check-perms', 'uv', ['run', 'python', '../../scripts/migration/gen-permissions-catalog.py', '--check'], { cwd: API });
 const unitXml = path.join(REPORTS, `${label}.junit.xml`);
 run('unit', 'uv', ['run', 'pytest', '-q', '-p', 'no:cacheprovider', `--junitxml=${unitXml}`], { cwd: API });
 run('front-unit', 'pnpm', ['-s', 'test:unit']);

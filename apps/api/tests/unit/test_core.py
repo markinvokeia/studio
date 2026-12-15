@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from invokeia import main
 from invokeia.core.errors import Conflict
 from invokeia.core.execution import Run, current_run, end_run, flow, redact, start_run, step
+from invokeia.core.security import public
 from invokeia.settings import get_settings
 
 
@@ -26,14 +27,17 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     router = APIRouter()
 
     @router.post("/conflict")
+    @public("prueba unitaria")
     async def conflict() -> None:
         raise Conflict("El horario se superpone con otra cita", code="appointment.overlap")
 
     @router.post("/validate")
+    @public("prueba unitaria")
     async def validate(body: Body) -> Body:
         return body
 
     @router.get("/boom")
+    @public("prueba unitaria")
     async def boom() -> None:
         raise RuntimeError("detalle interno que no tiene que salir")
 

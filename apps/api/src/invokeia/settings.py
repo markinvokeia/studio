@@ -15,7 +15,13 @@ class Settings(BaseSettings):
 
     n8n_base_url: str = Field(description="URL del n8n al que se reenvían las rutas no migradas")
     database_url: SecretStr | None = None
+    # Secreto HS256 de la credencial «JWT Auth account» de n8n: el backend verifica los mismos tokens.
     jwt_secret: SecretStr | None = None
+    # Tokens de n8n sin `exp` ni `expiresIn` legible: vencen a las N horas de `iat` (n8n no los vence, U4).
+    jwt_legacy_max_age_hours: int = 24
+    jwt_leeway_seconds: int = 30
+    # Caché de permisos, usuario activo y token revocado: un cambio de rol vale en este plazo.
+    auth_cache_seconds: int = 30
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
     # Vuelta atrás por operación: el front deja de usar /v1 para estas (vuelve a n8n). Ej.: users.list
     v1_disabled_operations: Annotated[list[str], NoDecode] = []

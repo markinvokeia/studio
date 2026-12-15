@@ -17,6 +17,7 @@
     "api:migrate": "cd apps/api && uv run alembic upgrade head",
     "api:db:clone": "cd apps/api && uv run python ../../scripts/db/clone-dev-migration.py",
     "api:client": "node scripts/migration/gen-v1-client.mjs",
+    "api:perms": "cd apps/api && uv run python ../../scripts/migration/gen-permissions-catalog.py",
     "test:unit": "vitest run",
     "api:worker": "cd apps/api && uv run taskiq worker invokeia.worker:broker --workers 1",
     "api:scheduler": "cd apps/api && uv run taskiq scheduler invokeia.worker:scheduler",

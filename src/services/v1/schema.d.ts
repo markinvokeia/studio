@@ -132,6 +132,16 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** @description Error RFC 9457 (application/problem+json) */
+        Problem: {
+            code: string;
+            detail?: string;
+            message?: string;
+            request_id?: string;
+            status: number;
+            title: string;
+            type: string;
+        };
         /** RouteInfo */
         RouteInfo: {
             /** Method */

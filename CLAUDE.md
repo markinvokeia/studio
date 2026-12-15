@@ -21,6 +21,7 @@ pnpm dev:local        # Front on :3000 pointing to the local backend (only NEXT_
 pnpm api:test         # Backend unit tests · pnpm api:parity: n8n DEV vs local, same responses · pnpm api:check: ruff + mypy
 pnpm api:worker       # Taskiq worker (outbox + jobs) · pnpm api:scheduler: crons (one instance) · pnpm infra:up: local Redis
 pnpm api:client       # Regenerate the /v1 TS client (apps/api/openapi.json → src/services/v1/schema.d.ts); --check fails if stale
+pnpm api:perms        # Permission catalog with stable indexes (packages/permissions/catalog.json + Perm enum); reads DEV read-only; --check fails if stale
 pnpm api:db:clone     # Recreate dev-migration from DEV + Alembic revisions (--confirm) · pnpm migration:dates: classify naive date columns
 pnpm test:unit        # Front unit tests (vitest: src/**/*.test.ts)
 ```

@@ -134,6 +134,10 @@ def install_bearer_scheme(app: FastAPI) -> None:
             "bearerFormat": "JWT",
             "description": "El JWT del login (el mismo que guarda el front en localStorage).",
         }
+        # Permiso exigido, respuestas 401/403 y motivo de lo público, ruta por ruta.
+        from invokeia.core.security.auth import document_security
+
+        document_security(app, schema)
         app.openapi_schema = schema
         return schema
 

@@ -10,6 +10,7 @@ Vuelta atrás por operación sin tocar el front: V1_DISABLED_OPERATIONS=users.li
 from fastapi import APIRouter, FastAPI
 from pydantic import BaseModel, Field
 
+from invokeia.core.security.auth import public
 from invokeia.settings import get_settings
 
 
@@ -47,6 +48,7 @@ def meta_router(app: FastAPI) -> APIRouter:
         summary="Operaciones REST que atiende este backend",
         response_model=Meta,
     )
+    @public("El front decide qué adaptadores encender; solo lista nombres de operaciones")
     async def meta() -> Meta:
         return Meta(version=app.version, operations=v1_operations(app))
 

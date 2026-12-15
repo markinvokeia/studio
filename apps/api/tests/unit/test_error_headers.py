@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from invokeia import main
 from invokeia.core.errors import AuthenticationError, RateLimited
+from invokeia.core.security import public
 from invokeia.settings import get_settings
 
 
@@ -18,10 +19,12 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     router = APIRouter()
 
     @router.get("/privado")
+    @public("prueba unitaria")
     async def privado() -> None:
         raise AuthenticationError("Falta el token")
 
     @router.get("/limite")
+    @public("prueba unitaria")
     async def limite() -> None:
         raise RateLimited("Esperá un momento", headers={"Retry-After": "30"})
 

@@ -119,6 +119,20 @@ describe('adaptadores de rutas viejas', () => {
         expect(seen).toEqual(['Bearer tok-123']);
     });
 
+    it('api.ts usa el token explícito aunque la sesión local ya se haya borrado (logout)', async () => {
+        vi.stubGlobal('window', {});
+        vi.stubGlobal('localStorage', { getItem: () => null });
+        const seen: string[] = [];
+        mockFetch((url, init) => {
+            if (url.endsWith('/v1/meta')) return new Response('', { status: 404 });
+            seen.push(new Headers(init?.headers).get('Authorization') ?? '');
+            return json({ ok: true });
+        });
+        await api.post('/api/auth/logout', {}, undefined, undefined, { token: 'tok-capturado' });
+        await api.post('/api/auth/logout', {});
+        expect(seen).toEqual(['Bearer tok-capturado', '']);
+    });
+
     it('timeout del adaptador = el mismo error isTimeout de api.ts', async () => {
         mockFetch(() => meta(['test.patients']));
         vi.stubGlobal('fetch', (input: RequestInfo | URL) => {

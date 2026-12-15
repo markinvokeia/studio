@@ -34,10 +34,10 @@ Prioridad acordada: **seguir con el plan de migración**; n8n se reemplaza al fi
 | U8 Limpiezas | Corregido en local | `6c56b059` | Revisar los días configurados en cada instancia antes de subir: en producción empieza a borrar lo viejo |
 | U9 `GET /users` con hash y token | **Pendiente a propósito** | (`afff7e83` tiene el arreglo del workflow; revisión `0004` aplicada en `dev-migration`) | Subir el workflow sin `SELECT *` y vaciar los `password_setup_token` vigentes. Importa más por U10: con el token de primera contraseña filtrado se fija la contraseña de otro |
 | U10 Contraseñas con `decode` (crítico) | Corregido en local | `6c56b059` | Subir: con un token armado a mano se cambia la contraseña de cualquiera por `/api/auth/recover/change` |
-| U11 Logout que no revoca | Pendiente | — | El logout escribe en `token_blacklist`, pero ningún webhook la consulta (los webhooks validan el JWT solos). En n8n solo se mitiga con el vencimiento (U4); la revocación real llega con el login en Python (ola 1: `sid` + sesiones) |
-| U12 Tokens reales en el repo | Pendiente | — | 62 JWT sin vencimiento (61 de un usuario, 1 de otro) dentro de 15 workflows de `n8n-workflows/` (datos de ejecuciones de ejemplo). Se invalidan **cambiando el secreto JWT** de la credencial «JWT Auth account» (cierra todas las sesiones de DEV) y sacando esos datos de los workflows |
+| U11 Logout que no revoca | Pendiente en n8n; **resuelto en el backend** (`f0-feat0.10`: las rutas `/v1` rechazan el token de `token_blacklist`) | — | El logout escribe en `token_blacklist`, pero ningún webhook la consulta (los webhooks validan el JWT solos). En n8n solo se mitiga con el vencimiento (U4); la revocación real llega con el login en Python (ola 1: `sid` + sesiones) |
+| U12 Tokens reales en el repo | Pendiente | — | 62 JWT sin vencimiento (61 de un usuario, 1 de otro) dentro de 15 workflows de `n8n-workflows/` (datos de ejecuciones de ejemplo). Se invalidan **cambiando el secreto JWT** de la credencial «JWT Auth account» (cierra todas las sesiones de DEV) y sacando esos datos de los workflows | **El secreto actual es débil** (13 caracteres con un patrón adivinable; PyJWT avisa que HS256 pide al menos 32 bytes): el nuevo, de 32 bytes aleatorios o más.
 
-Ya corregido y subido al repo (no depende de n8n): `/api/attachment-proxy` era un proxy abierto (SSRF), ahora solo acepta Google Drive (`f6f6714f`); `AuthContext` ya no desloguea ante un error de red (`f21fc151`).
+Ya corregido y subido al repo (no depende de n8n): el **logout del front** borraba el token de `localStorage` recién cuando respondía el servidor (con la pantalla ya en el login); si el pedido no terminaba, el token quedaba guardado. Ahora la sesión local se borra en el acto y el aviso al servidor sale con el token capturado (`f0-feat0.10`). `/api/attachment-proxy` era un proxy abierto (SSRF), ahora solo acepta Google Drive (`f6f6714f`); `AuthContext` ya no desloguea ante un error de red (`f21fc151`).
 
 **Orden de subida cuando se retome:** front (ya está) → U10 → U1, U3, U7 → U2 → U8 (revisando valores) → U5 (con la credencial y el secreto de YCloud) → U4 en n8n junto con el cambio de secreto JWT → U9.
 
@@ -70,6 +70,15 @@ Se mantiene *Password strong validation* (las mismas reglas, en `core/security/p
 - **Coexistencia con n8n:** mientras haya rutas en n8n, el token lo firma el backend nuevo con **el mismo secreto HS256** que tiene la credencial `jwtAuth` de n8n y con los claims que n8n lee (`userId`, `email`). n8n valida firma y `exp` con la librería `jsonwebtoken`, así que acepta el token nuevo sin cambios. Cuando n8n deja de atender rutas, se rota el secreto (o se pasa a EdDSA/RS256 con clave privada solo en el backend).
 - **Revocación:** `token_blacklist` pasa a ser `auth_sessions` (sesiones y refresh tokens con estado). El logout revoca la sesión; el chequeo es por `sid` con caché corta en memoria.
 - **Dónde vive:** hoy en `localStorage`. Primer paso: igual que hoy más el refresh token. Paso siguiente (cuando front y API compartan dominio, por ejemplo `app.<cliente>.invokeia.com` y `api.<cliente>.invokeia.com`): refresh token en cookie `HttpOnly; Secure; SameSite=Lax` y acceso solo en memoria, para que un XSS no pueda robar la sesión larga.
+
+### Implementado en la Fase 0 (`f0-feat0.10`)
+
+- El backend verifica el JWT que emite n8n con el mismo secreto (`JWT_SECRET`, credencial «JWT Auth account»). Solo HS256.
+- **Vencimiento real** (diferencia a propósito con n8n, U4): con `exp`, manda `exp`; sin `exp` (los tokens de n8n de hoy), vence a `iat + expiresIn` (24 h) o a `JWT_LEGACY_MAX_AGE_HOURS`.
+- **Permisos efectivos** desde la base, con caché de 30 s: unión de los roles con `user_roles.is_active`, y solo si `users.is_active`. n8n (*User Data*) no mira ninguno de los dos; con los datos de hoy el resultado es el mismo, y lo prueba la paridad (`tests/parity/test_auth_parity.py`: un token recién emitido por n8n DEV vale en el backend y los permisos y roles calculados sobre `dev-migration` son idénticos a los de `/auth/me`).
+- **Logout:** el token en `token_blacklist` no vale en `/v1` (U11). Mientras el logout lo atienda n8n, la fila se escribe en DEV y no en `dev-migration`: en local, el backend no se entera de esos logouts hasta la ola 1.
+- **Catálogo:** `packages/permissions/catalog.json`, versión 1, 579 códigos (los 577 de la tabla `permissions` más `NOTIFICATION_SETTINGS_VIEW_MENU` y `SEDES_VIEW_MENU`, que el front chequea pero no existen en la base: hoy nadie los tiene). Bitset listo (`core/security/bitset.py`, un admin entra en ~100 caracteres); el token con `perms`, `pcv` y `pv` lo emite el login de la ola 1, junto con `users.permissions_version`.
+- **Regla por endpoint:** `require(...)`, `CurrentUser` o `@public(motivo)`. La app no arranca si un endpoint de `/v1` no declaró nada, y el OpenAPI muestra el permiso (`x-permissions`), el 401/403 o el motivo de lo público.
 
 ### ¿Todos los permisos en el token?
 

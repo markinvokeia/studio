@@ -5,6 +5,7 @@ import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useSt
 import { API_ROUTES } from '@/constants/routes';
 import { AuthUser, Sede } from '@/lib/types';
 import api, { type ApiRequestError } from '@/services/api';
+import { getAuthToken } from '@/services/auth-token';
 import { onSessionExpired, rememberReturnTo } from '@/services/session-events';
 
 export type ActiveSede = {
@@ -260,13 +261,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await checkActiveSession();
   };
 
+  // La sesión local se borra en el acto: antes se esperaba la respuesta del servidor y, mientras tanto
+  // (o para siempre, si el pedido no terminaba), el token quedaba en localStorage con la pantalla ya en el
+  // login. El aviso al servidor (revocar el token) sale con el token capturado antes de borrarlo.
   const logout = async () => {
+    const token = getAuthToken();
+    clearSession();
+    if (!token) return;
     try {
-      await api.post(API_ROUTES.LOGOUT, {});
+      await api.post(API_ROUTES.LOGOUT, {}, undefined, undefined, { token, timeoutMs: 15_000 });
     } catch (error) {
       console.error("Logout request failed:", error);
-    } finally {
-      clearSession();
     }
   };
 

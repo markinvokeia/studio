@@ -23,6 +23,8 @@ export interface ApiRequestOptions {
     timeoutMs?: number;
     /** Caller-controlled cancellation (e.g. component unmount, superseded search). */
     signal?: AbortSignal;
+    /** Token a usar en lugar del guardado (el logout lo captura antes de borrar la sesión local). */
+    token?: string;
 }
 
 /**
@@ -67,7 +69,7 @@ const apiRequest = async (
         return adapter.handle({ data, params, query, responseType, options });
     }
 
-    const token = getAuthToken();
+    const token = options.token ?? getAuthToken();
     const url = buildUrl(endpoint, params, query);
 
     const headers: Record<string, string> = {

@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 
 from invokeia import main
+from invokeia.core.security import public
 from invokeia.settings import get_settings
 
 
@@ -16,14 +17,17 @@ def make_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[object]:
     router = APIRouter()
 
     @router.get("/users", operation_id="users.list")
+    @public("prueba unitaria")
     async def users() -> list[str]:
         return []
 
     @router.get("/users/{id}", operation_id="users.get")
+    @public("prueba unitaria")
     async def user(id: str) -> str:
         return id
 
     @router.get("/sin-adaptador")  # operationId automático: no es un adaptador
+    @public("prueba unitaria")
     async def other() -> None:
         return None
 

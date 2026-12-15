@@ -9,6 +9,7 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 
 from invokeia import main
+from invokeia.core.security import public
 from invokeia.gateway import proxy
 from invokeia.settings import get_settings
 
@@ -23,6 +24,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     migrated = APIRouter()
 
     @migrated.get("/migrada")
+    @public("prueba unitaria")
     async def migrada() -> dict[str, str]:
         return {"desde": "python"}
 
