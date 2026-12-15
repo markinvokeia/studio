@@ -18,6 +18,29 @@ La migración lleva meses. Estos puntos no pueden esperar y se arreglan en los w
 | U9 | `GET /users` (n8n «Users Workflows», `SELECT * FROM get_users_filtered(...)`) devuelve a cualquier usuario logueado el **hash de la contraseña, el `password_setup_token` y `token_expiry`** de todos los usuarios. Con el token se puede fijar la contraseña de otra cuenta | Revisión de Alembic `0004` (la función deja de devolver esos campos; ni el front ni el workflow los usan), aplicada en `dev-migration`. **DEV sigue expuesto** hasta subir el workflow corregido (`n8n-workflows/users-workflows.json`, sin `SELECT *`), que espera la orden. En producción, el mismo SQL (`apps/api/migrations/sql/0004/upgrade.sql`) en cada cliente, y **rotar los tokens de primera contraseña vigentes** | Bajo |
 | U8 | Las limpiezas diarias borran con la condición invertida (`fecha > NOW() + días`) y una de ellas lee el valor de la primera fila de `system_configurations`. Puede no borrar nada o borrar lo reciente, `audit_log` incluido | Revisar el valor en cada instancia; corregir a `fecha < NOW() - días`, filtrar por clave y **sacar `audit_log` de la limpieza** (la auditoría clínica no se borra por antigüedad) | Bajo |
 
+### Estado de las correcciones urgentes (14/12/2026)
+
+Prioridad acordada: **seguir con el plan de migración**; n8n se reemplaza al final, así que lo pendiente de acá se retoma después. Nada de esta lista está subido a n8n todavía: las copias corregidas están en `n8n-workflows/` (commits `6c56b059` y `fe033e82`) y en `.n8n/workflows/`.
+
+| # | Estado | Commit | Qué falta |
+| --- | --- | --- | --- |
+| U1 Recetas | Corregido en local | `6c56b059` | Subir |
+| U2 Públicos sin sesión | Corregido en local | `fe033e82` | Subir. Para producción, ver si alguna web externa usaba los `_noauth` cerrados |
+| U3 Escrituras sin sesión | Corregido en local | `6c56b059` | Subir |
+| U4 Token sin vencimiento | Front hecho (`f21fc151`); n8n en local | `6c56b059` | Subir **después** del front. Cambiar el secreto JWT de DEV (ver abajo) |
+| U5 WhatsApp | Corregido en local | `fe033e82` | Crear en n8n la credencial *Header Auth* «Agent Tools Secret (U5)» (`X-Agent-Secret` + secreto) y poner su id donde dice `U5-PENDIENTE`; cargar `YCLOUD_WEBHOOK_SECRET` en `system_configurations` con el secreto del webhook de YCloud y probar con un mensaje real |
+| U6 Licencias | **Parcial**: rutas de servidor `/api/license/{decode,unlock,generate}` | `b16a8fec` | Conectar la pantalla `/system/licenses` y `license-store` a esas rutas, sacar `licenseKey`/`masterSec` de `runtime-config` y del layout, renombrar las variables a `LICENSE_KEY` y `LICENSE_MASTER_SEC` (sin `NEXT_PUBLIC_`) y **rotar las dos claves** (ya estuvieron expuestas) |
+| U7 Token de ejemplo | Corregido en local | `6c56b059` | Subir |
+| U8 Limpiezas | Corregido en local | `6c56b059` | Revisar los días configurados en cada instancia antes de subir: en producción empieza a borrar lo viejo |
+| U9 `GET /users` con hash y token | **Pendiente a propósito** | (`afff7e83` tiene el arreglo del workflow; revisión `0004` aplicada en `dev-migration`) | Subir el workflow sin `SELECT *` y vaciar los `password_setup_token` vigentes. Importa más por U10: con el token de primera contraseña filtrado se fija la contraseña de otro |
+| U10 Contraseñas con `decode` (crítico) | Corregido en local | `6c56b059` | Subir: con un token armado a mano se cambia la contraseña de cualquiera por `/api/auth/recover/change` |
+| U11 Logout que no revoca | Pendiente | — | El logout escribe en `token_blacklist`, pero ningún webhook la consulta (los webhooks validan el JWT solos). En n8n solo se mitiga con el vencimiento (U4); la revocación real llega con el login en Python (ola 1: `sid` + sesiones) |
+| U12 Tokens reales en el repo | Pendiente | — | 62 JWT sin vencimiento (61 de un usuario, 1 de otro) dentro de 15 workflows de `n8n-workflows/` (datos de ejecuciones de ejemplo). Se invalidan **cambiando el secreto JWT** de la credencial «JWT Auth account» (cierra todas las sesiones de DEV) y sacando esos datos de los workflows |
+
+Ya corregido y subido al repo (no depende de n8n): `/api/attachment-proxy` era un proxy abierto (SSRF), ahora solo acepta Google Drive (`f6f6714f`); `AuthContext` ya no desloguea ante un error de red (`f21fc151`).
+
+**Orden de subida cuando se retome:** front (ya está) → U10 → U1, U3, U7 → U2 → U8 (revisando valores) → U5 (con la credencial y el secreto de YCloud) → U4 en n8n junto con el cambio de secreto JWT → U9.
+
 ## 2. Autenticación
 
 ### Contraseñas
