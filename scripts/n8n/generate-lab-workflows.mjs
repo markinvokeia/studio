@@ -14,6 +14,8 @@
  *     POST /lab-requests/status                        { id, status, reason?, note? }
  *     GET  /lab-requests/responsibles                  a quién se le puede asignar una orden de trabajo
  *     POST /lab-requests/assign                        { id, version, assignments: [{ item_id, responsible_id }] }
+ *     POST /lab-work-orders/search                     filtros de lab_work_order_search
+ *     GET  /lab-work-orders/detail?id=
  *     POST /lab-requests/attachments/upload            multipart: request_id, item_id?, archivos
  *     POST /lab-requests/attachments/delete            { request_id, id }
  *     GET  /lab-requests/attachment?request_id=&id=    el archivo
@@ -21,7 +23,7 @@
  *     GET  /lab-requests/doctor-segment?doctor_id=     segmento del odontólogo
  *     POST /lab-requests/doctor-segment/save           { doctor_id, segment | null }
  *
- * La lógica está en las funciones de las migraciones 194 y 196 a 198. Acá sólo se comprueba el permiso
+ * La lógica está en las funciones de las migraciones 194 y 196 a 199. Acá sólo se comprueba el permiso
  * (en el mismo SQL, con el userId del token) y se arma la respuesta:
  *   { code, message, data, error_code, params }
  *
@@ -66,6 +68,7 @@ const ERRORS = [
     { errorCode: 'LAB_REQUEST_ASSIGN_INCOMPLETE', http: 422, message: 'La solicitud {number} ya no está completa: reabrila para corregirla' },
     { errorCode: 'LAB_REQUEST_RESPONSIBLE_REQUIRED', http: 400, message: 'Elegí el responsable de {product}' },
     { errorCode: 'LAB_REQUEST_RESPONSIBLE_INVALID', http: 400, message: 'El responsable de {product} ya no está disponible' },
+    { errorCode: 'LAB_WORK_ORDER_NOT_FOUND', http: 404, message: 'La orden de trabajo no existe' },
     { errorCode: 'LAB_REQUEST_REASON_REQUIRED', http: 400, message: 'Indicá el motivo' },
     { errorCode: 'LAB_REQUEST_DOCTOR_REQUIRED', http: 400, message: 'Elegí el odontólogo' },
     { errorCode: 'LAB_REQUEST_INVALID_PRODUCT', http: 400, message: 'El producto del trabajo {line} no está disponible' },
@@ -171,6 +174,19 @@ SELECT CASE WHEN NOT (CASE
   LEFT JOIN public.lab_requests r ON r.id::text = lower(b.body ->> 'id');`;
 
 const ASSIGN = 'LAB_REQUESTS_ASSIGN';
+const WORK_ORDERS_VIEW = 'LAB_WORK_ORDERS_VIEW_MENU';
+
+const WORK_ORDER_SEARCH_SQL = `
+SELECT CASE WHEN ${can(WORK_ORDERS_VIEW)}
+       THEN jsonb_build_object('ok', true, 'data', public.lab_work_order_search($2::jsonb))
+       ELSE ${FORBIDDEN} END AS result;`;
+
+const WORK_ORDER_DETAIL_SQL = `
+SELECT CASE WHEN NOT ${can(WORK_ORDERS_VIEW)} THEN ${FORBIDDEN}
+       WHEN w.id IS NULL THEN ${fail('LAB_WORK_ORDER_NOT_FOUND')}
+       ELSE jsonb_build_object('ok', true, 'data', public.lab_work_order_detail(w.id)) END AS result
+  FROM (SELECT 1) one
+  LEFT JOIN public.lab_work_orders w ON w.id::text = lower($2::text);`;
 
 const RESPONSIBLES_SQL = `
 SELECT CASE WHEN ${can(ASSIGN)}
@@ -259,8 +275,9 @@ SELECT CASE WHEN (x.r ->> 'ok')::boolean
        ELSE x.r END AS result
   FROM (SELECT $1::jsonb AS r) x;`;
 
+// El taller también descarga los archivos, desde la orden de trabajo.
 const FILE_SQL = `
-SELECT CASE WHEN NOT ${can(VIEW)} THEN ${FORBIDDEN}
+SELECT CASE WHEN NOT ${can(VIEW, WORK_ORDERS_VIEW)} THEN ${FORBIDDEN}
        WHEN a.id IS NULL THEN ${fail('LAB_REQUEST_FILE_NOT_FOUND')}
        ELSE jsonb_build_object('ok', true, 'drive_file_id', a.drive_file_id) END AS result
 ${FILE_JOIN};`;
@@ -532,5 +549,7 @@ const query = (key) => `String($json.query?.${key} ?? '')`;
     w.simple('POST', 'lab-requests/doctor-segment/save', SEGMENT_SAVE_SQL, BODY);
     w.simple('GET', 'lab-requests/responsibles', RESPONSIBLES_SQL);
     w.simple('POST', 'lab-requests/assign', ASSIGN_SQL, BODY);
+    w.simple('POST', 'lab-work-orders/search', WORK_ORDER_SEARCH_SQL, BODY);
+    w.simple('GET', 'lab-work-orders/detail', WORK_ORDER_DETAIL_SQL, query('id'));
     w.save();
 }

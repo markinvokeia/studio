@@ -462,7 +462,9 @@
     "Sedes": "Branches",
     "PatientsPortal": "Patient Portal",
     "PrescriptionTemplates": "Prescription Templates",
-    "LabRequests": "Lab Requests",
+    "Laboratory": "Laboratory",
+    "LabRequests": "Requests",
+    "LabWorkOrders": "Work orders",
     "StudyOrders": "Study Orders",
     "MyStudyOrders": "My Orders",
     "ClinicStudyOrders": "Orders",
@@ -15201,10 +15203,9 @@
     "buttonHint": "Voice command: click and speak, or hold Ctrl+Space. For example: “order 45 was sent yesterday”."
   },
   "LabRequestsPage": {
-    "title": "Lab requests",
+    "title": "Requests",
     "description": "Direct orders and clinic referrals for Imagen Lab.",
     "new": "New request",
-    "reload": "Refresh",
     "retry": "Retry",
     "laboratory": "Laboratory",
     "noPatient": "No patient",
@@ -15216,21 +15217,16 @@
     "dueStandard": "Standard turnaround",
     "columns": {
       "number": "Request",
-      "doctor": "Dentist",
+      "received": "Received",
       "patient": "Patient",
+      "doctor": "Dentist",
       "items": "Works",
-      "reception": "Branch and channel",
       "due": "Due",
       "status": "Status"
     },
     "filters": {
       "search": "Number, dentist, patient or ID",
-      "status": "Status",
       "statusPending": "Pending",
-      "statusAll": "All",
-      "statusCount": "{count} statuses",
-      "statusShowPending": "Show pending only",
-      "statusShowAll": "Show all",
       "sort": "Sort by",
       "more": "Filters",
       "any": "Any",
@@ -15524,6 +15520,84 @@
       "cancelled": "Cancelled",
       "attachment_added": "File added",
       "attachment_removed": "File deleted"
+    },
+    "quick": {
+      "received": "Received",
+      "clarification": "Clarification",
+      "validated": "Validated"
+    }
+  },
+  "LabWorkOrdersPage": {
+    "title": "Work orders",
+    "description": "Works assigned to production at Imagen Lab.",
+    "retry": "Retry",
+    "noPatient": "No patient",
+    "noDate": "No date",
+    "overdue": "Overdue",
+    "status": {
+      "assigned": "Assigned"
+    },
+    "columns": {
+      "number": "Order",
+      "work": "Work",
+      "doctor": "Dentist",
+      "patient": "Patient",
+      "responsible": "Person in charge",
+      "status": "Status"
+    },
+    "filters": {
+      "search": "Patient, ID, dentist, work or number",
+      "responsible": "Person in charge",
+      "responsibleAll": "Whole team",
+      "mine": "My orders",
+      "sort": "Sort by",
+      "clear": "Clear filters",
+      "overdueOnly": "Overdue only",
+      "dueToday": "Due today"
+    },
+    "due": {
+      "overdue": "Overdue",
+      "today": "Due today",
+      "week": "Next 7 days",
+      "none": "No date"
+    },
+    "sort": {
+      "due_asc": "Earliest due",
+      "assigned_desc": "Most recently assigned"
+    },
+    "empty": {
+      "default": "There are no work orders yet. They are created when a request is assigned to production.",
+      "filtered": "No order matches the filters."
+    },
+    "detail": {
+      "loading": "Loading…",
+      "close": "Close",
+      "expand": "Expand",
+      "restore": "Restore",
+      "sectionWork": "Work",
+      "sectionData": "Details",
+      "sectionFiles": "Files and links",
+      "quantity": "Quantity",
+      "teeth": "Teeth",
+      "indications": "Instructions",
+      "specifications": "Specifications",
+      "origin": "Type",
+      "family": "Family",
+      "due": "Due",
+      "responsible": "Person in charge",
+      "assigned": "Assigned",
+      "assignedBy": "{date} by {name}",
+      "request": "Request",
+      "studyOrder": "CI order",
+      "doctor": "Dentist",
+      "patient": "Patient",
+      "sede": "Receiving branch",
+      "notes": "Sales notes"
+    },
+    "dueNote": {
+      "overdue": "{count, plural, one {# day overdue} other {# days overdue}}",
+      "today": "Due today",
+      "inDays": "{count, plural, one {Due in # day} other {Due in # days}}"
     }
   },
   "ApiErrors": {
@@ -15566,6 +15640,7 @@
     "LAB_REQUEST_RESPONSIBLE_INVALID": "The person chosen for {product} is no longer available. Choose another.",
     "LAB_REQUEST_RESPONSIBLE_REQUIRED": "Choose the person in charge of {product}.",
     "LAB_SERVER_ERROR": "The operation couldn't be completed. Try again.",
+    "LAB_WORK_ORDER_NOT_FOUND": "The work order doesn't exist.",
     "STUDY_ORDER_BOOKING_FAILED": "Couldn't book: the link expired or was already used, or the chosen time is no longer available.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "The link isn't valid or has expired.",
     "STUDY_ORDER_CANCEL_REASON_REQUIRED": "Enter the cancellation reason.",

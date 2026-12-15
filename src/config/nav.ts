@@ -1,5 +1,5 @@
 
-import { ALERT_CENTER_PERMISSIONS, BUSINESS_CONFIG_PERMISSIONS, HELP_PERMISSIONS, CALENDAR_DISPLAY_PERMISSIONS, CLINIC_PREFS_PERMISSIONS, LAB_ORDERS_PERMISSIONS, LAB_REQUESTS_PERMISSIONS, PATIENT_PORTAL_CONFIG_PERMISSIONS, CASHIER_PERMISSIONS, CLINIC_CATALOG_PERMISSIONS, DASHBOARD_PERMISSIONS, DICOM_PERMISSIONS, LICENSING_PERMISSIONS, MEDICAL_HISTORY_PERMISSIONS, PATIENTS_PERMISSIONS, PURCHASES_PERMISSIONS, REPORTS_PERMISSIONS, SALES_PERMISSIONS, SUBSCRIPTIONS_PERMISSIONS, SYSTEM_PERMISSIONS, TV_DISPLAY_PERMISSIONS, STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
+import { ALERT_CENTER_PERMISSIONS, BUSINESS_CONFIG_PERMISSIONS, HELP_PERMISSIONS, CALENDAR_DISPLAY_PERMISSIONS, CLINIC_PREFS_PERMISSIONS, LAB_ORDERS_PERMISSIONS, LAB_REQUESTS_PERMISSIONS, LAB_WORK_ORDERS_PERMISSIONS, PATIENT_PORTAL_CONFIG_PERMISSIONS, CASHIER_PERMISSIONS, CLINIC_CATALOG_PERMISSIONS, DASHBOARD_PERMISSIONS, DICOM_PERMISSIONS, LICENSING_PERMISSIONS, MEDICAL_HISTORY_PERMISSIONS, PATIENTS_PERMISSIONS, PURCHASES_PERMISSIONS, REPORTS_PERMISSIONS, SALES_PERMISSIONS, SUBSCRIPTIONS_PERMISSIONS, SYSTEM_PERMISSIONS, TV_DISPLAY_PERMISSIONS, STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
 import type { LucideIcon } from 'lucide-react';
 import {
   Activity,
@@ -161,12 +161,6 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    title: 'LabRequests',
-    href: '/lab-requests',
-    icon: Inbox,
-    requiredPermission: LAB_REQUESTS_PERMISSIONS.VIEW_MENU,
-  },
-  {
     title: 'Pacientes',
     href: '/patients',
     icon: Users,
@@ -182,6 +176,20 @@ export const navItems: NavItem[] = [
       { title: 'Studies', href: '/studies', icon: Radiation, isChidren: true, requiredPermission: DICOM_PERMISSIONS.VIEW_STUDIES },
       { title: 'SharedStudies', href: '/shared-studies', icon: Share2, isChidren: true, requiredPermission: DICOM_PERMISSIONS.VIEW_SHARED_STUDIES },
       { title: 'LabOrders', href: '/lab-orders', icon: FlaskConical, isChidren: true, requiredPermission: LAB_ORDERS_PERMISSIONS.VIEW_MENU },
+    ],
+  },
+  {
+    // Imagen Lab. Los trabajos que la clínica manda a laboratorios externos están en Pacientes (LabOrders).
+    title: 'Laboratory',
+    href: '/lab-requests',
+    icon: FlaskConical,
+    requiredAnyPermission: [
+      LAB_REQUESTS_PERMISSIONS.VIEW_MENU,
+      LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU,
+    ],
+    items: [
+      { title: 'LabRequests', href: '/lab-requests', icon: Inbox, isChidren: true, requiredPermission: LAB_REQUESTS_PERMISSIONS.VIEW_MENU },
+      { title: 'LabWorkOrders', href: '/lab-work-orders', icon: Layers, isChidren: true, requiredPermission: LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU },
     ],
   },
   {

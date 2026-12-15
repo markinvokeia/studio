@@ -1,5 +1,5 @@
 {
- "version": "edd65d284880341a",
+ "version": "c117b5f06b28238a",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -971,6 +971,10 @@
    "code": "LAB_STAGES_CONFIG",
    "constant": "LAB_ORDERS_PERMISSIONS.STAGES_CONFIG",
    "description": "Configuración → Etapas de laboratorio (etapas y sus alertas)."
+  },
+  {
+   "code": "LAB_WORK_ORDERS_VIEW_MENU",
+   "constant": "LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU"
   },
   {
    "code": "LICENSING_GENERATE",
@@ -2560,6 +2564,11 @@
      "label": "Catálogo de la Clínica"
     },
     {
+     "id": "nav.group.Laboratory",
+     "kind": "nav",
+     "label": "Laboratorio"
+    },
+    {
      "id": "nav.group.Pacientes",
      "kind": "nav",
      "label": "Pacientes"
@@ -2599,7 +2608,13 @@
      "description": "/lab-requests",
      "id": "nav.lab-requests",
      "kind": "nav",
-     "label": "Solicitudes del Laboratorio"
+     "label": "Solicitudes"
+    },
+    {
+     "description": "/lab-work-orders",
+     "id": "nav.lab-work-orders",
+     "kind": "nav",
+     "label": "Órdenes de trabajo"
     },
     {
      "description": "/patients",
@@ -9612,13 +9627,6 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
-     "description": "Selector de estados, con cuántas solicitudes hay en cada uno; se puede marcar más de uno. «Ver solo pendientes» vuelve a Recibida, En espera de aclaración y Validada.",
-     "id": "lab-requests.filter.status",
-     "kind": "filter",
-     "label": "Estado",
-     "source": "src/app/[locale]/lab-requests/page.tsx"
-    },
-    {
      "description": "Artículos de FacturApp que propone el catálogo; se pueden corregir.",
      "id": "lab-requests.section.articles",
      "kind": "section",
@@ -9640,7 +9648,7 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Búsqueda, estados, orden y más filtros (sede, canal, odontólogo, fechas).",
+     "description": "Recibidas, En aclaración y Validadas de un toque, con cuántas hay; orden y más filtros (sede, canal, odontólogo, fechas). Al lado, «Filtrar» permite elegir cualquier estado.",
      "id": "lab-requests.section.filters",
      "kind": "section",
      "label": "Filtros",
@@ -9712,6 +9720,7 @@
    ],
    "id": "lab-requests",
    "inMenu": true,
+   "module": "Laboratorio",
    "permissions": [
     "LAB_REQUESTS_VIEW_MENU"
    ],
@@ -9720,17 +9729,101 @@
    "status": "draft",
    "summary": "Bandeja de solicitudes de pedido de Imagen Lab.",
    "tips": [
-    "Al entrar se ven las solicitudes pendientes: Recibidas, En espera de aclaración y Validadas sin asignar. En el selector «Estado» se marcan uno o varios estados para ver también Asignadas o Canceladas.",
+    "Al entrar se ven las solicitudes pendientes: Recibidas, En espera de aclaración y Validadas sin asignar. Los botones de la barra dejan uno solo de esos estados; en «Filtrar» se eligen también Asignadas, Canceladas o Todos.",
     "El formulario es un asistente de pasos: Odontólogo y paciente, un paso por cada trabajo, Pedido y archivos, y Revisión. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso (lo único obligatorio es el odontólogo). En la lista de pasos, el punto ámbar marca dónde falta algo; solo se puede validar, desde la Revisión, cuando no falta nada.",
     "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
     "En espera de aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
     "Para corregir una solicitud validada primero hay que reabrirla. Una asignada o cancelada ya no se puede reabrir.",
     "Una solicitud validada se asigna a producción con «Asignar a producción»: se elige un responsable por trabajo y se crea una orden de trabajo (OT) por cada uno. Se asigna la solicitud entera, no trabajos sueltos. Validar y asignar son permisos distintos.",
-    "Es distinto de «Laboratorio» (Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos.",
+    "Es distinto de «Órdenes de Laboratorio» (menú Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos.",
     "Las derivaciones de Clínica Imagen se crean desde la orden de estudio confirmada, con «Derivar al laboratorio»."
    ],
-   "title": "Solicitudes del Laboratorio"
+   "title": "Solicitudes"
+  },
+  {
+   "elements": [
+    {
+     "id": "lab-work-orders.btn.refresh",
+     "kind": "btn",
+     "label": "Refrescar",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Deja las órdenes con la entrega vencida; el número dice cuántas hay.",
+     "id": "lab-work-orders.filter.overdue",
+     "kind": "filter",
+     "label": "Solo atrasadas",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Todas, las propias o las de una persona, con cuántas tiene cada una.",
+     "id": "lab-work-orders.filter.responsible",
+     "kind": "filter",
+     "label": "Responsable",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Busca por número de orden o de solicitud, trabajo, odontólogo, paciente o cédula.",
+     "id": "lab-work-orders.filter.search",
+     "kind": "filter",
+     "label": "Buscar",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Entrega más próxima o asignadas más recientes.",
+     "id": "lab-work-orders.filter.sort",
+     "kind": "filter",
+     "label": "Ordenar por",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Deja las que se entregan hoy; el número dice cuántas hay.",
+     "id": "lab-work-orders.filter.today",
+     "kind": "filter",
+     "label": "Entregas de hoy",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Trabajo, indicaciones, entrega, responsable, odontólogo, paciente y enlace a la solicitud.",
+     "id": "lab-work-orders.section.detail",
+     "kind": "section",
+     "label": "Detalle de la orden",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
+    },
+    {
+     "description": "Los archivos del trabajo y los de todo el pedido, para descargar.",
+     "id": "lab-work-orders.section.files",
+     "kind": "section",
+     "label": "Archivos y links",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
+    },
+    {
+     "description": "Atrasadas y entregas de hoy de un toque, responsable y orden. Al lado, «Filtrar» suma próximos 7 días y sin fecha.",
+     "id": "lab-work-orders.section.filters",
+     "kind": "section",
+     "label": "Filtros",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    }
+   ],
+   "id": "lab-work-orders",
+   "inMenu": true,
+   "module": "Laboratorio",
+   "permissions": [
+    "LAB_WORK_ORDERS_VIEW_MENU"
+   ],
+   "purpose": "Muestra los trabajos asignados a producción: qué hay que hacer, para cuándo y quién es el responsable. Cada orden sale de un trabajo de una solicitud.",
+   "route": "/lab-work-orders",
+   "status": "draft",
+   "summary": "Lista de órdenes de trabajo de Imagen Lab.",
+   "tips": [
+    "Las órdenes no se crean acá: nacen al asignar una solicitud validada con «Asignar a producción», una por trabajo.",
+    "La lista empieza por la entrega más próxima; las que no tienen fecha van al final. Debajo del estado se ve cuánto falta para la entrega o hace cuántos días venció.",
+    "Para ver solo las propias, elegir «Mis órdenes» en el filtro de responsable.",
+    "Es una pantalla de consulta: no se cambia el responsable ni el estado.",
+    "Es distinto de «Órdenes de Laboratorio» (menú Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos."
+   ],
+   "title": "Órdenes de trabajo"
   },
   {
    "elements": [],

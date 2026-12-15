@@ -1,0 +1,46 @@
+{
+  "id": "lab-work-orders",
+  "summary": "Imagen Lab work order list.",
+  "purpose": "Shows the works assigned to production: what to make, for when and who is in charge. Each order comes from one work of a request.",
+  "tips": [
+    "Orders are not created here: they are born when a validated request is assigned with “Assign to production”, one per work.",
+    "The list starts with the earliest due date; orders without a date go last. Below the status you can see how long until the due date or how many days overdue.",
+    "To see only your own, choose “My orders” in the person in charge filter.",
+    "This screen is read-only: neither the person in charge nor the status can be changed.",
+    "It is different from “Lab Orders” (Patients menu), where the clinic tracks works sent to external labs."
+  ],
+  "elements": {
+    "lab-work-orders.section.filters": {
+      "label": "Filters",
+      "description": "One-tap overdue and due today, person in charge and sorting. Next to them, “Filter” adds next 7 days and no date."
+    },
+    "lab-work-orders.filter.search": {
+      "label": "Search",
+      "description": "Searches by order or request number, work, dentist, patient or ID number."
+    },
+    "lab-work-orders.filter.responsible": {
+      "label": "Person in charge",
+      "description": "All, your own or one person’s, with how many each has."
+    },
+    "lab-work-orders.filter.sort": {
+      "label": "Sort by",
+      "description": "Earliest due or most recently assigned."
+    },
+    "lab-work-orders.section.detail": {
+      "label": "Order detail",
+      "description": "Work, instructions, due date, person in charge, dentist, patient and link to the request."
+    },
+    "lab-work-orders.section.files": {
+      "label": "Files and links",
+      "description": "The files of the work and of the whole order, to download."
+    },
+    "lab-work-orders.filter.overdue": {
+      "label": "Overdue only",
+      "description": "Shows only orders past their due date; the number says how many there are."
+    },
+    "lab-work-orders.filter.today": {
+      "label": "Due today",
+      "description": "Shows only orders due today; the number says how many there are."
+    }
+  }
+}

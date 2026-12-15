@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { CircleCheck, ClipboardList, ExternalLink, Factory, Maximize2, MessageCircleQuestion, Minimize2, Pencil, RotateCcw, TriangleAlert, X } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,7 @@ import { formatDisplayDate, formatUtcDateTime } from '@/lib/utils';
 import { REQUEST_TIMEOUT_MS, isAbortError, isTimeoutError } from '@/services/api';
 import { changeLabRequestStatus, fetchLabRequest, missingFromError } from '@/services/lab-requests';
 
-import { LAB_REQUESTS_PERMISSIONS } from '@/constants/permissions';
+import { LAB_REQUESTS_PERMISSIONS, LAB_WORK_ORDERS_PERMISSIONS } from '@/constants/permissions';
 import type { LabClarificationReason, LabRequestDetail, LabRequestEvent, LabRequestStatus } from '@/lib/types';
 
 const SECTION_TITLE = 'text-xs font-semibold uppercase tracking-wide text-muted-foreground';
@@ -58,6 +59,7 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
   const tReason = useTranslations('LabRequestsPage.reason');
   const { toast } = useToast();
   const { hasPermission } = usePermissions();
+  const locale = useLocale();
 
   const [detail, setDetail] = React.useState<LabRequestDetail | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -251,7 +253,9 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
                   </div>
                   {item.work_order && (
                     <p data-help-id="lab-requests.section.work-order" className="flex flex-wrap items-baseline gap-x-2 rounded-lg bg-primary/5 px-3 py-2">
-                      <span className="font-mono font-semibold">{item.work_order.number}</span>
+                      {hasPermission(LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU) ? (
+                        <Link href={`/${locale}/lab-work-orders?order=${encodeURIComponent(item.work_order.id)}`} className="font-mono font-semibold text-primary hover:underline">{item.work_order.number}</Link>
+                      ) : <span className="font-mono font-semibold">{item.work_order.number}</span>}
                       <span>{item.work_order.responsible_name}</span>
                       <span className="text-xs text-muted-foreground">{t('since', { date: formatUtcDateTime(item.work_order.assigned_at) })}</span>
                     </p>

@@ -2,11 +2,11 @@
   "id": "YNbuUfWgPLt2E0fE",
   "name": "Lab Requests",
   "active": true,
-  "versionId": "41e98786-bfc6-47f8-9c05-5f07bb7c8a05",
+  "versionId": "d3b2db58-7763-4883-921e-79856bc23d39",
   "nodes": [
     {
       "parameters": {
-        "jsCode": "// Una sola respuesta para todas las ramas. La consulta deja { result: { ok, ... } };\n// cualquier otra cosa (error de Postgres, de Drive o de un nodo Code) es un 500.\nconst ERRORS = {\n  \"LAB_FORBIDDEN\": [\n    403,\n    \"No tenés permiso para hacer esto\"\n  ],\n  \"LAB_SERVER_ERROR\": [\n    500,\n    \"No se pudo completar la operación\"\n  ],\n  \"LAB_REQUEST_NOT_FOUND\": [\n    404,\n    \"La solicitud no existe\"\n  ],\n  \"LAB_REQUEST_NOT_EDITABLE\": [\n    409,\n    \"La solicitud {number} ya no se puede modificar\"\n  ],\n  \"LAB_REQUEST_CONFLICT\": [\n    409,\n    \"Otra persona modificó la solicitud. Volvé a abrirla\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_TAKEN\": [\n    409,\n    \"Esa orden ya tiene la solicitud {number}\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_INVALID\": [\n    409,\n    \"La orden {number} no está confirmada o fue anulada\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_MISMATCH\": [\n    409,\n    \"El odontólogo y el paciente tienen que ser los de la orden {number}\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_NOT_FOUND\": [\n    404,\n    \"La orden de estudio no existe\"\n  ],\n  \"LAB_DOCTOR_NOT_FOUND\": [\n    404,\n    \"El odontólogo no existe\"\n  ],\n  \"LAB_REQUEST_INVALID_STATUS\": [\n    409,\n    \"La solicitud {number} no admite ese cambio de estado\"\n  ],\n  \"LAB_REQUEST_INCOMPLETE\": [\n    422,\n    \"La solicitud no se puede validar: faltan datos ({count})\"\n  ],\n  \"LAB_REQUEST_NOT_VALIDATED\": [\n    409,\n    \"La solicitud {number} no está validada\"\n  ],\n  \"LAB_REQUEST_ASSIGN_INCOMPLETE\": [\n    422,\n    \"La solicitud {number} ya no está completa: reabrila para corregirla\"\n  ],\n  \"LAB_REQUEST_RESPONSIBLE_REQUIRED\": [\n    400,\n    \"Elegí el responsable de {product}\"\n  ],\n  \"LAB_REQUEST_RESPONSIBLE_INVALID\": [\n    400,\n    \"El responsable de {product} ya no está disponible\"\n  ],\n  \"LAB_REQUEST_REASON_REQUIRED\": [\n    400,\n    \"Indicá el motivo\"\n  ],\n  \"LAB_REQUEST_DOCTOR_REQUIRED\": [\n    400,\n    \"Elegí el odontólogo\"\n  ],\n  \"LAB_REQUEST_INVALID_PRODUCT\": [\n    400,\n    \"El producto del trabajo {line} no está disponible\"\n  ],\n  \"LAB_REQUEST_INVALID_OPTION\": [\n    400,\n    \"{product}: el valor de «{attribute}» no es válido para este producto\"\n  ],\n  \"LAB_REQUEST_INVALID_LINK\": [\n    400,\n    \"Los links tienen que empezar con http:// o https://\"\n  ],\n  \"LAB_REQUEST_INVALID_DATA\": [\n    400,\n    \"Hay un dato que no es válido\"\n  ],\n  \"LAB_REQUEST_FILE_REQUIRED\": [\n    400,\n    \"Elegí al menos un archivo\"\n  ],\n  \"LAB_REQUEST_TOO_MANY_FILES\": [\n    400,\n    \"Se pueden subir hasta {max} archivos a la vez\"\n  ],\n  \"LAB_REQUEST_FILE_FORMAT\": [\n    400,\n    \"Formato no admitido: {name}. Usá STL, PLY, OBJ, DICOM, ZIP, PDF o imágenes\"\n  ],\n  \"FILE_EMPTY_NAMED\": [\n    400,\n    \"El archivo {name} está vacío\"\n  ],\n  \"FILE_TOO_LARGE_NAMED\": [\n    400,\n    \"El archivo {name} supera los {max_mb} MB\"\n  ],\n  \"LAB_REQUEST_UPLOAD_FAILED\": [\n    502,\n    \"No se pudieron guardar {count} archivos. Probá de nuevo\"\n  ],\n  \"LAB_REQUEST_FILE_NOT_FOUND\": [\n    404,\n    \"El archivo no existe\"\n  ],\n  \"LAB_REQUEST_FILE_DELETE_FAILED\": [\n    502,\n    \"No se pudo borrar el archivo. Probá de nuevo\"\n  ]\n};\nconst r = $input.first()?.json?.result;\n\nif (r && r.ok === true) {\n  return [{ json: { status: 200, body: { code: 200, message: 'OK', data: r.data ?? r.request ?? null, error_code: null, params: null } } }];\n}\n\nconst code = r && ERRORS[r.error_code] ? r.error_code : 'LAB_SERVER_ERROR';\nconst params = (r && r.params) || {};\nconst [status, text] = ERRORS[code];\nconst message = text.replace(/\\{(\\w+)\\}/g, (_, k) => params[k] ?? '');\n// Al validar, el detalle de lo que falta va en data para poder mostrarlo.\nreturn [{ json: { status, body: { code: status, message, data: r && r.missing ? { missing: r.missing } : null, error_code: code, params } } }];"
+        "jsCode": "// Una sola respuesta para todas las ramas. La consulta deja { result: { ok, ... } };\n// cualquier otra cosa (error de Postgres, de Drive o de un nodo Code) es un 500.\nconst ERRORS = {\n  \"LAB_FORBIDDEN\": [\n    403,\n    \"No tenés permiso para hacer esto\"\n  ],\n  \"LAB_SERVER_ERROR\": [\n    500,\n    \"No se pudo completar la operación\"\n  ],\n  \"LAB_REQUEST_NOT_FOUND\": [\n    404,\n    \"La solicitud no existe\"\n  ],\n  \"LAB_REQUEST_NOT_EDITABLE\": [\n    409,\n    \"La solicitud {number} ya no se puede modificar\"\n  ],\n  \"LAB_REQUEST_CONFLICT\": [\n    409,\n    \"Otra persona modificó la solicitud. Volvé a abrirla\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_TAKEN\": [\n    409,\n    \"Esa orden ya tiene la solicitud {number}\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_INVALID\": [\n    409,\n    \"La orden {number} no está confirmada o fue anulada\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_MISMATCH\": [\n    409,\n    \"El odontólogo y el paciente tienen que ser los de la orden {number}\"\n  ],\n  \"LAB_REQUEST_STUDY_ORDER_NOT_FOUND\": [\n    404,\n    \"La orden de estudio no existe\"\n  ],\n  \"LAB_DOCTOR_NOT_FOUND\": [\n    404,\n    \"El odontólogo no existe\"\n  ],\n  \"LAB_REQUEST_INVALID_STATUS\": [\n    409,\n    \"La solicitud {number} no admite ese cambio de estado\"\n  ],\n  \"LAB_REQUEST_INCOMPLETE\": [\n    422,\n    \"La solicitud no se puede validar: faltan datos ({count})\"\n  ],\n  \"LAB_REQUEST_NOT_VALIDATED\": [\n    409,\n    \"La solicitud {number} no está validada\"\n  ],\n  \"LAB_REQUEST_ASSIGN_INCOMPLETE\": [\n    422,\n    \"La solicitud {number} ya no está completa: reabrila para corregirla\"\n  ],\n  \"LAB_REQUEST_RESPONSIBLE_REQUIRED\": [\n    400,\n    \"Elegí el responsable de {product}\"\n  ],\n  \"LAB_REQUEST_RESPONSIBLE_INVALID\": [\n    400,\n    \"El responsable de {product} ya no está disponible\"\n  ],\n  \"LAB_WORK_ORDER_NOT_FOUND\": [\n    404,\n    \"La orden de trabajo no existe\"\n  ],\n  \"LAB_REQUEST_REASON_REQUIRED\": [\n    400,\n    \"Indicá el motivo\"\n  ],\n  \"LAB_REQUEST_DOCTOR_REQUIRED\": [\n    400,\n    \"Elegí el odontólogo\"\n  ],\n  \"LAB_REQUEST_INVALID_PRODUCT\": [\n    400,\n    \"El producto del trabajo {line} no está disponible\"\n  ],\n  \"LAB_REQUEST_INVALID_OPTION\": [\n    400,\n    \"{product}: el valor de «{attribute}» no es válido para este producto\"\n  ],\n  \"LAB_REQUEST_INVALID_LINK\": [\n    400,\n    \"Los links tienen que empezar con http:// o https://\"\n  ],\n  \"LAB_REQUEST_INVALID_DATA\": [\n    400,\n    \"Hay un dato que no es válido\"\n  ],\n  \"LAB_REQUEST_FILE_REQUIRED\": [\n    400,\n    \"Elegí al menos un archivo\"\n  ],\n  \"LAB_REQUEST_TOO_MANY_FILES\": [\n    400,\n    \"Se pueden subir hasta {max} archivos a la vez\"\n  ],\n  \"LAB_REQUEST_FILE_FORMAT\": [\n    400,\n    \"Formato no admitido: {name}. Usá STL, PLY, OBJ, DICOM, ZIP, PDF o imágenes\"\n  ],\n  \"FILE_EMPTY_NAMED\": [\n    400,\n    \"El archivo {name} está vacío\"\n  ],\n  \"FILE_TOO_LARGE_NAMED\": [\n    400,\n    \"El archivo {name} supera los {max_mb} MB\"\n  ],\n  \"LAB_REQUEST_UPLOAD_FAILED\": [\n    502,\n    \"No se pudieron guardar {count} archivos. Probá de nuevo\"\n  ],\n  \"LAB_REQUEST_FILE_NOT_FOUND\": [\n    404,\n    \"El archivo no existe\"\n  ],\n  \"LAB_REQUEST_FILE_DELETE_FAILED\": [\n    502,\n    \"No se pudo borrar el archivo. Probá de nuevo\"\n  ]\n};\nconst r = $input.first()?.json?.result;\n\nif (r && r.ok === true) {\n  return [{ json: { status: 200, body: { code: 200, message: 'OK', data: r.data ?? r.request ?? null, error_code: null, params: null } } }];\n}\n\nconst code = r && ERRORS[r.error_code] ? r.error_code : 'LAB_SERVER_ERROR';\nconst params = (r && r.params) || {};\nconst [status, text] = ERRORS[code];\nconst message = text.replace(/\\{(\\w+)\\}/g, (_, k) => params[k] ?? '');\n// Al validar, el detalle de lo que falta va en data para poder mostrarlo.\nreturn [{ json: { status, body: { code: status, message, data: r && r.missing ? { missing: r.missing } : null, error_code: code, params } } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -712,7 +712,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT CASE WHEN NOT EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_VIEW_MENU')) THEN jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb)\n       WHEN a.id IS NULL THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_FILE_NOT_FOUND', 'params', '{}'::jsonb)\n       ELSE jsonb_build_object('ok', true, 'drive_file_id', a.drive_file_id) END AS result\n\n  FROM (SELECT 1) one\n  LEFT JOIN public.lab_requests r ON r.id::text = lower($2::text)\n  LEFT JOIN public.attachments a\n         ON a.id::text = $3::text\n        AND ((a.source_name = 'lab_request' AND a.source_id = r.id::text)\n          OR (a.source_name = 'lab_request_item' AND a.source_id IN (\n                  SELECT i.id::text FROM public.lab_request_items i WHERE i.request_id = r.id)));",
+        "query": "SELECT CASE WHEN NOT EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_REQUESTS_VIEW_MENU', 'LAB_WORK_ORDERS_VIEW_MENU')) THEN jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb)\n       WHEN a.id IS NULL THEN jsonb_build_object('ok', false, 'error_code', 'LAB_REQUEST_FILE_NOT_FOUND', 'params', '{}'::jsonb)\n       ELSE jsonb_build_object('ok', true, 'drive_file_id', a.drive_file_id) END AS result\n\n  FROM (SELECT 1) one\n  LEFT JOIN public.lab_requests r ON r.id::text = lower($2::text)\n  LEFT JOIN public.attachments a\n         ON a.id::text = $3::text\n        AND ((a.source_name = 'lab_request' AND a.source_id = r.id::text)\n          OR (a.source_name = 'lab_request_item' AND a.source_id IN (\n                  SELECT i.id::text FROM public.lab_request_items i WHERE i.request_id = r.id)));",
         "options": {
           "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.query?.request_id ?? ''), String($json.query?.id ?? '') ] }}"
         }
@@ -1048,6 +1048,105 @@
       ],
       "id": "f3ada0cf-1346-4627-a854-0abdfb3af7d9",
       "name": "SQL lab-requests/assign",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-work-orders/search",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        2860
+      ],
+      "id": "9141b6a1-344d-4e34-ac5e-1f36b4beff1b",
+      "name": "POST /lab-work-orders/search",
+      "webhookId": "f7c2d285-90e6-4791-a3cc-64b6b25b30dd",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_WORK_ORDERS_VIEW_MENU'))\n       THEN jsonb_build_object('ok', true, 'data', public.lab_work_order_search($2::jsonb))\n       ELSE jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb) END AS result;",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', JSON.stringify($json.body ?? {}) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        2860
+      ],
+      "id": "bc07db47-6bce-4f86-a6fc-811b1a20df33",
+      "name": "SQL lab-work-orders/search",
+      "credentials": {
+        "postgres": {
+          "id": "6b7Sjdnppbfve8ka",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "path": "lab-work-orders/detail",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        3080
+      ],
+      "id": "0641b00a-0d80-4090-a732-668b2fd4092d",
+      "name": "GET /lab-work-orders/detail",
+      "webhookId": "37409abc-51a4-400c-ad84-0a6282780dae",
+      "credentials": {
+        "jwtAuth": {
+          "id": "C6sB1r7ab5H5EmJj",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN NOT EXISTS (\n         SELECT 1\n           FROM public.user_roles ur\n           JOIN public.role_permissions rp ON rp.role_id = ur.role_id\n           JOIN public.permissions p       ON p.id = rp.permission_id\n          WHERE ur.user_id = NULLIF($1::text, '')::uuid\n            AND ur.is_active IS NOT FALSE\n            AND p.code IN ('LAB_WORK_ORDERS_VIEW_MENU')) THEN jsonb_build_object('ok', false, 'error_code', 'LAB_FORBIDDEN', 'params', '{}'::jsonb)\n       WHEN w.id IS NULL THEN jsonb_build_object('ok', false, 'error_code', 'LAB_WORK_ORDER_NOT_FOUND', 'params', '{}'::jsonb)\n       ELSE jsonb_build_object('ok', true, 'data', public.lab_work_order_detail(w.id)) END AS result\n  FROM (SELECT 1) one\n  LEFT JOIN public.lab_work_orders w ON w.id::text = lower($2::text);",
+        "options": {
+          "queryReplacement": "={{ [ $json.jwtPayload?.userId ?? '', String($json.query?.id ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        3080
+      ],
+      "id": "37d66343-f95a-4eca-a9c8-b0deb1d9b42b",
+      "name": "SQL lab-work-orders/detail",
       "credentials": {
         "postgres": {
           "id": "6b7Sjdnppbfve8ka",
@@ -1613,6 +1712,64 @@
         [
           {
             "node": "SQL lab-requests/assign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL lab-work-orders/search": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /lab-work-orders/search": {
+      "main": [
+        [
+          {
+            "node": "SQL lab-work-orders/search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL lab-work-orders/detail": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /lab-work-orders/detail": {
+      "main": [
+        [
+          {
+            "node": "SQL lab-work-orders/detail",
             "type": "main",
             "index": 0
           }

@@ -4,14 +4,14 @@
   "summary": "Bandeja de solicitudes de pedido de Imagen Lab.",
   "purpose": "Ventas registra acá lo que los odontólogos le piden al laboratorio (pedidos directos y derivaciones de Clínica Imagen): odontólogo, paciente, trabajos con sus indicaciones, fecha y archivos. Cada solicitud se valida cuando está completa.",
   "tips": [
-    "Al entrar se ven las solicitudes pendientes: Recibidas, En espera de aclaración y Validadas sin asignar. En el selector «Estado» se marcan uno o varios estados para ver también Asignadas o Canceladas.",
+    "Al entrar se ven las solicitudes pendientes: Recibidas, En espera de aclaración y Validadas sin asignar. Los botones de la barra dejan uno solo de esos estados; en «Filtrar» se eligen también Asignadas, Canceladas o Todos.",
     "El formulario es un asistente de pasos: Odontólogo y paciente, un paso por cada trabajo, Pedido y archivos, y Revisión. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso (lo único obligatorio es el odontólogo). En la lista de pasos, el punto ámbar marca dónde falta algo; solo se puede validar, desde la Revisión, cuando no falta nada.",
     "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
     "En espera de aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
     "Para corregir una solicitud validada primero hay que reabrirla. Una asignada o cancelada ya no se puede reabrir.",
     "Una solicitud validada se asigna a producción con «Asignar a producción»: se elige un responsable por trabajo y se crea una orden de trabajo (OT) por cada uno. Se asigna la solicitud entera, no trabajos sueltos. Validar y asignar son permisos distintos.",
-    "Es distinto de «Laboratorio» (Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos.",
+    "Es distinto de «Órdenes de Laboratorio» (menú Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos.",
     "Las derivaciones de Clínica Imagen se crean desde la orden de estudio confirmada, con «Derivar al laboratorio»."
   ],
   "elements": {
@@ -21,15 +21,11 @@
     },
     "lab-requests.section.filters": {
       "label": "Filtros",
-      "description": "Búsqueda, estados, orden y más filtros (sede, canal, odontólogo, fechas)."
+      "description": "Recibidas, En aclaración y Validadas de un toque, con cuántas hay; orden y más filtros (sede, canal, odontólogo, fechas). Al lado, «Filtrar» permite elegir cualquier estado."
     },
     "lab-requests.filter.search": {
       "label": "Buscar",
       "description": "Busca por número, odontólogo, paciente o cédula."
-    },
-    "lab-requests.filter.status": {
-      "label": "Estado",
-      "description": "Selector de estados, con cuántas solicitudes hay en cada uno; se puede marcar más de uno. «Ver solo pendientes» vuelve a Recibida, En espera de aclaración y Validada."
     },
     "lab-requests.filter.sort": {
       "label": "Ordenar por",

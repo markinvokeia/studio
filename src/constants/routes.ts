@@ -332,6 +332,12 @@ export const API_ROUTES = {
         /** POST { doctor_id, segment | null } */
         DOCTOR_SEGMENT_SAVE: '/lab-requests/doctor-segment/save',
     },
+    /** Imagen Lab: órdenes de trabajo (mismo flujo n8n "Lab Requests", script 199). */
+    LAB_WORK_ORDERS: {
+        SEARCH: '/lab-work-orders/search',
+        /** GET ?id= */
+        DETAIL: '/lab-work-orders/detail',
+    },
     LAB_STAGES: {
         LIST: '/lab-stages',
         SAVE: '/lab-stages/save',

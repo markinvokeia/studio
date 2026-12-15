@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { type ColumnDef, type PaginationState } from '@tanstack/react-table';
-import { ArrowUpDown, ChevronDown, Inbox, Paperclip, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
+import type { ColumnDef, ColumnFiltersState, PaginationState } from '@tanstack/react-table';
+import { CheckCircle2, Inbox, MessageCircleQuestion, Paperclip } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
@@ -10,24 +10,23 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataCard } from '@/components/ui/data-card';
 import { DataTable } from '@/components/ui/data-table';
+import { DataTableColumnHeader } from '@/components/ui/data-table-column-header';
 import { DatePickerInput } from '@/components/ui/date-picker';
 import { DoctorSelector } from '@/components/ui/doctor-selector';
-import {
-  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { createSelectColumn } from '@/components/ui/table-select-column';
 
-import { Can } from '@/components/auth/Can';
 import { LabRequestDetailPanel } from '@/components/lab-requests/lab-request-detail-panel';
 import { LabRequestFormSheet } from '@/components/lab-requests/lab-request-form-sheet';
 import { LabRequestStatusBadge, LabSegmentBadge } from '@/components/lab-requests/lab-request-shared';
+import { LabMoreFilters, LabQuickFilter, LabToolbarSelect, useSelectedRow } from '@/components/lab-requests/lab-table-toolbar';
 import { TwoPanelLayout } from '@/components/layout/two-panel-layout';
 
 import { useAuth } from '@/context/AuthContext';
 import { useDebounce } from '@/hooks/use-debounce';
+import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
+import { usePermissions } from '@/hooks/usePermissions';
 import { getErrorMessage } from '@/lib/error-utils';
 import { cn, formatDisplayDate, formatUtcDateTime } from '@/lib/utils';
 import { isAbortError } from '@/services/api';
@@ -46,28 +45,26 @@ const SORTS: LabRequestSort[] = ['received_desc', 'received_asc', 'due_asc'];
 const ALL = '__all__';
 const LAB = 'lab';
 
-const sameStatuses = (a: LabRequestStatus[], b: LabRequestStatus[]) => a.length === b.length && a.every((s) => b.includes(s));
+/** Filtros de un toque: los pasos por los que pasa una solicitud pendiente. */
+const QUICK = [
+  { status: 'received', icon: Inbox },
+  { status: 'clarification', icon: MessageCircleQuestion },
+  { status: 'validated', icon: CheckCircle2 },
+] as const;
 
-function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState(false);
-  React.useEffect(() => {
-    const query = window.matchMedia('(max-width: 767px)');
-    const update = () => setIsMobile(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  return isMobile;
-}
+type StatusFilter = LabRequestStatus | 'pending' | 'all';
 
 /** Bandeja de solicitudes de pedido de Imagen Lab: pedidos directos y derivaciones de la clínica. */
 export default function LabRequestsPage() {
   const t = useTranslations('LabRequestsPage');
   const { sedes } = useAuth();
-  const isMobile = useIsMobile();
+  const { hasPermission } = usePermissions();
+  const isViewportNarrow = useViewportNarrow();
 
-  const [search, setSearch] = React.useState('');
-  const [statuses, setStatuses] = React.useState<LabRequestStatus[]>(DEFAULT_STATUSES);
+  // La búsqueda va en la columna de paciente, pero el servidor busca también por número, odontólogo y cédula.
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const search = (columnFilters.find((f) => f.id === 'patient_name')?.value as string | undefined) ?? '';
+  const [status, setStatus] = React.useState<StatusFilter>('pending');
   const [channel, setChannel] = React.useState<string>(ALL);
   const [sede, setSede] = React.useState<string>(ALL);
   const [doctor, setDoctor] = React.useState<{ id: string; name: string } | null>(null);
@@ -84,7 +81,7 @@ export default function LabRequestsPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
 
-  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const { selectedId, setSelectedId, rowSelection, setRowSelection } = useSelectedRow();
   const [detailKey, setDetailKey] = React.useState(0);
   const [isExpanded, setIsExpanded] = React.useState(false);
   /** undefined = cerrado; null = alta. */
@@ -92,12 +89,12 @@ export default function LabRequestsPage() {
 
   // /lab-requests?request=<id> abre el detalle.
   const requestParam = useSearchParams().get('request');
-  React.useEffect(() => { if (requestParam) setSelectedId(requestParam); }, [requestParam]);
+  React.useEffect(() => { if (requestParam) setSelectedId(requestParam); }, [requestParam, setSelectedId]);
 
   const debouncedSearch = useDebounce(search, 300);
   const filters = React.useMemo<LabRequestFilters>(() => ({
     search: debouncedSearch.trim() || undefined,
-    status: statuses,
+    status: status === 'pending' ? DEFAULT_STATUSES : status === 'all' ? STATUSES : [status],
     channel: channel !== ALL ? [channel as LabRequestChannel] : undefined,
     received_at_lab: sede === LAB || undefined,
     sede_id: sede !== ALL && sede !== LAB ? [Number(sede)] : undefined,
@@ -105,7 +102,7 @@ export default function LabRequestsPage() {
     from: from || undefined,
     to: to || undefined,
     sort,
-  }), [debouncedSearch, statuses, channel, sede, doctor, from, to, sort]);
+  }), [debouncedSearch, status, channel, sede, doctor, from, to, sort]);
 
   // Un filtro nuevo vuelve a la primera página.
   React.useEffect(() => {
@@ -135,48 +132,61 @@ export default function LabRequestsPage() {
   const reload = () => setReloadKey((k) => k + 1);
 
   const popoverCount = [channel !== ALL, sede !== ALL, doctor, from, to].filter(Boolean).length;
-  const hasFilters = popoverCount > 0 || search !== '' || !sameStatuses(statuses, DEFAULT_STATUSES);
-  const clearFilters = () => {
-    setSearch(''); setStatuses(DEFAULT_STATUSES); setChannel(ALL); setSede(ALL); setDoctor(null); setFrom(''); setTo('');
-  };
+  const hasFilters = popoverCount > 0 || search !== '' || status !== 'pending';
+  const clearMoreFilters = () => { setChannel(ALL); setSede(ALL); setDoctor(null); setFrom(''); setTo(''); };
+  const clearFilters = () => { setColumnFilters([]); setStatus('pending'); clearMoreFilters(); };
 
   const isRightOpen = selectedId !== null;
   const closeDetail = () => { setSelectedId(null); setIsExpanded(false); };
 
   const columns = React.useMemo<ColumnDef<LabRequestListItem>[]>(() => [
+    createSelectColumn<LabRequestListItem>(),
     {
       accessorKey: 'request_number',
-      header: t('columns.number'),
-      cell: ({ row }) => (
-        <div>
-          <p className="whitespace-nowrap font-medium">{row.original.request_number}</p>
-          <p className="whitespace-nowrap text-xs text-muted-foreground">{formatUtcDateTime(row.original.received_at)}</p>
-        </div>
-      ),
+      // El orden lo elige "Ordenar por", en el servidor.
+      enableSorting: false,
+      size: 130,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.number')} />,
+      cell: ({ row }) => <span className="whitespace-nowrap font-medium">{row.original.request_number}</span>,
     },
     {
-      accessorKey: 'doctor_name',
-      header: t('columns.doctor'),
+      accessorKey: 'received_at',
+      enableSorting: false,
+      size: 140,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.received')} />,
       cell: ({ row }) => (
-        <div className="flex flex-col items-start gap-1">
-          <span>{row.original.doctor_name}</span>
-          <LabSegmentBadge segment={row.original.doctor_segment} />
+        <div>
+          <p className="whitespace-nowrap">{formatUtcDateTime(row.original.received_at)}</p>
+          {row.original.channel && <p className="text-xs text-muted-foreground">{t(`channel.${row.original.channel}`)}</p>}
         </div>
       ),
     },
     {
       accessorKey: 'patient_name',
-      header: t('columns.patient'),
+      enableSorting: false,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.patient')} />,
       cell: ({ row }) => (
         <div>
-          <p>{row.original.patient_name || <span className="text-muted-foreground">{t('noPatient')}</span>}</p>
+          <p className="font-medium">{row.original.patient_name || <span className="font-normal text-muted-foreground">{t('noPatient')}</span>}</p>
           {row.original.patient_document && <p className="text-xs text-muted-foreground">{row.original.patient_document}</p>}
         </div>
       ),
     },
     {
-      id: 'items',
-      header: t('columns.items'),
+      accessorKey: 'doctor_name',
+      enableSorting: false,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.doctor')} />,
+      cell: ({ row }) => (
+        <div>
+          <div className="flex flex-wrap items-center gap-1.5">{row.original.doctor_name} <LabSegmentBadge segment={row.original.doctor_segment} /></div>
+          <p className="text-xs text-muted-foreground">{row.original.received_at_lab ? t('laboratory') : row.original.sede_name || '—'}</p>
+        </div>
+      ),
+    },
+    {
+      accessorKey: 'items',
+      enableSorting: false,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.items')} />,
       cell: ({ row }) => (
         <div className="max-w-[16rem]">
           <ItemsSummary row={row.original} />
@@ -190,18 +200,10 @@ export default function LabRequestsPage() {
       ),
     },
     {
-      id: 'reception',
-      header: t('columns.reception'),
-      cell: ({ row }) => (
-        <div>
-          <p>{row.original.received_at_lab ? t('laboratory') : row.original.sede_name || '—'}</p>
-          {row.original.channel && <p className="text-xs text-muted-foreground">{t(`channel.${row.original.channel}`)}</p>}
-        </div>
-      ),
-    },
-    {
-      id: 'due',
-      header: t('columns.due'),
+      accessorKey: 'next_due_date',
+      enableSorting: false,
+      size: 120,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.due')} />,
       cell: ({ row }) => {
         const date = row.original.next_due_date ?? row.original.required_date;
         return (
@@ -213,139 +215,80 @@ export default function LabRequestsPage() {
       },
     },
     {
-      id: 'status',
-      header: t('columns.status'),
+      accessorKey: 'status',
+      enableSorting: false,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.status')} />,
       cell: ({ row }) => <StatusCell row={row.original} />,
     },
   ], [t]);
 
-  const statusSummary = sameStatuses(statuses, DEFAULT_STATUSES) ? t('filters.statusPending')
-    : statuses.length === STATUSES.length ? t('filters.statusAll')
-      : statuses.length === 1 ? t(`status.${statuses[0]}`)
-        : t('filters.statusCount', { count: statuses.length });
-
-  const toolbar = (end: React.ReactNode) => (
-    <div data-help-id="lab-requests.section.filters" className="flex flex-none flex-wrap items-center gap-2 pb-3">
-      <div className="relative min-w-[10rem] flex-1 sm:max-w-[18rem]">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input data-help-id="lab-requests.filter.search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('filters.search')} aria-label={t('filters.search')} className="h-9 pl-8" />
-      </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button data-help-id="lab-requests.filter.status" variant="outline" size="sm" className="h-9 gap-1.5 font-normal" aria-label={`${t('filters.status')}: ${statusSummary}`}>
-            <span className={cn('text-muted-foreground', isRightOpen && 'hidden')}>{t('filters.status')}:</span>
-            <span className="font-medium">{statusSummary}</span>
-            <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-60">
-          {STATUSES.map((status) => {
-            const checked = statuses.includes(status);
-            return (
-              <DropdownMenuCheckboxItem
-                key={status}
-                checked={checked}
-                // Siempre queda al menos uno elegido.
-                disabled={checked && statuses.length === 1}
-                onCheckedChange={() => setStatuses((prev) => (checked ? prev.filter((s) => s !== status) : [...prev, status]))}
-                // No cerrar: se suelen marcar varios.
-                onSelect={(e) => e.preventDefault()}
-                className="py-2"
-              >
-                <LabRequestStatusBadge status={status} />
-                <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">{counts[status] ?? 0}</span>
-              </DropdownMenuCheckboxItem>
-            );
-          })}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setStatuses(DEFAULT_STATUSES)} disabled={sameStatuses(statuses, DEFAULT_STATUSES)}>{t('filters.statusShowPending')}</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setStatuses(STATUSES)} disabled={statuses.length === STATUSES.length}>{t('filters.statusShowAll')}</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Select value={sort} onValueChange={(v) => { if (v) setSort(v as LabRequestSort); }}>
-        <SelectTrigger data-help-id="lab-requests.filter.sort" className={cn('h-9 w-auto gap-1.5', isRightOpen && '[&>span]:sr-only')} aria-label={t('filters.sort')} title={t('filters.sort')}>
-          <ArrowUpDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="end">
-          {SORTS.map((s) => <SelectItem key={s} value={s}>{t(`sort.${s}`)}</SelectItem>)}
-        </SelectContent>
-      </Select>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button data-help-id="lab-requests.btn.filters" variant="outline" size="sm" className="h-9 gap-1.5" aria-label={t('filters.more')}>
-            <SlidersHorizontal className="h-4 w-4" />
-            <span className={cn(isRightOpen && 'hidden')}>{t('filters.more')}</span>
-            {popoverCount > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{popoverCount}</span>}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-[min(30rem,calc(100vw-2rem))] p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Filter label={t('filters.sede')}>
-              <Select value={sede} onValueChange={(v) => { if (v) setSede(v); }}>
-                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>{t('filters.any')}</SelectItem>
-                  <SelectItem value={LAB}>{t('laboratory')}</SelectItem>
-                  {sedes.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </Filter>
-            <Filter label={t('filters.channel')}>
-              <Select value={channel} onValueChange={(v) => { if (v) setChannel(v); }}>
-                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>{t('filters.any')}</SelectItem>
-                  {CHANNELS.map((c) => <SelectItem key={c} value={c}>{t(`channel.${c}`)}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </Filter>
-            <Filter label={t('filters.doctor')} className="sm:col-span-2">
-              <DoctorSelector
-                includeReferrers
-                value={doctor?.id ?? ''}
-                selectedDoctorName={doctor?.name}
-                onValueChange={(id, option) => setDoctor(id ? { id, name: option?.name ?? '' } : null)}
-                placeholder={t('form.doctorSearch')}
-                triggerText={t('filters.any')}
-                className="w-full"
-              />
-            </Filter>
-            <Filter label={t('filters.from')}><DatePickerInput value={from} onChange={setFrom} /></Filter>
-            <Filter label={t('filters.to')}><DatePickerInput value={to} onChange={setTo} /></Filter>
-          </div>
-        </PopoverContent>
-      </Popover>
-      {hasFilters && (
-        <Button variant="ghost" size="sm" className="h-9 gap-1.5" onClick={clearFilters}>
-          <X className="h-3.5 w-3.5" />
-          {t('filters.clear')}
-        </Button>
-      )}
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        {end}
-        <Button variant="outline" size="icon" className="h-9 w-9" onClick={reload} disabled={isRefreshing} aria-label={t('reload')} title={t('reload')}>
-          <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-        </Button>
-      </div>
+  const extraButtons = (
+    <div data-help-id="lab-requests.section.filters" className="flex flex-wrap items-center gap-2">
+      {QUICK.map((quick) => (
+        <LabQuickFilter
+          key={quick.status}
+          icon={quick.icon}
+          label={t(`quick.${quick.status}`)}
+          count={counts[quick.status]}
+          active={status === quick.status}
+          onToggle={() => setStatus((prev) => (prev === quick.status ? 'pending' : quick.status))}
+        />
+      ))}
+      <LabToolbarSelect
+        data-help-id="lab-requests.filter.sort"
+        label={t('filters.sort')}
+        value={sort}
+        options={SORTS.map((value) => ({ value, label: t(`sort.${value}`) }))}
+        onChange={(value) => setSort(value as LabRequestSort)}
+      />
+      <LabMoreFilters data-help-id="lab-requests.btn.filters" label={t('filters.more')} clearLabel={t('filters.clear')} count={popoverCount} onClear={clearMoreFilters}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Filter label={t('filters.sede')}>
+            <Select value={sede} onValueChange={(v) => { if (v) setSede(v); }}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('filters.any')}</SelectItem>
+                <SelectItem value={LAB}>{t('laboratory')}</SelectItem>
+                {sedes.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Filter>
+          <Filter label={t('filters.channel')}>
+            <Select value={channel} onValueChange={(v) => { if (v) setChannel(v); }}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('filters.any')}</SelectItem>
+                {CHANNELS.map((c) => <SelectItem key={c} value={c}>{t(`channel.${c}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Filter>
+          <Filter label={t('filters.doctor')} className="sm:col-span-2">
+            <DoctorSelector
+              includeReferrers
+              value={doctor?.id ?? ''}
+              selectedDoctorName={doctor?.name}
+              onValueChange={(id, option) => setDoctor(id ? { id, name: option?.name ?? '' } : null)}
+              placeholder={t('form.doctorSearch')}
+              triggerText={t('filters.any')}
+              className="w-full"
+            />
+          </Filter>
+          <Filter label={t('filters.from')}><DatePickerInput value={from} onChange={setFrom} /></Filter>
+          <Filter label={t('filters.to')}><DatePickerInput value={to} onChange={setTo} /></Filter>
+        </div>
+      </LabMoreFilters>
     </div>
   );
 
   const leftPanel = (
     <Card className="flex h-full flex-col border-0 shadow-none lg:border lg:shadow-sm">
       <CardHeader className="flex-none p-4">
-        <div className="flex flex-wrap items-start gap-3">
+        <div className="flex items-start gap-3">
           <div className="header-icon-circle mt-0.5"><Inbox className="h-5 w-5" /></div>
-          <div className="flex min-w-[11rem] flex-1 flex-col text-left">
+          <div className="flex min-w-0 flex-1 flex-col text-left">
             <CardTitle className="text-lg">{t('title')}</CardTitle>
             <CardDescription className="text-xs">{t('description')}</CardDescription>
           </div>
-          <Can permission={LAB_REQUESTS_PERMISSIONS.CREATE}>
-            <Button data-help-id="lab-requests.btn.new" size="sm" className="h-9 gap-1.5" onClick={() => setFormRequest(null)}>
-              <Plus className="h-4 w-4" />
-              {t('new')}
-            </Button>
-          </Can>
         </div>
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card p-4 pt-0">
@@ -353,31 +296,52 @@ export default function LabRequestsPage() {
           columns={columns}
           data={rows}
           isLoading={isLoading}
-          isRefreshing={isRefreshing}
-          onRefresh={reload}
-          customToolbar={(_table: unknown, paginationNode: React.ReactNode) => toolbar(paginationNode)}
           loadError={loadError}
           manualPagination
           pagination={pagination}
           onPaginationChange={setPagination}
           pageCount={Math.max(1, Math.ceil(total / pagination.pageSize))}
           rowCount={total}
-          getRowId={(row) => row.id}
-          onRowClick={(row) => setSelectedId(row.id)}
-          getRowClassName={(row) => cn(row.id === selectedId && 'bg-primary/5')}
+          columnFilters={columnFilters}
+          onColumnFiltersChange={setColumnFilters}
+          filterColumnId="patient_name"
+          filterPlaceholder={t('filters.search')}
+          filterOptions={[
+            { value: 'pending', label: t('filters.statusPending') },
+            ...STATUSES.map((value) => ({ value, label: t(`status.${value}`) })),
+          ]}
+          filterValue={status}
+          onFilterChange={(value) => { if (value) setStatus(value as StatusFilter); }}
+          extraButtons={extraButtons}
+          columnTranslations={{
+            request_number: t('columns.number'),
+            received_at: t('columns.received'),
+            patient_name: t('columns.patient'),
+            doctor_name: t('columns.doctor'),
+            items: t('columns.items'),
+            next_due_date: t('columns.due'),
+            status: t('columns.status'),
+          }}
+          onCreate={hasPermission(LAB_REQUESTS_PERMISSIONS.CREATE) ? () => setFormRequest(null) : undefined}
+          createButtonLabel={t('new')}
+          onRefresh={reload}
+          isRefreshing={isRefreshing}
+          enableSingleRowSelection
+          rowSelection={rowSelection}
+          setRowSelection={setRowSelection}
           emptyState={(
             <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground">
               <p>{t(hasFilters ? 'empty.filtered' : 'empty.default')}</p>
               {hasFilters && <Button variant="outline" size="sm" onClick={clearFilters}>{t('filters.clear')}</Button>}
             </div>
           )}
-          isNarrow={isMobile || isRightOpen}
-          renderCard={(row) => (
+          isNarrow={isRightOpen || isViewportNarrow}
+          renderCard={(row, isSelected) => (
             <DataCard
-              title={row.doctor_name}
+              title={row.patient_name || t('noPatient')}
               badge={<span className="text-xs font-medium text-muted-foreground">{row.request_number}</span>}
-              subtitle={[row.patient_name || t('noPatient'), row.items.map((i) => i.product).join(', ')].filter(Boolean).join(' · ')}
-              isSelected={row.id === selectedId}
+              subtitle={[row.doctor_name, row.items.map((i) => i.product).join(', ')].filter(Boolean).join(' · ')}
+              isSelected={isSelected}
               showArrow
               actions={<StatusCell row={row} />}
             />

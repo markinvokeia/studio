@@ -462,7 +462,9 @@
     "Sedes": "Sedes",
     "PatientsPortal": "Portal del Paciente",
     "PrescriptionTemplates": "Plantillas de Receta",
-    "LabRequests": "Solicitudes del Laboratorio",
+    "Laboratory": "Laboratorio",
+    "LabRequests": "Solicitudes",
+    "LabWorkOrders": "Órdenes de trabajo",
     "StudyOrders": "Órdenes de Estudio",
     "MyStudyOrders": "Mis Órdenes",
     "ClinicStudyOrders": "Órdenes",
@@ -15201,10 +15203,9 @@
     "buttonHint": "Comando de voz: hacé clic y hablá, o mantené Ctrl+Espacio. Por ejemplo: «la orden 45 se envió ayer»."
   },
   "LabRequestsPage": {
-    "title": "Solicitudes del laboratorio",
+    "title": "Solicitudes",
     "description": "Pedidos directos y derivados de la clínica para Imagen Lab.",
     "new": "Nueva solicitud",
-    "reload": "Actualizar",
     "retry": "Reintentar",
     "laboratory": "Laboratorio",
     "noPatient": "Sin paciente",
@@ -15216,21 +15217,16 @@
     "dueStandard": "Plazo estándar",
     "columns": {
       "number": "Solicitud",
-      "doctor": "Odontólogo",
+      "received": "Recibida",
       "patient": "Paciente",
+      "doctor": "Odontólogo",
       "items": "Trabajos",
-      "reception": "Sede y canal",
       "due": "Entrega",
       "status": "Estado"
     },
     "filters": {
       "search": "Número, odontólogo, paciente o cédula",
-      "status": "Estado",
       "statusPending": "Pendientes",
-      "statusAll": "Todos",
-      "statusCount": "{count} estados",
-      "statusShowPending": "Ver solo pendientes",
-      "statusShowAll": "Ver todos",
       "sort": "Ordenar por",
       "more": "Filtros",
       "any": "Cualquiera",
@@ -15524,6 +15520,84 @@
       "cancelled": "Cancelada",
       "attachment_added": "Archivo agregado",
       "attachment_removed": "Archivo borrado"
+    },
+    "quick": {
+      "received": "Recibidas",
+      "clarification": "En aclaración",
+      "validated": "Validadas"
+    }
+  },
+  "LabWorkOrdersPage": {
+    "title": "Órdenes de trabajo",
+    "description": "Trabajos asignados a producción en Imagen Lab.",
+    "retry": "Reintentar",
+    "noPatient": "Sin paciente",
+    "noDate": "Sin fecha",
+    "overdue": "Atrasada",
+    "status": {
+      "assigned": "Asignada"
+    },
+    "columns": {
+      "number": "Orden",
+      "work": "Trabajo",
+      "doctor": "Odontólogo",
+      "patient": "Paciente",
+      "responsible": "Responsable",
+      "status": "Estado"
+    },
+    "filters": {
+      "search": "Paciente, cédula, odontólogo, trabajo o número",
+      "responsible": "Responsable",
+      "responsibleAll": "Todo el equipo",
+      "mine": "Mis órdenes",
+      "sort": "Ordenar por",
+      "clear": "Limpiar filtros",
+      "overdueOnly": "Solo atrasadas",
+      "dueToday": "Entregas de hoy"
+    },
+    "due": {
+      "overdue": "Atrasadas",
+      "today": "Para hoy",
+      "week": "Próximos 7 días",
+      "none": "Sin fecha"
+    },
+    "sort": {
+      "due_asc": "Entrega más próxima",
+      "assigned_desc": "Asignadas más recientes"
+    },
+    "empty": {
+      "default": "Todavía no hay órdenes de trabajo. Se crean al asignar una solicitud a producción.",
+      "filtered": "Ninguna orden coincide con los filtros."
+    },
+    "detail": {
+      "loading": "Cargando…",
+      "close": "Cerrar",
+      "expand": "Expandir",
+      "restore": "Restaurar",
+      "sectionWork": "Trabajo",
+      "sectionData": "Datos",
+      "sectionFiles": "Archivos y links",
+      "quantity": "Cantidad",
+      "teeth": "Piezas",
+      "indications": "Indicaciones",
+      "specifications": "Especificaciones",
+      "origin": "Tipo",
+      "family": "Familia",
+      "due": "Entrega",
+      "responsible": "Responsable",
+      "assigned": "Asignada",
+      "assignedBy": "{date} por {name}",
+      "request": "Solicitud",
+      "studyOrder": "Orden de CI",
+      "doctor": "Odontólogo",
+      "patient": "Paciente",
+      "sede": "Sede que recibe",
+      "notes": "Notas de Ventas"
+    },
+    "dueNote": {
+      "overdue": "{count, plural, one {Vencida hace # día} other {Vencida hace # días}}",
+      "today": "Entrega hoy",
+      "inDays": "{count, plural, one {Vence en # día} other {Vence en # días}}"
     }
   },
   "ApiErrors": {
@@ -15566,6 +15640,7 @@
     "LAB_REQUEST_RESPONSIBLE_INVALID": "El responsable elegido para {product} ya no está disponible. Elegí otro.",
     "LAB_REQUEST_RESPONSIBLE_REQUIRED": "Elegí el responsable de {product}.",
     "LAB_SERVER_ERROR": "No se pudo completar la operación. Probá de nuevo.",
+    "LAB_WORK_ORDER_NOT_FOUND": "La orden de trabajo no existe.",
     "STUDY_ORDER_BOOKING_FAILED": "No se pudo reservar: el link venció o ya se usó, o el horario elegido no está disponible.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "El link no es válido o ya venció.",
     "STUDY_ORDER_CANCEL_REASON_REQUIRED": "Ingresá el motivo de anulación.",

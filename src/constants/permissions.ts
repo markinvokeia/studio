@@ -857,6 +857,11 @@ export const LAB_REQUESTS_PERMISSIONS = {
   CATALOG_MANAGE: 'LAB_CATALOG_MANAGE',
 } as const;
 
+/** Imagen Lab: órdenes de trabajo (script 199). */
+export const LAB_WORK_ORDERS_PERMISSIONS = {
+  VIEW_MENU: 'LAB_WORK_ORDERS_VIEW_MENU',
+} as const;
+
 export type LabRequestsPermission = (typeof LAB_REQUESTS_PERMISSIONS)[keyof typeof LAB_REQUESTS_PERMISSIONS];
 
 export const PATIENT_PORTAL_PERMISSIONS = {

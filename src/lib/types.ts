@@ -5736,6 +5736,62 @@ export interface LabWorkOrder {
   assigned_by_name: string | null;
 }
 
+export type LabWorkOrderDue = 'overdue' | 'today' | 'week' | 'none';
+export type LabWorkOrderSort = 'due_asc' | 'assigned_desc';
+
+export interface LabWorkOrderFilters {
+  search?: string;
+  responsible_id?: string;
+  due?: LabWorkOrderDue;
+  sort?: LabWorkOrderSort;
+  page?: number;
+  limit?: number;
+}
+
+/** Fila de la lista de órdenes de trabajo (lab_work_order_search). */
+export interface LabWorkOrderListItem {
+  id: string;
+  work_order_number: string;
+  status: 'assigned';
+  responsible_id: string;
+  responsible_name: string;
+  /** ISO UTC. */
+  assigned_at: string;
+  product_name: string;
+  specifications_text: string | null;
+  quantity: number;
+  origin: LabRequestOrigin;
+  due_date: string | null;
+  is_overdue: boolean;
+  request_id: string;
+  request_number: string;
+  doctor_name: string;
+  customer_segment: LabCustomerSegment | null;
+  patient_name: string | null;
+  patient_document: string | null;
+}
+
+export interface LabWorkOrderSearchResult {
+  total: number;
+  /** Quiénes tienen órdenes; `count` respeta los demás filtros. */
+  responsibles: { id: string; name: string; count: number }[];
+  items: LabWorkOrderListItem[];
+}
+
+/** Lo que hace falta para producirla (lab_work_order_detail). */
+export interface LabWorkOrderDetail extends LabWorkOrderListItem {
+  assigned_by_name: string | null;
+  study_order_number: string | null;
+  received_at_lab: boolean;
+  sede_name: string | null;
+  internal_notes: string | null;
+  family_name: string;
+  teeth: string[];
+  indications: string | null;
+  external_links: LabRequestLink[];
+  attachments: LabRequestAttachment[];
+}
+
 /** A quién se le puede asignar una orden de trabajo. */
 export interface LabWorkOrderResponsible {
   id: string;

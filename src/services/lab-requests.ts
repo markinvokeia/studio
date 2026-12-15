@@ -2,7 +2,8 @@ import { API_ROUTES } from '@/constants/routes';
 import type {
   LabArticleOption, LabArticleProposal, LabCatalog, LabCustomerSegment, LabRequestArticle, LabRequestAttachment, LabRequestDetail, LabRequestFilters,
   LabRequestItem, LabRequestMissing, LabRequestSavePayload, LabRequestSearchResult, LabRequestStatus, LabSpecifications,
-  LabStudyOrderReferral, LabWorkOrder, LabWorkOrderResponsible,
+  LabStudyOrderReferral, LabWorkOrder, LabWorkOrderDetail, LabWorkOrderFilters, LabWorkOrderResponsible,
+  LabWorkOrderSearchResult,
 } from '@/lib/types';
 import { api, type ApiRequestOptions } from '@/services/api';
 
@@ -174,6 +175,27 @@ export async function assignLabRequest(
   options?: ApiRequestOptions,
 ): Promise<LabRequestDetail> {
   return toDetail(dataOf(await api.post(API_ROUTES.LAB_REQUESTS.ASSIGN, { id, version, assignments }, undefined, undefined, options)));
+}
+
+export async function searchLabWorkOrders(filters: LabWorkOrderFilters, options?: ApiRequestOptions): Promise<LabWorkOrderSearchResult> {
+  const data = dataOf(await api.post(API_ROUTES.LAB_WORK_ORDERS.SEARCH, filters, undefined, undefined, options));
+  return {
+    total: Number(data?.total) || 0,
+    responsibles: list(data?.responsibles),
+    items: list(data?.items).map((row) => ({ ...row, assigned_at: toUtcIso(row.assigned_at) })),
+  };
+}
+
+export async function fetchLabWorkOrder(id: string, options?: ApiRequestOptions): Promise<LabWorkOrderDetail> {
+  const raw = dataOf(await api.get(API_ROUTES.LAB_WORK_ORDERS.DETAIL, { id }, undefined, options));
+  if (!raw?.id) throw new Error('Lab work order: empty response');
+  return {
+    ...raw,
+    assigned_at: toUtcIso(raw.assigned_at),
+    teeth: list(raw.teeth).map(String),
+    external_links: list(raw.external_links),
+    attachments: list(raw.attachments).map(toAttachment),
+  };
 }
 
 /** Qué se derivó (o se puede derivar) al laboratorio de una orden de estudio. */

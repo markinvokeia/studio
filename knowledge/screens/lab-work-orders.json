@@ -1,0 +1,47 @@
+{
+  "id": "lab-work-orders",
+  "status": "draft",
+  "summary": "Lista de órdenes de trabajo de Imagen Lab.",
+  "purpose": "Muestra los trabajos asignados a producción: qué hay que hacer, para cuándo y quién es el responsable. Cada orden sale de un trabajo de una solicitud.",
+  "tips": [
+    "Las órdenes no se crean acá: nacen al asignar una solicitud validada con «Asignar a producción», una por trabajo.",
+    "La lista empieza por la entrega más próxima; las que no tienen fecha van al final. Debajo del estado se ve cuánto falta para la entrega o hace cuántos días venció.",
+    "Para ver solo las propias, elegir «Mis órdenes» en el filtro de responsable.",
+    "Es una pantalla de consulta: no se cambia el responsable ni el estado.",
+    "Es distinto de «Órdenes de Laboratorio» (menú Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos."
+  ],
+  "elements": {
+    "lab-work-orders.section.filters": {
+      "label": "Filtros",
+      "description": "Atrasadas y entregas de hoy de un toque, responsable y orden. Al lado, «Filtrar» suma próximos 7 días y sin fecha."
+    },
+    "lab-work-orders.filter.search": {
+      "label": "Buscar",
+      "description": "Busca por número de orden o de solicitud, trabajo, odontólogo, paciente o cédula."
+    },
+    "lab-work-orders.filter.responsible": {
+      "label": "Responsable",
+      "description": "Todas, las propias o las de una persona, con cuántas tiene cada una."
+    },
+    "lab-work-orders.filter.sort": {
+      "label": "Ordenar por",
+      "description": "Entrega más próxima o asignadas más recientes."
+    },
+    "lab-work-orders.section.detail": {
+      "label": "Detalle de la orden",
+      "description": "Trabajo, indicaciones, entrega, responsable, odontólogo, paciente y enlace a la solicitud."
+    },
+    "lab-work-orders.section.files": {
+      "label": "Archivos y links",
+      "description": "Los archivos del trabajo y los de todo el pedido, para descargar."
+    },
+    "lab-work-orders.filter.overdue": {
+      "label": "Solo atrasadas",
+      "description": "Deja las órdenes con la entrega vencida; el número dice cuántas hay."
+    },
+    "lab-work-orders.filter.today": {
+      "label": "Entregas de hoy",
+      "description": "Deja las que se entregan hoy; el número dice cuántas hay."
+    }
+  }
+}

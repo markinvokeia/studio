@@ -372,6 +372,14 @@ Las tres reglas (OT por trabajo, NP entera, dos permisos) son la **propuesta en 
 - **Búsqueda** por número, paciente, cédula u odontólogo.
 - **Detalle** en un panel lateral, siguiendo el patrón de órdenes de estudio: datos, líneas con sus especificaciones y artículos, adjuntos, historial y faltantes.
 
+### Menú
+
+Como en el mockup que vio el cliente: **Laboratorio** → Solicitudes y Órdenes de trabajo. «Despacho» y «Etapas y trabajos» se agregan con sus tareas. «Órdenes de Laboratorio» (Pacientes) es otra cosa: trabajos que la clínica manda a laboratorios externos.
+
+### Órdenes de trabajo (`/lab-work-orders`)
+
+Vista de solo lectura para el taller (migración 199): lista ordenada por entrega, con búsqueda y filtros por responsable y entrega, y un detalle con el trabajo, las indicaciones y los archivos. No muestra artículos ni precios. Las etapas se agregan con su tarea.
+
 ### Alta y edición
 
 Es **una sola pantalla** (no un asistente de pasos): estas secciones en orden y, al costado, siempre a la vista, lo que falta para validar. Así se puede cargar en el orden en que llegan los datos y guardar incompleta en cualquier momento. Código en `src/components/lab-requests/`.
@@ -400,6 +408,7 @@ Familias, productos (plazo y archivos), especificaciones y opciones, la matriz p
 | `LAB_REQUESTS_VALIDATE` | Validar la NP (titular y suplente de GAP-03) |
 | `LAB_REQUESTS_ASSIGN` | Asignar a producción: crea las OT |
 | `LAB_WORK_ORDERS_RESPONSIBLE` | Poder ser responsable de una OT |
+| `LAB_WORK_ORDERS_VIEW_MENU` | Ver las OT y descargar sus archivos |
 | `LAB_REQUESTS_CANCEL` | Cancelar |
 | `LAB_CATALOG_MANAGE` | Administrar el catálogo |
 
@@ -415,6 +424,7 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
   3. **Migración 196** (`196_20261210_lab-requests.sql`): esquema de la NP, sus funciones y los permisos.
   4. **Migración 197** (`197_20261211_lab-referral.sql`): derivación desde la orden de estudio.
   5. **Migración 198** (`198_20261215_lab-work-orders.sql`): asignación a producción y OT (§6.1).
+  6. **Migración 199** (`199_20261215_lab-work-orders-view.sql`): vista de las OT.
 - **Funciones SQL:**
   - `lab_catalog_tree()`: familias → productos → especificaciones → opciones → reglas, para la cascada.
   - `lab_request_save(jsonb, actor)`: alta y edición; reescribe las líneas solo si cambiaron.

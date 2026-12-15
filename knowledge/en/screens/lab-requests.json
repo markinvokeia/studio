@@ -3,14 +3,14 @@
   "summary": "Imagen Lab order request inbox.",
   "purpose": "Sales records here what dentists ask the lab for (direct orders and Clínica Imagen referrals): dentist, patient, works with instructions, date and files. Each request is validated once complete.",
   "tips": [
-    "On opening you see pending requests: Received, Awaiting clarification and Validated but not yet assigned. In the “Status” selector, check one or more statuses to also see Assigned or Cancelled.",
+    "The screen opens with the pending requests: Received, Awaiting clarification and Validated but not assigned. The toolbar buttons show just one of those statuses; “Filter” also offers Assigned, Cancelled or All.",
     "The form is a step wizard: Dentist and patient, one step per work, Order and files, and Review. “Next” never blocks: the request is saved incomplete from any step (only the dentist is required). In the step list, an amber dot marks where something is missing; it can be validated, from Review, only when nothing is.",
     "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
     "Without a required date, each work takes its product's standard turnaround.",
     "Awaiting clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
     "To correct a validated request, reopen it first. An assigned or cancelled request can't be reopened.",
     "A validated request is sent to production with “Assign to production”: choose a person in charge for each work, and one work order (OT) is created per work. The whole request is assigned, not single works. Validating and assigning are separate permissions.",
-    "It is different from the lab orders under Patients, where the clinic tracks works sent to external labs.",
+    "It is different from “Lab Orders” (Patients menu), where the clinic tracks works sent to external labs.",
     "Clínica Imagen referrals are created from the confirmed study order, with “Refer to laboratory”."
   ],
   "elements": {
@@ -20,15 +20,11 @@
     },
     "lab-requests.section.filters": {
       "label": "Filters",
-      "description": "Search, statuses, sorting and more filters (branch, channel, dentist, dates)."
+      "description": "One-tap Received, Clarification and Validated, with how many there are; sorting and more filters (branch, channel, dentist, dates). Next to them, “Filter” lets you choose any status."
     },
     "lab-requests.filter.search": {
       "label": "Search",
       "description": "Searches by number, dentist, patient or ID."
-    },
-    "lab-requests.filter.status": {
-      "label": "Status",
-      "description": "Status selector, with how many requests each one has; more than one can be checked. “Show pending only” goes back to Received, Awaiting clarification and Validated."
     },
     "lab-requests.filter.sort": {
       "label": "Sort by",

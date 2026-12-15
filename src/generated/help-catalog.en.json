@@ -1,5 +1,5 @@
 {
- "version": "2120bcb25f9d8a82",
+ "version": "fb238806fbb2fa96",
  "locale": "en",
  "journey": [
   {
@@ -972,6 +972,10 @@
    "code": "LAB_STAGES_CONFIG",
    "constant": "LAB_ORDERS_PERMISSIONS.STAGES_CONFIG",
    "description": "Configuración → Etapas de laboratorio (etapas y sus alertas)."
+  },
+  {
+   "code": "LAB_WORK_ORDERS_VIEW_MENU",
+   "constant": "LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU"
   },
   {
    "code": "LICENSING_GENERATE",
@@ -2527,6 +2531,11 @@
      "label": "Clinic Catalog"
     },
     {
+     "id": "nav.group.Laboratory",
+     "kind": "nav",
+     "label": "Laboratory"
+    },
+    {
      "id": "nav.group.Pacientes",
      "kind": "nav",
      "label": "Patients"
@@ -2564,7 +2573,12 @@
     {
      "id": "nav.lab-requests",
      "kind": "nav",
-     "label": "Lab Requests"
+     "label": "Requests"
+    },
+    {
+     "id": "nav.lab-work-orders",
+     "kind": "nav",
+     "label": "Work orders"
     },
     {
      "id": "nav.patients",
@@ -9518,13 +9532,6 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
-     "description": "Status selector, with how many requests each one has; more than one can be checked. “Show pending only” goes back to Received, Awaiting clarification and Validated.",
-     "id": "lab-requests.filter.status",
-     "kind": "filter",
-     "label": "Status",
-     "source": "src/app/[locale]/lab-requests/page.tsx"
-    },
-    {
      "description": "FacturApp articles suggested by the catalog; they can be corrected.",
      "id": "lab-requests.section.articles",
      "kind": "section",
@@ -9546,7 +9553,7 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Search, statuses, sorting and more filters (branch, channel, dentist, dates).",
+     "description": "One-tap Received, Clarification and Validated, with how many there are; sorting and more filters (branch, channel, dentist, dates). Next to them, “Filter” lets you choose any status.",
      "id": "lab-requests.section.filters",
      "kind": "section",
      "label": "Filters",
@@ -9618,6 +9625,7 @@
    ],
    "id": "lab-requests",
    "inMenu": true,
+   "module": "Laboratory",
    "permissions": [
     "LAB_REQUESTS_VIEW_MENU"
    ],
@@ -9626,17 +9634,101 @@
    "status": "draft",
    "summary": "Imagen Lab order request inbox.",
    "tips": [
-    "On opening you see pending requests: Received, Awaiting clarification and Validated but not yet assigned. In the “Status” selector, check one or more statuses to also see Assigned or Cancelled.",
+    "The screen opens with the pending requests: Received, Awaiting clarification and Validated but not assigned. The toolbar buttons show just one of those statuses; “Filter” also offers Assigned, Cancelled or All.",
     "The form is a step wizard: Dentist and patient, one step per work, Order and files, and Review. “Next” never blocks: the request is saved incomplete from any step (only the dentist is required). In the step list, an amber dot marks where something is missing; it can be validated, from Review, only when nothing is.",
     "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
     "Without a required date, each work takes its product's standard turnaround.",
     "Awaiting clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
     "To correct a validated request, reopen it first. An assigned or cancelled request can't be reopened.",
     "A validated request is sent to production with “Assign to production”: choose a person in charge for each work, and one work order (OT) is created per work. The whole request is assigned, not single works. Validating and assigning are separate permissions.",
-    "It is different from the lab orders under Patients, where the clinic tracks works sent to external labs.",
+    "It is different from “Lab Orders” (Patients menu), where the clinic tracks works sent to external labs.",
     "Clínica Imagen referrals are created from the confirmed study order, with “Refer to laboratory”."
    ],
-   "title": "Lab Requests"
+   "title": "Requests"
+  },
+  {
+   "elements": [
+    {
+     "id": "lab-work-orders.btn.refresh",
+     "kind": "btn",
+     "label": "Refresh",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Shows only orders past their due date; the number says how many there are.",
+     "id": "lab-work-orders.filter.overdue",
+     "kind": "filter",
+     "label": "Overdue only",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "All, your own or one person’s, with how many each has.",
+     "id": "lab-work-orders.filter.responsible",
+     "kind": "filter",
+     "label": "Person in charge",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Searches by order or request number, work, dentist, patient or ID number.",
+     "id": "lab-work-orders.filter.search",
+     "kind": "filter",
+     "label": "Search",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Earliest due or most recently assigned.",
+     "id": "lab-work-orders.filter.sort",
+     "kind": "filter",
+     "label": "Sort by",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Shows only orders due today; the number says how many there are.",
+     "id": "lab-work-orders.filter.today",
+     "kind": "filter",
+     "label": "Due today",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Work, instructions, due date, person in charge, dentist, patient and link to the request.",
+     "id": "lab-work-orders.section.detail",
+     "kind": "section",
+     "label": "Order detail",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
+    },
+    {
+     "description": "The files of the work and of the whole order, to download.",
+     "id": "lab-work-orders.section.files",
+     "kind": "section",
+     "label": "Files and links",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
+    },
+    {
+     "description": "One-tap overdue and due today, person in charge and sorting. Next to them, “Filter” adds next 7 days and no date.",
+     "id": "lab-work-orders.section.filters",
+     "kind": "section",
+     "label": "Filters",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    }
+   ],
+   "id": "lab-work-orders",
+   "inMenu": true,
+   "module": "Laboratory",
+   "permissions": [
+    "LAB_WORK_ORDERS_VIEW_MENU"
+   ],
+   "purpose": "Shows the works assigned to production: what to make, for when and who is in charge. Each order comes from one work of a request.",
+   "route": "/lab-work-orders",
+   "status": "draft",
+   "summary": "Imagen Lab work order list.",
+   "tips": [
+    "Orders are not created here: they are born when a validated request is assigned with “Assign to production”, one per work.",
+    "The list starts with the earliest due date; orders without a date go last. Below the status you can see how long until the due date or how many days overdue.",
+    "To see only your own, choose “My orders” in the person in charge filter.",
+    "This screen is read-only: neither the person in charge nor the status can be changed.",
+    "It is different from “Lab Orders” (Patients menu), where the clinic tracks works sent to external labs."
+   ],
+   "title": "Work orders"
   },
   {
    "elements": [],
