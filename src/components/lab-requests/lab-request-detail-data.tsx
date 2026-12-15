@@ -93,7 +93,7 @@ export function LabRequestData({ detail, className }: { detail: LabRequestDetail
             </Row>
           )}
           {detail.agreement && <Row label={t('agreement')}>{detail.agreement.name}</Row>}
-          <Row label={t('received')}>{formatUtcDateTime(detail.received_at)}</Row>
+          <Row label={t(detail.status === 'pipeline' ? 'createdAt' : 'received')}>{formatUtcDateTime(detail.received_at)}</Row>
           <Row label={t('requiredDate')}>{detail.required_date ? formatDisplayDate(detail.required_date) : t('standard')}</Row>
           {(phone || detail.doctor.email) && (
             <Row label={t('doctorContact')}>

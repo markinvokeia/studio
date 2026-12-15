@@ -4,7 +4,7 @@
   "summary": "Bandeja de solicitudes de pedido de Imagen Lab.",
   "purpose": "Ventas registra acá lo que los odontólogos le piden al laboratorio (pedidos directos y derivaciones de Clínica Imagen): odontólogo, paciente, trabajos con sus indicaciones, fecha y archivos. Cada solicitud se valida cuando está completa.",
   "tips": [
-    "Al entrar se ven las solicitudes pendientes: Recibidas, En espera de aclaración y Validadas sin asignar. Los botones de la barra dejan uno solo de esos estados; en «Filtrar» se eligen también Asignadas, Canceladas o Todos.",
+    "Al entrar se ven las solicitudes pendientes: Pipeline, Recibidas, En espera de aclaración y Validadas sin asignar. Los botones de la barra dejan uno solo de esos estados; en «Filtrar» se eligen también Asignadas, Canceladas o Todos.",
     "Con «Tablero» las solicitudes se ven en columnas, una por estado, con la misma búsqueda y los mismos filtros. Arrastrar una tarjeta a otra columna hace lo mismo que el botón del detalle: pide el motivo para aclaración y cancelación, y el responsable de cada trabajo para asignarla. Si no se puede, un aviso dice por qué.",
     "En el detalle, el número, el estado y los botones quedan siempre a la vista. Lo que falta para validar se puede tocar: abre el formulario en ese dato. En espera de aclaración aparecen además los botones para escribirle o llamar al odontólogo.",
     "El formulario tiene tres pasos, siempre arriba: Pedido, Trabajos (una pestaña por trabajo) y Revisar. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso con «Guardar y salir» (lo único obligatorio es el odontólogo y que cada trabajo tenga su producto). Los pasos y las pestañas marcan en ámbar cuántos datos faltan; solo se puede validar, desde Revisar, cuando no falta nada.",
@@ -14,7 +14,9 @@
     "Para corregir una solicitud validada primero hay que reabrirla. Una asignada o cancelada ya no se puede reabrir.",
     "Una solicitud validada se asigna a producción con «Asignar a producción»: se elige un responsable por trabajo y se crea una orden de trabajo (OT) por cada uno. Se asigna la solicitud entera, no trabajos sueltos. Validar y asignar son permisos distintos.",
     "Es distinto de «Órdenes de Laboratorio» (menú Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos.",
-    "Las derivaciones de Clínica Imagen se crean desde la orden de estudio confirmada, con «Derivar al laboratorio»."
+    "Cuando la clínica confirma una orden con algún trabajo de laboratorio, la solicitud se crea sola en Pipeline, con el número de esa orden. Sirve para prever el trabajo: muestra la cita del paciente en la clínica y todavía no corre el plazo de entrega. Las órdenes solo clínicas no crean solicitud.",
+    "Una solicitud en Pipeline pasa sola a Recibida cuando se completa la orden de la clínica. Si el escaneo llegó antes, se pasa a mano con «Marcar como recibida». Si la clínica anula la orden, la que está en Pipeline se cancela sola; la que ya avanzó sigue igual, con un aviso.",
+    "Si una orden confirmada no tiene solicitud (es anterior, o no se pudo crear), se deriva desde la orden de estudio con «Derivar al laboratorio»."
   ],
   "elements": {
     "lab-requests.btn.new": {
@@ -23,7 +25,7 @@
     },
     "lab-requests.section.filters": {
       "label": "Filtros",
-      "description": "Recibidas, En aclaración y Validadas de un toque, con cuántas hay; orden y más filtros (sede, canal, odontólogo, fechas). Al lado, «Filtrar» permite elegir cualquier estado."
+      "description": "Pipeline, Recibidas, En aclaración y Validadas de un toque, con cuántas hay; orden y más filtros (sede, canal, odontólogo, fechas). Al lado, «Filtrar» permite elegir cualquier estado."
     },
     "lab-requests.filter.search": {
       "label": "Buscar",
@@ -55,7 +57,7 @@
     },
     "lab-requests.section.progress": {
       "label": "Avance",
-      "description": "Por dónde va la solicitud: Recibida, Aclaración, Validada y Asignada. La aclaración solo se marca si pasó por ahí. Si se canceló, muestra el motivo y hasta dónde había llegado."
+      "description": "Por dónde va la solicitud: Pipeline (solo si la creó la clínica al confirmar la orden), Recibida, Aclaración, Validada y Asignada. La aclaración solo se marca si pasó por ahí. Si se canceló, muestra el motivo y hasta dónde había llegado."
     },
     "lab-requests.section.pending": {
       "label": "Qué falta resolver",
@@ -111,11 +113,15 @@
     },
     "lab-requests.btn.edit": {
       "label": "Editar",
-      "description": "Abre el formulario. Solo en Recibida o En espera de aclaración."
+      "description": "Abre el formulario. Solo en Pipeline, Recibida o En espera de aclaración."
     },
     "lab-requests.btn.validate": {
       "label": "Validar",
       "description": "Marca la solicitud como completa. Deshabilitado mientras falte algo."
+    },
+    "lab-requests.btn.receive": {
+      "label": "Marcar como recibida",
+      "description": "Solo en Pipeline. La pasa a Recibida a mano y desde ese momento corre el plazo de entrega."
     },
     "lab-requests.btn.clarify": {
       "label": "Pedir aclaración",

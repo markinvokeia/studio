@@ -1228,6 +1228,7 @@
       "cancel": "Cancel"
     },
     "assignees": "Assignees",
+    "otherDoctors": "Other doctors",
     "doctors": "Doctors",
     "checking": "Checking",
     "deselectAll": "Deselect All",
@@ -12043,7 +12044,8 @@
         "review_updated": "Item reviewed",
         "assigned": "The order was assigned",
         "unassigned": "The order was unassigned",
-        "status_changed": "Status changed"
+        "status_changed": "Status changed",
+        "lab_request_failed": "The lab request could not be created"
       },
       "reviewStatus": {
         "pending": "back to pending",
@@ -15262,6 +15264,7 @@
       "filtered": "No request matches the filters."
     },
     "status": {
+      "pipeline": "Pipeline",
       "received": "Received",
       "clarification": "Awaiting clarification",
       "validated": "Validated",
@@ -15523,7 +15526,8 @@
         "clarification": "Request {number} awaiting clarification",
         "validated": "Request {number} validated",
         "assigned": "Request {number} assigned to production",
-        "cancelled": "Request {number} cancelled"
+        "cancelled": "Request {number} cancelled",
+        "pipeline": "Request {number} in Pipeline"
       },
       "more": "More actions",
       "progress": "Progress",
@@ -15537,7 +15541,9 @@
       "collapseAll": "Collapse all",
       "showFiles": "{count, plural, one {View # file} other {View # files}}",
       "wholeOrder": "Whole order",
-      "addTo": "Add to"
+      "addTo": "Add to",
+      "createdAt": "Created",
+      "receive": "Mark as received"
     },
     "event": {
       "created": "Request created",
@@ -15552,9 +15558,12 @@
       "work_order_created": "{count, plural, one {Work order created} other {# work orders created}}",
       "cancelled": "Cancelled",
       "attachment_added": "{count, plural, one {File added} other {# files added}}",
-      "attachment_removed": "{count, plural, one {File deleted} other {# files deleted}}"
+      "attachment_removed": "{count, plural, one {File deleted} other {# files deleted}}",
+      "received": "Received",
+      "study_order_cancelled": "The clinic cancelled the order"
     },
     "quick": {
+      "pipeline": "Pipeline",
       "received": "Received",
       "clarification": "Clarification",
       "validated": "Validated"
@@ -15568,8 +15577,15 @@
       "final": "An assigned or cancelled request can't change status anymore.",
       "permission": "You don't have permission for that action.",
       "missing": "{number} can't be validated. Missing: {list}.",
-      "openDetail": "View request"
-    }
+      "openDetail": "View request",
+      "receiveFirst": "It is in Pipeline: move it to Received first.",
+      "noPipeline": "Only orders confirmed by the clinic enter Pipeline."
+    },
+    "noDoctor": "No dentist",
+    "doctorNoRecord": "no record",
+    "scanAt": "Clinic appointment: {date}",
+    "scanUnscheduled": "No clinic appointment yet",
+    "studyOrderCancelled": "The clinic cancelled the order"
   },
   "LabWorkOrdersPage": {
     "title": "Work orders",

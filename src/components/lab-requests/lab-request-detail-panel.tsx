@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { differenceInCalendarDays } from 'date-fns';
-import { Activity, CalendarClock, CircleCheck, ClipboardList, Factory, Maximize2, MessageCircleQuestion, Minimize2, MoreHorizontal, Paperclip, Pencil, RotateCcw, TriangleAlert, X, XCircle } from 'lucide-react';
+import { Activity, CalendarClock, CircleCheck, ClipboardList, Factory, Inbox, Maximize2, MessageCircleQuestion, Minimize2, MoreHorizontal, Paperclip, Pencil, RotateCcw, TriangleAlert, X, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -19,7 +19,7 @@ import { LabDoctorContact, LabRequestData } from './lab-request-detail-data';
 import { LabRequestFilesTab } from './lab-request-detail-files';
 import { LabRequestHistory } from './lab-request-detail-history';
 import { LabRequestWorks } from './lab-request-detail-works';
-import { LabRequestStatusBadge, LabSegmentBadge, useLabMissingText } from './lab-request-shared';
+import { LabDoctorName, LabRequestStatusBadge, LabSegmentBadge, LabStudyOrderNote, useLabMissingText } from './lab-request-shared';
 import { LabRequestCancelDialog, LabRequestClarifyDialog } from './lab-request-status-dialogs';
 import { labFieldOfMissing, labStepOfMissing, type LabFormTarget } from './lab-request-wizard';
 
@@ -111,15 +111,16 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
   );
   const busy = change.isPending;
 
+  const isPipeline = detail?.status === 'pipeline';
   const isOpen = detail?.status === 'received' || detail?.status === 'clarification';
   const isClarification = detail?.status === 'clarification';
   const isValidated = detail?.status === 'validated';
-  const hasMissing = (isOpen || isValidated) && !!detail && detail.missing.length > 0;
-  const canEdit = isOpen && hasPermission(LAB_REQUESTS_PERMISSIONS.UPDATE);
+  const hasMissing = (isPipeline || isOpen || isValidated) && !!detail && detail.missing.length > 0;
+  const canEdit = (isPipeline || isOpen) && hasPermission(LAB_REQUESTS_PERMISSIONS.UPDATE);
   const canValidate = isOpen && hasPermission(LAB_REQUESTS_PERMISSIONS.VALIDATE);
   const canAssign = isValidated && hasPermission(LAB_REQUESTS_PERMISSIONS.ASSIGN);
   const canReopen = isValidated && hasPermission(LAB_REQUESTS_PERMISSIONS.VALIDATE);
-  const canCancel = isOpen && hasPermission(LAB_REQUESTS_PERMISSIONS.CANCEL);
+  const canCancel = (isPipeline || isOpen) && hasPermission(LAB_REQUESTS_PERMISSIONS.CANCEL);
 
   const patientName = detail?.patient?.name ?? detail?.patient_name;
   const patientDocument = detail?.patient_document ?? detail?.patient?.document;
@@ -155,9 +156,10 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
                 </p>
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-muted-foreground">
                   <span className="sr-only">{t('doctor')}: </span>
-                  {detail.doctor.name} <LabSegmentBadge segment={detail.doctor.segment} />
+                  <LabDoctorName id={detail.doctor_id} name={detail.doctor.name} /> <LabSegmentBadge segment={detail.doctor.segment} />
                 </div>
                 <LabRequestStatusBadge status={detail.status} />
+                <LabStudyOrderNote status={detail.status} scanAt={detail.scan_at} orderCancelled={detail.study_order_status === 'cancelled'} />
                 {isClarification && detail.clarification_since && (
                   <span className="text-xs text-muted-foreground">{tPage('clarificationDays', { count: Math.max(0, differenceInCalendarDays(new Date(), new Date(detail.clarification_since))) })}</span>
                 )}
@@ -267,7 +269,13 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
 
       {detail && (canEdit || canValidate || canAssign) && (
         <footer data-help-id="lab-requests.section.actions" className="flex flex-none flex-wrap items-center justify-end gap-2 border-t bg-card p-3">
-          {canEdit && (
+          {isPipeline && canEdit && (
+            <Button data-help-id="lab-requests.btn.receive" size="sm" className="gap-1.5" onClick={() => change.run('received')} loading={busy && target === 'received'} disabled={busy}>
+              <Inbox className="h-4 w-4" />
+              {t('receive')}
+            </Button>
+          )}
+          {isOpen && canEdit && (
             <Button data-help-id="lab-requests.btn.clarify" size="sm" variant="outline" className="mr-auto gap-1.5" onClick={() => setClarifyOpen(true)} disabled={busy}>
               <MessageCircleQuestion className="h-4 w-4" />
               {t(isClarification ? 'clarifyEdit' : 'clarify')}
@@ -323,11 +331,14 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
 }
 
 const STAGES: LabRequestStatus[] = ['received', 'clarification', 'validated', 'assigned'];
+/** Solo las que creó la clínica al confirmar la orden pasan por Pipeline. */
+const PIPELINE_STAGES: LabRequestStatus[] = ['pipeline', ...STAGES];
 
 /** Por dónde va. La aclaración se puede saltear: si no pasó por ahí, no se marca como hecha. */
 function Progress({ detail }: { detail: LabRequestDetail }) {
   const t = useTranslations('LabRequestsPage');
   const isCancelled = detail.status === 'cancelled';
+  const stages = detail.status === 'pipeline' || detail.events.some((e) => e.metadata.from === 'pipeline') ? PIPELINE_STAGES : STAGES;
   // Cancelada: hasta dónde había llegado.
   const reached = isCancelled ? detail.events.find((e) => e.type === 'cancelled')?.metadata.from as LabRequestStatus | undefined : detail.status;
   return (
@@ -336,12 +347,12 @@ function Progress({ detail }: { detail: LabRequestDetail }) {
       key={detail.id}
       data-help-id="lab-requests.section.progress"
       title={t('detail.progress')}
-      stages={STAGES.map((status) => ({
+      stages={stages.map((status) => ({
         id: status,
         label: status === 'clarification' ? t('detail.stepClarification') : t(`status.${status}`),
         skipped: status === 'clarification' && !detail.events.some((e) => e.type === 'clarification_requested'),
       }))}
-      currentIndex={Math.max(0, STAGES.indexOf(reached ?? 'received'))}
+      currentIndex={Math.max(0, stages.indexOf(reached ?? 'received'))}
       cancelled={isCancelled ? { label: t('status.cancelled'), reason: detail.cancellation_reason } : null}
     />
   );

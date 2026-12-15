@@ -12,6 +12,7 @@ import type { LabRequestEvent } from '@/lib/types';
 const EVENT_TYPES = [
   'created', 'updated', 'item_added', 'item_updated', 'item_removed', 'clarification_requested', 'clarification_resolved',
   'validated', 'reopened', 'cancelled', 'attachment_added', 'attachment_removed', 'work_order_created',
+  'received', 'study_order_cancelled',
 ];
 /** Los que suelen venir de a varios al guardar: seguidos, son un solo renglón. Los de estado no se juntan. */
 const GROUPED = new Set(['updated', 'item_added', 'item_updated', 'item_removed', 'attachment_added', 'attachment_removed', 'work_order_created']);
@@ -38,7 +39,7 @@ export function LabRequestHistory({ events }: { events: LabRequestEvent[] }) {
   const extraOf = (event: LabRequestEvent) => {
     const meta = event.metadata as Record<string, string | undefined>;
     return [
-      meta.work_order_number, meta.product, meta.responsible_name, meta.file_name,
+      meta.work_order_number, meta.study_order_number, meta.product, meta.responsible_name, meta.file_name,
       meta.reason && (LAB_CLARIFICATION_REASONS as string[]).includes(meta.reason) ? tReason(meta.reason) : undefined,
       meta.note,
     ].filter(Boolean).join(' · ');

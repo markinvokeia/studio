@@ -3,7 +3,7 @@
   "summary": "Imagen Lab order request inbox.",
   "purpose": "Sales records here what dentists ask the lab for (direct orders and Clínica Imagen referrals): dentist, patient, works with instructions, date and files. Each request is validated once complete.",
   "tips": [
-    "The screen opens with the pending requests: Received, Awaiting clarification and Validated but not assigned. The toolbar buttons show just one of those statuses; “Filter” also offers Assigned, Cancelled or All.",
+    "The screen opens with the pending requests: Pipeline, Received, Awaiting clarification and Validated but not assigned. The toolbar buttons show just one of those statuses; “Filter” also offers Assigned, Cancelled or All.",
     "“Board” shows the requests in columns, one per status, with the same search and filters. Dragging a card to another column does the same as the button in the detail: it asks for the reason for clarification and cancellation, and for the person in charge of each work to assign it. If it isn't possible, a notice says why.",
     "In the detail, the number, the status and the buttons always stay in view. Anything missing for validation can be clicked: it opens the form on that field. While awaiting clarification there are also buttons to message or call the dentist.",
     "The form has three steps, always at the top: Order, Works (one tab per work) and Review. “Next” never blocks: the request can be saved incomplete from any step with “Save and exit” (only the dentist and a product for each work are required). Steps and tabs show in amber how many items are missing; it can be validated, from Review, only when nothing is.",
@@ -13,7 +13,9 @@
     "To correct a validated request, reopen it first. An assigned or cancelled request can't be reopened.",
     "A validated request is sent to production with “Assign to production”: choose a person in charge for each work, and one work order (OT) is created per work. The whole request is assigned, not single works. Validating and assigning are separate permissions.",
     "It is different from “Lab Orders” (Patients menu), where the clinic tracks works sent to external labs.",
-    "Clínica Imagen referrals are created from the confirmed study order, with “Refer to laboratory”."
+    "When the clinic confirms an order that includes lab work, the request is created automatically in Pipeline, with that order's number. It lets the lab plan ahead: it shows the patient's appointment at the clinic, and the turnaround hasn't started yet. Clinic-only orders don't create a request.",
+    "A Pipeline request moves to Received on its own when the clinic's order is completed. If the scan arrived earlier, move it by hand with “Mark as received”. If the clinic cancels the order, a request in Pipeline is cancelled too; one that has already moved on stays as it is, with a notice.",
+    "If a confirmed order has no request (it is older, or it couldn't be created), refer it from the study order with “Refer to laboratory”."
   ],
   "elements": {
     "lab-requests.btn.new": {
@@ -22,7 +24,7 @@
     },
     "lab-requests.section.filters": {
       "label": "Filters",
-      "description": "One-tap Received, Clarification and Validated, with how many there are; sorting and more filters (branch, channel, dentist, dates). Next to them, “Filter” lets you choose any status."
+      "description": "One-tap Pipeline, Received, Clarification and Validated, with how many there are; sorting and more filters (branch, channel, dentist, dates). Next to them, “Filter” lets you choose any status."
     },
     "lab-requests.filter.search": {
       "label": "Search",
@@ -54,7 +56,7 @@
     },
     "lab-requests.section.progress": {
       "label": "Progress",
-      "description": "Where the request stands: Received, Clarification, Validated and Assigned. Clarification is only checked if the request went through it. If it was cancelled, it shows the reason and how far it had got."
+      "description": "Where the request stands: Pipeline (only if the clinic created it by confirming the order), Received, Clarification, Validated and Assigned. Clarification is only checked if the request went through it. If it was cancelled, it shows the reason and how far it had got."
     },
     "lab-requests.section.pending": {
       "label": "What needs attention",
@@ -110,11 +112,15 @@
     },
     "lab-requests.btn.edit": {
       "label": "Edit",
-      "description": "Opens the form. Only in Received or Awaiting clarification."
+      "description": "Opens the form. Only in Pipeline, Received or Awaiting clarification."
     },
     "lab-requests.btn.validate": {
       "label": "Validate",
       "description": "Marks the request as complete. Disabled while something is missing."
+    },
+    "lab-requests.btn.receive": {
+      "label": "Mark as received",
+      "description": "Only in Pipeline. Moves it to Received by hand; the turnaround starts at that moment."
     },
     "lab-requests.btn.clarify": {
       "label": "Request clarification",

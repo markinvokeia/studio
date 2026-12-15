@@ -1,13 +1,18 @@
 'use client';
 
 import * as React from 'react';
+import { CalendarClock, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
 
+import { cn, formatDateTime } from '@/lib/utils';
+
 import type { LabCustomerSegment, LabRequestMissing, LabRequestStatus } from '@/lib/types';
 
-const STATUS_VARIANT: Record<LabRequestStatus, 'info' | 'warning' | 'success' | 'default' | 'destructive'> = {
+const STATUS_VARIANT: Record<LabRequestStatus, 'outline' | 'info' | 'warning' | 'success' | 'default' | 'destructive'> = {
+  // Todavía no llegó: es un aviso para prever el trabajo.
+  pipeline: 'outline',
   received: 'info',
   clarification: 'warning',
   validated: 'success',
@@ -28,6 +33,35 @@ export function LabSegmentBadge({ segment }: { segment: LabCustomerSegment | nul
     <Badge variant={segment === 'vip' || segment === 'preferred_high' ? 'default' : 'secondary'} className="whitespace-nowrap px-1.5 py-0 text-[10px]">
       {t(segment)}
     </Badge>
+  );
+}
+
+/** El odontólogo; si la orden no tiene uno con ficha, el que figura en ella. */
+export function LabDoctorName({ id, name }: { id: string | null; name: string | null }) {
+  const t = useTranslations('LabRequestsPage');
+  if (id) return <>{name}</>;
+  return <span>{name || t('noDoctor')}{name && <span className="text-muted-foreground"> ({t('doctorNoRecord')})</span>}</span>;
+}
+
+/** En Pipeline, cuándo viene el paciente a la clínica; en las demás, si la clínica anuló la orden. */
+export function LabStudyOrderNote({ status, scanAt, orderCancelled, className }: {
+  status: LabRequestStatus; scanAt: string | null; orderCancelled: boolean; className?: string;
+}) {
+  const t = useTranslations('LabRequestsPage');
+  if (status === 'pipeline') {
+    return (
+      <span className={cn('inline-flex items-center gap-1 text-xs text-muted-foreground', className)}>
+        <CalendarClock className="h-3 w-3 shrink-0" aria-hidden="true" />
+        {scanAt ? t('scanAt', { date: formatDateTime(scanAt) }) : t('scanUnscheduled')}
+      </span>
+    );
+  }
+  if (!orderCancelled || status === 'cancelled') return null;
+  return (
+    <span className={cn('inline-flex items-center gap-1 text-xs font-medium text-destructive', className)}>
+      <TriangleAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {t('studyOrderCancelled')}
+    </span>
   );
 }
 

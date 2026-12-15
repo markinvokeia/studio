@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { ColumnDef, ColumnFiltersState, PaginationState } from '@tanstack/react-table';
-import { CheckCircle2, Inbox, MessageCircleQuestion, Paperclip } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Inbox, MessageCircleQuestion, Paperclip } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
@@ -23,7 +23,7 @@ import { useViewMode, ViewModeSwitch, type ViewMode } from '@/components/board/v
 import { LabRequestBoard } from '@/components/lab-requests/lab-request-board';
 import { LabRequestDetailPanel } from '@/components/lab-requests/lab-request-detail-panel';
 import { LabRequestFormSheet } from '@/components/lab-requests/lab-request-form-sheet';
-import { LabRequestStatusBadge, LabSegmentBadge } from '@/components/lab-requests/lab-request-shared';
+import { LabDoctorName, LabRequestStatusBadge, LabSegmentBadge, LabStudyOrderNote } from '@/components/lab-requests/lab-request-shared';
 import type { LabFormTarget } from '@/components/lab-requests/lab-request-wizard';
 import { LabMoreFilters, LabQuickFilter, LabToolbarSelect, useSelectedRow } from '@/components/lab-requests/lab-table-toolbar';
 import { TwoPanelLayout } from '@/components/layout/two-panel-layout';
@@ -42,9 +42,9 @@ import type {
   LabRequestChannel, LabRequestDetail, LabRequestFilters, LabRequestListItem, LabRequestSort, LabRequestStatus,
 } from '@/lib/types';
 
-const STATUSES: LabRequestStatus[] = ['received', 'clarification', 'validated', 'assigned', 'cancelled'];
+const STATUSES: LabRequestStatus[] = ['pipeline', 'received', 'clarification', 'validated', 'assigned', 'cancelled'];
 /** Lo que se ve al entrar: todo lo que todavía no pasó a producción. */
-const DEFAULT_STATUSES: LabRequestStatus[] = ['received', 'clarification', 'validated'];
+const DEFAULT_STATUSES: LabRequestStatus[] = ['pipeline', 'received', 'clarification', 'validated'];
 const CHANNELS: LabRequestChannel[] = ['whatsapp', 'phone', 'email', 'in_person', 'ci_referral'];
 const SORTS: LabRequestSort[] = ['received_desc', 'received_asc', 'due_asc'];
 const ALL = '__all__';
@@ -52,6 +52,7 @@ const LAB = 'lab';
 
 /** Filtros de un toque: los pasos por los que pasa una solicitud pendiente. */
 const QUICK = [
+  { status: 'pipeline', icon: CalendarClock },
   { status: 'received', icon: Inbox },
   { status: 'clarification', icon: MessageCircleQuestion },
   { status: 'validated', icon: CheckCircle2 },
@@ -200,7 +201,7 @@ export default function LabRequestsPage() {
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.doctor')} />,
       cell: ({ row }) => (
         <div>
-          <div className="flex flex-wrap items-center gap-1.5">{row.original.doctor_name} <LabSegmentBadge segment={row.original.doctor_segment} /></div>
+          <div className="flex flex-wrap items-center gap-1.5"><LabDoctorName id={row.original.doctor_id} name={row.original.doctor_name} /> <LabSegmentBadge segment={row.original.doctor_segment} /></div>
           <p className="text-xs text-muted-foreground">{row.original.received_at_lab ? t('laboratory') : row.original.sede_name || '—'}</p>
         </div>
       ),
@@ -474,6 +475,7 @@ function StatusCell({ row }: { row: LabRequestListItem }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <LabRequestStatusBadge status={row.status} />
+      <LabStudyOrderNote status={row.status} scanAt={row.scan_at} orderCancelled={row.study_order_cancelled} />
       {row.status === 'clarification' && (
         <span className="text-xs text-muted-foreground">
           {[row.clarification_reason && t(`reason.${row.clarification_reason}`), t('clarificationDays', { count: row.clarification_days ?? 0 })].filter(Boolean).join(' · ')}

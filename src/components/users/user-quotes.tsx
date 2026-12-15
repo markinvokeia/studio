@@ -47,7 +47,7 @@ import { TeethPicker, ToothInputWithPicker } from '@/components/dental/teeth-pic
 import { OrderItemsTable } from '@/components/tables/order-items-table';
 import { formatDisplayDate, getDocumentFileName, sortQuoteItems } from '@/lib/utils';
 import { api } from '@/services/api';
-import { getPurchaseServices, getSalesServices } from '@/services/services';
+import { getAllServices } from '@/services/services';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ColumnDef, RowSelectionState } from '@tanstack/react-table';
 import { CheckCircle, ChevronDown, CreditCard, Eye, FileText, Loader2, Pencil, Printer, Receipt, RefreshCw, Send, Stethoscope, Trash2, XCircle, Zap } from 'lucide-react';
@@ -760,8 +760,8 @@ export function UserQuotes({ userId, onQuoteSelect, mode = 'sales', onDataChange
   const loadServices = React.useCallback(async () => {
     if (services.length > 0) return;
     try {
-      const data = await (isSales ? getSalesServices({ limit: 500 }) : getPurchaseServices({ limit: 500 }));
-      setServices(data.items || []);
+      const items = await getAllServices({ is_sales: isSales });
+      setServices(items);
     } catch { /* silent */ }
   }, [isSales, services.length]);
 

@@ -43,7 +43,7 @@ import { useToast } from '@/hooks/use-toast';
 import { acknowledgeStudyOrder } from '@/services/study-orders';
 import { useBillingWizard } from '@/stores/billing-wizard-store';
 import { fetchAppointmentBillingState } from '@/services/billing-preflight';
-import { getSalesServices } from '@/services/services';
+import { getAllServices } from '@/services/services';
 import { getDateFnsLocale } from '@/lib/locale';
 import { cn, normalizeTratamiento } from '@/lib/utils';
 import { api } from '@/services/api';
@@ -245,9 +245,9 @@ function SessionCompletedCard({ notification }: { notification: SessionCompleted
     setLoadingAction('billing');
     try {
       // Fetch billing state and catalog in parallel.
-      const [fresh, catalogResponse] = await Promise.all([
+      const [fresh, catalog] = await Promise.all([
         fetchAppointmentBillingState(appointment.patientId, appointment.id, appointment.date),
-        aiCurrentServices.length > 0 ? getSalesServices({ limit: 500 }) : Promise.resolve(null),
+        aiCurrentServices.length > 0 ? getAllServices({ is_sales: true }) : Promise.resolve(null),
       ]);
 
       const freshInvoiceId = fresh.invoice_id ?? (appointment.invoice_id ? String(appointment.invoice_id) : null);
@@ -257,7 +257,7 @@ function SessionCompletedCard({ notification }: { notification: SessionCompleted
       // fall back to appointment.services when no AI services are available.
       const preloadedItems = aiCurrentServices.length > 0
         ? aiCurrentServices.map((svc, index) => {
-            const catalogService = catalogResponse?.items.find(
+            const catalogService = catalog?.find(
               (s) => String(s.id) === String(svc.service_id),
             );
             const price = catalogService?.price ?? svc.unit_price ?? 0;

@@ -1228,6 +1228,7 @@
       "cancel": "Cancelar"
     },
     "assignees": "Asignados",
+    "otherDoctors": "Otros doctores",
     "doctors": "Doctores",
     "checking": "Verificando",
     "deselectAll": "Deseleccionar Todo",
@@ -12043,7 +12044,8 @@
         "review_updated": "Punto revisado",
         "assigned": "Se asignó la orden",
         "unassigned": "La orden quedó sin asignar",
-        "status_changed": "Cambió el estado"
+        "status_changed": "Cambió el estado",
+        "lab_request_failed": "No se pudo crear la solicitud de laboratorio"
       },
       "reviewStatus": {
         "pending": "vuelve a pendiente",
@@ -15262,6 +15264,7 @@
       "filtered": "Ninguna solicitud coincide con los filtros."
     },
     "status": {
+      "pipeline": "Pipeline",
       "received": "Recibida",
       "clarification": "En espera de aclaración",
       "validated": "Validada",
@@ -15523,7 +15526,8 @@
         "clarification": "Solicitud {number} en espera de aclaración",
         "validated": "Solicitud {number} validada",
         "assigned": "Solicitud {number} asignada a producción",
-        "cancelled": "Solicitud {number} cancelada"
+        "cancelled": "Solicitud {number} cancelada",
+        "pipeline": "Solicitud {number} en Pipeline"
       },
       "more": "Más acciones",
       "progress": "Avance",
@@ -15537,7 +15541,9 @@
       "collapseAll": "Cerrar todos",
       "showFiles": "{count, plural, one {Ver # archivo} other {Ver # archivos}}",
       "wholeOrder": "Todo el pedido",
-      "addTo": "Agregar a"
+      "addTo": "Agregar a",
+      "createdAt": "Creada",
+      "receive": "Marcar como recibida"
     },
     "event": {
       "created": "Solicitud creada",
@@ -15552,9 +15558,12 @@
       "work_order_created": "{count, plural, one {Orden de trabajo creada} other {# órdenes de trabajo creadas}}",
       "cancelled": "Cancelada",
       "attachment_added": "{count, plural, one {Archivo agregado} other {# archivos agregados}}",
-      "attachment_removed": "{count, plural, one {Archivo borrado} other {# archivos borrados}}"
+      "attachment_removed": "{count, plural, one {Archivo borrado} other {# archivos borrados}}",
+      "received": "Recibida",
+      "study_order_cancelled": "La clínica anuló la orden"
     },
     "quick": {
+      "pipeline": "Pipeline",
       "received": "Recibidas",
       "clarification": "En aclaración",
       "validated": "Validadas"
@@ -15568,8 +15577,15 @@
       "final": "Una solicitud asignada o cancelada ya no cambia de estado.",
       "permission": "No tenés permiso para esa acción.",
       "missing": "{number} no se puede validar. Falta: {list}.",
-      "openDetail": "Ver solicitud"
-    }
+      "openDetail": "Ver solicitud",
+      "receiveFirst": "Está en Pipeline: primero hay que pasarla a Recibida.",
+      "noPipeline": "A Pipeline solo llegan las órdenes que confirma la clínica."
+    },
+    "noDoctor": "Sin odontólogo",
+    "doctorNoRecord": "sin ficha",
+    "scanAt": "Cita en la clínica: {date}",
+    "scanUnscheduled": "Sin cita en la clínica todavía",
+    "studyOrderCancelled": "La clínica anuló la orden"
   },
   "LabWorkOrdersPage": {
     "title": "Órdenes de trabajo",

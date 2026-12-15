@@ -435,7 +435,8 @@ function LabRequestForm({ onOpenChange, request, referral, target, onSaved }: La
     return () => window.removeEventListener('beforeunload', warn);
   }, [isDirty, busy]);
 
-  const canValidate = hasPermission(LAB_REQUESTS_PERMISSIONS.VALIDATE);
+  // En Pipeline primero hay que recibirla.
+  const canValidate = saved?.status !== 'pipeline' && hasPermission(LAB_REQUESTS_PERMISSIONS.VALIDATE);
   // De quién es, a la vista en todos los pasos.
   const context = [values.doctor_name, values.patient_name, values.patient_document && `${t('patientDocument')} ${values.patient_document}`].filter(Boolean).join(' · ');
   const agreement = catalog?.agreements.find((a) => String(a.id) === values.agreement_id)

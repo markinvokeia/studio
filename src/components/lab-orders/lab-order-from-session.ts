@@ -1,4 +1,4 @@
-import { getSalesServices } from '@/services/services';
+import { getAllServices } from '@/services/services';
 
 import type { LabOrderDraft } from '@/components/lab-orders/lab-order-form-dialog';
 import type { TreatmentDetail } from '@/lib/types';
@@ -56,7 +56,7 @@ export async function findLabItemsInTreatments(treatments: TreatmentDetail[] | u
   const withService = (treatments ?? []).filter((treatment) => treatmentServiceId(treatment) !== null);
   if (withService.length === 0) return [];
   try {
-    const { items } = await getSalesServices({ is_lab: true, limit: 500 });
+    const items = await getAllServices({ is_sales: true, is_lab: true });
     const labServices = new Map(
       items
         .filter((service) => service.is_lab !== false)

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import {
-    ArrowRight, Ban, CalendarClock, CalendarPlus, CalendarX, CheckCircle2, FilePlus2,
+    ArrowRight, Ban, CalendarClock, CalendarPlus, CalendarX, CheckCircle2, FilePlus2, FlaskConical,
     Inbox, Link2, ListChecks, Pencil, RotateCcw, Send, Stethoscope, UserMinus, UserPlus, UserRound,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -46,6 +46,7 @@ export const EVENT_STYLES: Record<StudyOrderEventType, EventStyle> = {
     cancelled:             { icon: Ban,           tone: 'bad' },
     link_created:          { icon: Link2,         tone: 'neutral' },
     patient_booked:        { icon: UserRound,     tone: 'accent' },
+    lab_request_failed:    { icon: FlaskConical, tone: 'bad' },
     review_updated:        { icon: ListChecks,    tone: 'neutral' },
     assigned:              { icon: UserPlus,      tone: 'accent' },
     unassigned:            { icon: UserMinus,     tone: 'neutral' },

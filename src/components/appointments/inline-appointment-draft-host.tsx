@@ -23,6 +23,7 @@ import { API_ROUTES } from '@/constants/routes';
 import { useSlotAvailability } from '@/hooks/use-slot-availability';
 import { useToast } from '@/hooks/use-toast';
 import { toLocalISOString } from '@/lib/utils';
+import { resolveAppointmentDoctor } from '@/lib/appointment-doctor';
 import { sumServicesDuration, withServiceDurations } from '@/lib/appointment-duration';
 import api from '@/services/api';
 import { fetchAppointmentCalendars, fetchAppointmentDoctors } from '@/services/appointments';
@@ -176,7 +177,7 @@ export function InlineAppointmentDraftHost({
         durationMin,
         patient,
         services: appointment.services ?? [],
-        doctor: doctors.find((d) => String(d.id) === String(appointment.doctorId)) ?? null,
+        doctor: resolveAppointmentDoctor(appointment, doctors),
         calendar: calendars.find((c) => String(c.id) === String(appointment.calendar_source_id)) ?? null,
         notes: appointment.notes ?? '',
         color: resolveOwnColorId(appointment),

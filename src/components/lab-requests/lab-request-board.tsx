@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 
 import { LazyBoard, type LazyBoardColumn } from '@/components/board/lazy-board';
 import { LabRequestAssignDialog } from './lab-request-assign-dialog';
-import { LabSegmentBadge, useLabMissingText } from './lab-request-shared';
+import { LabDoctorName, LabSegmentBadge, LabStudyOrderNote, useLabMissingText } from './lab-request-shared';
 import { LabRequestCancelDialog, LabRequestClarifyDialog } from './lab-request-status-dialogs';
 
 import { useAsyncAction } from '@/hooks/use-async-action';
@@ -23,6 +23,7 @@ import type { LabRequestDetail, LabRequestFilters, LabRequestListItem, LabReques
 
 /** En el orden en que avanza una solicitud, con los colores del badge de cada estado. */
 const COLUMNS: { id: LabRequestStatus; accent: string; countFill: string }[] = [
+  { id: 'pipeline', accent: 'bg-slate-400', countFill: 'bg-slate-200' },
   { id: 'received', accent: 'bg-sky-500', countFill: 'bg-sky-200' },
   { id: 'clarification', accent: 'bg-amber-500', countFill: 'bg-amber-200' },
   { id: 'validated', accent: 'bg-emerald-500', countFill: 'bg-emerald-200' },
@@ -34,7 +35,7 @@ const COLLAPSED: LabRequestStatus[] = ['cancelled'];
 const isOpen = (status: LabRequestStatus) => status === 'received' || status === 'clarification';
 const isFinal = (status: LabRequestStatus) => status === 'assigned' || status === 'cancelled';
 
-type BlockedReason = 'validateFirst' | 'reopenFirst' | 'final' | 'permission';
+type BlockedReason = 'receiveFirst' | 'noPipeline' | 'validateFirst' | 'reopenFirst' | 'final' | 'permission';
 type Notice =
   | { kind: 'blocked'; number: string; to: LabRequestStatus; reason: BlockedReason }
   | { kind: 'missing'; item: LabRequestListItem; missing: LabRequestMissing[] };
@@ -46,6 +47,10 @@ function permissionFor(from: LabRequestStatus, to: LabRequestStatus): string | n
     if (to === 'cancelled') return LAB_REQUESTS_PERMISSIONS.CANCEL;
     if (isOpen(to)) return LAB_REQUESTS_PERMISSIONS.UPDATE;
   }
+  if (from === 'pipeline') {
+    if (to === 'received') return LAB_REQUESTS_PERMISSIONS.UPDATE;
+    if (to === 'cancelled') return LAB_REQUESTS_PERMISSIONS.CANCEL;
+  }
   if (from === 'validated' && to === 'received') return LAB_REQUESTS_PERMISSIONS.VALIDATE;
   if (from === 'validated' && to === 'assigned') return LAB_REQUESTS_PERMISSIONS.ASSIGN;
   return null;
@@ -53,7 +58,9 @@ function permissionFor(from: LabRequestStatus, to: LabRequestStatus): string | n
 
 function blockedReason(from: LabRequestStatus, to: LabRequestStatus): BlockedReason {
   if (isFinal(from)) return 'final';
+  if (to === 'pipeline') return 'noPipeline';
   if (permissionFor(from, to)) return 'permission';
+  if (from === 'pipeline') return 'receiveFirst';
   return from === 'validated' ? 'reopenFirst' : 'validateFirst';
 }
 
@@ -241,10 +248,11 @@ function RequestCard({ item }: { item: LabRequestListItem }) {
         {item.channel && <span className="shrink-0">{t(`channel.${item.channel}`)}</span>}
       </div>
       <p className="line-clamp-2 font-medium leading-snug">{item.patient_name || <span className="font-normal text-muted-foreground">{t('noPatient')}</span>}</p>
-      <div className="flex flex-wrap items-center gap-1.5 text-xs">{item.doctor_name} <LabSegmentBadge segment={item.doctor_segment} /></div>
+      <div className="flex flex-wrap items-center gap-1.5 text-xs"><LabDoctorName id={item.doctor_id} name={item.doctor_name} /> <LabSegmentBadge segment={item.doctor_segment} /></div>
       <p className="line-clamp-2 text-xs text-muted-foreground" title={item.items.map((i) => i.product).join(', ')}>
         {first ? <>{first.product}{rest.length > 0 && ` ${t('moreItems', { count: rest.length })}`}</> : t('noItems')}
       </p>
+      <LabStudyOrderNote status={item.status} scanAt={item.scan_at} orderCancelled={item.study_order_cancelled} />
       {item.status === 'clarification' && (
         <p className="rounded bg-amber-500/10 px-1.5 py-1 text-xs text-amber-800 dark:text-amber-400">
           {[item.clarification_reason && t(`reason.${item.clarification_reason}`), t('clarificationDays', { count: item.clarification_days ?? 0 })].filter(Boolean).join(' · ')}

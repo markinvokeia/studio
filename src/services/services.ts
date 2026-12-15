@@ -91,6 +91,22 @@ export async function getSalesServices(params: Omit<GetServicesParams, 'is_sales
     return getServices({ ...params, is_sales: true });
 }
 
+const CATALOG_FIRST_LOAD = 500;
+
+/**
+ * Catálogo completo, sin importar cuántos servicios tenga. Usarlo cuando la pantalla filtra
+ * o resuelve ids en memoria: con un límite fijo, lo que queda afuera desaparece sin error.
+ *
+ * Si no entra en la primera carga se pide entero de una vez: el endpoint ordena por fecha de
+ * alta, que tiene empates (importaciones), y paginar podría saltear o repetir filas.
+ */
+export async function getAllServices(params: Omit<GetServicesParams, 'page' | 'limit'> = {}): Promise<Service[]> {
+    const first = await getServices({ ...params, limit: CATALOG_FIRST_LOAD });
+    if (first.total <= first.items.length) return first.items;
+    const all = await getServices({ ...params, limit: first.total });
+    return all.items.length > 0 ? all.items : first.items;
+}
+
 /**
  * Prende o apaga la agenda online de un servicio.
  *
@@ -215,9 +231,14 @@ export async function getIncomeCategories(): Promise<MiscellaneousCategory[]> {
  */
 export async function fetchServicesByIds(ids: string[]): Promise<Service[]> {
     if (ids.length === 0) return [];
-    const { items } = await getSalesServices({ limit: 500 });
     const idSet = new Set(ids.map(String));
-    return items.filter((s) => idSet.has(String(s.id)));
+    const pick = (items: Service[]) => items.filter((s) => idSet.has(String(s.id)));
+
+    // Con la primera carga suele alcanzar; solo si falta alguno se pide el resto.
+    const { items, total } = await getSalesServices({ limit: CATALOG_FIRST_LOAD });
+    const found = pick(items);
+    if (found.length === idSet.size || total <= items.length) return found;
+    return pick(await getAllServices({ is_sales: true }));
 }
 
 /**

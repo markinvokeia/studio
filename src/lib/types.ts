@@ -4603,7 +4603,7 @@ export type StudyOrderEventType =
   | 'created' | 'updated' | 'submitted' | 'acknowledged'
   | 'scheduled' | 'rescheduled' | 'appointment_updated' | 'appointment_cancelled'
   | 'session_saved' | 'completed' | 'reopened' | 'cancelled'
-  | 'link_created' | 'patient_booked' | 'review_updated'
+  | 'link_created' | 'patient_booked' | 'review_updated' | 'lab_request_failed'
   | 'assigned' | 'unassigned'
   /** Cambio de estado: `metadata.from` → `metadata.to`. */
   | 'status_changed';
@@ -5694,7 +5694,8 @@ export interface LabRequestArticle {
   quantity: number;
 }
 
-export type LabRequestStatus = 'received' | 'clarification' | 'validated' | 'assigned' | 'cancelled';
+/** `pipeline`: la clínica confirmó la orden y todavía falta el escaneo. */
+export type LabRequestStatus = 'pipeline' | 'received' | 'clarification' | 'validated' | 'assigned' | 'cancelled';
 export type LabRequestChannel = 'whatsapp' | 'phone' | 'email' | 'in_person' | 'ci_referral';
 export type LabRequestOrigin = 'new' | 'repeat' | 'reprint';
 export type LabClarificationReason = 'missing_scan' | 'missing_indications' | 'missing_data' | 'missing_payer' | 'other';
@@ -5864,8 +5865,10 @@ export interface LabRequestDetail {
   request_number: string;
   version: number;
   status: LabRequestStatus;
-  doctor_id: string;
-  doctor: { id: string; name: string; phone: string | null; email: string | null; segment: LabCustomerSegment | null };
+  /** Null si la orden de la clínica no tiene un odontólogo con ficha: se completa antes de validar. */
+  doctor_id: string | null;
+  /** Sin ficha, `name` es el que figura en la orden (o vacío). */
+  doctor: { id: string | null; name: string; phone: string | null; email: string | null; segment: LabCustomerSegment | null };
   patient_id: string | null;
   patient_name: string | null;
   patient_document: string | null;
@@ -5876,6 +5879,9 @@ export interface LabRequestDetail {
   channel: LabRequestChannel | null;
   study_order_id: string | null;
   study_order_number: string | null;
+  study_order_status: string | null;
+  /** En Pipeline: la cita de la orden, en hora de la clínica. */
+  scan_at: string | null;
   agreement: LabAgreement | null;
   required_date: string | null;
   received_at: string;
@@ -5899,7 +5905,9 @@ export interface LabRequestListItem {
   received_at: string;
   required_date: string | null;
   next_due_date: string | null;
-  doctor_name: string;
+  doctor_id: string | null;
+  /** Sin ficha (`doctor_id` null), el que figura en la orden. */
+  doctor_name: string | null;
   doctor_segment: LabCustomerSegment | null;
   patient_name: string | null;
   patient_document: string | null;
@@ -5908,6 +5916,10 @@ export interface LabRequestListItem {
   channel: LabRequestChannel | null;
   clarification_reason: LabClarificationReason | null;
   clarification_days: number | null;
+  /** En Pipeline: la cita de la orden, en hora de la clínica. */
+  scan_at: string | null;
+  /** La clínica anuló la orden de la que viene. */
+  study_order_cancelled: boolean;
   items: { id: string; product: string; specifications: string | null; origin: LabRequestOrigin; quantity: number }[];
   attachments_count: number;
 }
@@ -5936,7 +5948,7 @@ export interface LabRequestSavePayload {
   id: string;
   /** Sólo al editar: si otro la guardó mientras tanto, el servidor responde LAB_REQUEST_CONFLICT. */
   version?: number;
-  doctor_id: string;
+  doctor_id: string | null;
   patient_id: string | null;
   patient_name: string | null;
   patient_document: string | null;

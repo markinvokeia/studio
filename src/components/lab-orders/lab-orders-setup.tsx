@@ -28,7 +28,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { api, isAbortError, REQUEST_TIMEOUT_MS } from '@/services/api';
 import { fetchLabCategories, searchLaboratories } from '@/services/lab-orders';
-import { createSalesService, getIncomeCategories, getSalesServices, setServiceIsLab } from '@/services/services';
+import { createSalesService, getIncomeCategories, getAllServices, getSalesServices, setServiceIsLab } from '@/services/services';
 
 import { BUSINESS_CONFIG_PERMISSIONS, LAB_ORDERS_PERMISSIONS, PURCHASES_PERMISSIONS, SALES_PERMISSIONS } from '@/constants/permissions';
 import { API_ROUTES } from '@/constants/routes';
@@ -482,8 +482,8 @@ export function LabServicesDialog({ open, onOpenChange, onChanged }: {
     setSearch('');
     setCreating(null);
     changedRef.current = false;
-    getSalesServices({ limit: 500 })
-      .then(({ items }) => {
+    getAllServices({ is_sales: true })
+      .then((items) => {
         if (!active) return;
         // Los que ya son de laboratorio arriba; el resto por nombre.
         setServices(items

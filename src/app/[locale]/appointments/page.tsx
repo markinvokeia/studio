@@ -73,6 +73,7 @@ import { readAppointmentWalkIn } from '@/lib/appointment-walk-in';
 import { getDependantContactInfo } from '@/components/patients/patient-form-utils';
 import { getDateFnsLocale } from '@/lib/locale';
 import { cn, toLocalISOString } from '@/lib/utils';
+import { resolveAppointmentDoctor } from '@/lib/appointment-doctor';
 import { sumServicesDuration, withServiceDurations } from '@/lib/appointment-duration';
 import api, { REQUEST_TIMEOUT_MS, isTimeoutError } from '@/services/api';
 import { getErrorMessage } from '@/lib/error-utils';
@@ -380,6 +381,8 @@ function inlineDraftAccentColor(draft: InlineAppointmentDraftState): string | un
 const colorIdByHex = new Map(GOOGLE_CALENDAR_COLORS.map(c => [c.hex.toLowerCase(), c.id]));
 const UNASSIGNED_CALENDAR_GROUP_ID = '__calendar-items-unassigned__';
 const CALENDAR_ITEMS_DOCTOR_GROUP_ID = '__calendar-items-doctor-column__';
+/** Columna de las citas cuyo doctor no está en la lista cargada (p. ej. odontólogos derivantes). */
+const OTHER_DOCTORS_GROUP_ID = '__other-doctors__';
 
 function getGoogleCalendarColorId(value?: string | null): string | undefined {
     const rawColor = (value || '').trim();
@@ -1040,6 +1043,8 @@ export default function AppointmentsPage() {
     const [pendingScope, setPendingScope] = React.useState<CalendarItemScope>('occurrence');
 
     const [selectedDoctorIds, setSelectedDoctorIds] = React.useState<string[]>([]);
+    /** Doctores que ofrece el filtro. Una cita puede ser de otro (un odontólogo derivante). */
+    const knownDoctorIds = React.useMemo(() => new Set(doctors.map((d) => String(d.id))), [doctors]);
     const [groupBy, setGroupBy] = React.useState<CalendarGroupBy>('none');
     const [currentView, setCurrentView] = React.useState<CalendarView>('month');
 
@@ -2241,7 +2246,7 @@ export default function AppointmentsPage() {
         const end = endStr ? parseISO(endStr.replace(/Z$/, '')) : addMinutes(start, 30);
         let durationMin = Math.round((end.getTime() - start.getTime()) / 60000);
         if (!Number.isFinite(durationMin) || durationMin <= 0) durationMin = 30;
-        const doctor = doctors.find((d) => String(d.id) === String(appointment.doctorId)) ?? null;
+        const doctor = resolveAppointmentDoctor(appointment, doctors);
         const calendar = calendars.find((c) => String(c.id) === String(appointment.calendar_source_id)) ?? null;
         // Las citas importadas de Google llegan sin paciente y el mapeo deja 'N/A':
         // sin id el selector tiene que verse vacío, no con ese texto.
@@ -2263,7 +2268,7 @@ export default function AppointmentsPage() {
         const context = calendarMode === 'custom'
             ? { groupBy: 'calendar' as const, value: String(appointment.calendar_source_id) }
             : groupBy === 'doctor'
-                ? { groupBy: 'doctor' as const, value: String(appointment.doctorId) }
+                ? { groupBy: 'doctor' as const, value: knownDoctorIds.has(String(appointment.doctorId)) ? String(appointment.doctorId) : OTHER_DOCTORS_GROUP_ID }
                 : groupBy === 'calendar'
                     ? { groupBy: 'calendar' as const, value: String(appointment.calendar_source_id) }
                     : undefined;
@@ -2302,7 +2307,7 @@ export default function AppointmentsPage() {
             });
         }
         return true;
-    }, [calendarSettings?.inline_appointment_creation, currentView, doctors, calendars, services, groupBy, calendarMode, isCustomMode, t]);
+    }, [calendarSettings?.inline_appointment_creation, currentView, doctors, calendars, services, groupBy, calendarMode, isCustomMode, knownDoctorIds, t]);
 
     // Edit an existing appointment: inline edit card when the inline-creation
     // preference is on (and on a time-grid view), otherwise the modal form.
@@ -4263,7 +4268,9 @@ export default function AppointmentsPage() {
             .filter((appt) => {
                 if (isBulkMode) return true;
                 const id = String(appt.doctorId || '');
-                if (!id) return true;
+                // Solo se oculta a quien se puede desmarcar: los derivantes no están en el
+                // filtro (son miles) y sus citas quedarían invisibles sin forma de verlas.
+                if (!id || !knownDoctorIds.has(id)) return true;
                 return selectedDoctorIdSet.has(id);
             })
             .filter((appt) => {
@@ -4315,7 +4322,7 @@ export default function AppointmentsPage() {
                         label: buildEventLabel(appt, start, eventLabelFormat, noneLabel),
                         start,
                         end,
-                        doctorGroupId: appt.doctorId || undefined,
+                        doctorGroupId: appt.doctorId && !knownDoctorIds.has(String(appt.doctorId)) ? OTHER_DOCTORS_GROUP_ID : appt.doctorId || undefined,
                         calendarGroupId: matchedCalendar?.id || appt.calendar_source_id || undefined,
                         data: { ...appt, kind: 'appointment' as const },
                         // Una cita completada, cancelada o ausente no se arrastra: puede
@@ -4370,7 +4377,12 @@ export default function AppointmentsPage() {
             .filter((event): event is NonNullable<typeof event> => event !== null);
 
         return [...events, ...reminderEvents];
-    }, [appointments, calendars, reminders, selectedCalendarIds, selectedDoctorIds, eventLabelFormat, colorByStatus, statusDisplayMatrix, statusDisplayByCalendar, isBulkMode, user?.id, t, canUpdateAppointments]);
+    }, [appointments, calendars, reminders, selectedCalendarIds, selectedDoctorIds, knownDoctorIds, eventLabelFormat, colorByStatus, statusDisplayMatrix, statusDisplayByCalendar, isBulkMode, user?.id, t, canUpdateAppointments]);
+
+    const hasOtherDoctorsEvents = React.useMemo(
+        () => calendarEvents.some((event) => (event as { doctorGroupId?: string }).doctorGroupId === OTHER_DOCTORS_GROUP_ID),
+        [calendarEvents],
+    );
 
     const visibleCalendarItems = React.useMemo(
         () => reminders.filter((reminder) => {
@@ -4696,15 +4708,19 @@ export default function AppointmentsPage() {
             const doctorRanges = doctors.flatMap((doc) =>
                 blockVisibleDays.flatMap((day) => tagDay(day, effectiveSchedules, clinicWideExceptions, String(doc.id))),
             );
-            if (!hasVisibleCalendarItems) return doctorRanges;
+            const extraColumns = [
+                ...(hasOtherDoctorsEvents ? [OTHER_DOCTORS_GROUP_ID] : []),
+                ...(hasVisibleCalendarItems ? [CALENDAR_ITEMS_DOCTOR_GROUP_ID] : []),
+            ];
             return [
                 ...doctorRanges,
-                ...blockVisibleDays.flatMap((day) => tagDay(day, effectiveSchedules, clinicWideExceptions, CALENDAR_ITEMS_DOCTOR_GROUP_ID)),
+                ...extraColumns.flatMap((column) =>
+                    blockVisibleDays.flatMap((day) => tagDay(day, effectiveSchedules, clinicWideExceptions, column))),
             ];
         }
         // Non-grouped: a single clinic-wide timeline.
         return blockVisibleDays.flatMap((day) => tagDay(day, effectiveSchedules, clinicWideExceptions, undefined));
-    }, [blockUnavailable, blockingConfigured, currentView, groupBy, calendarMode, blockVisibleDays, effectiveSchedules, schedulesForSede, exceptionsForSede, timelineSede, calendars, doctors, hasVisibleCalendarItems, hasVisibleUnassignedItems]);
+    }, [blockUnavailable, blockingConfigured, currentView, groupBy, calendarMode, blockVisibleDays, effectiveSchedules, schedulesForSede, exceptionsForSede, timelineSede, calendars, doctors, hasOtherDoctorsEvents, hasVisibleCalendarItems, hasVisibleUnassignedItems]);
 
     const blockedFullDays = React.useMemo<Set<string>>(() => {
         if (!blockUnavailable || !blockingConfigured) return new Set();
@@ -4836,6 +4852,9 @@ export default function AppointmentsPage() {
                 value: doctor.id,
                 color: (doctor as any).color ?? undefined,
             }));
+        if (hasOtherDoctorsEvents) {
+            columns.push({ id: OTHER_DOCTORS_GROUP_ID, label: t('otherDoctors'), value: OTHER_DOCTORS_GROUP_ID });
+        }
         if (hasVisibleCalendarItems) {
             columns.push({
                 id: CALENDAR_ITEMS_DOCTOR_GROUP_ID,
@@ -4844,7 +4863,7 @@ export default function AppointmentsPage() {
             });
         }
         return columns;
-    }, [doctors, selectedDoctorIds, hasVisibleCalendarItems, tReminders]);
+    }, [doctors, selectedDoctorIds, hasOtherDoctorsEvents, hasVisibleCalendarItems, t, tReminders]);
 
     const calendarGroupingColumns = React.useMemo<CalendarGroupingColumn[]>(() => {
         const columns: CalendarGroupingColumn[] = calendars

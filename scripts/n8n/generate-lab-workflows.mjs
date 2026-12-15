@@ -203,7 +203,7 @@ SELECT CASE WHEN NOT ${can(ASSIGN)} THEN ${FORBIDDEN}
 const UPLOAD_GATE_SQL = `
 SELECT CASE WHEN NOT ${can(CREATE, UPDATE)} THEN ${FORBIDDEN}
        WHEN r.id IS NULL THEN ${fail('LAB_REQUEST_NOT_FOUND')}
-       WHEN r.status NOT IN ('received', 'clarification')
+       WHEN r.status NOT IN ('pipeline', 'received', 'clarification')
             THEN ${fail('LAB_REQUEST_NOT_EDITABLE', "jsonb_build_object('number', r.request_number)")}
        WHEN $3::text <> '' AND i.id IS NULL THEN ${fail('LAB_REQUEST_INVALID_DATA')}
        ELSE jsonb_build_object('ok', true, 'request_id', r.id,
@@ -243,7 +243,7 @@ const FILE_JOIN = `
 const DELETE_GATE_SQL = `
 SELECT CASE WHEN NOT ${can(UPDATE)} THEN ${FORBIDDEN}
        WHEN a.id IS NULL THEN ${fail('LAB_REQUEST_FILE_NOT_FOUND')}
-       WHEN r.status NOT IN ('received', 'clarification')
+       WHEN r.status NOT IN ('pipeline', 'received', 'clarification')
             THEN ${fail('LAB_REQUEST_NOT_EDITABLE', "jsonb_build_object('number', r.request_number)")}
        ELSE jsonb_build_object('ok', true, 'request_id', r.id, 'attachment_id', a.id, 'file_name', a.file_name) END AS result
 ${FILE_JOIN};`;

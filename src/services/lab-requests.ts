@@ -87,7 +87,7 @@ function toDetail(raw: any): LabRequestDetail {
     ...raw,
     version: Number(raw.version) || 1,
     sede_id: raw.sede_id != null ? Number(raw.sede_id) : null,
-    doctor: raw.doctor ?? { id: raw.doctor_id, name: '', phone: null, email: null, segment: null },
+    doctor: raw.doctor ?? { id: null, name: raw.study_order_doctor_name ?? '', phone: null, email: null, segment: null },
     patient: raw.patient ?? null,
     agreement: raw.agreement ?? null,
     received_at: toUtcIso(raw.received_at),

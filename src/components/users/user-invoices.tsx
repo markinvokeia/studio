@@ -47,7 +47,7 @@ import { cn, formatDate, formatDisplayDate, getDocumentFileName, toLocalISOStrin
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { api } from '@/services/api';
-import { getPurchaseServices, getSalesServices } from '@/services/services';
+import { getAllServices } from '@/services/services';
 import { SendDocumentEmailDialog, type EmailDocumentTarget } from '@/components/sales/send-document-email-dialog';
 import { InvoicePaymentDialog } from '@/components/invoices/invoice-payment-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -594,8 +594,8 @@ export function UserInvoices({ userId, mode = 'sales', onDataChange, refreshTrig
   const loadServices = React.useCallback(async () => {
     if (services.length > 0) return;
     try {
-      const data = await (isSales ? getSalesServices({ limit: 500 }) : getPurchaseServices({ limit: 500 }));
-      setServices(data.items || []);
+      const items = await getAllServices({ is_sales: isSales });
+      setServices(items);
     } catch { /* silent */ }
   }, [isSales, services.length]);
 

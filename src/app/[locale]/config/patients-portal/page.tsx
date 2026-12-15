@@ -75,7 +75,7 @@ import {
   updatePatientPortalConfig,
 } from '@/services/patient-portal-config';
 import { fetchPublicClinicInfo } from '@/services/public-clinic';
-import { getSalesServices } from '@/services/services';
+import { getAllServices } from '@/services/services';
 
 /**
  * Centinela del selector de servicio por defecto: Radix Select no acepta
@@ -125,7 +125,7 @@ export default function PatientsPortalConfigPage() {
   React.useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { items } = await getSalesServices({ limit: 500 });
+      const items = await getAllServices({ is_sales: true });
       if (!cancelled) setServices(items.filter((s) => s.is_active !== false));
     })();
     return () => {

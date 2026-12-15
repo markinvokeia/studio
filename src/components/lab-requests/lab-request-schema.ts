@@ -18,7 +18,7 @@ const articleSchema = z.object({
 /** Casi nada es obligatorio para guardar: la solicitud se completa después. */
 export function labRequestSchema(t: (key: string) => string) {
   return z.object({
-    doctor_id: z.string().min(1, t('doctorRequired')),
+    doctor_id: z.string(),
     doctor_name: z.string(),
     patient_id: z.string(),
     patient_name: z.string().max(255),
@@ -50,6 +50,9 @@ export function labRequestSchema(t: (key: string) => string) {
       /** Línea de la orden de estudio de la que sale; '' = ninguna. */
       study_order_item_id: z.string(),
     })),
+  }).superRefine((data, ctx) => {
+    // La clínica puede confirmar una orden sin odontólogo con ficha: se completa antes de validar.
+    if (!data.doctor_id && !data.study_order_id) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['doctor_id'], message: t('doctorRequired') });
   });
 }
 
@@ -99,8 +102,9 @@ export function labRequestFormValues(detail: LabRequestDetail | null, referral?:
     };
   }
   return {
-    doctor_id: detail.doctor_id,
-    doctor_name: detail.doctor.name,
+    doctor_id: detail.doctor_id ?? '',
+    // El de una orden sin ficha no está elegido: hay que buscarlo o darlo de alta.
+    doctor_name: detail.doctor_id ? detail.doctor.name : '',
     patient_id: detail.patient_id ?? '',
     patient_name: detail.patient?.name ?? detail.patient_name ?? '',
     patient_document: detail.patient_document ?? detail.patient?.document ?? '',
@@ -134,7 +138,7 @@ export function labRequestPayload(id: string, version: number | null, values: La
   return {
     id,
     ...(version != null ? { version } : {}),
-    doctor_id: values.doctor_id,
+    doctor_id: values.doctor_id || null,
     patient_id: values.patient_id || null,
     patient_name: text(values.patient_name),
     patient_document: text(values.patient_document),

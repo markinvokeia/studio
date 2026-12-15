@@ -32,7 +32,7 @@ Documento de diseño. Estado: **borrador para revisar** (2026-12-09).
 | Catálogo del laboratorio: familias, productos, especificaciones y vínculo con los artículos de FacturApp | Tiempos por etapa, retrabajo y cancelación de una OT |
 | Solicitud de pedido (NP) con varias líneas, adjuntos y validación de completitud | Despacho, remito, facturación y cobro (GAP-07 y GAP-08) |
 | Estados de la NP hasta **Asignada**, incluida la espera por aclaración | Sincronización con FacturApp (el modelo la deja preparada, ver §9) |
-| Bandeja de Ventas y pantalla de administración del catálogo | Creación automática de la NP desde una orden de estudio de CI |
+| Bandeja de Ventas y pantalla de administración del catálogo | Alerta de las NP en Pipeline que llevan muchos días sin escaneo |
 | Segmento del odontólogo visible en la NP | Cálculo del segmento (modelo OCD, fase 3) |
 
 ---
@@ -261,7 +261,7 @@ erDiagram
 | --- | --- | --- |
 | `id` | uuid | |
 | `request_number` | varchar(20) único | `NP-2026-000123` (secuencia propia, como `study_orders`) |
-| `doctor_id` | uuid FK `users` | **Obligatorio.** Odontólogo del maestro: los de FacturApp tienen el rol `derivante` (migración 191). Si no existe, se da de alta en el momento. |
+| `doctor_id` | uuid FK `users` | **Obligatorio**, salvo en una NP creada desde una orden de CI sin odontólogo con ficha: ahí se exige al validar. Odontólogo del maestro: los de FacturApp tienen el rol `derivante` (migración 191). Si no existe, se da de alta en el momento. |
 | `patient_id` | uuid FK `users` | Obligatorio para validar. Se puede guardar sin ficha mientras está en aclaración. |
 | `patient_name`, `patient_document` | | Copia de los datos tal como llegaron, como en `study_orders` |
 | `received_at_lab` | boolean | **Sede que recibe:** `true` = el laboratorio. No es una fila de `sedes`, porque aparecería en la agenda y en el portal. |
@@ -270,7 +270,7 @@ erDiagram
 | `study_order_id` | uuid FK `study_orders` | Orden de CI de origen (opcional) |
 | `agreement_id` | FK `lab_agreements` | Convenio (opcional) |
 | `required_date` | date | Fecha requerida. `NULL` = plazo estándar de cada producto. |
-| `status` | varchar | `received`, `clarification`, `validated`, `assigned`, `cancelled` (ver §6) |
+| `status` | varchar | `pipeline`, `received`, `clarification`, `validated`, `assigned`, `cancelled` (ver §6) |
 | `clarification_reason` | varchar | `missing_scan`, `missing_indications`, `missing_data`, `missing_payer`, `other` |
 | `clarification_note`, `clarification_since` | | Desde cuándo está en espera |
 | `internal_notes` | text | Notas de Ventas (no las ve el odontólogo) |
@@ -327,6 +327,9 @@ Historial con quién y cuándo, como `study_order_events`. Tipos: `created`, `up
 ```mermaid
 stateDiagram-v2
     [*] --> received: Ventas carga la NP
+    [*] --> pipeline: CI confirma una orden con trabajos de laboratorio
+    pipeline --> received: se completa la orden de CI (o a mano)
+    pipeline --> cancelled: CI anula la orden (o a mano)
     received --> clarification: falta un dato (motivo obligatorio)
     clarification --> received: llegó la respuesta
     received --> validated: no falta nada
@@ -344,7 +347,7 @@ stateDiagram-v2
   - al menos una línea;
   - en cada línea: el producto, las especificaciones obligatorias según el producto y su `visible_when`, que ninguna opción sea incompatible según `allowed_option_codes` y `option_rules`, los archivos obligatorios y las indicaciones.
 - El **pagador por concepto** también es obligatorio en L01.1, pero se suma cuando se cierre GAP-08. El motivo `missing_payer` ya queda reservado.
-- **«Preaviso de CI»** (Pipeline) no entra en esta tarea, porque depende de crear la NP automáticamente desde la orden de estudio.
+- **Pipeline** es el preaviso de CI: ver §6.2.
 - **Motivo de la aclaración:** se elige siempre (no viene uno marcado) y con «Otro motivo» el detalle es obligatorio. Lo comprueba también el servidor (migración 201).
 - **Plazo de la aclaración (GAP-02):** se guarda `clarification_since` y la bandeja muestra los días en espera. El aviso y la cancelación automáticos esperan el protocolo que apruebe Ventas.
 
@@ -362,6 +365,21 @@ stateDiagram-v2
 
 Las tres reglas (OT por trabajo, NP entera, dos permisos) son la **propuesta en uso** para GAP-O2C-03 y falta que el laboratorio las firme en el acta G1.
 
+### 6.2 Pipeline desde Clínica Imagen
+
+Al confirmar una orden de CI con algún trabajo de laboratorio se crea sola una NP en **Pipeline**, con la referencia de la orden (migración 202). El taller ve el trabajo antes del escaneo.
+
+- **Qué es un trabajo de laboratorio:** un servicio con equivalencia activa en `lab_referral_products` (migración 197). Si la orden no tiene ninguno, no se crea nada. Las equivalencias son un borrador y **las tiene que validar el Lab antes de producción**.
+- **Dónde:** un trigger de `study_orders` (`study_order_to_lab`), así vale por cualquier camino que confirme la orden. La unicidad la da `uq_lab_requests_study_order`.
+- **Un error del laboratorio nunca frena a la clínica:** la orden se confirma igual, queda `lab_request_failed` en su historial y se puede usar «Derivar al laboratorio», que crea la NP en Recibida.
+- **Pipeline → Recibida:** al completarse la orden, o a mano. Ahí empieza a correr el plazo estándar (`received_at`). Mientras tanto se muestra la cita de la orden.
+- **Orden anulada:** la NP en Pipeline se cancela; la que ya avanzó sigue igual, con un aviso.
+- **Sede:** si la orden no la tenía, se copia cuando se define al agendar.
+- En Pipeline se puede editar, adjuntar y cancelar, pero no validar.
+- Las órdenes confirmadas antes de la 202 no crean NP: se derivan a mano.
+
+El borrador del acta (GAP-O2C-04) proponía quitar este estado; la v5 y la tarea L07 lo piden. Hay que corregir el acta antes de firmarla.
+
 ---
 
 ## 7. Bandeja y pantallas
@@ -369,7 +387,7 @@ Las tres reglas (OT por trabajo, NP entera, dos permisos) son la **propuesta en 
 ### Bandeja de solicitudes (`/lab-requests`)
 
 - **Lista** con columnas: número, fecha de recepción, odontólogo con su segmento, paciente, sede, canal, trabajos (resumen), fecha requerida o estándar, estado, días en aclaración y cantidad de adjuntos.
-- **Filtros:** estado (por defecto, Recibidas, En espera de aclaración y Validadas sin asignar), canal, sede, odontólogo y rango de fechas.
+- **Filtros:** estado (por defecto, Pipeline, Recibidas, En espera de aclaración y Validadas sin asignar), canal, sede, odontólogo y rango de fechas.
 - **Búsqueda** por número, paciente, cédula u odontólogo.
 - **Detalle** en un panel lateral, con las mismas pestañas y la misma línea de etapas que las órdenes de estudio (`VerticalTabStrip`, `StageStepper`): cabecera (número, paciente, odontólogo, estado y entrega más próxima) y acciones siempre a la vista. *Trabajos* lleva las etapas, la aclaración con el contacto del odontólogo, los faltantes (cada uno abre el formulario en ese campo), los datos del pedido (columna propia si el panel es ancho, plegados si no) y los trabajos; *Archivos*, todo agrupado por trabajo con vista previa de fotos y PDF; *Historial*, los cambios. Reabrir y Cancelar están en «⋯».
 - **Tablero** (opcional, se recuerda por navegador): una columna por estado, con la misma búsqueda y los mismos filtros. Arrastrar una tarjeta ejecuta la misma acción que el botón del detalle, con sus permisos; aclaración y cancelación piden motivo y Asignada pide los responsables.
@@ -432,6 +450,8 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
   5. **Migración 198** (`198_20261215_lab-work-orders.sql`): asignación a producción y OT (§6.1).
   6. **Migración 199** (`199_20261215_lab-work-orders-view.sql`): vista de las OT.
   7. **Migración 200** (`200_20261215_lab-work-orders-board.sql`): tramos de entrega del tablero de OT. No cambia el flujo de n8n.
+  8. **Migración 201** (`201_20261215_lab-clarification-reason.sql`): detalle obligatorio con «Otro motivo».
+  9. **Migración 202** (`202_20261215_lab-request-pipeline.sql`): Pipeline desde Clínica Imagen (§6.2).
 - **Funciones SQL:**
   - `lab_catalog_tree()`: familias → productos → especificaciones → opciones → reglas, para la cascada.
   - `lab_request_save(jsonb, actor)`: alta y edición; reescribe las líneas solo si cambiaron.
