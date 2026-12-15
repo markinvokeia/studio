@@ -1,10 +1,11 @@
 {
   "id": "lab-work-orders",
-  "summary": "Imagen Lab work order list.",
+  "summary": "Imagen Lab work orders, as a list or a board.",
   "purpose": "Shows the works assigned to production: what to make, for when and who is in charge. Each order comes from one work of a request.",
   "tips": [
     "Orders are not created here: they are born when a validated request is assigned with “Assign to production”, one per work.",
     "The list starts with the earliest due date; orders without a date go last. Below the status you can see how long until the due date or how many days overdue.",
+    "“Board” shows the orders in columns by due date: Overdue, Due today, Next 7 days (not counting today), Later and No date. It is only for viewing: cards can't be dragged.",
     "To see only your own, choose “My orders” in the person in charge filter.",
     "This screen is read-only: neither the person in charge nor the status can be changed.",
     "It is different from “Lab Orders” (Patients menu), where the clinic tracks works sent to external labs."
@@ -17,6 +18,14 @@
     "lab-work-orders.filter.search": {
       "label": "Search",
       "description": "Searches by order or request number, work, dentist, patient or ID number."
+    },
+    "lab-work-orders.filter.view": {
+      "label": "List or Board",
+      "description": "Switches between the table and the columns by due date. Remembered in that browser."
+    },
+    "lab-work-orders.section.board": {
+      "label": "Board",
+      "description": "One column per due date range with how many there are. Clicking a card opens the detail."
     },
     "lab-work-orders.filter.responsible": {
       "label": "Person in charge",

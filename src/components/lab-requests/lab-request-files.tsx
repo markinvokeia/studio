@@ -6,12 +6,13 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { ConfirmActionDialog } from '@/components/ui/confirm-action-dialog';
+import { FileViewerDialog } from '@/components/ui/image-viewer';
 
 import { useAsyncAction } from '@/hooks/use-async-action';
 import { useToast } from '@/hooks/use-toast';
 import { LAB_FILE_ACCEPT, LAB_FILE_MAX_MB, labFileKind, labFileProblem } from '@/lib/lab-requests';
 import { cn, formatUtcDateTime } from '@/lib/utils';
-import { REQUEST_TIMEOUT_MS } from '@/services/api';
+import { REQUEST_TIMEOUT_MS, isAbortError } from '@/services/api';
 import { deleteLabRequestFile, fetchLabRequest, fetchLabRequestFile, uploadLabRequestFile } from '@/services/lab-requests';
 
 import type { LabRequestAttachment, LabRequestDetail } from '@/lib/types';
@@ -20,14 +21,25 @@ function formatSize(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function FileRow({ name, meta, children }: { name: string; meta?: string; children?: React.ReactNode }) {
+interface FileRowProps {
+  name: string;
+  meta?: string;
+  /** Tocar el nombre abre la vista previa. */
+  onOpen?: () => void;
+  openLabel?: string;
+  children?: React.ReactNode;
+}
+
+function FileRow({ name, meta, onOpen, openLabel, children }: FileRowProps) {
   const kind = labFileKind(name);
   const Icon = kind === 'photo' ? ImageIcon : kind === 'pdf' ? FileText : kind === 'stl' ? Box : Paperclip;
   return (
     <li className="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1.5">
       <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm" title={name}>{name}</p>
+        {onOpen ? (
+          <button type="button" onClick={onOpen} aria-label={openLabel} title={name} className="block max-w-full truncate rounded text-left text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{name}</button>
+        ) : <p className="truncate text-sm" title={name}>{name}</p>}
         {meta && <p className="truncate text-[11px] text-muted-foreground">{meta}</p>}
       </div>
       <div className="flex shrink-0 items-center">{children}</div>
@@ -131,41 +143,28 @@ function saveBlob(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-/** Archivos en el detalle: descargar, agregar y quitar. */
-export function LabRequestFilesSection({
-  requestId, itemId = null, attachments, canEdit, onChanged,
-}: {
+interface FileListProps {
   requestId: string;
-  /** Archivos de un trabajo; null = de toda la solicitud. */
-  itemId?: string | null;
   attachments: LabRequestAttachment[];
   canEdit: boolean;
+  /** Hay una subida en curso. */
+  disabled?: boolean;
   onChanged: (detail: LabRequestDetail) => void;
-}) {
+}
+
+/** Lo que el navegador sabe mostrar: PDF e imágenes, menos HEIC. */
+function previewKind(name: string): 'image' | 'pdf' | null {
+  const kind = labFileKind(name);
+  if (kind === 'pdf') return 'pdf';
+  return kind === 'photo' && !/\.heic$/i.test(name) ? 'image' : null;
+}
+
+/** Archivos ya subidos: ver (fotos y PDF), descargar y quitar. */
+export function LabRequestFileList({ requestId, attachments, canEdit, disabled, onChanged }: FileListProps) {
   const t = useTranslations('LabRequestsPage.files');
-  const { toast } = useToast();
+  const tViewer = useTranslations('FileViewer');
   const [toDelete, setToDelete] = React.useState<LabRequestAttachment | null>(null);
   const [downloadingId, setDownloadingId] = React.useState<number | null>(null);
-
-  const refresh = () => {
-    // Pudo guardarse una parte: se muestra lo que quedó. El aviso del error ya se ve.
-    fetchLabRequest(requestId).then(onChanged).catch(() => undefined);
-  };
-
-  const upload = useAsyncAction(
-    async (files: File[]) => {
-      let last: LabRequestDetail | null = null;
-      for (const file of files) {
-        last = await uploadLabRequestFile(requestId, file, itemId, { timeoutMs: REQUEST_TIMEOUT_MS.longRunning });
-      }
-      return last;
-    },
-    {
-      onSuccess: (detail) => { if (detail) onChanged(detail); toast({ title: t('uploadedToast') }); },
-      onError: refresh,
-      errorTitle: t('uploadError'),
-    },
-  );
 
   const remove = useAsyncAction(
     (attachment: LabRequestAttachment) => deleteLabRequestFile(requestId, attachment.id, { timeoutMs: REQUEST_TIMEOUT_MS.mutation }),
@@ -187,49 +186,81 @@ export function LabRequestFilesSection({
     { errorTitle: t('downloadError') },
   );
 
-  if (!canEdit && attachments.length === 0) return <p className="text-sm text-muted-foreground">{t('empty')}</p>;
+  // --- Vista previa ------------------------------------------------------------
+  const [viewing, setViewing] = React.useState<LabRequestAttachment | null>(null);
+  const [viewerOpen, setViewerOpen] = React.useState(false);
+  const [retryKey, setRetryKey] = React.useState(0);
+  const [preview, setPreview] = React.useState<{ url: string | null; failed: boolean }>({ url: null, failed: false });
+  React.useEffect(() => {
+    if (!viewing) return undefined;
+    const controller = new AbortController();
+    let url: string | null = null;
+    setPreview({ url: null, failed: false });
+    fetchLabRequestFile(requestId, viewing.id, { signal: controller.signal, timeoutMs: REQUEST_TIMEOUT_MS.longRunning })
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        // El servidor puede mandarlo como binario genérico, y así el navegador lo descarga en vez de mostrarlo.
+        url = URL.createObjectURL(previewKind(viewing.file_name) === 'pdf' ? new Blob([blob], { type: 'application/pdf' }) : blob);
+        setPreview({ url, failed: false });
+      })
+      .catch((error) => { if (!isAbortError(error)) setPreview({ url: null, failed: true }); });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [viewing, requestId, retryKey]);
+
+  if (attachments.length === 0) return null;
 
   return (
-    <div className="space-y-1.5">
-      {attachments.length > 0 && (
-        <ul className="space-y-1.5">
-          {attachments.map((a) => (
-            <FileRow key={a.id} name={a.file_name} meta={a.created_at ? formatUtcDateTime(a.created_at) : undefined}>
+    <>
+      <ul className="space-y-1.5">
+        {attachments.map((a) => (
+          <FileRow
+            key={a.id}
+            name={a.file_name}
+            meta={a.created_at ? formatUtcDateTime(a.created_at) : undefined}
+            openLabel={`${tViewer('open')}: ${a.file_name}`}
+            onOpen={previewKind(a.file_name) ? () => { setViewing(a); setViewerOpen(true); } : undefined}
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              aria-label={t('download', { name: a.file_name })}
+              title={tViewer('download')}
+              onClick={() => download.run(a)}
+              disabled={download.isPending}
+            >
+              {downloadingId === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+            </Button>
+            {canEdit && (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
-                aria-label={t('download', { name: a.file_name })}
-                onClick={() => download.run(a)}
-                disabled={download.isPending}
+                className="h-7 w-7 hover:bg-destructive/10 hover:text-destructive"
+                aria-label={t('remove', { name: a.file_name })}
+                onClick={() => setToDelete(a)}
+                disabled={remove.isPending || disabled}
               >
-                {downloadingId === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                <Trash2 className="h-3.5 w-3.5" />
               </Button>
-              {canEdit && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={t('remove', { name: a.file_name })}
-                  onClick={() => setToDelete(a)}
-                  disabled={remove.isPending || upload.isPending}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </FileRow>
-          ))}
-        </ul>
-      )}
-      {upload.isPending && (
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          {t('uploading')}
-        </p>
-      )}
-      {canEdit && <DropZone helpId="lab-requests.btn.upload-file" disabled={upload.isPending} onFiles={(files) => void upload.run(files)} />}
+            )}
+          </FileRow>
+        ))}
+      </ul>
+      <FileViewerDialog
+        open={viewerOpen}
+        onClose={() => setViewerOpen(false)}
+        name={viewing?.file_name}
+        kind={previewKind(viewing?.file_name ?? '') ?? 'other'}
+        url={preview.url}
+        isLoading={!preview.url && !preview.failed}
+        error={preview.failed ? tViewer('loadError') : null}
+        onRetry={() => setRetryKey((k) => k + 1)}
+      />
       <ConfirmActionDialog
         open={toDelete !== null}
         onOpenChange={(open) => { if (!open) setToDelete(null); }}
@@ -240,6 +271,56 @@ export function LabRequestFilesSection({
         onConfirm={() => { if (toDelete) void remove.run(toDelete); }}
         isPending={remove.isPending}
       />
+    </>
+  );
+}
+
+interface FileUploadProps {
+  requestId: string;
+  /** Archivos de un trabajo; null = de toda la solicitud. */
+  itemId: string | null;
+  onChanged: (detail: LabRequestDetail) => void;
+  onUploadingChange: (uploading: boolean) => void;
+  /** A dónde van: el selector de destino. */
+  children?: React.ReactNode;
+}
+
+/** Agregar archivos a una solicitud ya guardada: se suben en el momento. */
+export function LabRequestFileUpload({ requestId, itemId, onChanged, onUploadingChange, children }: FileUploadProps) {
+  const t = useTranslations('LabRequestsPage.files');
+  const { toast } = useToast();
+
+  const upload = useAsyncAction(
+    async (files: File[]) => {
+      onUploadingChange(true);
+      try {
+        let last: LabRequestDetail | null = null;
+        for (const file of files) {
+          last = await uploadLabRequestFile(requestId, file, itemId, { timeoutMs: REQUEST_TIMEOUT_MS.longRunning });
+        }
+        return last;
+      } finally {
+        onUploadingChange(false);
+      }
+    },
+    {
+      onSuccess: (detail) => { if (detail) onChanged(detail); toast({ title: t('uploadedToast') }); },
+      // Pudo guardarse una parte: se muestra lo que quedó. El aviso del error ya se ve.
+      onError: () => { fetchLabRequest(requestId).then(onChanged).catch(() => undefined); },
+      errorTitle: t('uploadError'),
+    },
+  );
+
+  return (
+    <div className="space-y-2">
+      {children}
+      <DropZone helpId="lab-requests.btn.upload-file" disabled={upload.isPending} onFiles={(files) => void upload.run(files)} />
+      {upload.isPending && (
+        <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          {t('uploading')}
+        </p>
+      )}
     </div>
   );
 }

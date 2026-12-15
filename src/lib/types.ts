@@ -5703,7 +5703,8 @@ export type LabRequestSort = 'received_desc' | 'received_asc' | 'due_asc';
 
 /** Algo que falta para validar una solicitud (lab_request_missing). */
 export interface LabRequestMissing {
-  code: 'doctor' | 'patient' | 'patient_document' | 'sede' | 'channel' | 'items' | 'specification' | 'teeth' | 'file' | 'indications';
+  /** `product` (un trabajo sin producto) solo lo detecta el formulario: así no se puede guardar. */
+  code: 'doctor' | 'patient' | 'patient_document' | 'sede' | 'channel' | 'items' | 'product' | 'specification' | 'teeth' | 'file' | 'indications';
   item_id?: string;
   product?: string;
   label?: string;
@@ -5736,7 +5737,8 @@ export interface LabWorkOrder {
   assigned_by_name: string | null;
 }
 
-export type LabWorkOrderDue = 'overdue' | 'today' | 'week' | 'none';
+/** `week` incluye hoy (filtro de la lista); `next` y `later` son columnas del tablero. */
+export type LabWorkOrderDue = 'overdue' | 'today' | 'week' | 'next' | 'later' | 'none';
 export type LabWorkOrderSort = 'due_asc' | 'assigned_desc';
 
 export interface LabWorkOrderFilters {

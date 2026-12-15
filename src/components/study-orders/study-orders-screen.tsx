@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { ColumnFiltersState, PaginationState, RowSelectionState } from '@tanstack/react-table';
-import { ArrowUpDown, ClipboardList, FileUp, Globe, Inbox, LayoutList, MessageCircle, Pencil, PlusCircle, RefreshCw, Search, SquareKanban, UserCheck, UserPlus, UserRound, UserX, Users, X } from 'lucide-react';
+import { ArrowUpDown, ClipboardList, FileUp, Globe, Inbox, MessageCircle, Pencil, UserCheck, UserPlus, UserRound, UserX, Users, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -13,14 +13,15 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataCard } from '@/components/ui/data-card';
 import { DataTable } from '@/components/ui/data-table';
-import { DataTableToolbarCompactProvider, useCompactWidth, useDataTableToolbarCompact } from '@/components/ui/data-table-toolbar-context';
-import { Input } from '@/components/ui/input';
+import { useDataTableToolbarCompact } from '@/components/ui/data-table-toolbar-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { TwoPanelLayout, useNarrowMode } from '@/components/layout/two-panel-layout';
 
 import { StudyOrderColumnsWrapper } from '@/app/[locale]/study-orders/columns';
-import { BoardDetailDrawer } from './board-detail-drawer';
+import { BoardDetailDrawer } from '@/components/board/board-detail-drawer';
+import { BoardToolbar } from '@/components/board/board-toolbar';
+import { useViewMode, ViewModeSwitch, type ViewMode } from '@/components/board/view-mode-switch';
 import { StudyOrderAssignDialog, isStudyOrderAssignable } from './study-order-assign-dialog';
 import { StudyOrderBoard, type BoardCapabilities, type BoardMove } from './study-order-board';
 import { StudyOrderDetailPanel } from './study-order-detail-panel';
@@ -232,45 +233,6 @@ function AssignedFilter({ value, onChange }: { value: StudyOrderAssignedFilter; 
     );
 }
 
-export type StudyOrdersViewMode = 'list' | 'board';
-
-/** Lista o Estados (tablero). */
-function ViewModeSwitch({ value, onChange }: { value: StudyOrdersViewMode; onChange: (mode: StudyOrdersViewMode) => void }) {
-    const t = useTranslations('StudyOrdersPage.view');
-    const options: { mode: StudyOrdersViewMode; icon: React.ComponentType<{ className?: string }>; label: string }[] = [
-        { mode: 'list', icon: LayoutList, label: t('list') },
-        { mode: 'board', icon: SquareKanban, label: t('board') },
-    ];
-    return (
-        // Resaltado con el color de la marca: es lo que cambia toda la pantalla, tiene que verse.
-        <div
-            className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg border border-primary/30 bg-primary/5 p-1 shadow-sm"
-            role="group"
-            aria-label={t('label')}
-        >
-            {options.map(({ mode, icon: Icon, label }) => (
-                <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={value === mode}
-                    title={label}
-                    onClick={() => onChange(mode)}
-                    className={cn(
-                        'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors',
-                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        value === mode
-                            ? 'bg-primary text-primary-foreground shadow'
-                            : 'text-primary/80 hover:bg-primary/10 hover:text-primary',
-                    )}
-                >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">{label}</span>
-                </button>
-            ))}
-        </div>
-    );
-}
-
 /** Criterios de "Ordenar por" (lista y tablero), en el orden en que se ofrecen. */
 const BOARD_SORTS: StudyOrderBoardSort[] = [
     'priority', 'submitted_at:desc', 'submitted_at:asc', 'patient_name:asc', 'patient_name:desc',
@@ -319,75 +281,6 @@ function BoardSortSelect({ value, onChange, showDoctor }: { value: StudyOrderBoa
                 ))}
             </SelectContent>
         </Select>
-    );
-}
-
-interface BoardToolbarProps {
-    search: string;
-    onSearchChange: (value: string) => void;
-    sort: StudyOrderBoardSort;
-    onSortChange: (value: StudyOrderBoardSort) => void;
-    /** Ofrecer ordenar por doctor (solo en la bandeja de la clínica). */
-    showDoctorSort: boolean;
-    onRefresh: () => void;
-    isRefreshing: boolean;
-    onCreate?: () => void;
-    /** Acciones junto a "Nueva orden" (importar). */
-    createActions?: React.ReactNode;
-    /** Filtros de la página (origen, responsable). */
-    extra?: React.ReactNode;
-}
-
-/**
- * Barra del tablero: búsqueda, filtros, orden y actualizar. Como la de la lista, mide su propio
- * ancho: si no entra pasa a la línea siguiente y, muy angosta, queda solo con íconos.
- */
-function BoardToolbar({ search, onSearchChange, sort, onSortChange, showDoctorSort, onRefresh, isRefreshing, onCreate, createActions, extra }: BoardToolbarProps) {
-    const t = useTranslations('StudyOrdersPage');
-    const tToolbar = useTranslations('DataTableToolbar');
-    const rootRef = React.useRef<HTMLDivElement>(null);
-    const compact = useCompactWidth(rootRef);
-    return (
-        <DataTableToolbarCompactProvider value={compact}>
-            <div ref={rootRef} className="flex flex-wrap items-center gap-2">
-                <div className="flex min-w-[12rem] flex-1 items-center gap-2">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                        <Input
-                            value={search}
-                            onChange={(e) => onSearchChange(e.target.value)}
-                            placeholder={t('searchPlaceholder')}
-                            title={t('searchHelp')}
-                            className="h-9 w-full pl-9 pr-9"
-                            aria-label={t('searchHelp')}
-                        />
-                        {search && (
-                            <Button variant="ghost" onClick={() => onSearchChange('')}
-                                className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground">
-                                <X className="h-4 w-4" />
-                                <span className="sr-only">{tToolbar('clear')}</span>
-                            </Button>
-                        )}
-                    </div>
-                    {onCreate && (
-                        <Button className={cn('h-9 shrink-0', compact ? 'w-9 px-0' : 'gap-1.5 px-3')} onClick={onCreate}
-                            aria-label={t('newOrder')} title={t('newOrder')}>
-                            <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                            {!compact && <span>{t('newOrder')}</span>}
-                        </Button>
-                    )}
-                    {createActions}
-                </div>
-                <div className="flex max-w-full flex-wrap items-center gap-2">
-                    {extra}
-                    <BoardSortSelect value={sort} onChange={onSortChange} showDoctor={showDoctorSort} />
-                    <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" onClick={onRefresh} disabled={isRefreshing}
-                        aria-label={tToolbar('refresh')} title={tToolbar('refresh')}>
-                        <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-                    </Button>
-                </div>
-            </div>
-        </DataTableToolbarCompactProvider>
     );
 }
 
@@ -582,18 +475,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const [assigningOrder, setAssigningOrder] = React.useState<{ id: string; order_number: string; assigned_to?: string | null } | null>(null);
 
     // Vista: lista o Estados (tablero). Se recuerda por bandeja.
-    const viewStorageKey = `study-orders-view:${scope}`;
-    const [viewMode, setViewModeState] = React.useState<StudyOrdersViewMode>('list');
-    React.useEffect(() => {
-        try {
-            const stored = localStorage.getItem(viewStorageKey);
-            if (stored === 'list' || stored === 'board') setViewModeState(stored);
-        } catch { /* sin storage: lista */ }
-    }, [viewStorageKey]);
-    const setViewMode = React.useCallback((mode: StudyOrdersViewMode) => {
-        setViewModeState(mode);
-        try { localStorage.setItem(viewStorageKey, mode); } catch { /* sin storage */ }
-    }, [viewStorageKey]);
+    const [viewMode, setViewMode] = useViewMode(`study-orders-view:${scope}`);
     const isBoard = viewMode === 'board';
 
     // "Ordenar por": uno solo para la lista y el tablero, y se recuerda.
@@ -934,7 +816,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     }, []);
 
     /** Cambiar de vista cierra el detalle abierto: cada vista lo muestra a su manera. */
-    const changeViewMode = React.useCallback((mode: StudyOrdersViewMode) => {
+    const changeViewMode = React.useCallback((mode: ViewMode) => {
         if (mode !== viewMode) handleCloseDetail();
         setViewMode(mode);
     }, [viewMode, handleCloseDetail, setViewMode]);
@@ -1050,20 +932,18 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                     <BoardToolbar
                                         search={boardSearchInput}
                                         onSearchChange={setBoardSearchInput}
-                                        sort={effectiveBoardSort}
-                                        onSortChange={setBoardSort}
-                                        showDoctorSort={isClinic}
+                                        searchPlaceholder={t('searchPlaceholder')}
+                                        searchHelp={t('searchHelp')}
                                         onRefresh={() => setBoardReloadKey((k) => k + 1)}
                                         isRefreshing={isBoardLoading}
                                         onCreate={canCreate ? handleCreate : undefined}
+                                        createLabel={t('newOrder')}
                                         createActions={canImport ? <ImportOrderButton onClick={() => setIsImportOpen(true)} /> : undefined}
-                                        extra={isClinic ? (
-                                            <>
-                                                {STUDY_ORDERS_FEATURES.whatsapp && <OriginFilter value={origin} onChange={setOrigin} />}
-                                                {STUDY_ORDERS_FEATURES.assign && canSeeAll && <AssignedFilter value={assigned} onChange={setAssigned} />}
-                                            </>
-                                        ) : undefined}
-                                    />
+                                    >
+                                        {isClinic && STUDY_ORDERS_FEATURES.whatsapp && <OriginFilter value={origin} onChange={setOrigin} />}
+                                        {isClinic && STUDY_ORDERS_FEATURES.assign && canSeeAll && <AssignedFilter value={assigned} onChange={setAssigned} />}
+                                        <BoardSortSelect value={effectiveBoardSort} onChange={setBoardSort} showDoctor={isClinic} />
+                                    </BoardToolbar>
                                     <StudyOrderBoard
                                         scope={scope}
                                         source={sourceFilter}

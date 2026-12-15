@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 
-import { BoardDetailDrawer } from '@/components/study-orders/board-detail-drawer';
+import { BoardDetailDrawer } from '@/components/board/board-detail-drawer';
 import { StudyOrderDetailPanel } from '@/components/study-orders/study-order-detail-panel';
 
 import { useAuth } from '@/context/AuthContext';

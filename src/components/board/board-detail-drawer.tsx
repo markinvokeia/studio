@@ -52,7 +52,7 @@ function useViewportWidth(): number {
 }
 
 export function BoardDetailDrawer({ open, onClose, expanded, label, children }: BoardDetailDrawerProps) {
-    const t = useTranslations('StudyOrdersPage.board');
+    const t = useTranslations('Board');
     const viewportWidth = useViewportWidth();
     /** Ancho elegido arrastrando el borde; null = el de por defecto (proporcional a la pantalla). */
     const [width, setWidth] = React.useState<number | null>(null);

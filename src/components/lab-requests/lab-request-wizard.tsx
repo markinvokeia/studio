@@ -1,39 +1,48 @@
 'use client';
 
 import * as React from 'react';
-import { Plus, TriangleAlert } from 'lucide-react';
+import { Check, Copy, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { useLabMissingText } from './lab-request-shared';
+import { Button } from '@/components/ui/button';
 
 import { cn } from '@/lib/utils';
 
 import type { LabRequestMissing } from '@/lib/types';
 
 /**
- * Pasos del formulario de solicitud: odontólogo y paciente → un paso por trabajo → pedido y
- * archivos → revisión. Ningún paso bloquea al siguiente: la solicitud se guarda incompleta.
+ * Pasos del formulario de solicitud: Pedido → Trabajos → Revisar, siempre arriba. Dentro de
+ * Trabajos hay una pestaña por trabajo, y «Siguiente» las recorre antes de pasar a Revisar.
+ * Ningún paso bloquea al siguiente: la solicitud se guarda incompleta.
  */
-export type LabStepKey = 'people' | 'no-items' | 'order' | 'review' | `item:${string}`;
-export type LabStepKind = 'people' | 'item' | 'no-items' | 'order' | 'review';
+export type LabStep = 'order' | 'items' | 'review';
+/** Lo que se está viendo: un paso o, en Trabajos, uno de ellos. */
+export type LabStepKey = 'order' | 'no-items' | 'review' | `item:${string}`;
 
 /**
- *   done        verde  — no le falta nada
- *   incomplete  ámbar  — falta algo y ya se pasó por ahí (o la solicitud ya existía)
- *   empty       gris   — todavía no se tocó
+ *   done        no le falta nada
+ *   incomplete  falta algo y ya se pasó por ahí (o la solicitud ya existía)
+ *   empty       todavía no se tocó
  */
 export type LabStepState = 'done' | 'incomplete' | 'empty';
 
-export interface LabWizardStep {
-  key: LabStepKey;
-  kind: LabStepKind;
-  label: string;
+export interface LabStepStatus {
   state: LabStepState;
   /** Cuántos datos le faltan para validar. */
   missing: number;
 }
 
+export interface LabItemTab extends LabStepStatus {
+  id: string;
+  label: string;
+}
+
+/** Dos columnas según el ancho del panel (se puede achicar), no de la ventana. */
+export const LAB_TWO_COLUMNS = '[@container_(min-width:56rem)]:grid-cols-[minmax(0,1fr)_20rem]';
+
 export const itemStepKey = (itemId: string): LabStepKey => `item:${itemId}`;
+
+export const labStepOf = (key: LabStepKey): LabStep => (key === 'order' || key === 'review' ? key : 'items');
 
 /** En qué paso se completa lo que falta. */
 export function labStepOfMissing(missing: LabRequestMissing, itemIds: string[]): LabStepKey {
@@ -42,7 +51,6 @@ export function labStepOfMissing(missing: LabRequestMissing, itemIds: string[]):
     case 'doctor':
     case 'patient':
     case 'patient_document':
-      return 'people';
     case 'sede':
     case 'channel':
       return 'order';
@@ -53,141 +61,194 @@ export function labStepOfMissing(missing: LabRequestMissing, itemIds: string[]):
   }
 }
 
-const DOT: Record<LabStepState, string> = {
-  done: 'bg-emerald-500',
-  incomplete: 'bg-amber-500',
-  empty: 'bg-muted-foreground/30',
-};
-const TEXT: Record<LabStepState, string> = {
-  done: 'text-emerald-700 dark:text-emerald-400',
-  incomplete: 'text-amber-700 dark:text-amber-400',
-  empty: 'text-muted-foreground',
-};
-
-interface RailProps {
-  steps: LabWizardStep[];
-  active: LabStepKey;
-  onSelect: (key: LabStepKey) => void;
-  onAddItem: () => void;
-  disabled?: boolean;
+/** En qué campo se completa: el `data-lab-field` de ese campo. */
+export function labFieldOfMissing(missing: LabRequestMissing): string {
+  switch (missing.code) {
+    case 'specification': return `spec:${missing.label ?? ''}`;
+    case 'file': return 'files';
+    case 'items': return 'product';
+    default: return missing.code;
+  }
 }
 
-/**
- * La lista de pasos: columna a la izquierda en pantallas anchas, una tira horizontal en el
- * celular. Los trabajos van agrupados, con «Agregar trabajo» al final del grupo.
- */
-export function LabWizardRail({ steps, active, onSelect, onAddItem, disabled }: RailProps) {
-  const t = useTranslations('LabRequestsPage.form');
+/** Dónde abrir el formulario: un paso y, dentro, un campo. */
+export interface LabFormTarget {
+  step: LabStepKey;
+  field?: string;
+}
+
+/** Junto al nombre de un campo: el asterisco y, si ya se pasó por ahí sin completarlo, «Falta». */
+export function LabRequiredMark({ missing }: { missing?: boolean }) {
   const tWizard = useTranslations('LabRequestsPage.form.wizard');
-
-  const firstItem = steps.findIndex((s) => s.kind === 'item' || s.kind === 'no-items');
-  const lastItem = steps.length - 1 - [...steps].reverse().findIndex((s) => s.kind === 'item' || s.kind === 'no-items');
-
-  // Que el paso actual se vea en la tira del celular.
-  const stripRef = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
-    const strip = stripRef.current;
-    const current = strip?.querySelector<HTMLElement>('[aria-current="step"]');
-    if (strip && current) strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.clientWidth) / 2;
-  }, [active]);
-
-  const addButton = (compact: boolean) => (
-    <button
-      type="button"
-      data-help-id={compact ? undefined : 'lab-requests.btn.add-item'}
-      onClick={onAddItem}
-      disabled={disabled}
-      className={cn(
-        'flex items-center gap-2 rounded-md text-sm text-primary transition-colors hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-50',
-        compact ? 'shrink-0 border border-dashed border-primary/40 px-2.5 py-1.5' : 'w-full px-2.5 py-2',
-      )}
-    >
-      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className={cn(compact && 'sr-only')}>{t('addItem')}</span>
-    </button>
-  );
-
   return (
     <>
-      {/* Escritorio */}
-      <nav
-        data-help-id="lab-requests.section.steps"
-        aria-label={tWizard('steps')}
-        className="hidden w-60 flex-none flex-col gap-0.5 overflow-y-auto border-r bg-violet-50 p-2 dark:bg-violet-950/30 md:flex"
-      >
-        {steps.map((step, index) => (
-          <React.Fragment key={step.key}>
-            {index === firstItem && (
-              <p className="px-2.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('sectionItems')}</p>
-            )}
-            <button
-              type="button"
-              onClick={() => onSelect(step.key)}
-              aria-current={step.key === active ? 'step' : undefined}
-              className={cn(
-                'flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors',
-                step.kind === 'item' || step.kind === 'no-items' ? 'pl-4' : '',
-                step.key === active ? 'bg-primary/20 ring-1 ring-primary/40' : 'hover:bg-primary/10',
-              )}
-            >
-              <span className={cn('mt-1.5 h-2.5 w-2.5 flex-none rounded-full', DOT[step.state])} aria-hidden="true" />
-              <span className={cn('line-clamp-2 flex-1 text-sm leading-snug', TEXT[step.state], step.key === active && 'font-semibold')}>
-                {step.label}
-              </span>
-              {step.state === 'incomplete' && step.missing > 0 && (
-                <span
-                  className="mt-0.5 grid h-4 min-w-4 flex-none place-items-center rounded-full bg-amber-500/15 px-1 text-[10px] font-medium tabular-nums text-amber-700 dark:text-amber-400"
-                  title={tWizard('missingCount', { count: step.missing })}
-                >
-                  {step.missing}
-                  <span className="sr-only">{tWizard('missingCount', { count: step.missing })}</span>
-                </span>
-              )}
-            </button>
-            {index === lastItem && <div className="pl-1.5">{addButton(false)}</div>}
-            {index === lastItem && <div className="h-2" aria-hidden="true" />}
-          </React.Fragment>
-        ))}
-      </nav>
-
-      {/* Celular */}
-      <div
-        ref={stripRef}
-        role="navigation"
-        aria-label={tWizard('steps')}
-        className="flex flex-none gap-1.5 overflow-x-auto border-b bg-violet-50 px-3 py-2 [scrollbar-width:none] dark:bg-violet-950/30 md:hidden [&::-webkit-scrollbar]:hidden"
-      >
-        {steps.map((step, index) => (
-          <React.Fragment key={step.key}>
-            <button
-              type="button"
-              onClick={() => onSelect(step.key)}
-              aria-current={step.key === active ? 'step' : undefined}
-              className={cn(
-                'flex max-w-[11rem] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs transition-colors',
-                step.key === active ? 'border-primary/40 bg-primary/20 font-semibold' : 'border-border bg-card',
-              )}
-            >
-              <span className={cn('h-2 w-2 flex-none rounded-full', DOT[step.state])} aria-hidden="true" />
-              <span className={cn('truncate', TEXT[step.state])}>{step.label}</span>
-            </button>
-            {index === lastItem && addButton(true)}
-          </React.Fragment>
-        ))}
-      </div>
+      <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
+      {missing && (
+        <span className="ml-1.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium leading-none text-amber-800 dark:text-amber-300">
+          {tWizard('fieldMissing')}
+        </span>
+      )}
     </>
   );
 }
 
-/** Lo que falta en el paso que se está viendo. */
-export function LabStepMissingNote({ missing }: { missing: LabRequestMissing[] }) {
+export const LAB_STEPS: LabStep[] = ['order', 'items', 'review'];
+
+interface StepperProps {
+  steps: Record<LabStep, LabStepStatus>;
+  current: LabStep;
+  onSelect: (step: LabStep) => void;
+  /** `inline`: en la cabecera, con números. `bar`: tres tramos con su nombre, para lo angosto. */
+  variant: 'inline' | 'bar';
+  className?: string;
+}
+
+/** Los tres pasos. Se puede saltar a cualquiera. */
+export function LabStepper({ steps, current, onSelect, variant, className }: StepperProps) {
   const tWizard = useTranslations('LabRequestsPage.form.wizard');
-  const text = useLabMissingText();
-  if (missing.length === 0) return null;
+  const missingText = (step: LabStep) => (steps[step].state === 'incomplete' && steps[step].missing > 0
+    ? tWizard('missingCount', { count: steps[step].missing }) : null);
+
+  if (variant === 'bar') {
+    const reached = LAB_STEPS.indexOf(current);
+    return (
+      <nav aria-label={tWizard('steps')} className={cn('grid flex-none grid-cols-3 gap-2 border-b px-4', className)}>
+        {LAB_STEPS.map((step, index) => {
+          const isCurrent = step === current;
+          return (
+            <button
+              key={step}
+              type="button"
+              onClick={() => onSelect(step)}
+              aria-current={isCurrent ? 'step' : undefined}
+              className="flex min-h-11 flex-col justify-center gap-1.5 text-left"
+            >
+              <span className={cn('h-1 w-full rounded-full', index <= reached ? 'bg-primary' : 'bg-muted-foreground/20')} aria-hidden="true" />
+              <span className={cn('flex items-center gap-1 text-xs', isCurrent ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+                <span className="truncate">{index + 1}. {tWizard(`step.${step}`)}</span>
+                {steps[step].state === 'done' && <Check className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden="true" />}
+                {missingText(step) && (
+                  <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 text-[11px] font-medium tabular-nums text-amber-800 dark:text-amber-300">
+                    <span aria-hidden="true">{steps[step].missing}</span>
+                    <span className="sr-only">{missingText(step)}</span>
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+    );
+  }
+
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
-      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-      <p className="min-w-0">{tWizard('stepMissing', { list: missing.map((m) => text(m, false)).join(' · ') })}</p>
+    <nav data-help-id="lab-requests.section.steps" aria-label={tWizard('steps')} className={cn('flex-none items-center', className)}>
+      {LAB_STEPS.map((step, index) => {
+        const { state } = steps[step];
+        const isCurrent = step === current;
+        return (
+          <React.Fragment key={step}>
+            {index > 0 && <span className="mx-1 h-px w-8 bg-border" aria-hidden="true" />}
+            <button
+              type="button"
+              onClick={() => onSelect(step)}
+              aria-current={isCurrent ? 'step' : undefined}
+              className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-xs font-semibold tabular-nums',
+                  isCurrent ? 'border-primary bg-primary text-primary-foreground'
+                    : state === 'done' ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400'
+                      : state === 'incomplete' ? 'border-amber-500 text-amber-700 dark:text-amber-400'
+                        : 'border-border text-muted-foreground',
+                )}
+              >
+                {state === 'done' && !isCurrent ? <Check className="h-4 w-4" /> : index + 1}
+              </span>
+              <span>
+                <span className={cn('block text-sm leading-tight', isCurrent ? 'font-semibold' : 'text-muted-foreground')}>{tWizard(`step.${step}`)}</span>
+                {missingText(step) && <span className="block text-[11px] leading-tight text-amber-700 dark:text-amber-400">{missingText(step)}</span>}
+              </span>
+            </button>
+          </React.Fragment>
+        );
+      })}
+    </nav>
+  );
+}
+
+interface ItemTabsProps {
+  items: LabItemTab[];
+  activeId: string;
+  onSelect: (id: string) => void;
+  onAdd: () => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
+  disabled?: boolean;
+}
+
+/** Los trabajos de la solicitud y lo que se puede hacer con el que se está viendo. */
+export function LabItemTabs({ items, activeId, onSelect, onAdd, onDuplicate, onRemove, disabled }: ItemTabsProps) {
+  const t = useTranslations('LabRequestsPage.form');
+  const tItem = useTranslations('LabRequestsPage.item');
+  const tWizard = useTranslations('LabRequestsPage.form.wizard');
+
+  // Que el trabajo actual se vea aunque la tira no entre entera.
+  const stripRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const strip = stripRef.current;
+    const current = strip?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (strip && current) strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.clientWidth) / 2;
+  }, [activeId, items.length]);
+
+  return (
+    <div className="flex flex-none items-center gap-2 border-b bg-muted/30 px-4 py-2 sm:px-6">
+      <div
+        ref={stripRef}
+        role="navigation"
+        aria-label={t('sectionItems')}
+        className="relative flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {items.map((item) => {
+          const isActive = item.id === activeId;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelect(item.id)}
+              aria-current={isActive || undefined}
+              title={item.label}
+              className={cn(
+                'flex h-9 max-w-[18rem] shrink-0 items-center gap-2 rounded-lg border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                isActive ? 'border-primary/50 bg-primary/10 font-semibold text-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted',
+              )}
+            >
+              <span className="truncate">{item.label}</span>
+              {item.state === 'done' && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />}
+              {item.state === 'incomplete' && item.missing > 0 && (
+                <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 text-[11px] font-medium tabular-nums text-amber-800 dark:text-amber-300" title={tWizard('missingCount', { count: item.missing })}>
+                  <span aria-hidden="true">{item.missing}</span>
+                  <span className="sr-only">{tWizard('missingCount', { count: item.missing })}</span>
+                </span>
+              )}
+            </button>
+          );
+        })}
+        <Button type="button" variant="ghost" size="sm" data-help-id="lab-requests.btn.add-item" className="h-9 shrink-0 gap-1.5 text-primary hover:text-primary" onClick={onAdd} disabled={disabled}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {t('addItem')}
+        </Button>
+      </div>
+      <div className="flex shrink-0 items-center">
+        <Button type="button" variant="ghost" size="icon" className="h-9 w-9" aria-label={tItem('duplicate')} title={tItem('duplicate')} onClick={onDuplicate} disabled={disabled}>
+          <Copy className="h-4 w-4" />
+        </Button>
+        <Button type="button" variant="ghost" size="icon" className="h-9 w-9 hover:bg-destructive/10 hover:text-destructive" aria-label={tItem('remove')} title={tItem('remove')} onClick={onRemove} disabled={disabled}>
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   );
 }

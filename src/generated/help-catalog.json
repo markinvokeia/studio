@@ -1,5 +1,5 @@
 {
- "version": "c117b5f06b28238a",
+ "version": "773e45de9b8fc943",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -9398,14 +9398,14 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Suma otro trabajo a la solicitud, como un paso nuevo.",
+     "description": "Suma otro trabajo a la solicitud, en una pestaña nueva.",
      "id": "lab-requests.btn.add-item",
      "kind": "btn",
      "label": "Agregar trabajo",
-     "source": "knowledge/screens/lab-requests.json"
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
-     "description": "STL, fotos o PDF de ese trabajo.",
+     "description": "STL, tomografía, fotos o PDF de ese trabajo. La lista de arriba muestra qué archivos pide el producto y cuáles ya están.",
      "id": "lab-requests.btn.add-item-file",
      "kind": "btn",
      "label": "Archivos del trabajo",
@@ -9440,6 +9440,13 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
+     "description": "Abre el formulario en ese dato para completarlo.",
+     "id": "lab-requests.btn.complete-missing",
+     "kind": "btn",
+     "label": "Dato que falta",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
      "description": "Abre el formulario. Solo en Recibida o En espera de aclaración.",
      "id": "lab-requests.btn.edit",
      "kind": "btn",
@@ -9454,6 +9461,13 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
+     "description": "Reabrir o cancelar la solicitud.",
+     "id": "lab-requests.btn.more",
+     "kind": "btn",
+     "label": "Más acciones",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
      "description": "Abre el formulario de alta.",
      "id": "lab-requests.btn.new",
      "kind": "btn",
@@ -9461,7 +9475,7 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
-     "description": "Pasa al paso siguiente sin exigir que el actual esté completo.",
+     "description": "Pasa al trabajo o paso siguiente sin exigir que el actual esté completo.",
      "id": "lab-requests.btn.next",
      "kind": "btn",
      "label": "Siguiente",
@@ -9488,27 +9502,34 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Guarda la solicitud aunque esté incompleta, desde cualquier paso.",
+     "description": "Guarda la solicitud aunque esté incompleta, desde cualquier paso, y cierra el formulario.",
      "id": "lab-requests.btn.save",
      "kind": "btn",
-     "label": "Guardar",
+     "label": "Guardar y salir",
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
-     "description": "En la Revisión: guarda, sube los archivos y la valida.",
+     "description": "En Revisar: guarda, sube los archivos y la valida.",
      "id": "lab-requests.btn.save-validate",
      "kind": "btn",
      "label": "Guardar y validar",
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
+     "description": "Abre la orden de estudio de la que viene el pedido, sin salir de la pantalla.",
+     "id": "lab-requests.btn.study-order",
+     "kind": "btn",
+     "label": "Orden de Clínica Imagen",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "id": "lab-requests.btn.submit",
      "kind": "btn",
-     "label": "Guardar",
+     "label": "Guardar y salir",
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
-     "description": "Sube archivos a una solicitud ya guardada.",
+     "description": "Sube archivos a una solicitud ya guardada, al trabajo elegido en «Agregar a».",
      "id": "lab-requests.btn.upload-file",
      "kind": "btn",
      "label": "Agregar archivos (detalle)",
@@ -9522,56 +9543,11 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "id": "lab-requests.field.agreement_id",
+     "description": "A qué trabajo van los archivos que se suben, o a todo el pedido.",
+     "id": "lab-requests.field.file-destination",
      "kind": "field",
-     "label": "Convenio",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.channel",
-     "kind": "field",
-     "label": "Canal",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.doctor_id",
-     "kind": "field",
-     "label": "Odontólogo",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.external_links.label",
-     "kind": "field",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.external_links.url",
-     "kind": "field",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.internal_notes",
-     "kind": "field",
-     "label": "Notas internas",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.patient_document",
-     "kind": "field",
-     "label": "Cédula",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.patient_id",
-     "kind": "field",
-     "label": "Paciente",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.patient_name",
-     "kind": "field",
-     "label": "Nombre del paciente",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "label": "Agregar a",
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "Qué trabajo se pide, del catálogo del laboratorio.",
@@ -9581,12 +9557,6 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "id": "lab-requests.field.required_date",
-     "kind": "field",
-     "label": "Fecha requerida",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
      "description": "Quién se encarga de ese trabajo. Aparecen las personas con permiso para ser responsables de órdenes de trabajo.",
      "id": "lab-requests.field.responsible",
      "kind": "field",
@@ -9594,23 +9564,11 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "id": "lab-requests.field.sede",
-     "kind": "field",
-     "label": "Sede que recibe",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
      "description": "Segmento comercial del odontólogo elegido. Se guarda al cambiarlo; hace falta permiso para editar doctores.",
      "id": "lab-requests.field.segment",
      "kind": "field",
      "label": "Segmento del odontólogo",
      "source": "knowledge/screens/lab-requests.json"
-    },
-    {
-     "id": "lab-requests.field.study_order_id",
-     "kind": "field",
-     "label": "Orden de Clínica Imagen",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
      "description": "Busca por número, odontólogo, paciente o cédula.",
@@ -9627,6 +9585,20 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
+     "description": "Cambia entre la tabla y las columnas por estado. Se recuerda en ese navegador.",
+     "id": "lab-requests.filter.view",
+     "kind": "filter",
+     "label": "Lista o Tablero",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "Los botones del paso que sigue: pedir aclaración, validar o asignar a producción.",
+     "id": "lab-requests.section.actions",
+     "kind": "section",
+     "label": "Acciones",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
      "description": "Artículos de FacturApp que propone el catálogo; se pueden corregir.",
      "id": "lab-requests.section.articles",
      "kind": "section",
@@ -9634,18 +9606,39 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Panel con los datos, trabajos, archivos e historial.",
+     "description": "Una columna por estado con cuántas hay; Cancelada arranca plegada. Un clic en la tarjeta abre el detalle; arrastrarla cambia el estado.",
+     "id": "lab-requests.section.board",
+     "kind": "section",
+     "label": "Tablero",
+     "source": "src/components/lab-requests/lab-request-board.tsx"
+    },
+    {
+     "description": "WhatsApp, llamada o correo, según lo que tenga cargado en su ficha.",
+     "id": "lab-requests.section.contact",
+     "kind": "section",
+     "label": "Contacto del odontólogo",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Panel con quién pide, para quién, en qué estado está y la entrega más próxima. Abajo, lo que falta, los datos del pedido y tres pestañas: Trabajos, Archivos e Historial.",
      "id": "lab-requests.section.detail",
      "kind": "section",
      "label": "Detalle de la solicitud",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Cada trabajo con especificaciones, piezas, indicaciones, artículos que se facturan y archivos.",
+     "description": "Sede, canal, orden de Clínica Imagen, convenio, fechas, contacto del odontólogo y notas internas. En un panel angosto está plegado.",
+     "id": "lab-requests.section.detail-data",
+     "kind": "section",
+     "label": "Datos del pedido (detalle)",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, lo que falta y los artículos que se facturan. Si ya se asignó, muestra su orden de trabajo.",
      "id": "lab-requests.section.detail-items",
      "kind": "section",
      "label": "Trabajos de la solicitud",
-     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "Recibidas, En aclaración y Validadas de un toque, con cuántas hay; orden y más filtros (sede, canal, odontólogo, fechas). Al lado, «Filtrar» permite elegir cualquier estado.",
@@ -9655,18 +9648,39 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
-     "description": "Un paso por trabajo; se puede duplicar (crea otro paso) o quitar.",
+     "description": "Cambios de la solicitud; los seguidos del mismo tipo van juntos.",
+     "id": "lab-requests.section.history",
+     "kind": "section",
+     "label": "Historial",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Un trabajo de la solicitud: producto, especificaciones, piezas e indicaciones; al lado, archivos, fecha de entrega y artículos. Se duplica o se quita con los botones de la derecha de las pestañas.",
      "id": "lab-requests.section.item",
      "kind": "section",
      "label": "Trabajo",
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "En la Revisión: lo que falta completar para poder validar, cada dato con enlace a su paso.",
+     "description": "En Revisar: lo que falta para poder validar, agrupado por Pedido y por trabajo. Al tocar un dato, lleva a ese campo.",
      "id": "lab-requests.section.missing",
      "kind": "section",
      "label": "Qué falta",
      "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Motivo de la aclaración y datos que faltan para validar.",
+     "id": "lab-requests.section.pending",
+     "kind": "section",
+     "label": "Qué falta resolver",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Por dónde va la solicitud: Recibida, Aclaración, Validada y Asignada. La aclaración solo se marca si pasó por ahí. Si se canceló, muestra el motivo y hasta dónde había llegado.",
+     "id": "lab-requests.section.progress",
+     "kind": "section",
+     "label": "Avance",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
      "description": "Las opciones propias del producto elegido (material, color…).",
@@ -9676,46 +9690,67 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Estado actual, qué falta para validar y las acciones posibles.",
+     "description": "Paciente, odontólogo, estado actual y entrega más próxima.",
      "id": "lab-requests.section.status",
      "kind": "section",
      "label": "Estado y acciones",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Lista de pasos con su estado (verde completo, ámbar falta algo, gris sin tocar). Se puede saltar a cualquiera; los trabajos van agrupados, con «Agregar trabajo» al final.",
+     "description": "Pedido, Trabajos y Revisar, con su estado (verde completo, ámbar faltan datos, gris sin tocar). Se puede saltar a cualquiera.",
      "id": "lab-requests.section.steps",
      "kind": "section",
      "label": "Pasos del formulario",
-     "source": "knowledge/screens/lab-requests.json"
+     "source": "src/components/lab-requests/lab-request-wizard.tsx"
     },
     {
      "description": "Número de la OT de ese trabajo, su responsable y desde cuándo.",
      "id": "lab-requests.section.work-order",
      "kind": "section",
      "label": "Orden de trabajo",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "En el paso Pedido: canal, sede que recibe, fecha requerida, convenio y orden de Clínica Imagen. Al lado van los archivos del pedido, los links y las notas internas.",
+     "id": "lab-requests.step.order",
+     "kind": "section",
+     "label": "Datos del pedido",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "En el paso Pedido: odontólogo (con su segmento), paciente y cédula. En una derivación vienen de la orden y no se cambian.",
+     "id": "lab-requests.step.people",
+     "kind": "section",
+     "label": "Odontólogo y paciente",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Lo que falta para validar y el resumen de la solicitud; tocar cualquier parte lleva a corregirla. Acá está «Guardar y validar».",
+     "id": "lab-requests.step.review",
+     "kind": "section",
+     "label": "Paso Revisar",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Todos los archivos y links, agrupados por trabajo. Las fotos y los PDF se ven al tocar su nombre; el resto se descarga.",
+     "id": "lab-requests.tab.files",
+     "kind": "tab",
+     "label": "Pestaña Archivos",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Sede que recibe, canal, fecha requerida, convenio, orden de Clínica Imagen, archivos del pedido, links y notas internas.",
-     "id": "lab-requests.step.order",
-     "kind": "section",
-     "label": "Paso Pedido y archivos",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "description": "Qué cambió, quién y cuándo, de lo más nuevo a lo más viejo.",
+     "id": "lab-requests.tab.history",
+     "kind": "tab",
+     "label": "Pestaña Historial",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Odontólogo (con su segmento), paciente y cédula. En una derivación vienen de la orden y no se cambian.",
-     "id": "lab-requests.step.people",
-     "kind": "section",
-     "label": "Paso Odontólogo y paciente",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "description": "Resumen de toda la solicitud y lo que falta para validar; tocar cualquier parte lleva a su paso. Acá está «Guardar y validar».",
-     "id": "lab-requests.step.review",
-     "kind": "section",
-     "label": "Paso Revisión",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "description": "Los trabajos pedidos.",
+     "id": "lab-requests.tab.items",
+     "kind": "tab",
+     "label": "Pestaña Trabajos",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     }
    ],
    "id": "lab-requests",
@@ -9730,7 +9765,9 @@
    "summary": "Bandeja de solicitudes de pedido de Imagen Lab.",
    "tips": [
     "Al entrar se ven las solicitudes pendientes: Recibidas, En espera de aclaración y Validadas sin asignar. Los botones de la barra dejan uno solo de esos estados; en «Filtrar» se eligen también Asignadas, Canceladas o Todos.",
-    "El formulario es un asistente de pasos: Odontólogo y paciente, un paso por cada trabajo, Pedido y archivos, y Revisión. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso (lo único obligatorio es el odontólogo). En la lista de pasos, el punto ámbar marca dónde falta algo; solo se puede validar, desde la Revisión, cuando no falta nada.",
+    "Con «Tablero» las solicitudes se ven en columnas, una por estado, con la misma búsqueda y los mismos filtros. Arrastrar una tarjeta a otra columna hace lo mismo que el botón del detalle: pide el motivo para aclaración y cancelación, y el responsable de cada trabajo para asignarla. Si no se puede, un aviso dice por qué.",
+    "En el detalle, el número, el estado y los botones quedan siempre a la vista. Lo que falta para validar se puede tocar: abre el formulario en ese dato. En espera de aclaración aparecen además los botones para escribirle o llamar al odontólogo.",
+    "El formulario tiene tres pasos, siempre arriba: Pedido, Trabajos (una pestaña por trabajo) y Revisar. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso con «Guardar y salir» (lo único obligatorio es el odontólogo y que cada trabajo tenga su producto). Los pasos y las pestañas marcan en ámbar cuántos datos faltan; solo se puede validar, desde Revisar, cuando no falta nada.",
     "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
     "En espera de aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
@@ -9785,6 +9822,20 @@
      "source": "src/app/[locale]/lab-work-orders/page.tsx"
     },
     {
+     "description": "Cambia entre la tabla y las columnas por entrega. Se recuerda en ese navegador.",
+     "id": "lab-work-orders.filter.view",
+     "kind": "filter",
+     "label": "Lista o Tablero",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Una columna por tramo de entrega con cuántas hay. Un clic en la tarjeta abre el detalle.",
+     "id": "lab-work-orders.section.board",
+     "kind": "section",
+     "label": "Tablero",
+     "source": "src/components/lab-work-orders/lab-work-order-board.tsx"
+    },
+    {
      "description": "Trabajo, indicaciones, entrega, responsable, odontólogo, paciente y enlace a la solicitud.",
      "id": "lab-work-orders.section.detail",
      "kind": "section",
@@ -9815,10 +9866,11 @@
    "purpose": "Muestra los trabajos asignados a producción: qué hay que hacer, para cuándo y quién es el responsable. Cada orden sale de un trabajo de una solicitud.",
    "route": "/lab-work-orders",
    "status": "draft",
-   "summary": "Lista de órdenes de trabajo de Imagen Lab.",
+   "summary": "Órdenes de trabajo de Imagen Lab, en lista o tablero.",
    "tips": [
     "Las órdenes no se crean acá: nacen al asignar una solicitud validada con «Asignar a producción», una por trabajo.",
     "La lista empieza por la entrega más próxima; las que no tienen fecha van al final. Debajo del estado se ve cuánto falta para la entrega o hace cuántos días venció.",
+    "Con «Tablero» las órdenes se ven en columnas por entrega: Atrasadas, Para hoy, Próximos 7 días (sin contar hoy), Más adelante y Sin fecha. Es solo para mirar: las tarjetas no se arrastran.",
     "Para ver solo las propias, elegir «Mis órdenes» en el filtro de responsable.",
     "Es una pantalla de consulta: no se cambia el responsable ni el estado.",
     "Es distinto de «Órdenes de Laboratorio» (menú Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos."

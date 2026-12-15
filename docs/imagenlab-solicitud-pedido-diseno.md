@@ -370,7 +370,8 @@ Las tres reglas (OT por trabajo, NP entera, dos permisos) son la **propuesta en 
 - **Lista** con columnas: número, fecha de recepción, odontólogo con su segmento, paciente, sede, canal, trabajos (resumen), fecha requerida o estándar, estado, días en aclaración y cantidad de adjuntos.
 - **Filtros:** estado (por defecto, Recibidas, En espera de aclaración y Validadas sin asignar), canal, sede, odontólogo y rango de fechas.
 - **Búsqueda** por número, paciente, cédula u odontólogo.
-- **Detalle** en un panel lateral, siguiendo el patrón de órdenes de estudio: datos, líneas con sus especificaciones y artículos, adjuntos, historial y faltantes.
+- **Detalle** en un panel lateral, con las mismas pestañas y la misma línea de etapas que las órdenes de estudio (`VerticalTabStrip`, `StageStepper`): cabecera (número, paciente, odontólogo, estado y entrega más próxima) y acciones siempre a la vista. *Trabajos* lleva las etapas, la aclaración con el contacto del odontólogo, los faltantes (cada uno abre el formulario en ese campo), los datos del pedido (columna propia si el panel es ancho, plegados si no) y los trabajos; *Archivos*, todo agrupado por trabajo con vista previa de fotos y PDF; *Historial*, los cambios. Reabrir y Cancelar están en «⋯».
+- **Tablero** (opcional, se recuerda por navegador): una columna por estado, con la misma búsqueda y los mismos filtros. Arrastrar una tarjeta ejecuta la misma acción que el botón del detalle, con sus permisos; aclaración y cancelación piden motivo y Asignada pide los responsables.
 
 ### Menú
 
@@ -380,20 +381,24 @@ Como en el mockup que vio el cliente: **Laboratorio** → Solicitudes y Órdenes
 
 Vista de solo lectura para el taller (migración 199): lista ordenada por entrega, con búsqueda y filtros por responsable y entrega, y un detalle con el trabajo, las indicaciones y los archivos. No muestra artículos ni precios. Las etapas se agregan con su tarea.
 
+También tiene **tablero** (migración 200), con columnas por entrega: Atrasadas, Para hoy, Próximos 7 días, Más adelante y Sin fecha. No se arrastra. Cuando existan las etapas del taller, las columnas pasan a ser las etapas.
+
 ### Alta y edición
 
-Es **una sola pantalla** (no un asistente de pasos): estas secciones en orden y, al costado, siempre a la vista, lo que falta para validar. Así se puede cargar en el orden en que llegan los datos y guardar incompleta en cualquier momento. Código en `src/components/lab-requests/`.
+Es un formulario de **tres pasos, siempre arriba**: Pedido → Trabajos → Revisar (los del mockup que vieron los clientes). Ningún paso bloquea al siguiente y se guarda incompleta en cualquier momento; los pasos y las pestañas muestran cuántos datos faltan. Es el mismo formulario para la solicitud nueva, la edición y la derivación desde Clínica Imagen. El odontólogo, el paciente y la cédula quedan a la vista en la cabecera. Código en `src/components/lab-requests/`.
 
-1. **Odontólogo.** Combo del maestro con su segmento, y alta en el momento si no existe.
-2. **Paciente.** Búsqueda por nombre, cédula o teléfono, alta en el momento y reutilización de la ficha existente si coincide.
-3. **Trabajos.** Por cada línea:
-   - producto, con buscador y agrupado por familia;
-   - especificaciones en cascada;
-   - origen y cantidad;
-   - piezas (si el producto las admite), indicaciones y archivos de la línea;
-   - artículo propuesto, que se puede cambiar, y componentes sugeridos.
-4. **Pedido.** Sede, canal, fecha requerida (o «usar estándar», mostrando la fecha que resulta), convenio, orden de CI de origen, notas internas y adjuntos generales.
-5. **Revisar.** Resumen y la lista de faltantes de `lab_request_missing`. Ofrece «Guardar» o «Guardar y validar» (este último, solo si no falta nada).
+1. **Pedido.** Todo lo que vale para la solicitud entera.
+   - Odontólogo: combo del maestro con su segmento, y alta en el momento si no existe.
+   - Paciente: búsqueda por nombre, cédula o teléfono, alta en el momento y reutilización de la ficha existente si coincide.
+   - Canal, sede, fecha requerida (vacía = plazo estándar), convenio y orden de CI de origen.
+   - Al lado: adjuntos generales, links y notas internas.
+2. **Trabajos.** Una pestaña por trabajo, que se puede duplicar o quitar; «Siguiente» las recorre antes de pasar a Revisar.
+   - producto, con buscador y agrupado por familia, origen y cantidad;
+   - especificaciones en cascada, piezas (si el producto las admite) e indicaciones;
+   - al lado: archivos (con la lista de los que pide el producto y cuáles ya están), fecha de entrega y artículo propuesto, que se puede cambiar, con los componentes sugeridos.
+3. **Revisar.** Lo que falta para validar (`lab_request_missing`), agrupado por Pedido y por trabajo —cada dato lleva a su campo—, y el resumen. Ofrece «Guardar y salir» o «Guardar y validar» (este último, solo si no falta nada).
+
+Al derivar desde Clínica Imagen se abre en Trabajos, con el Pedido ya completo: odontólogo y paciente se muestran como datos de la orden. Al editar, se abre en Revisar.
 
 ### Catálogo del laboratorio (configuración)
 
@@ -425,6 +430,7 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
   4. **Migración 197** (`197_20261211_lab-referral.sql`): derivación desde la orden de estudio.
   5. **Migración 198** (`198_20261215_lab-work-orders.sql`): asignación a producción y OT (§6.1).
   6. **Migración 199** (`199_20261215_lab-work-orders-view.sql`): vista de las OT.
+  7. **Migración 200** (`200_20261215_lab-work-orders-board.sql`): tramos de entrega del tablero de OT. No cambia el flujo de n8n.
 - **Funciones SQL:**
   - `lab_catalog_tree()`: familias → productos → especificaciones → opciones → reglas, para la cascada.
   - `lab_request_save(jsonb, actor)`: alta y edición; reescribe las líneas solo si cambiaron.

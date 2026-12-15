@@ -122,6 +122,23 @@ export function labAutoArticles(proposal: LabArticleProposal, quantity: number):
   return out;
 }
 
+/**
+ * Las especificaciones guardadas, de a una. El servidor las manda en un texto («Maxilar: Superior ·
+ * Material: Resina», lab_specs_text): así se muestran igual aunque después cambie el catálogo.
+ */
+export function labSpecPairs(text: string | null | undefined): { label: string; value: string }[] {
+  const pairs: { label: string; value: string }[] = [];
+  (text ?? '').split(' · ').filter(Boolean).forEach((part) => {
+    const at = part.indexOf(': ');
+    const last = pairs[pairs.length - 1];
+    if (at > 0) pairs.push({ label: part.slice(0, at), value: part.slice(at + 2) });
+    // Un texto libre puede llevar un « · » adentro: sigue siendo parte del anterior.
+    else if (last) last.value += ` · ${part}`;
+    else pairs.push({ label: '', value: part });
+  });
+  return pairs;
+}
+
 /** Límites de los archivos: los mismos que comprueba el flujo "Lab Requests". */
 export const LAB_FILE_MAX_MB = 100;
 export const LAB_FILE_ACCEPT = '.stl,.ply,.obj,.dcm,.dicom,.zip,.pdf,.jpg,.jpeg,.png,.webp,.heic';
@@ -144,6 +161,15 @@ export function labFileKind(name: string): LabFileKind | null {
   if (/\.pdf$/i.test(name)) return 'pdf';
   if (/\.(jpe?g|png|webp|heic)$/i.test(name)) return 'photo';
   return null;
+}
+
+export type LabFileSource = 'item' | 'request' | 'link';
+
+/** Con qué está cubierto un archivo que pide el producto; null = todavía falta. */
+export function labFileSource(kind: LabFileKind, itemFiles: string[], requestFiles: string[], hasLink: boolean): LabFileSource | null {
+  if (itemFiles.some((name) => labFileKind(name) === kind)) return 'item';
+  if (requestFiles.some((name) => labFileKind(name) === kind)) return 'request';
+  return hasLink && (kind === 'stl' || kind === 'dicom' || kind === 'link') ? 'link' : null;
 }
 
 /** Los ids los pone el cliente para poder reintentar un alta sin duplicarla. `randomUUID` no existe sin https. */

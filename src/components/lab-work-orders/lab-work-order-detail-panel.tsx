@@ -13,7 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 
 import { daysUntilDue } from '@/components/lab-orders/lab-order-shared';
-import { LabRequestFilesSection } from '@/components/lab-requests/lab-request-files';
+import { LabRequestFileList } from '@/components/lab-requests/lab-request-files';
 import { LabSegmentBadge } from '@/components/lab-requests/lab-request-shared';
 
 import { usePermissions } from '@/hooks/usePermissions';
@@ -68,10 +68,12 @@ interface LabWorkOrderDetailPanelProps {
   onClose: () => void;
   isExpanded: boolean;
   onToggleExpanded: () => void;
+  /** Dentro de un Sheet (tablero): sin marco propio. */
+  frameless?: boolean;
 }
 
 /** Detalle de una orden de trabajo: lo que hace falta para producirla. Solo lectura. */
-export function LabWorkOrderDetailPanel({ orderId, reloadKey, onClose, isExpanded, onToggleExpanded }: LabWorkOrderDetailPanelProps) {
+export function LabWorkOrderDetailPanel({ orderId, reloadKey, onClose, isExpanded, onToggleExpanded, frameless = false }: LabWorkOrderDetailPanelProps) {
   const t = useTranslations('LabWorkOrdersPage.detail');
   const tPage = useTranslations('LabWorkOrdersPage');
   const tRequests = useTranslations('LabRequestsPage');
@@ -92,7 +94,7 @@ export function LabWorkOrderDetailPanel({ orderId, reloadKey, onClose, isExpande
   }, [orderId, reloadKey, retryKey]);
 
   return (
-    <Card className="flex h-full flex-col border-0 shadow-none lg:border lg:shadow-sm">
+    <Card className={cn('flex h-full flex-col border-0 shadow-none', frameless ? 'rounded-none' : 'lg:border lg:shadow-sm')}>
       <CardHeader data-help-id="lab-work-orders.section.detail" className="flex-none space-y-0 p-4 pb-2">
         <div className="flex min-w-0 items-center gap-2">
           <div className="header-icon-circle flex-none"><Layers className="h-5 w-5" /></div>
@@ -155,9 +157,8 @@ export function LabWorkOrderDetailPanel({ orderId, reloadKey, onClose, isExpande
 
             <section data-help-id="lab-work-orders.section.files" className="space-y-2">
               <h3 className={SECTION_TITLE}>{t('sectionFiles')}</h3>
-              {(detail.attachments.length > 0 || detail.external_links.length === 0) && (
-                <LabRequestFilesSection requestId={detail.request_id} attachments={detail.attachments} canEdit={false} onChanged={() => undefined} />
-              )}
+              {detail.attachments.length === 0 && detail.external_links.length === 0 && <p className="text-sm text-muted-foreground">{tRequests('files.empty')}</p>}
+              <LabRequestFileList requestId={detail.request_id} attachments={detail.attachments} canEdit={false} onChanged={() => undefined} />
               {detail.external_links.map((link, i) => (
                 <a key={`${link.url}-${i}`} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-primary hover:underline">
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" />

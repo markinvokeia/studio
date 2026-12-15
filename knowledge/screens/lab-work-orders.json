@@ -1,11 +1,12 @@
 {
   "id": "lab-work-orders",
   "status": "draft",
-  "summary": "Lista de órdenes de trabajo de Imagen Lab.",
+  "summary": "Órdenes de trabajo de Imagen Lab, en lista o tablero.",
   "purpose": "Muestra los trabajos asignados a producción: qué hay que hacer, para cuándo y quién es el responsable. Cada orden sale de un trabajo de una solicitud.",
   "tips": [
     "Las órdenes no se crean acá: nacen al asignar una solicitud validada con «Asignar a producción», una por trabajo.",
     "La lista empieza por la entrega más próxima; las que no tienen fecha van al final. Debajo del estado se ve cuánto falta para la entrega o hace cuántos días venció.",
+    "Con «Tablero» las órdenes se ven en columnas por entrega: Atrasadas, Para hoy, Próximos 7 días (sin contar hoy), Más adelante y Sin fecha. Es solo para mirar: las tarjetas no se arrastran.",
     "Para ver solo las propias, elegir «Mis órdenes» en el filtro de responsable.",
     "Es una pantalla de consulta: no se cambia el responsable ni el estado.",
     "Es distinto de «Órdenes de Laboratorio» (menú Pacientes), donde la clínica sigue trabajos que manda a laboratorios externos."
@@ -18,6 +19,14 @@
     "lab-work-orders.filter.search": {
       "label": "Buscar",
       "description": "Busca por número de orden o de solicitud, trabajo, odontólogo, paciente o cédula."
+    },
+    "lab-work-orders.filter.view": {
+      "label": "Lista o Tablero",
+      "description": "Cambia entre la tabla y las columnas por entrega. Se recuerda en ese navegador."
+    },
+    "lab-work-orders.section.board": {
+      "label": "Tablero",
+      "description": "Una columna por tramo de entrega con cuántas hay. Un clic en la tarjeta abre el detalle."
     },
     "lab-work-orders.filter.responsible": {
       "label": "Responsable",

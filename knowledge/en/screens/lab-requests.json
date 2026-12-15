@@ -4,7 +4,9 @@
   "purpose": "Sales records here what dentists ask the lab for (direct orders and Clínica Imagen referrals): dentist, patient, works with instructions, date and files. Each request is validated once complete.",
   "tips": [
     "The screen opens with the pending requests: Received, Awaiting clarification and Validated but not assigned. The toolbar buttons show just one of those statuses; “Filter” also offers Assigned, Cancelled or All.",
-    "The form is a step wizard: Dentist and patient, one step per work, Order and files, and Review. “Next” never blocks: the request is saved incomplete from any step (only the dentist is required). In the step list, an amber dot marks where something is missing; it can be validated, from Review, only when nothing is.",
+    "“Board” shows the requests in columns, one per status, with the same search and filters. Dragging a card to another column does the same as the button in the detail: it asks for the reason for clarification and cancellation, and for the person in charge of each work to assign it. If it isn't possible, a notice says why.",
+    "In the detail, the number, the status and the buttons always stay in view. Anything missing for validation can be clicked: it opens the form on that field. While awaiting clarification there are also buttons to message or call the dentist.",
+    "The form has three steps, always at the top: Order, Works (one tab per work) and Review. “Next” never blocks: the request can be saved incomplete from any step with “Save and exit” (only the dentist and a product for each work are required). Steps and tabs show in amber how many items are missing; it can be validated, from Review, only when nothing is.",
     "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
     "Without a required date, each work takes its product's standard turnaround.",
     "Awaiting clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
@@ -26,6 +28,14 @@
       "label": "Search",
       "description": "Searches by number, dentist, patient or ID."
     },
+    "lab-requests.filter.view": {
+      "label": "List or Board",
+      "description": "Switches between the table and the columns by status. Remembered in that browser."
+    },
+    "lab-requests.section.board": {
+      "label": "Board",
+      "description": "One column per status with how many there are; Cancelled starts collapsed. Clicking a card opens the detail; dragging it changes the status."
+    },
     "lab-requests.filter.sort": {
       "label": "Sort by",
       "description": "Newest, oldest or due soonest."
@@ -36,15 +46,67 @@
     },
     "lab-requests.section.detail": {
       "label": "Request details",
-      "description": "Panel with details, works, files and history."
+      "description": "Panel with who ordered it, for whom, its status and the nearest due date. Below: what is missing, the order details and three tabs: Works, Files and History."
     },
     "lab-requests.section.status": {
       "label": "Status and actions",
-      "description": "Current status, what is missing to validate and the available actions."
+      "description": "Patient, dentist, current status and nearest due date."
+    },
+    "lab-requests.section.progress": {
+      "label": "Progress",
+      "description": "Where the request stands: Received, Clarification, Validated and Assigned. Clarification is only checked if the request went through it. If it was cancelled, it shows the reason and how far it had got."
+    },
+    "lab-requests.section.pending": {
+      "label": "What needs attention",
+      "description": "Reason for the clarification and the data missing for validation."
+    },
+    "lab-requests.btn.complete-missing": {
+      "label": "Missing data",
+      "description": "Opens the form on that field so it can be completed."
+    },
+    "lab-requests.section.contact": {
+      "label": "Dentist contact",
+      "description": "WhatsApp, call or email, depending on what their record has."
+    },
+    "lab-requests.section.detail-data": {
+      "label": "Order details (detail panel)",
+      "description": "Branch, channel, Clínica Imagen order, agreement, dates, dentist contact and internal notes. Collapsed when the panel is narrow."
+    },
+    "lab-requests.btn.study-order": {
+      "label": "Clínica Imagen order",
+      "description": "Opens the study order this request comes from, without leaving the screen."
+    },
+    "lab-requests.section.actions": {
+      "label": "Actions",
+      "description": "The buttons for the next step: request clarification, validate or assign to production."
+    },
+    "lab-requests.btn.more": {
+      "label": "More actions",
+      "description": "Reopen or cancel the request."
+    },
+    "lab-requests.tab.items": {
+      "label": "Works tab",
+      "description": "The works ordered."
+    },
+    "lab-requests.tab.files": {
+      "label": "Files tab",
+      "description": "All files and links, grouped by work. Photos and PDFs open when you click their name; the rest are downloaded."
+    },
+    "lab-requests.tab.history": {
+      "label": "History tab",
+      "description": "What changed, who did it and when, newest first."
+    },
+    "lab-requests.section.history": {
+      "label": "History",
+      "description": "Changes to the request; consecutive ones of the same type are shown together."
+    },
+    "lab-requests.field.file-destination": {
+      "label": "Add to",
+      "description": "Which work the uploaded files go to, or the whole order."
     },
     "lab-requests.section.detail-items": {
       "label": "Request works",
-      "description": "Each work with specifications, teeth, instructions, billed articles and files."
+      "description": "Each work in a card that opens and closes: specifications, teeth, instructions, what is missing and the items to bill. Once assigned, it shows its work order."
     },
     "lab-requests.btn.edit": {
       "label": "Edit",
@@ -88,11 +150,11 @@
     },
     "lab-requests.btn.upload-file": {
       "label": "Add files (details)",
-      "description": "Uploads files to a saved request."
+      "description": "Uploads files to a saved request, to the work chosen in “Add to”."
     },
     "lab-requests.section.item": {
       "label": "Work",
-      "description": "One step per work; it can be duplicated (creates another step) or removed."
+      "description": "One work of the request: product, specifications, teeth and instructions; next to it, files, due date and articles. Duplicate or remove it with the buttons to the right of the tabs."
     },
     "lab-requests.field.product": {
       "label": "Product",
@@ -108,11 +170,11 @@
     },
     "lab-requests.btn.add-item": {
       "label": "Add work",
-      "description": "Adds another work to the request, as a new step."
+      "description": "Adds another work to the request, in a new tab."
     },
     "lab-requests.btn.add-item-file": {
       "label": "Work files",
-      "description": "STL, photos or PDF for that work."
+      "description": "STL, CT scan, photos or PDF for that work. The list above shows which files the product needs and which are already there."
     },
     "lab-requests.btn.add-file": {
       "label": "Order files",
@@ -120,11 +182,11 @@
     },
     "lab-requests.section.missing": {
       "label": "What is missing",
-      "description": "In Review: what is missing to validate, each item linking to its step."
+      "description": "In Review: what is missing to validate, grouped by Order and by work. Click an item to go to that field."
     },
     "lab-requests.btn.save": {
-      "label": "Save",
-      "description": "Saves the request even if incomplete, from any step."
+      "label": "Save and exit",
+      "description": "Saves the request even if incomplete, from any step, and closes the form."
     },
     "lab-requests.btn.save-validate": {
       "label": "Save and validate",
@@ -136,23 +198,23 @@
     },
     "lab-requests.section.steps": {
       "label": "Form steps",
-      "description": "Step list with its state (green complete, amber something missing, grey untouched). You can jump to any step; works are grouped, with “Add work” at the end."
+      "description": "Order, Works and Review, with their status (green complete, amber items missing, gray untouched). You can jump to any of them."
     },
     "lab-requests.step.people": {
-      "label": "Dentist and patient step",
-      "description": "Dentist (with segment), patient and ID. In a referral they come from the order and cannot change."
+      "label": "Dentist and patient",
+      "description": "In the Order step: dentist (with their segment), patient and ID. In a referral they come from the study order and can't be changed."
     },
     "lab-requests.step.order": {
-      "label": "Order and files step",
-      "description": "Receiving branch, channel, required date, agreement, Clínica Imagen order, order files, links and internal notes."
+      "label": "Order details",
+      "description": "In the Order step: channel, receiving branch, required date, agreement and Clínica Imagen order. Next to them are the order files, links and internal notes."
     },
     "lab-requests.step.review": {
       "label": "Review step",
-      "description": "Summary of the whole request and what is missing to validate; clicking any part goes to its step. “Save and validate” is here."
+      "description": "What is missing to validate and the request summary; click any part to correct it. “Save and validate” is here."
     },
     "lab-requests.btn.next": {
       "label": "Next",
-      "description": "Goes to the next step without requiring the current one to be complete."
+      "description": "Goes to the next work or step without requiring the current one to be complete."
     }
   }
 }

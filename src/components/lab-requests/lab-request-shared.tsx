@@ -7,13 +7,13 @@ import { Badge } from '@/components/ui/badge';
 
 import type { LabCustomerSegment, LabRequestMissing, LabRequestStatus } from '@/lib/types';
 
-const STATUS_VARIANT: Record<LabRequestStatus, 'info' | 'warning' | 'success' | 'default' | 'outline'> = {
+const STATUS_VARIANT: Record<LabRequestStatus, 'info' | 'warning' | 'success' | 'default' | 'destructive'> = {
   received: 'info',
   clarification: 'warning',
   validated: 'success',
   // Ya no la tiene Ventas: sigue en producción.
   assigned: 'default',
-  cancelled: 'outline',
+  cancelled: 'destructive',
 };
 
 export function LabRequestStatusBadge({ status }: { status: LabRequestStatus }) {
@@ -42,13 +42,4 @@ export function useLabMissingText() {
         : t(missing.code);
     return withProduct && missing.product ? `${missing.product}: ${text}` : text;
   }, [t, tKind]);
-}
-
-export function LabMissingList({ missing }: { missing: LabRequestMissing[] }) {
-  const text = useLabMissingText();
-  return (
-    <ul className="list-disc space-y-0.5 pl-4 text-sm">
-      {missing.map((m, i) => <li key={`${m.code}-${m.item_id ?? ''}-${i}`}>{text(m)}</li>)}
-    </ul>
-  );
 }

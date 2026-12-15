@@ -1,5 +1,5 @@
 {
- "version": "fb238806fbb2fa96",
+ "version": "289f7ec5a22d3b98",
  "locale": "en",
  "journey": [
   {
@@ -9303,14 +9303,14 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Adds another work to the request, as a new step.",
+     "description": "Adds another work to the request, in a new tab.",
      "id": "lab-requests.btn.add-item",
      "kind": "btn",
      "label": "Add work",
-     "source": "knowledge/screens/lab-requests.json"
+     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
-     "description": "STL, photos or PDF for that work.",
+     "description": "STL, CT scan, photos or PDF for that work. The list above shows which files the product needs and which are already there.",
      "id": "lab-requests.btn.add-item-file",
      "kind": "btn",
      "label": "Work files",
@@ -9345,6 +9345,13 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
+     "description": "Opens the form on that field so it can be completed.",
+     "id": "lab-requests.btn.complete-missing",
+     "kind": "btn",
+     "label": "Missing data",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
      "description": "Opens the form. Only in Received or Awaiting clarification.",
      "id": "lab-requests.btn.edit",
      "kind": "btn",
@@ -9359,6 +9366,13 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
+     "description": "Reopen or cancel the request.",
+     "id": "lab-requests.btn.more",
+     "kind": "btn",
+     "label": "More actions",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
      "description": "Opens the new request form.",
      "id": "lab-requests.btn.new",
      "kind": "btn",
@@ -9366,7 +9380,7 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
-     "description": "Goes to the next step without requiring the current one to be complete.",
+     "description": "Goes to the next work or step without requiring the current one to be complete.",
      "id": "lab-requests.btn.next",
      "kind": "btn",
      "label": "Next",
@@ -9393,10 +9407,10 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Saves the request even if incomplete, from any step.",
+     "description": "Saves the request even if incomplete, from any step, and closes the form.",
      "id": "lab-requests.btn.save",
      "kind": "btn",
-     "label": "Save",
+     "label": "Save and exit",
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
@@ -9407,13 +9421,20 @@
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
+     "description": "Opens the study order this request comes from, without leaving the screen.",
+     "id": "lab-requests.btn.study-order",
+     "kind": "btn",
+     "label": "Clínica Imagen order",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "id": "lab-requests.btn.submit",
      "kind": "btn",
-     "label": "Save",
+     "label": "Save and exit",
      "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
-     "description": "Uploads files to a saved request.",
+     "description": "Uploads files to a saved request, to the work chosen in “Add to”.",
      "id": "lab-requests.btn.upload-file",
      "kind": "btn",
      "label": "Add files (details)",
@@ -9427,56 +9448,11 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "id": "lab-requests.field.agreement_id",
+     "description": "Which work the uploaded files go to, or the whole order.",
+     "id": "lab-requests.field.file-destination",
      "kind": "field",
-     "label": "Agreement",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.channel",
-     "kind": "field",
-     "label": "Channel",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.doctor_id",
-     "kind": "field",
-     "label": "Dentist",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.external_links.label",
-     "kind": "field",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.external_links.url",
-     "kind": "field",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.internal_notes",
-     "kind": "field",
-     "label": "Internal notes",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.patient_document",
-     "kind": "field",
-     "label": "ID",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.patient_id",
-     "kind": "field",
-     "label": "Patient",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
-     "id": "lab-requests.field.patient_name",
-     "kind": "field",
-     "label": "Patient name",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "label": "Add to",
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "Which work is requested, from the lab catalog.",
@@ -9486,12 +9462,6 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "id": "lab-requests.field.required_date",
-     "kind": "field",
-     "label": "Required date",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
      "description": "Who handles that work. It lists the people allowed to be in charge of work orders.",
      "id": "lab-requests.field.responsible",
      "kind": "field",
@@ -9499,23 +9469,11 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "id": "lab-requests.field.sede",
-     "kind": "field",
-     "label": "Receiving branch",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
-    },
-    {
      "description": "Commercial segment of the chosen dentist. Saved as soon as it changes; requires permission to edit doctors.",
      "id": "lab-requests.field.segment",
      "kind": "field",
      "label": "Dentist segment",
      "source": "knowledge/screens/lab-requests.json"
-    },
-    {
-     "id": "lab-requests.field.study_order_id",
-     "kind": "field",
-     "label": "Clínica Imagen order",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
     },
     {
      "description": "Searches by number, dentist, patient or ID.",
@@ -9532,6 +9490,20 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
+     "description": "Switches between the table and the columns by status. Remembered in that browser.",
+     "id": "lab-requests.filter.view",
+     "kind": "filter",
+     "label": "List or Board",
+     "source": "src/app/[locale]/lab-requests/page.tsx"
+    },
+    {
+     "description": "The buttons for the next step: request clarification, validate or assign to production.",
+     "id": "lab-requests.section.actions",
+     "kind": "section",
+     "label": "Actions",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
      "description": "FacturApp articles suggested by the catalog; they can be corrected.",
      "id": "lab-requests.section.articles",
      "kind": "section",
@@ -9539,18 +9511,39 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Panel with details, works, files and history.",
+     "description": "One column per status with how many there are; Cancelled starts collapsed. Clicking a card opens the detail; dragging it changes the status.",
+     "id": "lab-requests.section.board",
+     "kind": "section",
+     "label": "Board",
+     "source": "src/components/lab-requests/lab-request-board.tsx"
+    },
+    {
+     "description": "WhatsApp, call or email, depending on what their record has.",
+     "id": "lab-requests.section.contact",
+     "kind": "section",
+     "label": "Dentist contact",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Panel with who ordered it, for whom, its status and the nearest due date. Below: what is missing, the order details and three tabs: Works, Files and History.",
      "id": "lab-requests.section.detail",
      "kind": "section",
      "label": "Request details",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Each work with specifications, teeth, instructions, billed articles and files.",
+     "description": "Branch, channel, Clínica Imagen order, agreement, dates, dentist contact and internal notes. Collapsed when the panel is narrow.",
+     "id": "lab-requests.section.detail-data",
+     "kind": "section",
+     "label": "Order details (detail panel)",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Each work in a card that opens and closes: specifications, teeth, instructions, what is missing and the items to bill. Once assigned, it shows its work order.",
      "id": "lab-requests.section.detail-items",
      "kind": "section",
      "label": "Request works",
-     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "One-tap Received, Clarification and Validated, with how many there are; sorting and more filters (branch, channel, dentist, dates). Next to them, “Filter” lets you choose any status.",
@@ -9560,18 +9553,39 @@
      "source": "src/app/[locale]/lab-requests/page.tsx"
     },
     {
-     "description": "One step per work; it can be duplicated (creates another step) or removed.",
+     "description": "Changes to the request; consecutive ones of the same type are shown together.",
+     "id": "lab-requests.section.history",
+     "kind": "section",
+     "label": "History",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "One work of the request: product, specifications, teeth and instructions; next to it, files, due date and articles. Duplicate or remove it with the buttons to the right of the tabs.",
      "id": "lab-requests.section.item",
      "kind": "section",
      "label": "Work",
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "In Review: what is missing to validate, each item linking to its step.",
+     "description": "In Review: what is missing to validate, grouped by Order and by work. Click an item to go to that field.",
      "id": "lab-requests.section.missing",
      "kind": "section",
      "label": "What is missing",
      "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Reason for the clarification and the data missing for validation.",
+     "id": "lab-requests.section.pending",
+     "kind": "section",
+     "label": "What needs attention",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Where the request stands: Received, Clarification, Validated and Assigned. Clarification is only checked if the request went through it. If it was cancelled, it shows the reason and how far it had got.",
+     "id": "lab-requests.section.progress",
+     "kind": "section",
+     "label": "Progress",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
      "description": "The options of the chosen product (material, color…).",
@@ -9581,46 +9595,67 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Current status, what is missing to validate and the available actions.",
+     "description": "Patient, dentist, current status and nearest due date.",
      "id": "lab-requests.section.status",
      "kind": "section",
      "label": "Status and actions",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Step list with its state (green complete, amber something missing, grey untouched). You can jump to any step; works are grouped, with “Add work” at the end.",
+     "description": "Order, Works and Review, with their status (green complete, amber items missing, gray untouched). You can jump to any of them.",
      "id": "lab-requests.section.steps",
      "kind": "section",
      "label": "Form steps",
-     "source": "knowledge/screens/lab-requests.json"
+     "source": "src/components/lab-requests/lab-request-wizard.tsx"
     },
     {
      "description": "The work order number, its person in charge and since when.",
      "id": "lab-requests.section.work-order",
      "kind": "section",
      "label": "Work order",
-     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Receiving branch, channel, required date, agreement, Clínica Imagen order, order files, links and internal notes.",
+     "description": "In the Order step: channel, receiving branch, required date, agreement and Clínica Imagen order. Next to them are the order files, links and internal notes.",
      "id": "lab-requests.step.order",
      "kind": "section",
-     "label": "Order and files step",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "label": "Order details",
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Dentist (with segment), patient and ID. In a referral they come from the order and cannot change.",
+     "description": "In the Order step: dentist (with their segment), patient and ID. In a referral they come from the study order and can't be changed.",
      "id": "lab-requests.step.people",
      "kind": "section",
-     "label": "Dentist and patient step",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "label": "Dentist and patient",
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Summary of the whole request and what is missing to validate; clicking any part goes to its step. “Save and validate” is here.",
+     "description": "What is missing to validate and the request summary; click any part to correct it. “Save and validate” is here.",
      "id": "lab-requests.step.review",
      "kind": "section",
      "label": "Review step",
-     "source": "src/components/lab-requests/lab-request-form-sheet.tsx"
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "All files and links, grouped by work. Photos and PDFs open when you click their name; the rest are downloaded.",
+     "id": "lab-requests.tab.files",
+     "kind": "tab",
+     "label": "Files tab",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "What changed, who did it and when, newest first.",
+     "id": "lab-requests.tab.history",
+     "kind": "tab",
+     "label": "History tab",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "The works ordered.",
+     "id": "lab-requests.tab.items",
+     "kind": "tab",
+     "label": "Works tab",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     }
    ],
    "id": "lab-requests",
@@ -9635,7 +9670,9 @@
    "summary": "Imagen Lab order request inbox.",
    "tips": [
     "The screen opens with the pending requests: Received, Awaiting clarification and Validated but not assigned. The toolbar buttons show just one of those statuses; “Filter” also offers Assigned, Cancelled or All.",
-    "The form is a step wizard: Dentist and patient, one step per work, Order and files, and Review. “Next” never blocks: the request is saved incomplete from any step (only the dentist is required). In the step list, an amber dot marks where something is missing; it can be validated, from Review, only when nothing is.",
+    "“Board” shows the requests in columns, one per status, with the same search and filters. Dragging a card to another column does the same as the button in the detail: it asks for the reason for clarification and cancellation, and for the person in charge of each work to assign it. If it isn't possible, a notice says why.",
+    "In the detail, the number, the status and the buttons always stay in view. Anything missing for validation can be clicked: it opens the form on that field. While awaiting clarification there are also buttons to message or call the dentist.",
+    "The form has three steps, always at the top: Order, Works (one tab per work) and Review. “Next” never blocks: the request can be saved incomplete from any step with “Save and exit” (only the dentist and a product for each work are required). Steps and tabs show in amber how many items are missing; it can be validated, from Review, only when nothing is.",
     "Receiving branch and channel are different: the branch is where the order came in (Laboratory or another branch) and the channel is how it arrived (WhatsApp, phone, referral…).",
     "Without a required date, each work takes its product's standard turnaround.",
     "Awaiting clarification means waiting for the dentist's reply; the list shows the reason and for how many days.",
@@ -9690,6 +9727,20 @@
      "source": "src/app/[locale]/lab-work-orders/page.tsx"
     },
     {
+     "description": "Switches between the table and the columns by due date. Remembered in that browser.",
+     "id": "lab-work-orders.filter.view",
+     "kind": "filter",
+     "label": "List or Board",
+     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "One column per due date range with how many there are. Clicking a card opens the detail.",
+     "id": "lab-work-orders.section.board",
+     "kind": "section",
+     "label": "Board",
+     "source": "src/components/lab-work-orders/lab-work-order-board.tsx"
+    },
+    {
      "description": "Work, instructions, due date, person in charge, dentist, patient and link to the request.",
      "id": "lab-work-orders.section.detail",
      "kind": "section",
@@ -9720,10 +9771,11 @@
    "purpose": "Shows the works assigned to production: what to make, for when and who is in charge. Each order comes from one work of a request.",
    "route": "/lab-work-orders",
    "status": "draft",
-   "summary": "Imagen Lab work order list.",
+   "summary": "Imagen Lab work orders, as a list or a board.",
    "tips": [
     "Orders are not created here: they are born when a validated request is assigned with “Assign to production”, one per work.",
     "The list starts with the earliest due date; orders without a date go last. Below the status you can see how long until the due date or how many days overdue.",
+    "“Board” shows the orders in columns by due date: Overdue, Due today, Next 7 days (not counting today), Later and No date. It is only for viewing: cards can't be dragged.",
     "To see only your own, choose “My orders” in the person in charge filter.",
     "This screen is read-only: neither the person in charge nor the status can be changed.",
     "It is different from “Lab Orders” (Patients menu), where the clinic tracks works sent to external labs."

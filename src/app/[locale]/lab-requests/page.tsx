@@ -17,9 +17,14 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { createSelectColumn } from '@/components/ui/table-select-column';
 
+import { BoardDetailDrawer } from '@/components/board/board-detail-drawer';
+import { BoardToolbar } from '@/components/board/board-toolbar';
+import { useViewMode, ViewModeSwitch, type ViewMode } from '@/components/board/view-mode-switch';
+import { LabRequestBoard } from '@/components/lab-requests/lab-request-board';
 import { LabRequestDetailPanel } from '@/components/lab-requests/lab-request-detail-panel';
 import { LabRequestFormSheet } from '@/components/lab-requests/lab-request-form-sheet';
 import { LabRequestStatusBadge, LabSegmentBadge } from '@/components/lab-requests/lab-request-shared';
+import type { LabFormTarget } from '@/components/lab-requests/lab-request-wizard';
 import { LabMoreFilters, LabQuickFilter, LabToolbarSelect, useSelectedRow } from '@/components/lab-requests/lab-table-toolbar';
 import { TwoPanelLayout } from '@/components/layout/two-panel-layout';
 
@@ -59,6 +64,7 @@ export default function LabRequestsPage() {
   const t = useTranslations('LabRequestsPage');
   const { sedes } = useAuth();
   const { hasPermission } = usePermissions();
+  const canCreate = hasPermission(LAB_REQUESTS_PERMISSIONS.CREATE);
   const isViewportNarrow = useViewportNarrow();
 
   // La búsqueda va en la columna de paciente, pero el servidor busca también por número, odontólogo y cédula.
@@ -81,20 +87,25 @@ export default function LabRequestsPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
 
+  // Lista o tablero, con la misma búsqueda y los mismos filtros.
+  const [viewMode, setViewMode] = useViewMode('lab-requests-view');
+  const isBoard = viewMode === 'board';
+  const [isBoardLoading, setIsBoardLoading] = React.useState(false);
+
   const { selectedId, setSelectedId, rowSelection, setRowSelection } = useSelectedRow();
   const [detailKey, setDetailKey] = React.useState(0);
   const [isExpanded, setIsExpanded] = React.useState(false);
   /** undefined = cerrado; null = alta. */
   const [formRequest, setFormRequest] = React.useState<LabRequestDetail | null | undefined>(undefined);
+  const [formTarget, setFormTarget] = React.useState<LabFormTarget | null>(null);
 
   // /lab-requests?request=<id> abre el detalle.
   const requestParam = useSearchParams().get('request');
   React.useEffect(() => { if (requestParam) setSelectedId(requestParam); }, [requestParam, setSelectedId]);
 
   const debouncedSearch = useDebounce(search, 300);
-  const filters = React.useMemo<LabRequestFilters>(() => ({
+  const boardFilters = React.useMemo<LabRequestFilters>(() => ({
     search: debouncedSearch.trim() || undefined,
-    status: status === 'pending' ? DEFAULT_STATUSES : status === 'all' ? STATUSES : [status],
     channel: channel !== ALL ? [channel as LabRequestChannel] : undefined,
     received_at_lab: sede === LAB || undefined,
     sede_id: sede !== ALL && sede !== LAB ? [Number(sede)] : undefined,
@@ -102,7 +113,12 @@ export default function LabRequestsPage() {
     from: from || undefined,
     to: to || undefined,
     sort,
-  }), [debouncedSearch, status, channel, sede, doctor, from, to, sort]);
+  }), [debouncedSearch, channel, sede, doctor, from, to, sort]);
+  // En el tablero cada estado es una columna: el filtro de estado es solo de la lista.
+  const filters = React.useMemo<LabRequestFilters>(() => ({
+    ...boardFilters,
+    status: status === 'pending' ? DEFAULT_STATUSES : status === 'all' ? STATUSES : [status],
+  }), [boardFilters, status]);
 
   // Un filtro nuevo vuelve a la primera página.
   React.useEffect(() => {
@@ -110,6 +126,7 @@ export default function LabRequestsPage() {
   }, [filters]);
 
   React.useEffect(() => {
+    if (isBoard) return undefined;
     const controller = new AbortController();
     setIsRefreshing(true);
     setLoadError(null);
@@ -127,7 +144,7 @@ export default function LabRequestsPage() {
         setIsRefreshing(false);
       });
     return () => controller.abort();
-  }, [filters, pagination, reloadKey]);
+  }, [filters, pagination, reloadKey, isBoard]);
 
   const reload = () => setReloadKey((k) => k + 1);
 
@@ -138,6 +155,11 @@ export default function LabRequestsPage() {
 
   const isRightOpen = selectedId !== null;
   const closeDetail = () => { setSelectedId(null); setIsExpanded(false); };
+  /** Cada vista muestra el detalle a su manera: cambiar de vista lo cierra. */
+  const changeViewMode = (mode: ViewMode) => {
+    if (mode !== viewMode) closeDetail();
+    setViewMode(mode);
+  };
 
   const columns = React.useMemo<ColumnDef<LabRequestListItem>[]>(() => [
     createSelectColumn<LabRequestListItem>(),
@@ -224,7 +246,7 @@ export default function LabRequestsPage() {
 
   const extraButtons = (
     <div data-help-id="lab-requests.section.filters" className="flex flex-wrap items-center gap-2">
-      {QUICK.map((quick) => (
+      {!isBoard && QUICK.map((quick) => (
         <LabQuickFilter
           key={quick.status}
           icon={quick.icon}
@@ -283,98 +305,134 @@ export default function LabRequestsPage() {
   const leftPanel = (
     <Card className="flex h-full flex-col border-0 shadow-none lg:border lg:shadow-sm">
       <CardHeader className="flex-none p-4">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <div className="header-icon-circle mt-0.5"><Inbox className="h-5 w-5" /></div>
-          <div className="flex min-w-0 flex-1 flex-col text-left">
+          <div className="flex min-w-[12rem] flex-1 flex-col text-left">
             <CardTitle className="text-lg">{t('title')}</CardTitle>
             <CardDescription className="text-xs">{t('description')}</CardDescription>
           </div>
+          <ViewModeSwitch data-help-id="lab-requests.filter.view" value={viewMode} onChange={changeViewMode} />
         </div>
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card p-4 pt-0">
-        <DataTable
-          columns={columns}
-          data={rows}
-          isLoading={isLoading}
-          loadError={loadError}
-          manualPagination
-          pagination={pagination}
-          onPaginationChange={setPagination}
-          pageCount={Math.max(1, Math.ceil(total / pagination.pageSize))}
-          rowCount={total}
-          columnFilters={columnFilters}
-          onColumnFiltersChange={setColumnFilters}
-          filterColumnId="patient_name"
-          filterPlaceholder={t('filters.search')}
-          filterOptions={[
-            { value: 'pending', label: t('filters.statusPending') },
-            ...STATUSES.map((value) => ({ value, label: t(`status.${value}`) })),
-          ]}
-          filterValue={status}
-          onFilterChange={(value) => { if (value) setStatus(value as StatusFilter); }}
-          extraButtons={extraButtons}
-          columnTranslations={{
-            request_number: t('columns.number'),
-            received_at: t('columns.received'),
-            patient_name: t('columns.patient'),
-            doctor_name: t('columns.doctor'),
-            items: t('columns.items'),
-            next_due_date: t('columns.due'),
-            status: t('columns.status'),
-          }}
-          onCreate={hasPermission(LAB_REQUESTS_PERMISSIONS.CREATE) ? () => setFormRequest(null) : undefined}
-          createButtonLabel={t('new')}
-          onRefresh={reload}
-          isRefreshing={isRefreshing}
-          enableSingleRowSelection
-          rowSelection={rowSelection}
-          setRowSelection={setRowSelection}
-          emptyState={(
-            <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground">
-              <p>{t(hasFilters ? 'empty.filtered' : 'empty.default')}</p>
-              {hasFilters && <Button variant="outline" size="sm" onClick={clearFilters}>{t('filters.clear')}</Button>}
-            </div>
-          )}
-          isNarrow={isRightOpen || isViewportNarrow}
-          renderCard={(row, isSelected) => (
-            <DataCard
-              title={row.patient_name || t('noPatient')}
-              badge={<span className="text-xs font-medium text-muted-foreground">{row.request_number}</span>}
-              subtitle={[row.doctor_name, row.items.map((i) => i.product).join(', ')].filter(Boolean).join(' · ')}
-              isSelected={isSelected}
-              showArrow
-              actions={<StatusCell row={row} />}
+        {isBoard ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <BoardToolbar
+              helpScope="lab-requests"
+              search={search}
+              onSearchChange={(value) => setColumnFilters(value ? [{ id: 'patient_name', value }] : [])}
+              searchPlaceholder={t('filters.search')}
+              onRefresh={reload}
+              isRefreshing={isBoardLoading}
+              onCreate={canCreate ? () => setFormRequest(null) : undefined}
+              createLabel={t('new')}
+            >
+              {extraButtons}
+            </BoardToolbar>
+            <LabRequestBoard
+              filters={boardFilters}
+              reloadKey={reloadKey}
+              selectedId={selectedId}
+              onOpen={setSelectedId}
+              onChanged={() => { setDetailKey((k) => k + 1); reload(); }}
+              onLoadingChange={setIsBoardLoading}
             />
-          )}
-        />
+          </div>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={rows}
+            isLoading={isLoading}
+            loadError={loadError}
+            manualPagination
+            pagination={pagination}
+            onPaginationChange={setPagination}
+            pageCount={Math.max(1, Math.ceil(total / pagination.pageSize))}
+            rowCount={total}
+            columnFilters={columnFilters}
+            onColumnFiltersChange={setColumnFilters}
+            filterColumnId="patient_name"
+            filterPlaceholder={t('filters.search')}
+            filterOptions={[
+              { value: 'pending', label: t('filters.statusPending') },
+              ...STATUSES.map((value) => ({ value, label: t(`status.${value}`) })),
+            ]}
+            filterValue={status}
+            onFilterChange={(value) => { if (value) setStatus(value as StatusFilter); }}
+            extraButtons={extraButtons}
+            columnTranslations={{
+              request_number: t('columns.number'),
+              received_at: t('columns.received'),
+              patient_name: t('columns.patient'),
+              doctor_name: t('columns.doctor'),
+              items: t('columns.items'),
+              next_due_date: t('columns.due'),
+              status: t('columns.status'),
+            }}
+            onCreate={canCreate ? () => setFormRequest(null) : undefined}
+            createButtonLabel={t('new')}
+            onRefresh={reload}
+            isRefreshing={isRefreshing}
+            enableSingleRowSelection
+            rowSelection={rowSelection}
+            setRowSelection={setRowSelection}
+            emptyState={(
+              <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground">
+                <p>{t(hasFilters ? 'empty.filtered' : 'empty.default')}</p>
+                {hasFilters && <Button variant="outline" size="sm" onClick={clearFilters}>{t('filters.clear')}</Button>}
+              </div>
+            )}
+            isNarrow={isRightOpen || isViewportNarrow}
+            renderCard={(row, isSelected) => (
+              <DataCard
+                title={row.patient_name || t('noPatient')}
+                badge={<span className="text-xs font-medium text-muted-foreground">{row.request_number}</span>}
+                subtitle={[row.doctor_name, row.items.map((i) => i.product).join(', ')].filter(Boolean).join(' · ')}
+                isSelected={isSelected}
+                showArrow
+                actions={<StatusCell row={row} />}
+              />
+            )}
+          />
+        )}
       </CardContent>
     </Card>
   );
+
+  // En la lista va en el panel derecho; en el tablero, en un Sheet que entra por la derecha.
+  const detailPanel = selectedId !== null ? (
+    <LabRequestDetailPanel
+      key={selectedId}
+      requestId={selectedId}
+      reloadKey={detailKey}
+      onClose={closeDetail}
+      onEdit={(detail, target) => { setFormTarget(target ?? null); setFormRequest(detail); }}
+      onChanged={reload}
+      isExpanded={isExpanded}
+      onToggleExpanded={() => setIsExpanded((v) => !v)}
+      frameless={isBoard}
+    />
+  ) : null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <TwoPanelLayout
         minLeftSize={20}
-        isRightPanelOpen={isRightOpen}
+        isRightPanelOpen={isRightOpen && !isBoard}
         onBack={closeDetail}
-        forceRightOnly={isExpanded}
+        forceRightOnly={isExpanded && !isBoard}
         leftPanel={leftPanel}
-        rightPanel={selectedId !== null && (
-          <LabRequestDetailPanel
-            key={selectedId}
-            requestId={selectedId}
-            reloadKey={detailKey}
-            onClose={closeDetail}
-            onEdit={setFormRequest}
-            onChanged={reload}
-            isExpanded={isExpanded}
-            onToggleExpanded={() => setIsExpanded((v) => !v)}
-          />
-        )}
+        rightPanel={!isBoard && detailPanel}
       />
+      {isBoard && (
+        <BoardDetailDrawer open={isRightOpen} onClose={closeDetail} expanded={isExpanded} label={t('board.detailLabel')}>
+          {detailPanel}
+        </BoardDetailDrawer>
+      )}
       <LabRequestFormSheet
         open={formRequest !== undefined}
         request={formRequest ?? null}
+        target={formTarget}
         onOpenChange={(open) => { if (!open) setFormRequest(undefined); }}
         onSaved={(detail) => {
           setSelectedId(detail.id);

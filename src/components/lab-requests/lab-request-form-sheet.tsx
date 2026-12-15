@@ -2,36 +2,30 @@
 
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, ArrowRight, ClipboardPlus, Link2, PackagePlus, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ClipboardPlus, PackagePlus, Plus, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFieldArray, useForm, type FieldErrors, type FieldPath } from 'react-hook-form';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmActionDialog } from '@/components/ui/confirm-action-dialog';
-import { DatePickerInput } from '@/components/ui/date-picker';
-import { DoctorSelector } from '@/components/ui/doctor-selector';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Form } from '@/components/ui/form';
 import { ResizableSheet, SheetDescription, SheetTitle } from '@/components/ui/resizable-sheet';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
-import { UserSelector } from '@/components/ui/user-selector';
 
 import { DoctorCreateDialog } from '@/components/config/doctor-create-dialog';
 import { PatientCreateDialog } from '@/components/patients/patient-create-dialog';
 
-import { LabRequestFilePicker } from './lab-request-files';
 import { LabRequestItemEditor } from './lab-request-item-editor';
+import { LabRequestOrderStep } from './lab-request-order-step';
 import { LabRequestReviewStep } from './lab-request-review-step';
 import {
-  emptyLabItem, LAB_SEDE, labRequestFormValues, labRequestPayload, labRequestSchema, type LabRequestFormValues,
+  emptyLabItem, labRequestFormValues, labRequestPayload, labRequestSchema, type LabRequestFormValues,
 } from './lab-request-schema';
 import {
-  itemStepKey, LabStepMissingNote, labStepOfMissing, LabWizardRail, type LabStepKey, type LabStepState, type LabWizardStep,
+  itemStepKey, LAB_STEPS, labFieldOfMissing, LabItemTabs, labStepOf, labStepOfMissing, LabStepper,
+  type LabItemTab, type LabStep, type LabStepKey, type LabStepStatus, type LabFormTarget,
 } from './lab-request-wizard';
-import { LabDoctorSegment } from './lab-doctor-segment';
 
 import { useAuth } from '@/context/AuthContext';
 import { useAsyncAction } from '@/hooks/use-async-action';
@@ -39,7 +33,7 @@ import { useInvalidSubmitToast } from '@/hooks/use-invalid-submit-toast';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/error-utils';
-import { cleanLabSpecs, findLabProduct, isSpecEmpty, labFileKind, labSpecFields, newLabId } from '@/lib/lab-requests';
+import { cleanLabSpecs, findLabProduct, isSpecEmpty, labFileSource, labSpecFields, newLabId } from '@/lib/lab-requests';
 import { REQUEST_TIMEOUT_MS, isAbortError, isTimeoutError } from '@/services/api';
 import {
   changeLabRequestStatus, fetchLabCatalog, missingFromError, saveLabRequest, uploadLabRequestFile,
@@ -47,10 +41,8 @@ import {
 import { getStudyOrders } from '@/services/study-orders';
 
 import { BUSINESS_CONFIG_PERMISSIONS, LAB_REQUESTS_PERMISSIONS, PATIENTS_PERMISSIONS } from '@/constants/permissions';
-import type { LabCatalog, LabRequestDetail, LabRequestMissing, LabSpecifications, LabStudyOrderReferral, StudyOrderListItem, User } from '@/lib/types';
+import type { LabCatalog, LabFileKind, LabRequestDetail, LabRequestMissing, LabSpecifications, LabStudyOrderReferral, StudyOrderListItem, User } from '@/lib/types';
 
-const CHANNELS = ['whatsapp', 'phone', 'email', 'in_person', 'ci_referral'] as const;
-const NONE = '__none__';
 /** Archivos elegidos, por trabajo; los de toda la solicitud van con esta clave. */
 const GENERAL = 'request';
 
@@ -63,14 +55,16 @@ export interface LabRequestFormSheetProps {
   request: LabRequestDetail | null;
   /** Alta que deriva una orden de estudio: llega con los datos de la orden. */
   referral?: LabStudyOrderReferral | null;
+  /** Al editar: en qué paso y campo se abre. Por defecto, en Revisar. */
+  target?: LabFormTarget | null;
   /** La solicitud quedó guardada (aunque falle algo después: la bandeja se refresca igual). */
   onSaved: (detail: LabRequestDetail) => void;
 }
 
 /**
- * Alta y edición de una solicitud de pedido, como un asistente de pasos: odontólogo y paciente →
- * un paso por trabajo → pedido y archivos → revisión. Ningún paso bloquea al siguiente: se guarda
- * incompleta desde cualquier paso, y el riel marca dónde falta algo para validar.
+ * Alta y edición de una solicitud de pedido, en tres pasos: Pedido → Trabajos (una pestaña por
+ * trabajo) → Revisar. Ningún paso bloquea al siguiente: se guarda incompleta desde cualquiera, y
+ * los pasos de arriba marcan dónde falta algo para validar.
  * Guardar son varias llamadas (datos → archivos → validar) bajo un solo bloqueo: si una falla, lo
  * anterior queda guardado y el formulario sigue abierto para reintentar el resto.
  */
@@ -80,10 +74,9 @@ export function LabRequestFormSheet(props: LabRequestFormSheetProps) {
   return <LabRequestForm {...props} />;
 }
 
-function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequestFormSheetProps) {
+function LabRequestForm({ onOpenChange, request, referral, target, onSaved }: LabRequestFormSheetProps) {
   const t = useTranslations('LabRequestsPage.form');
   const tValidation = useTranslations('LabRequestsPage.validation');
-  const tChannel = useTranslations('LabRequestsPage.channel');
   const tPage = useTranslations('LabRequestsPage');
   const tCommon = useTranslations('Common');
   const tWizard = useTranslations('LabRequestsPage.form.wizard');
@@ -111,7 +104,6 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
   });
   // keyName: useFieldArray pisaría el id del trabajo con uno propio.
   const items = useFieldArray({ control: form.control, name: 'items', keyName: 'key' });
-  const links = useFieldArray({ control: form.control, name: 'external_links', keyName: 'key' });
   const values = form.watch();
 
   // --- Catálogo -------------------------------------------------------------
@@ -180,6 +172,18 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
     });
   }, [values.items, catalog, agreementCode, form]);
 
+  /** Con qué está cubierto un archivo que pide un trabajo: suyo, de toda la solicitud o un link. */
+  const externalLinks = values.external_links;
+  const fileSource = React.useCallback((itemId: string, kind: LabFileKind) => {
+    const names = (id: string, uploaded: { file_name: string }[] = []) => [...uploaded.map((a) => a.file_name), ...(files[id] ?? []).map((f) => f.name)];
+    return labFileSource(
+      kind,
+      names(itemId, saved?.items.find((i) => i.id === itemId)?.attachments),
+      names(GENERAL, saved?.attachments),
+      externalLinks.some((l) => l.url.trim() && (!l.item_id || l.item_id === itemId)),
+    );
+  }, [files, saved, externalLinks]);
+
   const localMissing = React.useMemo<LabRequestMissing[]>(() => {
     const out: LabRequestMissing[] = [];
     if (!values.doctor_id) out.push({ code: 'doctor' });
@@ -187,11 +191,10 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
     else if (!values.patient_document.trim()) out.push({ code: 'patient_document' });
     if (!values.sede) out.push({ code: 'sede' });
     if (!values.channel) out.push({ code: 'channel' });
-    if (!values.items.some((i) => i.product_id != null)) out.push({ code: 'items' });
+    if (values.items.length === 0) out.push({ code: 'items' });
+    values.items.forEach((i) => { if (i.product_id == null) out.push({ code: 'product', item_id: i.id }); });
     if (!catalog) return out;
 
-    const names = (id: string, uploaded: { file_name: string }[]) => [...uploaded.map((a) => a.file_name), ...(files[id] ?? []).map((f) => f.name)];
-    const general = names(GENERAL, saved?.attachments ?? []);
     values.items.forEach((item, index) => {
       const product = findLabProduct(catalog, item.product_id);
       if (!product) return;
@@ -205,34 +208,31 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
       });
       if (product.teeth_required && item.teeth.length === 0) out.push({ ...base, code: 'teeth' });
       if (!item.indications.trim()) out.push({ ...base, code: 'indications' });
-      const kinds = [...general, ...names(item.id, saved?.items.find((i) => i.id === item.id)?.attachments ?? [])].map(labFileKind);
-      const hasLink = values.external_links.some((l) => l.url.trim() && (!l.item_id || l.item_id === item.id));
       product.file_requirements.forEach((r) => {
-        if (!r.required || kinds.includes(r.kind)) return;
-        if (hasLink && (r.kind === 'stl' || r.kind === 'dicom' || r.kind === 'link')) return;
-        out.push({ ...base, code: 'file', kind: r.kind });
+        if (r.required && !fileSource(item.id, r.kind)) out.push({ ...base, code: 'file', kind: r.kind });
       });
     });
     return out;
-  }, [values, catalog, files, saved, agreementCode]);
+  }, [values, catalog, fileSource, agreementCode]);
   const missing = localMissing.length > 0 ? localMissing : serverMissing;
 
   // --- Pasos -------------------------------------------------------------------
   const itemIds = values.items.map((i) => i.id);
-  const stepKeys: LabStepKey[] = ['people', ...(itemIds.length > 0 ? itemIds.map(itemStepKey) : ['no-items' as const]), 'order', 'review'];
-  // Derivar: odontólogo y paciente vienen de la orden, se arranca por los trabajos. Editar: por la revisión.
+  const stepKeys: LabStepKey[] = ['order', ...(itemIds.length > 0 ? itemIds.map(itemStepKey) : ['no-items' as const]), 'review'];
+  // Derivar: el pedido viene de la orden, se arranca por los trabajos. Editar: por la revisión.
   const [active, setActive] = React.useState<LabStepKey>(() => {
     const initial = form.getValues();
-    if (request) return 'review';
+    if (request) return target?.step ?? 'review';
     if (referral && initial.doctor_id && initial.items[0]) return itemStepKey(initial.items[0].id);
-    return 'people';
+    return 'order';
   });
   /** Pasos por los que ya se pasó: recién ahí se marca lo que les falta. */
   const [visited, setVisited] = React.useState<ReadonlySet<LabStepKey>>(() => new Set());
   const [attempted, setAttempted] = React.useState(false);
   const showAllMissing = !!request || !!referral || attempted;
 
-  const current: LabStepKey = stepKeys.includes(active) ? active : itemIds[0] && active === 'no-items' ? itemStepKey(itemIds[0]) : 'people';
+  const current: LabStepKey = stepKeys.includes(active) ? active : itemIds[0] && active === 'no-items' ? itemStepKey(itemIds[0]) : 'order';
+  const currentStep = labStepOf(current);
   const currentIndex = stepKeys.indexOf(current);
   const prevStep = stepKeys[currentIndex - 1] ?? null;
   const nextStep = stepKeys[currentIndex + 1] ?? null;
@@ -245,56 +245,89 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
   });
   const isSeen = (key: LabStepKey) => showAllMissing || visited.has(key);
 
-  const wizardSteps: LabWizardStep[] = stepKeys.map((key) => {
-    const stepMissing = missingByStep.get(key) ?? [];
-    let label: string;
-    let kind: LabWizardStep['kind'];
-    let bad = stepMissing.length > 0;
-    if (key.startsWith('item:')) {
-      const index = itemIds.indexOf(key.slice(5));
-      const item = values.items[index];
-      const product = catalog ? findLabProduct(catalog, item.product_id) : null;
-      kind = 'item';
-      label = `${index + 1}. ${product?.name ?? (item.product_name || tItem('noProduct'))}`;
-      bad = bad || item.product_id == null;
-    } else if (key === 'review') {
-      kind = 'review';
-      label = tWizard('review');
-      bad = missing.length > 0 || !catalog;
-    } else {
-      kind = key as 'people' | 'no-items' | 'order';
-      label = key === 'people' ? t('sectionPeople') : key === 'order' ? t('sectionOrder') : tWizard('noItemsStep');
-      bad = bad || key === 'no-items';
-    }
-    const state: LabStepState = !bad ? 'done' : isSeen(key) ? 'incomplete' : 'empty';
-    return { key, kind, label, state, missing: key === 'review' ? missing.length : stepMissing.length };
+  const statusOf = (key: LabStepKey, bad: boolean): LabStepStatus => ({
+    state: !bad ? 'done' : isSeen(key) ? 'incomplete' : 'empty',
+    missing: missingByStep.get(key)?.length ?? 0,
   });
+  const itemTabs: LabItemTab[] = values.items.map((item, index) => {
+    const key = itemStepKey(item.id);
+    const product = catalog ? findLabProduct(catalog, item.product_id) : null;
+    return {
+      id: item.id,
+      label: `${index + 1}. ${product?.name ?? (item.product_name || tItem('noProduct'))}`,
+      ...statusOf(key, missingByStep.has(key)),
+    };
+  });
+  const incompleteItems = itemTabs.filter((i) => i.state === 'incomplete');
+  const steps: Record<LabStep, LabStepStatus> = {
+    order: statusOf('order', missingByStep.has('order')),
+    items: itemTabs.length === 0 ? statusOf('no-items', true) : {
+      state: incompleteItems.length > 0 ? 'incomplete' : itemTabs.every((i) => i.state === 'done') ? 'done' : 'empty',
+      missing: incompleteItems.reduce((n, i) => n + i.missing, 0),
+    },
+    // Lo que falta ya lo cuentan los otros dos.
+    review: { state: missing.length === 0 && catalog ? 'done' : 'empty', missing: 0 },
+  };
+  /** Los campos del paso actual que hay que marcar. */
+  const missingFields = new Set<string>();
+  if (isSeen(current)) {
+    (missingByStep.get(current) ?? []).forEach((m) => {
+      missingFields.add(labFieldOfMissing(m));
+      if (m.kind) missingFields.add(`file:${m.kind}`);
+    });
+  }
 
   /** Campos que se revisan al dejar un paso: avisa del formato, sin impedir avanzar. */
   const stepFields = (key: LabStepKey): FieldPath<LabRequestFormValues>[] => {
-    if (key === 'people') return ['doctor_id', 'patient_name', 'patient_document'];
-    if (key === 'order') return ['external_links'];
+    if (key === 'order') return ['doctor_id', 'patient_name', 'patient_document', 'external_links'];
     const index = key.startsWith('item:') ? itemIds.indexOf(key.slice(5)) : -1;
     return index < 0 ? [] : [`items.${index}.product_id`, `items.${index}.quantity`];
   };
 
-  const goTo = (key: LabStepKey) => {
+  /** Campo al que hay que llevar cuando se muestre el paso (los enlaces de lo que falta). */
+  const pendingField = React.useRef<string | null>(target?.field ?? null);
+  /** El último trabajo que se vio: ahí vuelve el paso Trabajos. */
+  const [lastItem, setLastItem] = React.useState<LabStepKey | null>(null);
+
+  const goTo = (key: LabStepKey, field?: string) => {
     if (key === current) return;
+    pendingField.current = field ?? null;
+    if (currentItemIndex >= 0) setLastItem(current);
     const fields = stepFields(current);
     if (fields.length > 0) void form.trigger(fields);
     setVisited((prev) => new Set(prev).add(current));
     setActive(key);
   };
 
-  // Cada paso arranca arriba, y el foco va a su título (lectores de pantalla y teclado).
+  const goToStep = (step: LabStep) => {
+    if (step === currentStep) return;
+    if (step !== 'items') goTo(step);
+    else goTo(lastItem && stepKeys.includes(lastItem) ? lastItem : stepKeys[1]);
+  };
+
+  // Cada paso arranca arriba (o en el campo que se fue a completar), y el foco va a su título (lectores de pantalla y teclado).
   const contentRef = React.useRef<HTMLDivElement>(null);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   const firstStep = React.useRef(true);
+  const focusPendingField = () => {
+    const name = pendingField.current;
+    const field = name ? contentRef.current?.querySelector<HTMLElement>(`[data-lab-field="${CSS.escape(name)}"]`) : null;
+    // Todavía no está (falta el catálogo): queda pendiente.
+    if (!field) return false;
+    pendingField.current = null;
+    field.scrollIntoView({ block: 'center' });
+    field.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled])')?.focus({ preventScroll: true });
+    return true;
+  };
   React.useEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
     if (firstStep.current) { firstStep.current = false; return; }
-    headingRef.current?.focus({ preventScroll: true });
+    if (!focusPendingField()) headingRef.current?.focus({ preventScroll: true });
   }, [current]);
+  // Abierto en un campo: los de un trabajo aparecen recién con el catálogo.
+  React.useEffect(() => {
+    if (catalog && pendingField.current) focusPendingField();
+  }, [catalog]);
 
   const addItem = () => {
     const item = emptyLabItem();
@@ -317,7 +350,7 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
   /** Guardar con un error en un paso que no se ve: se lleva al paso del primer error. */
   const handleInvalid = (errors: FieldErrors<LabRequestFormValues>) => {
     let target: LabStepKey | null = null;
-    if (errors.doctor_id || errors.patient_name || errors.patient_document) target = 'people';
+    if (errors.doctor_id || errors.patient_name || errors.patient_document) target = 'order';
     else if (errors.items) {
       const list = errors.items as unknown as unknown[];
       const index = Array.isArray(list) ? list.findIndex(Boolean) : -1;
@@ -403,6 +436,13 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
   }, [isDirty, busy]);
 
   const canValidate = hasPermission(LAB_REQUESTS_PERMISSIONS.VALIDATE);
+  // De quién es, a la vista en todos los pasos.
+  const context = [values.doctor_name, values.patient_name, values.patient_document && `${t('patientDocument')} ${values.patient_document}`].filter(Boolean).join(' · ');
+  const agreement = catalog?.agreements.find((a) => String(a.id) === values.agreement_id)
+    ?? (saved?.agreement && String(saved.agreement.id) === values.agreement_id ? saved.agreement : null);
+  // El convenio guardado se ofrece aunque ya no esté en el catálogo.
+  const agreements = catalog && (saved?.agreement && !catalog.agreements.some((a) => a.id === saved.agreement?.id)
+    ? [...catalog.agreements, saved.agreement] : catalog.agreements);
 
   return (
     <ResizableSheet
@@ -415,7 +455,7 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
       defaultFullscreen
       disableEscapeClose
     >
-      <div className="flex h-full flex-col overflow-hidden bg-card">
+      <div className="flex h-full flex-col overflow-hidden bg-card [container-type:inline-size]">
         <div className="flex flex-none items-center gap-3 border-b px-4 py-3 pr-14 sm:px-5 sm:py-4 md:pr-28">
           <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary sm:grid">
             <ClipboardPlus className="h-5 w-5" />
@@ -424,9 +464,11 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
             <SheetTitle className="truncate text-base font-semibold text-foreground">
               {saved ? t('titleEdit', { number: saved.request_number }) : referral ? t('titleReferral', { number: referral.order.order_number }) : t('titleNew')}
             </SheetTitle>
-            <SheetDescription className="truncate text-sm text-muted-foreground">{t(!saved && referral ? 'descriptionReferral' : 'description')}</SheetDescription>
+            <SheetDescription className="truncate text-sm text-muted-foreground">{context || t('description')}</SheetDescription>
           </div>
+          <LabStepper variant="inline" steps={steps} current={currentStep} onSelect={goToStep} className="hidden [@container_(min-width:64rem)]:flex" />
         </div>
+        <LabStepper variant="bar" steps={steps} current={currentStep} onSelect={goToStep} className="[@container_(min-width:64rem)]:hidden" />
 
         {catalogError && (
           <Alert variant="destructive" className="m-4 w-auto">
@@ -443,345 +485,129 @@ function LabRequestForm({ onOpenChange, request, referral, onSaved }: LabRequest
             className="flex min-h-0 flex-1 flex-col"
             onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); submit(false); }}
           >
-            <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-              <LabWizardRail steps={wizardSteps} active={current} onSelect={goTo} onAddItem={addItem} disabled={busy || !catalog} />
+            {currentItemIndex >= 0 && (
+              <LabItemTabs
+                items={itemTabs}
+                activeId={itemIds[currentItemIndex]}
+                onSelect={(id) => goTo(itemStepKey(id))}
+                onAdd={addItem}
+                onDuplicate={() => duplicateItem(currentItemIndex)}
+                onRemove={() => removeItem(currentItemIndex)}
+                disabled={busy || !catalog}
+              />
+            )}
 
-              {/* relative: los controles ocultos (absolute) no deben agrandar el panel de afuera. */}
-              <div ref={contentRef} className="relative min-h-0 flex-1 overflow-y-auto">
-                <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-                  <div className="space-y-0.5">
-                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground tabular-nums">
-                      {tWizard('stepOf', { current: currentIndex + 1, total: stepKeys.length })}
-                    </p>
-                    <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold outline-none">
-                      {currentItemIndex >= 0
-                        ? tWizard('itemTitle', { current: currentItemIndex + 1, total: itemIds.length })
-                        : wizardSteps[currentIndex]?.label}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      {tWizard(currentItemIndex >= 0 ? 'hintItem' : current === 'people' ? 'hintPeople' : current === 'order' ? 'hintOrder' : current === 'review' ? 'hintReview' : 'hintNoItems')}
-                    </p>
+            {/* relative: los controles ocultos (absolute) no deben agrandar el panel de afuera. */}
+            <div ref={contentRef} className="relative min-h-0 flex-1 overflow-y-auto [&_input:not(.sr-only)]:h-10">
+              <div className="mx-auto max-w-7xl p-4 sm:p-6">
+                <h2 ref={headingRef} tabIndex={-1} className="sr-only">
+                  {tWizard('stepOf', { current: LAB_STEPS.indexOf(currentStep) + 1, total: LAB_STEPS.length })}
+                  {': '}{currentItemIndex >= 0 ? itemTabs[currentItemIndex].label : tWizard(`step.${currentStep}`)}
+                </h2>
+
+                {current === 'order' && (
+                  <LabRequestOrderStep
+                    referral={referral ?? null}
+                    agreements={agreements}
+                    orders={orders}
+                    linkedOrder={linkedOrder}
+                    files={files[GENERAL] ?? []}
+                    existingFiles={saved?.attachments ?? []}
+                    onFilesChange={(list) => setFiles((prev) => ({ ...prev, [GENERAL]: list }))}
+                    onPickDoctor={pickDoctor}
+                    onPickPatient={pickPatient}
+                    onCreateDoctor={canCreateDoctor ? (name) => setCreateDoctor({ open: true, name }) : undefined}
+                    onCreatePatient={canCreatePatient ? (name) => setCreatePatient({ open: true, name }) : undefined}
+                    missingFields={missingFields}
+                    disabled={busy}
+                  />
+                )}
+
+                {currentItemIndex >= 0 && !catalog && !catalogError && <Skeleton className="h-64 w-full" />}
+                {currentItemIndex >= 0 && catalog && (
+                  <LabRequestItemEditor
+                    key={values.items[currentItemIndex].id}
+                    index={currentItemIndex}
+                    item={values.items[currentItemIndex]}
+                    catalog={catalog}
+                    agreementCode={agreementCode}
+                    receivedAt={receivedAt}
+                    files={files[values.items[currentItemIndex].id] ?? []}
+                    existingFiles={saved?.items.find((i) => i.id === values.items[currentItemIndex].id)?.attachments ?? []}
+                    onFilesChange={(list) => setFiles((prev) => ({ ...prev, [itemIds[currentItemIndex]]: list }))}
+                    fileSource={(kind) => fileSource(itemIds[currentItemIndex], kind)}
+                    missingFields={missingFields}
+                    disabled={busy}
+                  />
+                )}
+
+                {current === 'no-items' && (
+                  <div className="grid place-items-center gap-3 rounded-xl border border-dashed p-8 text-center">
+                    <PackagePlus className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                    <p className="text-sm text-muted-foreground">{tWizard('noItems')}</p>
+                    <Button type="button" data-help-id="lab-requests.btn.add-item" className="gap-1.5" onClick={addItem} disabled={busy || !catalog}>
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      {t('addItem')}
+                    </Button>
                   </div>
+                )}
 
-                  {current !== 'review' && isSeen(current) && <LabStepMissingNote missing={missingByStep.get(current) ?? []} />}
-
-                  {current === 'people' && (
-                    <div data-help-id="lab-requests.step.people" className="grid gap-4 sm:grid-cols-2">
-                      <FormField
-                        control={form.control}
-                        name="doctor_id"
-                        render={({ field }) => (
-                          <FormItem className="mb-0">
-                            <FormLabel>{t('doctor')}</FormLabel>
-                            <FormControl>
-                              <DoctorSelector
-                                includeReferrers
-                                value={field.value}
-                                selectedDoctorName={values.doctor_name}
-                                onValueChange={(id, doctor) => pickDoctor(id, doctor?.name ?? '')}
-                                onRequestCreate={canCreateDoctor ? (name) => setCreateDoctor({ open: true, name }) : undefined}
-                                placeholder={t('doctorSearch')}
-                                triggerText={t('doctorPick')}
-                                className="w-full"
-                                // El de la orden: el servidor no admite otro.
-                                disabled={busy || !!referral?.order.doctor_id}
-                              />
-                            </FormControl>
-                            {field.value && <LabDoctorSegment doctorId={field.value} disabled={busy} />}
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="patient_id"
-                        render={({ field }) => (
-                          <FormItem className="mb-0">
-                            <FormLabel>{t('patient')}</FormLabel>
-                            <FormControl>
-                              <UserSelector
-                                filterType="PACIENTE"
-                                showIdentityDocument
-                                value={field.value}
-                                selectedUserName={field.value ? values.patient_name : ''}
-                                onValueChange={pickPatient}
-                                onRequestCreate={canCreatePatient ? (name) => setCreatePatient({ open: true, name }) : undefined}
-                                placeholder={t('patientSearch')}
-                                triggerText={t('patientPick')}
-                                className="w-full"
-                                disabled={busy || !!referral?.order.patient_id}
-                              />
-                            </FormControl>
-                            {!field.value && <FormDescription className="text-xs">{t('patientHint')}</FormDescription>}
-                          </FormItem>
-                        )}
-                      />
-                      {!values.patient_id && (
-                        <FormField
-                          control={form.control}
-                          name="patient_name"
-                          render={({ field }) => (
-                            <FormItem className="mb-0">
-                              <FormLabel>{t('patientName')}</FormLabel>
-                              <FormControl><Input {...field} disabled={busy} /></FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      )}
-                      <FormField
-                        control={form.control}
-                        name="patient_document"
-                        render={({ field }) => (
-                          <FormItem className="mb-0">
-                            <FormLabel>{t('patientDocument')}</FormLabel>
-                            <FormControl><Input {...field} disabled={busy} /></FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  )}
-
-                  {currentItemIndex >= 0 && !catalog && !catalogError && <Skeleton className="h-64 w-full" />}
-                  {currentItemIndex >= 0 && catalog && values.items[currentItemIndex] && (
-                    <LabRequestItemEditor
-                      key={values.items[currentItemIndex].id}
-                      index={currentItemIndex}
-                      item={values.items[currentItemIndex]}
-                      catalog={catalog}
-                      agreementCode={agreementCode}
-                      receivedAt={receivedAt}
-                      files={files[values.items[currentItemIndex].id] ?? []}
-                      existingFiles={saved?.items.find((i) => i.id === values.items[currentItemIndex].id)?.attachments ?? []}
-                      onFilesChange={(list) => setFiles((prev) => ({ ...prev, [itemIds[currentItemIndex]]: list }))}
-                      onDuplicate={() => duplicateItem(currentItemIndex)}
-                      onRemove={() => removeItem(currentItemIndex)}
-                      disabled={busy}
-                    />
-                  )}
-
-                  {current === 'no-items' && (
-                    <div className="grid place-items-center gap-3 rounded-xl border border-dashed p-8 text-center">
-                      <PackagePlus className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-                      <p className="text-sm text-muted-foreground">{tWizard('noItems')}</p>
-                      <Button type="button" className="gap-1.5" onClick={addItem} disabled={busy || !catalog}>
-                        <Plus className="h-4 w-4" />
-                        {t('addItem')}
-                      </Button>
-                    </div>
-                  )}
-
-                  {current === 'order' && (
-                    <div data-help-id="lab-requests.step.order" className="space-y-6">
-                      <section className="space-y-3">
-                        <h3 className="text-sm font-semibold">{tWizard('orderData')}</h3>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          <FormField
-                            control={form.control}
-                            name="sede"
-                            render={({ field }) => (
-                              <FormItem className="mb-0">
-                                <FormLabel>{t('sede')}</FormLabel>
-                                <Select value={field.value} onValueChange={(v) => { if (v) field.onChange(v); }} disabled={busy}>
-                                  <FormControl><SelectTrigger><SelectValue placeholder={t('pick')} /></SelectTrigger></FormControl>
-                                  <SelectContent>
-                                    <SelectItem value={LAB_SEDE}>{tPage('laboratory')}</SelectItem>
-                                    {sedes.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
-                                  </SelectContent>
-                                </Select>
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name="channel"
-                            render={({ field }) => (
-                              <FormItem className="mb-0">
-                                <FormLabel>{t('channel')}</FormLabel>
-                                <Select value={field.value} onValueChange={(v) => { if (v) field.onChange(v); }} disabled={busy}>
-                                  <FormControl><SelectTrigger><SelectValue placeholder={t('pick')} /></SelectTrigger></FormControl>
-                                  <SelectContent>
-                                    {CHANNELS.map((c) => <SelectItem key={c} value={c}>{tChannel(c)}</SelectItem>)}
-                                  </SelectContent>
-                                </Select>
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name="required_date"
-                            render={({ field }) => (
-                              <FormItem className="mb-0">
-                                <FormLabel>{t('requiredDate')}</FormLabel>
-                                <FormControl><DatePickerInput value={field.value} onChange={(v) => field.onChange(v ?? '')} disabled={busy} /></FormControl>
-                                <FormDescription className="text-xs">{t('requiredDateHint')}</FormDescription>
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name="agreement_id"
-                            render={({ field }) => (
-                              <FormItem className="mb-0">
-                                <FormLabel>{t('agreement')}</FormLabel>
-                                <Select value={field.value || NONE} onValueChange={(v) => { if (v) field.onChange(v === NONE ? '' : v); }} disabled={busy || !catalog}>
-                                  <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                                  <SelectContent>
-                                    <SelectItem value={NONE}>{t('agreementNone')}</SelectItem>
-                                    {(catalog?.agreements ?? []).map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}
-                                    {saved?.agreement && !catalog?.agreements.some((a) => a.id === saved.agreement?.id) && (
-                                      <SelectItem value={String(saved.agreement.id)}>{saved.agreement.name}</SelectItem>
-                                    )}
-                                  </SelectContent>
-                                </Select>
-                              </FormItem>
-                            )}
-                          />
-                          {(orders.length > 0 || linkedOrder) && (
-                            <FormField
-                              control={form.control}
-                              name="study_order_id"
-                              render={({ field }) => (
-                                <FormItem className="mb-0">
-                                  <FormLabel>{t('studyOrder')}</FormLabel>
-                                  <Select
-                                    value={field.value || NONE}
-                                    onValueChange={(v) => {
-                                      if (!v) return;
-                                      field.onChange(v === NONE ? '' : v);
-                                      if (v !== NONE && !form.getValues('channel')) form.setValue('channel', 'ci_referral', { shouldDirty: true });
-                                    }}
-                                    disabled={busy || !!referral}
-                                  >
-                                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                      <SelectItem value={NONE}>{t('studyOrderNone')}</SelectItem>
-                                      {linkedOrder && <SelectItem value={linkedOrder.id}>{linkedOrder.number}</SelectItem>}
-                                      {orders.map((o) => <SelectItem key={o.id} value={o.id}>{o.order_number}</SelectItem>)}
-                                    </SelectContent>
-                                  </Select>
-                                </FormItem>
-                              )}
-                            />
-                          )}
-                        </div>
-                      </section>
-                      <section className="space-y-4">
-                        <h3 className="text-sm font-semibold">{tWizard('orderFiles')}</h3>
-                        <div className="space-y-1.5">
-                          <p className="text-sm font-medium">{t('generalFiles')}</p>
-                          <p className="text-xs text-muted-foreground">{t('generalFilesHint')}</p>
-                          <LabRequestFilePicker
-                            helpId="lab-requests.btn.add-file"
-                            files={files[GENERAL] ?? []}
-                            existing={saved?.attachments}
-                            onChange={(list) => setFiles((prev) => ({ ...prev, [GENERAL]: list }))}
-                            disabled={busy}
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          {links.fields.map((row, index) => (
-                            <div key={row.key} className="flex items-start gap-2">
-                              <FormField
-                                control={form.control}
-                                name={`external_links.${index}.url`}
-                                render={({ field }) => (
-                                  <FormItem className="mb-0 min-w-0 flex-1">
-                                    <FormControl><Input placeholder="https://" aria-label={t('linkUrl')} {...field} disabled={busy} /></FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={form.control}
-                                name={`external_links.${index}.label`}
-                                render={({ field }) => (
-                                  <FormItem className="mb-0 w-40">
-                                    <FormControl><Input placeholder={t('linkLabel')} aria-label={t('linkLabel')} {...field} disabled={busy} /></FormControl>
-                                  </FormItem>
-                                )}
-                              />
-                              <Button type="button" variant="ghost" size="icon" aria-label={t('linkRemove')} onClick={() => links.remove(index)} disabled={busy}>
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          ))}
-                          <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={() => links.append({ url: '', label: '', item_id: '' })} disabled={busy}>
-                            <Link2 className="h-4 w-4" />
-                            {t('linkAdd')}
-                          </Button>
-                        </div>
-
-                        <FormField
-                          control={form.control}
-                          name="internal_notes"
-                          render={({ field }) => (
-                            <FormItem className="mb-0">
-                              <FormLabel>{t('notes')}</FormLabel>
-                              <FormControl><Textarea rows={2} {...field} disabled={busy} /></FormControl>
-                              <FormDescription className="text-xs">{t('notesHint')}</FormDescription>
-                            </FormItem>
-                          )}
-                        />
-                      </section>
-                    </div>
-                  )}
-
-                  {current === 'review' && (
-                    <div data-help-id="lab-requests.step.review">
-                    <LabRequestReviewStep
-                      values={values}
-                      catalog={catalog}
-                      missing={missing}
-                      sedeName={sedes.find((x) => String(x.id) === values.sede)?.name ?? ''}
-                      agreementName={(catalog?.agreements.find((a) => String(a.id) === values.agreement_id) ?? (
-                        saved?.agreement && String(saved.agreement.id) === values.agreement_id ? saved.agreement : null))?.name ?? null}
-                      studyOrderNumber={values.study_order_id
-                        ? orders.find((o) => o.id === values.study_order_id)?.order_number ?? (linkedOrder?.id === values.study_order_id ? linkedOrder.number : null) ?? knownOrder?.number ?? null
-                        : null}
-                      generalFileCount={(saved?.attachments.length ?? 0) + (files[GENERAL]?.length ?? 0)}
-                      itemFileCount={(id) => (saved?.items.find((i) => i.id === id)?.attachments.length ?? 0) + (files[id]?.length ?? 0)}
-                      onGo={goTo}
-                    />
-                    </div>
-                  )}
-                </div>
+                {current === 'review' && (
+                  <LabRequestReviewStep
+                    values={values}
+                    catalog={catalog}
+                    missing={missing}
+                    sedeName={sedes.find((x) => String(x.id) === values.sede)?.name ?? ''}
+                    agreementName={agreement?.name ?? null}
+                    studyOrderNumber={values.study_order_id
+                      ? orders.find((o) => o.id === values.study_order_id)?.order_number ?? (linkedOrder?.id === values.study_order_id ? linkedOrder.number : null) ?? knownOrder?.number ?? null
+                      : null}
+                    generalFileCount={(saved?.attachments.length ?? 0) + (files[GENERAL]?.length ?? 0)}
+                    itemFileCount={(id) => (saved?.items.find((i) => i.id === id)?.attachments.length ?? 0) + (files[id]?.length ?? 0)}
+                    onGo={goTo}
+                  />
+                )}
               </div>
             </div>
 
-            <div className="flex flex-none flex-wrap items-center gap-2 border-t bg-card px-4 py-3">
-              <Button type="button" variant="ghost" onClick={() => requestClose(false)} disabled={busy}>{t('cancel')}</Button>
-              <div className="mr-auto min-w-0 flex-1 text-sm">
-                {submitError && <p role="alert" className="text-destructive">{submitError}</p>}
-                {progress && <p className="text-muted-foreground">{t('uploading', { current: progress.done + 1, total: progress.total })}</p>}
-              </div>
-              <Button type="button" variant="outline" className="gap-1.5" onClick={() => prevStep && goTo(prevStep)} disabled={!prevStep || busy}>
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">{tWizard('back')}</span>
-              </Button>
-              <Button
-                type="submit"
-                data-help-id="lab-requests.btn.save"
-                variant={current === 'review' && !(canValidate && localMissing.length === 0) ? 'default' : 'outline'}
-                loading={busy && !validating}
-                disabled={busy || !catalog}
-              >
-                {t('save')}
-              </Button>
-              {current === 'review' ? (
-                canValidate && (
-                  <Button type="button" data-help-id="lab-requests.btn.save-validate" onClick={() => submit(true)} loading={busy && validating} disabled={busy || !catalog || localMissing.length > 0} title={localMissing.length > 0 ? t('missingHint') : undefined}>
-                    {t('saveValidate')}
+            <div className="flex-none border-t bg-card px-4 py-3">
+              {submitError && <p role="alert" className="mb-2 text-sm text-destructive">{submitError}</p>}
+              {progress && <p className="mb-2 text-sm text-muted-foreground">{t('uploading', { current: progress.done + 1, total: progress.total })}</p>}
+              <div className="flex items-center justify-end gap-2">
+                {/* En el celular se cierra con la X. */}
+                <Button type="button" variant="ghost" className="hidden sm:inline-flex" onClick={() => requestClose(false)} disabled={busy}>{t('cancel')}</Button>
+                <p className="mr-auto hidden min-w-0 text-xs text-muted-foreground sm:block">
+                  {current !== 'review' && <><span className="text-destructive" aria-hidden="true">*</span> {tWizard('requiredLegend')}</>}
+                </p>
+                {prevStep && (
+                  <Button type="button" variant="outline" className="mr-auto gap-1.5 px-3 sm:mr-0 sm:px-4" onClick={() => goTo(prevStep)} disabled={busy}>
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    <span className="sr-only sm:not-sr-only">{tWizard('back')}</span>
                   </Button>
-                )
-              ) : (
-                <Button type="button" data-help-id="lab-requests.btn.next" className="gap-1.5" onClick={() => nextStep && goTo(nextStep)} disabled={!nextStep || busy}>
-                  {tWizard('next')}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                )}
+                <Button
+                  type="submit"
+                  data-help-id="lab-requests.btn.save"
+                  className="px-3 sm:px-4"
+                  variant={current === 'review' && !(canValidate && localMissing.length === 0) ? 'default' : 'outline'}
+                  loading={busy && !validating}
+                  disabled={busy || !catalog}
+                >
+                  {t('save')}
                 </Button>
-              )}
+                {current === 'review' ? (
+                  canValidate && (
+                    <Button type="button" data-help-id="lab-requests.btn.save-validate" className="px-3 sm:px-4" onClick={() => submit(true)} loading={busy && validating} disabled={busy || !catalog || localMissing.length > 0} title={localMissing.length > 0 ? t('missingHint') : undefined}>
+                      {t('saveValidate')}
+                    </Button>
+                  )
+                ) : (
+                  <Button type="button" data-help-id="lab-requests.btn.next" className="gap-1.5 px-3 sm:px-4" onClick={() => nextStep && goTo(nextStep)} disabled={!nextStep || busy}>
+                    <span>{tWizard('next')}{currentItemIndex >= 0 && nextStep !== 'review' && <span className="hidden sm:inline"> {tWizard('nextItem')}</span>}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
             </div>
           </form>
         </Form>

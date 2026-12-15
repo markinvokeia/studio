@@ -5,7 +5,9 @@
   "purpose": "Ventas registra acá lo que los odontólogos le piden al laboratorio (pedidos directos y derivaciones de Clínica Imagen): odontólogo, paciente, trabajos con sus indicaciones, fecha y archivos. Cada solicitud se valida cuando está completa.",
   "tips": [
     "Al entrar se ven las solicitudes pendientes: Recibidas, En espera de aclaración y Validadas sin asignar. Los botones de la barra dejan uno solo de esos estados; en «Filtrar» se eligen también Asignadas, Canceladas o Todos.",
-    "El formulario es un asistente de pasos: Odontólogo y paciente, un paso por cada trabajo, Pedido y archivos, y Revisión. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso (lo único obligatorio es el odontólogo). En la lista de pasos, el punto ámbar marca dónde falta algo; solo se puede validar, desde la Revisión, cuando no falta nada.",
+    "Con «Tablero» las solicitudes se ven en columnas, una por estado, con la misma búsqueda y los mismos filtros. Arrastrar una tarjeta a otra columna hace lo mismo que el botón del detalle: pide el motivo para aclaración y cancelación, y el responsable de cada trabajo para asignarla. Si no se puede, un aviso dice por qué.",
+    "En el detalle, el número, el estado y los botones quedan siempre a la vista. Lo que falta para validar se puede tocar: abre el formulario en ese dato. En espera de aclaración aparecen además los botones para escribirle o llamar al odontólogo.",
+    "El formulario tiene tres pasos, siempre arriba: Pedido, Trabajos (una pestaña por trabajo) y Revisar. «Siguiente» nunca bloquea: la solicitud se guarda incompleta desde cualquier paso con «Guardar y salir» (lo único obligatorio es el odontólogo y que cada trabajo tenga su producto). Los pasos y las pestañas marcan en ámbar cuántos datos faltan; solo se puede validar, desde Revisar, cuando no falta nada.",
     "La sede que recibe y el canal son datos distintos: la sede es dónde entró el pedido (Laboratorio u otra sede) y el canal es cómo llegó (WhatsApp, teléfono, derivación…).",
     "Sin fecha requerida, cada trabajo toma el plazo estándar de su producto.",
     "En espera de aclaración significa que se espera una respuesta del odontólogo; la lista muestra el motivo y hace cuántos días.",
@@ -27,6 +29,14 @@
       "label": "Buscar",
       "description": "Busca por número, odontólogo, paciente o cédula."
     },
+    "lab-requests.filter.view": {
+      "label": "Lista o Tablero",
+      "description": "Cambia entre la tabla y las columnas por estado. Se recuerda en ese navegador."
+    },
+    "lab-requests.section.board": {
+      "label": "Tablero",
+      "description": "Una columna por estado con cuántas hay; Cancelada arranca plegada. Un clic en la tarjeta abre el detalle; arrastrarla cambia el estado."
+    },
     "lab-requests.filter.sort": {
       "label": "Ordenar por",
       "description": "Más recientes, más antiguas o entrega más próxima."
@@ -37,15 +47,67 @@
     },
     "lab-requests.section.detail": {
       "label": "Detalle de la solicitud",
-      "description": "Panel con los datos, trabajos, archivos e historial."
+      "description": "Panel con quién pide, para quién, en qué estado está y la entrega más próxima. Abajo, lo que falta, los datos del pedido y tres pestañas: Trabajos, Archivos e Historial."
     },
     "lab-requests.section.status": {
       "label": "Estado y acciones",
-      "description": "Estado actual, qué falta para validar y las acciones posibles."
+      "description": "Paciente, odontólogo, estado actual y entrega más próxima."
+    },
+    "lab-requests.section.progress": {
+      "label": "Avance",
+      "description": "Por dónde va la solicitud: Recibida, Aclaración, Validada y Asignada. La aclaración solo se marca si pasó por ahí. Si se canceló, muestra el motivo y hasta dónde había llegado."
+    },
+    "lab-requests.section.pending": {
+      "label": "Qué falta resolver",
+      "description": "Motivo de la aclaración y datos que faltan para validar."
+    },
+    "lab-requests.btn.complete-missing": {
+      "label": "Dato que falta",
+      "description": "Abre el formulario en ese dato para completarlo."
+    },
+    "lab-requests.section.contact": {
+      "label": "Contacto del odontólogo",
+      "description": "WhatsApp, llamada o correo, según lo que tenga cargado en su ficha."
+    },
+    "lab-requests.section.detail-data": {
+      "label": "Datos del pedido (detalle)",
+      "description": "Sede, canal, orden de Clínica Imagen, convenio, fechas, contacto del odontólogo y notas internas. En un panel angosto está plegado."
+    },
+    "lab-requests.btn.study-order": {
+      "label": "Orden de Clínica Imagen",
+      "description": "Abre la orden de estudio de la que viene el pedido, sin salir de la pantalla."
+    },
+    "lab-requests.section.actions": {
+      "label": "Acciones",
+      "description": "Los botones del paso que sigue: pedir aclaración, validar o asignar a producción."
+    },
+    "lab-requests.btn.more": {
+      "label": "Más acciones",
+      "description": "Reabrir o cancelar la solicitud."
+    },
+    "lab-requests.tab.items": {
+      "label": "Pestaña Trabajos",
+      "description": "Los trabajos pedidos."
+    },
+    "lab-requests.tab.files": {
+      "label": "Pestaña Archivos",
+      "description": "Todos los archivos y links, agrupados por trabajo. Las fotos y los PDF se ven al tocar su nombre; el resto se descarga."
+    },
+    "lab-requests.tab.history": {
+      "label": "Pestaña Historial",
+      "description": "Qué cambió, quién y cuándo, de lo más nuevo a lo más viejo."
+    },
+    "lab-requests.section.history": {
+      "label": "Historial",
+      "description": "Cambios de la solicitud; los seguidos del mismo tipo van juntos."
+    },
+    "lab-requests.field.file-destination": {
+      "label": "Agregar a",
+      "description": "A qué trabajo van los archivos que se suben, o a todo el pedido."
     },
     "lab-requests.section.detail-items": {
       "label": "Trabajos de la solicitud",
-      "description": "Cada trabajo con especificaciones, piezas, indicaciones, artículos que se facturan y archivos."
+      "description": "Cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, lo que falta y los artículos que se facturan. Si ya se asignó, muestra su orden de trabajo."
     },
     "lab-requests.btn.edit": {
       "label": "Editar",
@@ -89,11 +151,11 @@
     },
     "lab-requests.btn.upload-file": {
       "label": "Agregar archivos (detalle)",
-      "description": "Sube archivos a una solicitud ya guardada."
+      "description": "Sube archivos a una solicitud ya guardada, al trabajo elegido en «Agregar a»."
     },
     "lab-requests.section.item": {
       "label": "Trabajo",
-      "description": "Un paso por trabajo; se puede duplicar (crea otro paso) o quitar."
+      "description": "Un trabajo de la solicitud: producto, especificaciones, piezas e indicaciones; al lado, archivos, fecha de entrega y artículos. Se duplica o se quita con los botones de la derecha de las pestañas."
     },
     "lab-requests.field.product": {
       "label": "Producto",
@@ -109,11 +171,11 @@
     },
     "lab-requests.btn.add-item": {
       "label": "Agregar trabajo",
-      "description": "Suma otro trabajo a la solicitud, como un paso nuevo."
+      "description": "Suma otro trabajo a la solicitud, en una pestaña nueva."
     },
     "lab-requests.btn.add-item-file": {
       "label": "Archivos del trabajo",
-      "description": "STL, fotos o PDF de ese trabajo."
+      "description": "STL, tomografía, fotos o PDF de ese trabajo. La lista de arriba muestra qué archivos pide el producto y cuáles ya están."
     },
     "lab-requests.btn.add-file": {
       "label": "Archivos del pedido",
@@ -121,15 +183,15 @@
     },
     "lab-requests.section.missing": {
       "label": "Qué falta",
-      "description": "En la Revisión: lo que falta completar para poder validar, cada dato con enlace a su paso."
+      "description": "En Revisar: lo que falta para poder validar, agrupado por Pedido y por trabajo. Al tocar un dato, lleva a ese campo."
     },
     "lab-requests.btn.save": {
-      "label": "Guardar",
-      "description": "Guarda la solicitud aunque esté incompleta, desde cualquier paso."
+      "label": "Guardar y salir",
+      "description": "Guarda la solicitud aunque esté incompleta, desde cualquier paso, y cierra el formulario."
     },
     "lab-requests.btn.save-validate": {
       "label": "Guardar y validar",
-      "description": "En la Revisión: guarda, sube los archivos y la valida."
+      "description": "En Revisar: guarda, sube los archivos y la valida."
     },
     "lab-requests.field.segment": {
       "label": "Segmento del odontólogo",
@@ -137,23 +199,23 @@
     },
     "lab-requests.section.steps": {
       "label": "Pasos del formulario",
-      "description": "Lista de pasos con su estado (verde completo, ámbar falta algo, gris sin tocar). Se puede saltar a cualquiera; los trabajos van agrupados, con «Agregar trabajo» al final."
+      "description": "Pedido, Trabajos y Revisar, con su estado (verde completo, ámbar faltan datos, gris sin tocar). Se puede saltar a cualquiera."
     },
     "lab-requests.step.people": {
-      "label": "Paso Odontólogo y paciente",
-      "description": "Odontólogo (con su segmento), paciente y cédula. En una derivación vienen de la orden y no se cambian."
+      "label": "Odontólogo y paciente",
+      "description": "En el paso Pedido: odontólogo (con su segmento), paciente y cédula. En una derivación vienen de la orden y no se cambian."
     },
     "lab-requests.step.order": {
-      "label": "Paso Pedido y archivos",
-      "description": "Sede que recibe, canal, fecha requerida, convenio, orden de Clínica Imagen, archivos del pedido, links y notas internas."
+      "label": "Datos del pedido",
+      "description": "En el paso Pedido: canal, sede que recibe, fecha requerida, convenio y orden de Clínica Imagen. Al lado van los archivos del pedido, los links y las notas internas."
     },
     "lab-requests.step.review": {
-      "label": "Paso Revisión",
-      "description": "Resumen de toda la solicitud y lo que falta para validar; tocar cualquier parte lleva a su paso. Acá está «Guardar y validar»."
+      "label": "Paso Revisar",
+      "description": "Lo que falta para validar y el resumen de la solicitud; tocar cualquier parte lleva a corregirla. Acá está «Guardar y validar»."
     },
     "lab-requests.btn.next": {
       "label": "Siguiente",
-      "description": "Pasa al paso siguiente sin exigir que el actual esté completo."
+      "description": "Pasa al trabajo o paso siguiente sin exigir que el actual esté completo."
     }
   }
 }

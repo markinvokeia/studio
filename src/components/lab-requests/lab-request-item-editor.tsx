@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, ChevronsUpDown, Copy, Loader2, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { Check, ChevronsUpDown, Circle, Loader2, Plus, RotateCcw, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
 
@@ -20,18 +20,19 @@ import { ToothGridPicker } from '@/components/study-orders/tooth-grid-picker';
 
 import { LabRequestFilePicker } from './lab-request-files';
 import type { LabRequestFormItem, LabRequestFormValues } from './lab-request-schema';
+import { LAB_TWO_COLUMNS, LabRequiredMark } from './lab-request-wizard';
 
 import { useDebounce } from '@/hooks/use-debounce';
 import { getErrorMessage } from '@/lib/error-utils';
 import {
-  cleanLabSpecs, findLabProduct, isSpecEmpty, labAutoArticles, labSpecFields, labStandardDueDate, type LabSpecField,
+  cleanLabSpecs, findLabProduct, isSpecEmpty, labAutoArticles, labSpecFields, labStandardDueDate, type LabFileSource, type LabSpecField,
 } from '@/lib/lab-requests';
 import { cn, formatDisplayDate } from '@/lib/utils';
 import { isAbortError } from '@/services/api';
 import { resolveLabArticles, searchLabArticles, type LabCatalogLine } from '@/services/lab-requests';
 
 import type {
-  LabArticleOption, LabArticleProposal, LabCatalog, LabRequestArticle, LabRequestAttachment, LabSpecifications, LabSpecValue,
+  LabArticleOption, LabArticleProposal, LabCatalog, LabFileKind, LabRequestArticle, LabRequestAttachment, LabSpecifications, LabSpecValue,
 } from '@/lib/types';
 
 /** Hasta esta cantidad de opciones se ven todas como botones; más, en una lista. */
@@ -48,14 +49,19 @@ export interface LabRequestItemEditorProps {
   files: File[];
   existingFiles: LabRequestAttachment[];
   onFilesChange: (files: File[]) => void;
-  onDuplicate: () => void;
-  onRemove: () => void;
+  /** Con qué está cubierto cada archivo que pide el producto. */
+  fileSource: (kind: LabFileKind) => LabFileSource | null;
+  /** Campos sin completar que ya hay que marcar. */
+  missingFields: ReadonlySet<string>;
   disabled?: boolean;
 }
 
-/** Un trabajo de la solicitud (un paso del formulario): producto, especificaciones en cascada, piezas, indicaciones, archivos y artículos. */
+/**
+ * Un trabajo de la solicitud. A la izquierda lo que se pide (producto, especificaciones en
+ * cascada, piezas, indicaciones); al lado, archivos, entrega y artículos.
+ */
 export function LabRequestItemEditor({
-  index, item, catalog, agreementCode, receivedAt, files, existingFiles, onFilesChange, onDuplicate, onRemove, disabled,
+  index, item, catalog, agreementCode, receivedAt, files, existingFiles, onFilesChange, fileSource, missingFields, disabled,
 }: LabRequestItemEditorProps) {
   const t = useTranslations('LabRequestsPage.item');
   const tOrigin = useTranslations('LabRequestsPage.origin');
@@ -99,27 +105,22 @@ export function LabRequestItemEditor({
   const title = product?.name ?? (item.product_name || t('noProduct'));
 
   return (
-    <section data-help-id="lab-requests.section.item" className="rounded-xl border border-border bg-card">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{index + 1}</span>
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</p>
-        {item.quantity > 1 && <Badge variant="secondary">×{item.quantity}</Badge>}
-        <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label={t('duplicate')} title={t('duplicate')} onClick={onDuplicate} disabled={disabled}>
-          <Copy className="h-4 w-4" />
-        </Button>
-        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive" aria-label={t('remove')} title={t('remove')} onClick={onRemove} disabled={disabled}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      </div>
-
-      <div className="space-y-4 p-3">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_6rem]">
+    <section
+      data-help-id="lab-requests.section.item"
+      className={cn(
+        'grid gap-x-8 gap-y-6',
+        // El odontograma entero necesita más ancho: con piezas, las dos columnas aparecen después.
+        product && (product.allows_teeth ? '[@container_(min-width:74rem)]:grid-cols-[minmax(0,1fr)_20rem]' : LAB_TWO_COLUMNS),
+      )}
+    >
+      <div className="min-w-0 space-y-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-4 [@container_(min-width:36rem)]:grid-cols-[minmax(0,1fr)_10rem_6rem]">
           <FormField
             control={form.control}
             name={`${path}.product_id`}
             render={({ fieldState }) => (
-              <FormItem className="mb-0">
-                <FormLabel>{t('product')}</FormLabel>
+              <FormItem data-lab-field="product" className="col-span-2 mb-0 px-0 [@container_(min-width:36rem)]:col-span-1">
+                <FormLabel>{t('product')}<LabRequiredMark missing={missingFields.has('product')} /></FormLabel>
                 <ProductPicker catalog={catalog} value={item.product_id} label={title} invalid={!!fieldState.error} onPick={pickProduct} disabled={disabled} />
                 <FormMessage />
               </FormItem>
@@ -129,7 +130,7 @@ export function LabRequestItemEditor({
             control={form.control}
             name={`${path}.origin`}
             render={({ field }) => (
-              <FormItem className="mb-0">
+              <FormItem className="mb-0 px-0">
                 <FormLabel>{t('origin')}</FormLabel>
                 <Select value={field.value} onValueChange={(v) => { if (v) field.onChange(v); }} disabled={disabled}>
                   <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
@@ -144,7 +145,7 @@ export function LabRequestItemEditor({
             control={form.control}
             name={`${path}.quantity`}
             render={({ field }) => (
-              <FormItem className="mb-0">
+              <FormItem className="mb-0 px-0">
                 <FormLabel>{t('quantity')}</FormLabel>
                 <FormControl>
                   <Input
@@ -161,21 +162,21 @@ export function LabRequestItemEditor({
               </FormItem>
             )}
           />
+          {product?.description && <p className="col-span-full -mt-2 text-xs text-muted-foreground">{product.description}</p>}
         </div>
 
-        {!product && item.product_id != null && <p className="text-xs text-muted-foreground">{t('inactive')}</p>}
+        {!product && <p className="text-sm text-muted-foreground">{t(item.product_id != null ? 'inactive' : 'pickProductFirst')}</p>}
 
         {product && (
           <>
-            {product.description && <p className="text-xs text-muted-foreground">{product.description}</p>}
-
             {fields.length > 0 && (
-              <div data-help-id="lab-requests.section.specifications" className="grid gap-3 sm:grid-cols-2">
+              <div data-help-id="lab-requests.section.specifications" className="grid gap-4 [@container_(min-width:36rem)]:grid-cols-2">
                 {fields.map((f) => (
                   <SpecControl
                     key={f.attribute.code}
                     field={f}
                     value={(item.specifications as LabSpecifications)[f.attribute.code]}
+                    missing={missingFields.has(`spec:${f.attribute.label}`)}
                     disabled={disabled}
                     onChange={(value) => {
                       const { [f.attribute.code]: _old, ...rest } = item.specifications as LabSpecifications;
@@ -187,8 +188,8 @@ export function LabRequestItemEditor({
             )}
 
             {product.allows_teeth && (
-              <div className="space-y-1.5">
-                <Label>{t('teeth')}{product.teeth_required && <Required />}</Label>
+              <div data-lab-field="teeth" className="space-y-1.5">
+                <Label>{t('teeth')}{product.teeth_required && <LabRequiredMark missing={missingFields.has('teeth')} />}</Label>
                 <ToothGridPicker value={item.teeth} onChange={(teeth) => form.setValue(`${path}.teeth`, teeth, { shouldDirty: true })} disabled={disabled} />
               </div>
             )}
@@ -197,55 +198,64 @@ export function LabRequestItemEditor({
               control={form.control}
               name={`${path}.indications`}
               render={({ field }) => (
-                <FormItem className="mb-0">
-                  <FormLabel>{t('indications')}<Required /></FormLabel>
-                  <FormControl><Textarea rows={2} placeholder={t('indicationsPlaceholder')} disabled={disabled} {...field} /></FormControl>
+                <FormItem data-lab-field="indications" className="mb-0 px-0">
+                  <FormLabel>{t('indications')}<LabRequiredMark missing={missingFields.has('indications')} /></FormLabel>
+                  <FormControl><Textarea rows={3} placeholder={t('indicationsPlaceholder')} disabled={disabled} {...field} /></FormControl>
                 </FormItem>
               )}
             />
-
-            <div className="space-y-1.5">
-              <Label>{t('files')}</Label>
-              {product.file_requirements.length > 0 && (
-                <p className="text-xs text-muted-foreground">
-                  {t('filesExpected', {
-                    files: product.file_requirements
-                      .map((r) => `${r.label || tKind(r.kind)} (${r.required ? t('required') : t('optional')})`)
-                      .join(', '),
-                  })}
-                </p>
-              )}
-              <LabRequestFilePicker helpId="lab-requests.btn.add-item-file" files={files} existing={existingFiles} onChange={onFilesChange} disabled={disabled} />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>{t('dueDate')}</Label>
-                <DatePickerInput value={item.due_date} onChange={(v) => form.setValue(`${path}.due_date`, v ?? '', { shouldDirty: true })} disabled={disabled} />
-                <p className="text-xs text-muted-foreground">
-                  {item.due_date ? t('dueManual')
-                    : automaticDue ? t(requiredDate ? 'dueRequired' : 'dueStandard', { date: formatDisplayDate(automaticDue) })
-                      : t('dueNone')}
-                </p>
-              </div>
-              <ArticlesEditor
-                key={product.id}
-                productId={product.id}
-                line={line}
-                value={item.articles}
-                onChange={(articles) => form.setValue(`${path}.articles`, articles, { shouldDirty: true })}
-                disabled={disabled}
-              />
-            </div>
           </>
         )}
       </div>
+
+      {product && (
+        <div className="grid min-w-0 content-start gap-5 self-start rounded-xl border bg-muted/20 p-4">
+          <div data-lab-field="files" className="min-w-0 space-y-2">
+            <Label>{t('files')}</Label>
+            {product.file_requirements.length > 0 && (
+              <ul className="space-y-1">
+                {product.file_requirements.map((r) => {
+                  const source = fileSource(r.kind);
+                  const pending = !source && missingFields.has(`file:${r.kind}`);
+                  return (
+                    <li key={r.kind} className="flex items-center gap-2 text-sm">
+                      {source
+                        ? <Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                        : <Circle className={cn('h-4 w-4 shrink-0', pending ? 'text-amber-600' : 'text-muted-foreground/50')} aria-hidden="true" />}
+                      <span className="min-w-0 flex-1">{r.label || tKind(r.kind)}</span>
+                      <span className={cn('shrink-0 text-xs', pending ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+                        {source ? t(`fileSource.${source}`) : t(r.required ? 'required' : 'optional')}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <LabRequestFilePicker helpId="lab-requests.btn.add-item-file" files={files} existing={existingFiles} onChange={onFilesChange} disabled={disabled} />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>{t('dueDate')}</Label>
+            <DatePickerInput value={item.due_date} onChange={(v) => form.setValue(`${path}.due_date`, v ?? '', { shouldDirty: true })} disabled={disabled} />
+            <p className="text-xs text-muted-foreground">
+              {item.due_date ? t('dueManual')
+                : automaticDue ? t(requiredDate ? 'dueRequired' : 'dueStandard', { date: formatDisplayDate(automaticDue) })
+                  : t('dueNone')}
+            </p>
+          </div>
+
+          <ArticlesEditor
+            key={product.id}
+            productId={product.id}
+            line={line}
+            value={item.articles}
+            onChange={(articles) => form.setValue(`${path}.articles`, articles, { shouldDirty: true })}
+            disabled={disabled}
+          />
+        </div>
+      )}
     </section>
   );
-}
-
-function Required() {
-  return <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>;
 }
 
 function ProductPicker({
@@ -293,8 +303,8 @@ function ProductPicker({
 }
 
 function SpecControl({
-  field, value, onChange, disabled,
-}: { field: LabSpecField; value: LabSpecValue | undefined; onChange: (value: LabSpecValue | undefined) => void; disabled?: boolean }) {
+  field, value, missing, onChange, disabled,
+}: { field: LabSpecField; value: LabSpecValue | undefined; missing: boolean; onChange: (value: LabSpecValue | undefined) => void; disabled?: boolean }) {
   const t = useTranslations('LabRequestsPage.item');
   const { attribute, config, options } = field;
   const id = React.useId();
@@ -303,10 +313,10 @@ function SpecControl({
   const selected = Array.isArray(value) ? value : value != null ? [String(value)] : [];
 
   return (
-    <div className="space-y-1.5">
+    <div data-lab-field={`spec:${attribute.label}`} className="space-y-1.5">
       <Label htmlFor={id} id={`${id}-label`}>
         {attribute.label}{attribute.unit && <span className="font-normal text-muted-foreground"> ({attribute.unit})</span>}
-        {config.is_required && <Required />}
+        {config.is_required && <LabRequiredMark missing={missing} />}
       </Label>
       {isChoice && (isMulti || options.length <= MAX_BUTTON_OPTIONS) && (
         <div role="group" aria-labelledby={`${id}-label`} className="flex flex-wrap gap-1.5">

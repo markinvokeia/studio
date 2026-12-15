@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowRight, Ban, CalendarPlus, Check, ChevronDown, Hourglass, PackageCheck, Play, Undo2, UserCheck } from 'lucide-react';
+import { ArrowRight, CalendarPlus, Check, ChevronDown, Hourglass, PackageCheck, Play, Undo2, UserCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { StageStepper } from '@/components/ui/stage-stepper';
 
 import { countPendingBlocking } from './study-order-review-list';
 
@@ -84,73 +85,20 @@ export function StudyOrderStepper({ order }: { order: StudyOrder }) {
     const reached = (isCancelled ? cancelledEvent?.metadata?.from : order.status) as StudyOrderStatus | undefined;
     const currentIndex = STUDY_ORDER_STATUSES.indexOf(reached ?? 'draft');
 
-    // Que la etapa actual se vea aunque la línea no entre entera. Se mueve solo la línea, no la página.
-    const lineRef = React.useRef<HTMLOListElement>(null);
-    const currentRef = React.useRef<HTMLLIElement>(null);
-    React.useEffect(() => {
-        const line = lineRef.current;
-        const step = currentRef.current;
-        if (line && step) line.scrollLeft = step.offsetLeft - (line.clientWidth - step.clientWidth) / 2;
-    }, [order.id, currentIndex]);
-
     return (
-        <section aria-label={t('progress.title')} className="space-y-2.5 rounded-lg border p-3">
-            {isCancelled && (
-                <div className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                    <Ban className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <div className="min-w-0">
-                        <p className="font-medium">{t('status.cancelled')}</p>
-                        {order.cancellation_reason && <p className="break-words">{order.cancellation_reason}</p>}
-                    </div>
-                </div>
-            )}
-
-            <ol
-                ref={lineRef}
-                className="relative flex overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-                {STUDY_ORDER_PATH.map((status, index) => {
-                    const isCurrent = !isCancelled && index === currentIndex;
-                    const isPast = index < currentIndex || (isCancelled && index === currentIndex);
-                    // Agenda pendiente se puede saltear: si no pasó por ahí, no se marca como hecha.
-                    const isDone = isPast && (entries.has(status) || status !== 'pending_scheduling');
-                    const reachedLine = index <= currentIndex;
-                    return (
-                        <li
-                            key={status}
-                            ref={index === currentIndex ? currentRef : undefined}
-                            aria-current={isCurrent ? 'step' : undefined}
-                            className="relative min-w-[4.25rem] flex-1 px-0.5 text-center"
-                        >
-                            {index > 0 && (
-                                <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                        'absolute right-1/2 top-[11px] h-0.5 w-full transition-colors duration-300 motion-reduce:transition-none',
-                                        reachedLine ? (isCancelled ? 'bg-destructive/40' : 'bg-primary') : 'bg-border',
-                                    )}
-                                />
-                            )}
-                            <span
-                                aria-hidden="true"
-                                className={cn(
-                                    'relative z-10 mx-auto grid h-6 w-6 place-items-center rounded-full border-2 bg-card text-[11px] font-semibold tabular-nums transition-colors duration-300 motion-reduce:transition-none',
-                                    isCurrent && 'border-primary bg-primary text-primary-foreground ring-4 ring-primary/15',
-                                    isDone && !isCancelled && 'border-primary text-primary',
-                                    isDone && isCancelled && 'border-destructive/40 text-destructive',
-                                    !isCurrent && !isDone && 'border-border text-muted-foreground',
-                                )}
-                            >
-                                {isDone ? <Check className="h-3.5 w-3.5" /> : index + 1}
-                            </span>
-                            <p className={cn('mt-1 text-[11px] leading-tight', isCurrent ? 'font-semibold text-primary' : !isDone && 'text-muted-foreground')}>
-                                {t(`status.${status}`)}
-                            </p>
-                        </li>
-                    );
-                })}
-            </ol>
-        </section>
+        <StageStepper
+            // Otra orden: la línea vuelve a centrarse en su etapa.
+            key={order.id}
+            title={t('progress.title')}
+            stages={STUDY_ORDER_PATH.map((status) => ({
+                id: status,
+                label: t(`status.${status}`),
+                // Agenda pendiente se puede saltear: si no pasó por ahí, no se marca como hecha.
+                skipped: status === 'pending_scheduling' && !entries.has(status),
+            }))}
+            currentIndex={currentIndex}
+            cancelled={isCancelled ? { label: t('status.cancelled'), reason: order.cancellation_reason } : null}
+        />
     );
 }
 
