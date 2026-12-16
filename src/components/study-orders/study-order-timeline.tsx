@@ -225,7 +225,7 @@ export function EventDetail({ event }: { event: StudyOrderEvent }) {
 const TRACKED_FIELDS = [
     'patient_name', 'patient_document', 'patient_phone', 'patient_email', 'preferred_sede',
     'referring_doctor_name', 'delivery_methods', 'clinical_notes', 'services_added', 'services_removed',
-    'doctor', 'order_front', 'order_back',
+    'doctor', 'order_front', 'order_back', 'channel', 'has_no_back',
 ] as const;
 
 /** La metadata viene de la base: se valida la forma antes de pintarla. */
@@ -247,6 +247,14 @@ function FieldChanges({ changes }: { changes: StudyOrderFieldChange[] }) {
     const label = (field: string) => (TRACKED_FIELDS as readonly string[]).includes(field)
         ? t(`fields.${field}` as never)
         : field;
+    // El canal y la marca "sin dorso" viajan como código: se muestran con su texto.
+    const tChannel = useTranslations('StudyOrdersPage.channel');
+    const text = (field: string, value: string | null) => {
+        if (!value) return value;
+        if (field === 'has_no_back') return t(value === 'true' ? 'valueYes' : 'valueNo');
+        if (field === 'channel' && tChannel.has(value as never)) return tChannel(value as never);
+        return value;
+    };
 
     return (
         <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
@@ -258,10 +266,10 @@ function FieldChanges({ changes }: { changes: StudyOrderFieldChange[] }) {
                         <span className="text-foreground">{change.new ?? change.old}</span>
                     ) : (
                         <>
-                            <span className={cn(!change.old && 'italic')}>{change.old || t('emptyValue')}</span>
+                            <span className={cn(!change.old && 'italic')}>{text(change.field, change.old) || t('emptyValue')}</span>
                             <span aria-hidden="true"> → </span>
                             <span className={cn('font-medium text-foreground', !change.new && 'italic')}>
-                                {change.new || t('emptyValue')}
+                                {text(change.field, change.new) || t('emptyValue')}
                             </span>
                         </>
                     )}

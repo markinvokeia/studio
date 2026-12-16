@@ -11856,9 +11856,9 @@
       "patientDocument": "ID number",
       "patientPhone": "Mobile",
       "patientEmail": "Email",
-      "preferredSede": "Preferred location",
-      "preferredSedePlaceholder": "No preference",
-      "preferredSedeHint": "Optional. If not chosen, it is set when the order is scheduled: the location of the appointment.",
+      "preferredSede": "Location",
+      "preferredSedePlaceholder": "Choose the location",
+      "preferredSedeHint": "Optional. If you don't choose one, it's set when scheduling: the appointment's location is used.",
       "deliverySection": "Delivery method",
       "clinicalNotes": "Notes",
       "clinicalNotesPlaceholder": "Anything the clinic should know before the study",
@@ -11878,7 +11878,10 @@
       "referringDoctorHelp": "The order is assigned to this doctor: they see it in \"My orders\" and receive its notifications. You can leave it for later: it is required to confirm. If whoever signed it does not use the system, check \"No doctor in the system\".",
       "referringDoctorName": "Doctor on the order",
       "referringDoctorNameHelp": "As written on the paper. Reference only: it is not linked to any user.",
-      "sedePick": "Choose location"
+      "sedePick": "Choose location",
+      "sedeRequiredHint": "Required to confirm. If the appointment is scheduled at another location, the appointment's location is used.",
+      "sedesLoadError": "The locations couldn't be loaded.",
+      "sedesRetry": "Retry"
     },
     "submitDialog": {
       "title": "Confirm the order?",
@@ -11886,7 +11889,18 @@
       "confirm": "Confirm",
       "cancel": "Back",
       "replaces": "Also, order {number} will be cancelled and its appointments move to this one.",
-      "withoutDoctor": "The order has no dentist. Confirm without a dentist."
+      "withoutDoctor": "The order has no dentist. Confirm without a dentist.",
+      "checking": "Checking whether the order is complete…",
+      "missingTitle": "To confirm it, complete:",
+      "complete": "Complete",
+      "missing": {
+        "patient": "Patient",
+        "front": "Front of the order",
+        "back": "Back of the order, or mark that there is none",
+        "sede": "Location",
+        "channel": "Source channel",
+        "items": "At least one study"
+      }
     },
     "deleteDialog": {
       "title": "Delete the draft?",
@@ -11955,8 +11969,10 @@
       "reasonRequired": "A reason is required",
       "doctorRequired": "Choose the referring doctor or check \"No doctor in the system\".",
       "patientRequired": "Choose the patient from the list.",
-      "sedeRequired": "Choose the location.",
-      "frontRequired": "To confirm the order, attach the front."
+      "sedeRequired": "To confirm the order, choose the location.",
+      "frontRequired": "To confirm the order, attach the front.",
+      "backRequired": "To confirm the order, attach the back or mark that there is none.",
+      "channelRequired": "To confirm the order, choose the source channel."
     },
     "noAccess": "You do not have permission to view study orders.",
     "wizard": {
@@ -12060,7 +12076,7 @@
         "patient_document": "Document",
         "patient_phone": "Phone",
         "patient_email": "Email",
-        "preferred_sede": "Preferred location",
+        "preferred_sede": "Location",
         "referring_doctor_name": "Doctor (per the order)",
         "delivery_methods": "Delivery",
         "clinical_notes": "Clinical notes",
@@ -12068,7 +12084,9 @@
         "services_removed": "Studies removed",
         "doctor": "Dentist",
         "order_front": "Front of the order",
-        "order_back": "Back of the order"
+        "order_back": "Back of the order",
+        "channel": "Source channel",
+        "has_no_back": "No back"
       },
       "emptyValue": "empty",
       "automatic": "automatic",
@@ -12076,7 +12094,9 @@
         "clinic": "Clinic",
         "doctor": "Dentist",
         "assistant": "Assistant"
-      }
+      },
+      "valueYes": "Yes",
+      "valueNo": "No"
     },
     "appointmentsTab": {
       "stats": {
@@ -12319,7 +12339,8 @@
         "sede": "Location",
         "submitted": "Reviewed",
         "assigned": "Reviewed by",
-        "review": "Review"
+        "review": "Review",
+        "channel": "Channel"
       },
       "blocked": {
         "title": "{order} can't move to “{status}”.",
@@ -12479,9 +12500,10 @@
       "invalidType": "Unsupported format. Use JPG, PNG, WEBP or PDF.",
       "invalidSize": "The file is empty or larger than 10 MB.",
       "saveFailed": "The order was saved, but this image could not be saved: {side}. Save again to retry.",
-      "formHint": "Choose the patient. The front and the studies can be added later: they are required to confirm the order.",
+      "formHint": "Choose the patient. The rest can be completed later: location, channel, front, back and studies are required to confirm the order.",
       "invalidHeic": "This browser cannot convert HEIC photos. Use \"Take photo\" or choose it as JPG.",
-      "preparing": "Preparing the photo…"
+      "preparing": "Preparing the photo…",
+      "noBack": "It has no back, or it's already in the front file"
     },
     "photoRead": {
       "saveBlocked": "{count, plural, one {There is 1 unreadable field not reviewed.} other {There are # unreadable fields not reviewed.}} Fix or mark them as reviewed before saving.",
@@ -12550,6 +12572,18 @@
       "open": "View request",
       "loadError": "The laboratory referral could not be checked.",
       "retry": "Retry"
+    },
+    "channel": {
+      "label": "Source channel",
+      "placeholder": "Choose the channel",
+      "hint": "How the request came in. Required to confirm.",
+      "all": "All channels",
+      "phone": "Phone",
+      "in_person": "In person",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "portal": "Portal",
+      "none": "Not recorded"
     }
   },
   "StudyOrderBooking": {
@@ -15737,7 +15771,7 @@
     "STUDY_ORDER_PATIENT_REQUIRED": "Choose the order's patient.",
     "STUDY_ORDER_PENDING_REVIEW": "The order can't be confirmed: {count, plural, one {# item is} other {# items are}} still to be checked against the original.",
     "STUDY_ORDER_REVIEW_CANNOT_UPDATE": "Couldn't mark them: the items were already reviewed, don't belong to this order, or you don't have permission.",
-    "STUDY_ORDER_SUBMIT_MISSING": "The order can't be confirmed: {field, select, patient {choose the patient} sede {choose the location} front {attach the front of the order} doctor {add the dentist (or mark that there is none)} other {some data is missing}}.",
+    "STUDY_ORDER_SUBMIT_MISSING": "The order can't be confirmed: {field, select, patient {choose the patient} sede {choose the location} front {attach the front of the order} back {attach the back (or mark that there is none)} channel {choose the source channel} doctor {add the dentist (or mark that there is none)} other {some data is missing}}.",
     "STUDY_ORDER_TRANSITION_AUTOMATIC": "Moving to {to} isn't done by hand: it comes from its own action or from the appointment.",
     "STUDY_ORDER_TRANSITION_FORBIDDEN": "You don't have permission to move the order to {to}.",
     "STUDY_ORDER_TRANSITION_NOT_ALLOWED": "Status change not allowed: {from} → {to}.",

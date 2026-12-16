@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { ColumnFiltersState, PaginationState, RowSelectionState } from '@tanstack/react-table';
-import { ArrowUpDown, ClipboardList, FileUp, Globe, Inbox, MessageCircle, Pencil, UserCheck, UserPlus, UserRound, UserX, Users, X } from 'lucide-react';
+import { ArrowUpDown, ClipboardList, FileUp, Globe, Inbox, Loader2, MessageCircle, Pencil, UserCheck, UserPlus, UserRound, UserX, Users, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -23,6 +23,7 @@ import { BoardDetailDrawer } from '@/components/board/board-detail-drawer';
 import { BoardToolbar } from '@/components/board/board-toolbar';
 import { useViewMode, ViewModeSwitch, type ViewMode } from '@/components/board/view-mode-switch';
 import { StudyOrderAssignDialog, isStudyOrderAssignable } from './study-order-assign-dialog';
+import { StudyOrderChannelFilterSelect, type ChannelFilterValue } from './study-order-channel';
 import { StudyOrderBoard, type BoardCapabilities, type BoardMove } from './study-order-board';
 import { StudyOrderDetailPanel } from './study-order-detail-panel';
 import { StudyOrderImportDialog, type StudyOrderPhotoRead } from './study-order-import-dialog';
@@ -34,10 +35,11 @@ import { StudyOrderStatusBadge } from './study-order-status-badge';
 import { WhatsappSourceBadge } from './whatsapp-source-badge';
 
 import { STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
-import { STUDY_ORDERS_FEATURES, STUDY_ORDER_STATUSES } from '@/constants/study-order-status';
+import { STUDY_ORDERS_FEATURES, STUDY_ORDER_CHANNEL_FILTERS, STUDY_ORDER_STATUSES } from '@/constants/study-order-status';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useToast } from '@/hooks/use-toast';
 import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
+import { studyOrderMissing, type StudyOrderMissing } from '@/lib/study-order-missing';
 import { cn, formatDateTime, formatDisplayDate } from '@/lib/utils';
 import { useStudyOrderScheduling } from '@/stores/study-order-scheduling-store';
 import type { AppointmentStatus, StudyOrder, StudyOrderAppointment, StudyOrderAssignedFilter, StudyOrderBoardSort, StudyOrderListItem } from '@/lib/types';
@@ -516,6 +518,13 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     // Con el canal de WhatsApp apagado, la bandeja solo trae las cargadas en Invoke.
     const sourceFilter = !STUDY_ORDERS_FEATURES.whatsapp ? 'portal' : isClinic && origin !== 'all' ? origin : undefined;
 
+    // Canal por el que llegó el pedido. En Mis Órdenes no se ofrece: el odontólogo no lo elige.
+    const [channel, setChannel] = React.useState<ChannelFilterValue>(() => {
+        const value = searchParams.get('channel');
+        return STUDY_ORDER_CHANNEL_FILTERS.find((option) => option === value) ?? 'all';
+    });
+    const channelFilter = isClinic && channel !== 'all' ? channel : undefined;
+
     const [orders, setOrders] = React.useState<StudyOrderListItem[]>([]);
     const [total, setTotal] = React.useState(0);
     const [isLoading, setIsLoading] = React.useState(true);
@@ -538,6 +547,19 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         setConfirmWithoutDoctor(false);
         setPendingSubmitOrder(order);
     }, []);
+    // Qué le falta a la orden para confirmarse. `null` = revisando. Si no se pudo leer queda vacío:
+    // se deja confirmar y el backend valida.
+    const [submitMissing, setSubmitMissing] = React.useState<StudyOrderMissing[] | null>(null);
+    const pendingSubmitId = pendingSubmit?.id ?? null;
+    React.useEffect(() => {
+        setSubmitMissing(null);
+        if (!pendingSubmitId) return;
+        let stale = false;
+        void getStudyOrder(pendingSubmitId).then((order) => {
+            if (!stale) setSubmitMissing(order ? studyOrderMissing(order) : []);
+        });
+        return () => { stale = true; };
+    }, [pendingSubmitId]);
     const [pendingDelete, setPendingDelete] = React.useState<PendingOrder | null>(null);
     const [pendingDeliver, setPendingDeliver] = React.useState<PendingOrder | null>(null);
     const [pendingCancel, setPendingCancel] = React.useState<PendingOrder | null>(null);
@@ -565,6 +587,8 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const [isFormOpen, setIsFormOpen] = React.useState(false);
     const [editingId, setEditingId] = React.useState<string | null>(null);
     const [editingNumber, setEditingNumber] = React.useState<string | null>(null);
+    /** Abierto con "Completar": el formulario va a lo primero que falta para confirmar. */
+    const [showMissing, setShowMissing] = React.useState(false);
     /** "Importar orden": lo leído de la foto, para abrir el alta con los datos cargados (sin guardar nada). */
     const [photoRead, setPhotoRead] = React.useState<StudyOrderPhotoRead | null>(null);
     const [detailRefreshKey, setDetailRefreshKey] = React.useState(0);
@@ -584,6 +608,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 scope,
                 boardStatus: bucket === 'all' ? undefined : bucket,
                 source: sourceFilter,
+                channel: channelFilter,
                 search: searchTerm || undefined,
                 assigned: canSeeAll && STUDY_ORDERS_FEATURES.assign ? assigned : undefined,
                 slaHours: DEFAULT_SLA_HOURS,
@@ -597,14 +622,14 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
             setIsLoading(false);
             setIsRefreshing(false);
         },
-        [scope, bucket, sourceFilter, canSeeAll, assigned, searchTerm, effectiveBoardSort, pagination.pageIndex, pagination.pageSize],
+        [scope, bucket, sourceFilter, channelFilter, canSeeAll, assigned, searchTerm, effectiveBoardSort, pagination.pageIndex, pagination.pageSize],
     );
 
     // Cualquier cambio de filtro vuelve a la primera página, o se pediría una
     // página que ya no existe.
     React.useEffect(() => {
         setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
-    }, [bucket, origin, assigned, searchTerm, effectiveBoardSort]);
+    }, [bucket, origin, channel, assigned, searchTerm, effectiveBoardSort]);
 
     // Debounce: la búsqueda por paciente escribe letra a letra. En la vista Estados la lista no
     // se pide: el tablero trae lo suyo.
@@ -651,12 +676,13 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         const params = new URLSearchParams();
         if (bucket !== 'all') params.set('bucket', bucket);
         if (origin !== 'all') params.set('source', origin);
+        if (channel !== 'all') params.set('channel', channel);
         if (assigned !== 'all') params.set('assigned', assigned);
         const search = (isBoard ? boardSearchInput : searchTerm).trim();
         if (search) params.set('q', search);
         params.set('orderId', orderId);
         return `${pathname}?${params.toString()}`;
-    }, [bucket, origin, assigned, isBoard, boardSearchInput, searchTerm, pathname]);
+    }, [bucket, origin, channel, assigned, isBoard, boardSearchInput, searchTerm, pathname]);
 
     const handleSchedule = React.useCallback(async (orderId: string) => {
         const order = await getStudyOrder(orderId);
@@ -747,6 +773,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         setEditingId(null);
         setEditingNumber(null);
         setPhotoRead(null);
+        setShowMissing(false);
         setIsFormOpen(true);
     }, []);
 
@@ -758,8 +785,18 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         }
         setEditingId(order.id);
         setEditingNumber(order.order_number);
+        setShowMissing(false);
         setIsFormOpen(true);
     }, []);
+
+    /** "Completar" en el diálogo de confirmar: el borrador, en lo primero que falta. */
+    const handleComplete = React.useCallback((order: PendingOrder) => {
+        setPendingSubmit(null);
+        setEditingId(order.id);
+        setEditingNumber(order.order_number);
+        setShowMissing(true);
+        setIsFormOpen(true);
+    }, [setPendingSubmit]);
 
     /** Detalle a pantalla entera (la lista queda oculta). Cerrarlo vuelve a las dos columnas. */
     const [isDetailExpanded, setIsDetailExpanded] = React.useState(false);
@@ -940,6 +977,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                         createLabel={t('newOrder')}
                                         createActions={canImport ? <ImportOrderButton onClick={() => setIsImportOpen(true)} /> : undefined}
                                     >
+                                        {isClinic && <StudyOrderChannelFilterSelect value={channel} onChange={setChannel} />}
                                         {isClinic && STUDY_ORDERS_FEATURES.whatsapp && <OriginFilter value={origin} onChange={setOrigin} />}
                                         {isClinic && STUDY_ORDERS_FEATURES.assign && canSeeAll && <AssignedFilter value={assigned} onChange={setAssigned} />}
                                         <BoardSortSelect value={effectiveBoardSort} onChange={setBoardSort} showDoctor={isClinic} />
@@ -947,6 +985,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                     <StudyOrderBoard
                                         scope={scope}
                                         source={sourceFilter}
+                                        channel={channelFilter}
                                         search={boardSearch}
                                         assigned={canSeeAll && STUDY_ORDERS_FEATURES.assign ? assigned : 'all'}
                                         sort={effectiveBoardSort}
@@ -977,6 +1016,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                 onBucketChange={setBucket}
                                 originFilter={
                                     <>
+                                        {isClinic && <StudyOrderChannelFilterSelect value={channel} onChange={setChannel} />}
                                         {isClinic && STUDY_ORDERS_FEATURES.whatsapp && <OriginFilter value={origin} onChange={setOrigin} />}
                                         {isClinic && STUDY_ORDERS_FEATURES.assign && canSeeAll && <AssignedFilter value={assigned} onChange={setAssigned} />}
                                         <BoardSortSelect value={effectiveBoardSort} onChange={setBoardSort} showDoctor={isClinic} />
@@ -1028,6 +1068,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 orderId={editingId}
                 orderNumber={editingNumber}
                 photoRead={editingId ? null : photoRead}
+                showMissing={showMissing}
                 onSaved={(created) => {
                     reloadAll();
                     // La orden recién creada queda abierta: lo siguiente es revisarla y confirmarla.
@@ -1047,6 +1088,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                         setEditingId(null);
                         setEditingNumber(null);
                         setPhotoRead(read);
+                        setShowMissing(false);
                         setIsFormOpen(true);
                     }}
                 />
@@ -1058,7 +1100,21 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                         <AlertDialogTitle>{t('submitDialog.title')}</AlertDialogTitle>
                     </AlertDialogHeader>
                     <AlertDialogDescription>{t('submitDialog.description')}</AlertDialogDescription>
-                    {lacksDoctor(pendingSubmit) && (
+                    {submitMissing === null && (
+                        <p className="flex items-center gap-2 px-6 pb-6 text-sm text-muted-foreground" role="status">
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            {t('submitDialog.checking')}
+                        </p>
+                    )}
+                    {!!submitMissing?.length && (
+                        <div className="mx-6 mb-6 space-y-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm" role="alert">
+                            <p className="font-medium">{t('submitDialog.missingTitle')}</p>
+                            <ul className="list-disc space-y-0.5 pl-5">
+                                {submitMissing.map((field) => <li key={field}>{t(`submitDialog.missing.${field}`)}</li>)}
+                            </ul>
+                        </div>
+                    )}
+                    {submitMissing?.length === 0 && lacksDoctor(pendingSubmit) && (
                         <div className="mx-6 mb-6 flex items-start gap-2 rounded-lg border p-3">
                             <Checkbox
                                 id="confirm-without-doctor"
@@ -1073,8 +1129,13 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                     )}
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('submitDialog.cancel')}</AlertDialogCancel>
+                        {submitMissing?.length ? canUpdate && (
+                            <Button onClick={() => { if (pendingSubmit) handleComplete(pendingSubmit); }}>
+                                {t('submitDialog.complete')}
+                            </Button>
+                        ) : (
                         <AlertDialogAction
-                            disabled={isMutating || (lacksDoctor(pendingSubmit) && !confirmWithoutDoctor)}
+                            disabled={isMutating || submitMissing === null || (lacksDoctor(pendingSubmit) && !confirmWithoutDoctor)}
                             onClick={() => {
                                 const order = pendingSubmit;
                                 setPendingSubmit(null);
@@ -1089,6 +1150,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                         >
                             {t('submitDialog.confirm')}
                         </AlertDialogAction>
+                        )}
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

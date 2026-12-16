@@ -11856,9 +11856,9 @@
       "patientDocument": "Cédula de identidad",
       "patientPhone": "Celular",
       "patientEmail": "Email",
-      "preferredSede": "Sede sugerida",
-      "preferredSedePlaceholder": "Sin preferencia",
-      "preferredSedeHint": "Opcional. Si no la eliges, se define al agendar: queda la sede de la cita.",
+      "preferredSede": "Sede",
+      "preferredSedePlaceholder": "Elige la sede",
+      "preferredSedeHint": "Opcional. Si no se elige, se define al agendar: queda la sede de la cita.",
       "deliverySection": "Medio de envío",
       "clinicalNotes": "Aclaración",
       "clinicalNotesPlaceholder": "Lo que la clínica tenga que saber antes del estudio",
@@ -11878,7 +11878,10 @@
       "referringDoctorHelp": "La orden queda a nombre de este doctor: la ve en \"Mis Órdenes\" y recibe los avisos. Puedes dejarlo para después: se pide al confirmar. Si quien la firma no usa el sistema, marca \"Sin doctor del sistema\".",
       "referringDoctorName": "Doctor según la orden",
       "referringDoctorNameHelp": "Como figura en el papel. Es solo una referencia: no se vincula a ningún usuario.",
-      "sedePick": "Elegir sede"
+      "sedePick": "Elegir sede",
+      "sedeRequiredHint": "Obligatoria para confirmar. Si la cita se agenda en otra sede, queda la de la cita.",
+      "sedesLoadError": "No se han podido cargar las sedes.",
+      "sedesRetry": "Reintentar"
     },
     "submitDialog": {
       "title": "¿Confirmar la orden?",
@@ -11886,7 +11889,18 @@
       "confirm": "Confirmar",
       "cancel": "Volver",
       "replaces": "Además, la orden {number} se anulará y sus citas pasarán a esta.",
-      "withoutDoctor": "La orden no tiene odontólogo. Confirmar sin odontólogo."
+      "withoutDoctor": "La orden no tiene odontólogo. Confirmar sin odontólogo.",
+      "checking": "Comprobando si la orden está completa…",
+      "missingTitle": "Para confirmarla falta completar:",
+      "complete": "Completar",
+      "missing": {
+        "patient": "Paciente",
+        "front": "Frente de la orden",
+        "back": "Dorso de la orden, o marcar que no tiene",
+        "sede": "Sede",
+        "channel": "Canal de origen",
+        "items": "Al menos un estudio"
+      }
     },
     "deleteDialog": {
       "title": "¿Eliminar el borrador?",
@@ -11955,8 +11969,10 @@
       "reasonRequired": "El motivo es obligatorio",
       "doctorRequired": "Elige el doctor derivador o marca \"Sin doctor del sistema\".",
       "patientRequired": "Elige el paciente de la lista.",
-      "sedeRequired": "Elige la sede.",
-      "frontRequired": "Para confirmar la orden, adjunta el anverso."
+      "sedeRequired": "Para confirmar la orden, elige la sede.",
+      "frontRequired": "Para confirmar la orden, adjunta el anverso.",
+      "backRequired": "Para confirmar la orden, adjunta el dorso o marca que no tiene.",
+      "channelRequired": "Para confirmar la orden, elige el canal de origen."
     },
     "noAccess": "No tienes permisos para ver las órdenes de estudio.",
     "wizard": {
@@ -12060,7 +12076,7 @@
         "patient_document": "Documento",
         "patient_phone": "Teléfono",
         "patient_email": "Email",
-        "preferred_sede": "Sede preferida",
+        "preferred_sede": "Sede",
         "referring_doctor_name": "Doctor (según la orden)",
         "delivery_methods": "Entrega",
         "clinical_notes": "Notas clínicas",
@@ -12068,7 +12084,9 @@
         "services_removed": "Estudios quitados",
         "doctor": "Odontólogo",
         "order_front": "Anverso de la orden",
-        "order_back": "Reverso de la orden"
+        "order_back": "Reverso de la orden",
+        "channel": "Canal de origen",
+        "has_no_back": "Sin dorso"
       },
       "emptyValue": "vacío",
       "automatic": "automático",
@@ -12076,7 +12094,9 @@
         "clinic": "Clínica",
         "doctor": "Odontólogo",
         "assistant": "Asistente"
-      }
+      },
+      "valueYes": "Sí",
+      "valueNo": "No"
     },
     "appointmentsTab": {
       "stats": {
@@ -12319,7 +12339,8 @@
         "sede": "Sede",
         "submitted": "Revisada",
         "assigned": "Revisada por",
-        "review": "Revisión"
+        "review": "Revisión",
+        "channel": "Canal"
       },
       "blocked": {
         "title": "{order} no puede pasar a «{status}».",
@@ -12479,9 +12500,10 @@
       "invalidType": "Formato no admitido. Usa JPG, PNG, WEBP o PDF.",
       "invalidSize": "El archivo está vacío o supera los 10 MB.",
       "saveFailed": "La orden se ha guardado, pero no se ha podido guardar esta imagen: {side}. Guarda de nuevo para reintentarlo.",
-      "formHint": "Elige el paciente. El anverso y los estudios se pueden añadir después: se exigen al confirmar la orden.",
+      "formHint": "Elige el paciente. Lo demás se puede completar después: sede, canal, frente, dorso y estudios se exigen al confirmar la orden.",
       "invalidHeic": "Este navegador no puede convertir fotos HEIC. Haz la foto con \"Hacer foto\" o elígela en JPG.",
-      "preparing": "Preparando la foto…"
+      "preparing": "Preparando la foto…",
+      "noBack": "No tiene dorso, o ya está en el archivo del frente"
     },
     "photoRead": {
       "saveBlocked": "{count, plural, one {Hay 1 dato ilegible sin revisar.} other {Hay # datos ilegibles sin revisar.}} Corrígelos o márcalos como revisados antes de guardar.",
@@ -12550,6 +12572,18 @@
       "open": "Ver solicitud",
       "loadError": "No se ha podido consultar la derivación al laboratorio.",
       "retry": "Reintentar"
+    },
+    "channel": {
+      "label": "Canal de origen",
+      "placeholder": "Elige el canal",
+      "hint": "Por dónde llegó la petición. Obligatorio para confirmar.",
+      "all": "Todos los canales",
+      "phone": "Teléfono",
+      "in_person": "Presencial",
+      "whatsapp": "WhatsApp",
+      "email": "Correo",
+      "portal": "Portal",
+      "none": "Sin registrar"
     }
   },
   "StudyOrderBooking": {
@@ -15737,7 +15771,7 @@
     "STUDY_ORDER_PATIENT_REQUIRED": "Elige el paciente de la orden.",
     "STUDY_ORDER_PENDING_REVIEW": "La orden no se puede confirmar: {count, plural, one {queda # punto sin revisar} other {quedan # puntos sin revisar}} contra el original.",
     "STUDY_ORDER_REVIEW_CANNOT_UPDATE": "No se han podido marcar: los puntos ya estaban revisados, no son de esta orden o no tienes permiso.",
-    "STUDY_ORDER_SUBMIT_MISSING": "La orden no se puede confirmar: {field, select, patient {falta elegir el paciente} sede {falta elegir la sede} front {falta adjuntar el frente de la orden} doctor {falta el odontólogo (o marcar que no tiene)} other {faltan datos}}.",
+    "STUDY_ORDER_SUBMIT_MISSING": "La orden no se puede confirmar: {field, select, patient {falta elegir el paciente} sede {falta elegir la sede} front {falta adjuntar el frente de la orden} back {falta adjuntar el dorso (o marcar que no tiene)} channel {falta elegir el canal de origen} doctor {falta el odontólogo (o marcar que no tiene)} other {faltan datos}}.",
     "STUDY_ORDER_TRANSITION_AUTOMATIC": "El paso a {to} no se hace a mano: lo produce su propia acción o la cita.",
     "STUDY_ORDER_TRANSITION_FORBIDDEN": "No tienes permiso para pasar la orden a {to}.",
     "STUDY_ORDER_TRANSITION_NOT_ALLOWED": "Cambio de estado no permitido: {from} → {to}.",

@@ -10,6 +10,7 @@ import type {
     StudyOrderBoardSort,
     StudyOrderBoardStatus,
     StudyOrderBookingLink,
+    StudyOrderChannelFilter,
     StudyOrderChatter,
     StudyOrderFollower,
     StudyOrderFollowerAction,
@@ -91,6 +92,8 @@ export interface GetStudyOrdersParams {
     boardStatus?: string;
     /** Origen: portal o whatsapp. Sin valor, todas. */
     source?: StudyOrderOrigin;
+    /** Canal por el que llegó el pedido. Sin valor, todos. */
+    channel?: StudyOrderChannelFilter;
     search?: string;
     sedeId?: string;
     /** Órdenes de un paciente concreto. Lo usa el selector del diálogo de cita. */
@@ -121,6 +124,7 @@ export async function getStudyOrders(params: GetStudyOrdersParams): Promise<Stud
 
     if (params.boardStatus) query.board_status = params.boardStatus;
     if (params.source) query.source = params.source;
+    if (params.channel) query.channel = params.channel;
     if (params.search) query.q = params.search;
     if (params.sedeId) query.sede_id = params.sedeId;
     if (params.patientId) query.patient_id = params.patientId;
@@ -179,7 +183,13 @@ export async function upsertStudyOrder(payload: StudyOrderUpsertPayload): Promis
 
 /** Envía la orden a la clínica. A partir de acá deja de ser editable. */
 export async function submitStudyOrder(id: string, options?: { withoutDoctor?: boolean }): Promise<StudyOrderSubmitResult> {
-    const raw = await api.post(API_ROUTES.STUDY_ORDERS.SUBMIT, { id, ...(options?.withoutDoctor ? { without_doctor: true } : {}) });
+    const raw = await api.post(
+        API_ROUTES.STUDY_ORDERS.SUBMIT,
+        { id, ...(options?.withoutDoctor ? { without_doctor: true } : {}) },
+        undefined,
+        undefined,
+        { timeoutMs: REQUEST_TIMEOUT_MS.mutation },
+    );
     return unwrap<StudyOrderSubmitResult>(raw).data;
 }
 
@@ -203,6 +213,7 @@ export async function acknowledgeStudyOrder(id: string): Promise<StudyOrder> {
 export interface GetStudyOrderBoardParams {
     scope: StudyOrderScope;
     source?: StudyOrderOrigin;
+    channel?: StudyOrderChannelFilter;
     search?: string;
     assigned?: StudyOrderAssignedFilter;
     /** Orden dentro de cada columna. Sin valor, por prioridad. */
@@ -223,6 +234,7 @@ export interface GetStudyOrderBoardParams {
 export async function getStudyOrderBoard(params: GetStudyOrderBoardParams): Promise<StudyOrderBoardColumn[]> {
     const query: Record<string, string> = { scope: params.scope, limit: String(params.limit) };
     if (params.source) query.source = params.source;
+    if (params.channel) query.channel = params.channel;
     if (params.search) query.q = params.search;
     if (params.assigned && params.assigned !== 'all') query.assigned = params.assigned;
     if (params.sort && params.sort !== 'priority') query.sort = params.sort;

@@ -5,7 +5,9 @@ import { ArrowLeftRight, Camera, FileText, FolderOpen, ImagePlus, Loader2, Refre
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { FileViewerDialog, getFileViewerKind } from '@/components/ui/image-viewer';
+import { Label } from '@/components/ui/label';
 
 import { Thumbnail, useOrderFiles, type OrderFile } from './order-file-gallery';
 import { filesOf, useDragCounter } from './order-file-drop';
@@ -94,13 +96,16 @@ function Preview({ file, url, failed }: { file: OrderFile; url?: string; failed:
 export interface StudyOrderImagesProps {
     orderId: string;
     images: StudyOrderImage[];
+    /** Se marcó que la orden no tiene dorso: se dice, para que no parezca que falta. */
+    hasNoBack?: boolean;
 }
 
 /** Detalle: las imágenes de la orden, con su lado y vista ampliada. */
-export function StudyOrderImages({ orderId, images }: StudyOrderImagesProps) {
+export function StudyOrderImages({ orderId, images, hasNoBack }: StudyOrderImagesProps) {
     const t = useTranslations('StudyOrdersPage.images');
     const { files, urls, failed, view, viewer } = useImageViewer(orderId, images);
-    if (images.length === 0) return null;
+    const showNoBack = !!hasNoBack && !images.some((image) => image.side === 'back');
+    if (images.length === 0 && !showNoBack) return null;
 
     return (
         <section className="rounded-lg border p-4">
@@ -125,6 +130,11 @@ export function StudyOrderImages({ orderId, images }: StudyOrderImagesProps) {
                     );
                 })}
             </div>
+            {showNoBack && (
+                <p className={cn('text-sm text-muted-foreground', images.length > 0 && 'mt-3')}>
+                    {t('back')}: {t('noBack')}
+                </p>
+            )}
             {viewer}
         </section>
     );
@@ -140,6 +150,10 @@ export interface StudyOrderImageFieldsProps {
     frontRequired: boolean;
     /** Aviso de que falta el frente: lo pinta como los campos inválidos de los formularios. */
     frontError?: string | null;
+    /** La orden no tiene dorso (o ya está en el archivo del frente): con la marca no se exige la imagen. */
+    noBack: boolean;
+    onNoBackChange: (value: boolean) => void;
+    backError?: string | null;
     disabled?: boolean;
 }
 
@@ -153,11 +167,12 @@ const POINTER_ONLY = '[@media(pointer:coarse)]:hidden';
  * Como en "Importar orden": se pueden elegir, arrastrar o pegar las dos caras juntas (la primera es
  * el frente), sacar la foto con la cámara del teléfono o la webcam, e intercambiar las caras.
  */
-export function StudyOrderImageFields({ orderId, images, pending, onChange, frontRequired, frontError, disabled }: StudyOrderImageFieldsProps) {
+export function StudyOrderImageFields({ orderId, images, pending, onChange, frontRequired, frontError, noBack, onNoBackChange, backError, disabled }: StudyOrderImageFieldsProps) {
     const t = useTranslations('StudyOrdersPage.images');
     const tImport = useTranslations('StudyOrdersPage.importDialog');
     const { files, urls, failed, view, viewer } = useImageViewer(orderId, images);
 
+    const noBackId = React.useId();
     const [preparing, setPreparing] = React.useState<Partial<Record<StudyOrderImageSide, boolean>>>({});
     const [errors, setErrors] = React.useState<Partial<Record<StudyOrderImageSide, string>>>({});
     const [extraError, setExtraError] = React.useState<string | null>(null);
@@ -251,11 +266,11 @@ export function StudyOrderImageFields({ orderId, images, pending, onChange, fron
                 {STUDY_ORDER_IMAGE_SIDES.map((side) => {
                     const index = savedIndex(side);
                     return (
+                        <div key={side} className="space-y-2" data-missing-field={`${side}Required`}>
                         <ImageField
-                            key={side}
                             side={side}
-                            required={side === 'front' && frontRequired}
-                            missingError={side === 'front' ? frontError : null}
+                            required={side === 'front' ? frontRequired : !noBack}
+                            missingError={side === 'front' ? frontError : backError}
                             error={errors[side] ?? null}
                             saved={index >= 0 ? files[index] : undefined}
                             savedUrl={index >= 0 ? urls[files[index].id] : undefined}
@@ -268,6 +283,23 @@ export function StudyOrderImageFields({ orderId, images, pending, onChange, fron
                             onClear={() => clear(side)}
                             disabled={disabled}
                         />
+                        {/* Con una imagen del dorso la marca no tiene sentido. */}
+                        {side === 'back' && stateOf('back') === 'empty' && (
+                            <div className="flex items-start gap-2">
+                                <Checkbox
+                                    id={noBackId}
+                                    className="mt-0.5"
+                                    checked={noBack}
+                                    onCheckedChange={(checked) => onNoBackChange(checked === true)}
+                                    disabled={busy}
+                                    data-help-id="study-orders.field.no-back"
+                                />
+                                <Label htmlFor={noBackId} className="cursor-pointer text-sm font-normal leading-snug">
+                                    {t('noBack')}
+                                </Label>
+                            </div>
+                        )}
+                        </div>
                     );
                 })}
                 {/* Entre las dos caras: intercambiarlas (en el teléfono quedan una arriba de la otra). */}

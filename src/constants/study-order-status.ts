@@ -1,4 +1,4 @@
-import type { StudyOrderStatus } from '@/lib/types';
+import type { StudyOrderChannel, StudyOrderChannelFilter, StudyOrderStatus } from '@/lib/types';
 
 /**
  * Los nueve estados de una orden de estudio, en el orden en que avanza. La matriz de transiciones
@@ -24,6 +24,12 @@ export const isStudyOrderCancellable = (status: StudyOrderStatus): boolean =>
 /** Los mueve la cita, nunca una persona a mano. */
 export const isAppointmentDrivenStatus = (status: StudyOrderStatus): boolean =>
   ['patient_present', 'in_execution', 'completed'].includes(status);
+
+/** Canales que se eligen al cargar la orden. `portal` lo pone la base (la cargó el odontólogo). */
+export const STUDY_ORDER_CHANNELS: Exclude<StudyOrderChannel, 'portal'>[] = ['phone', 'in_person', 'whatsapp', 'email'];
+
+/** Opciones del filtro por canal. Misma lista blanca que los flujos de la lista y del tablero. */
+export const STUDY_ORDER_CHANNEL_FILTERS: StudyOrderChannelFilter[] = [...STUDY_ORDER_CHANNELS, 'portal', 'none'];
 
 /** Valores anteriores a los nueve estados: siguen en notificaciones ya guardadas. */
 const LEGACY_STATUS: Record<string, StudyOrderStatus> = {

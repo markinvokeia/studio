@@ -4614,6 +4614,11 @@ export type StudyOrderActorRole = 'clinic' | 'doctor' | 'patient' | 'assistant' 
 /** Por dónde entró la orden: la creó un usuario en el portal o el agente de WhatsApp a partir de una foto o PDF. */
 export type StudyOrderSource = 'portal' | 'whatsapp';
 
+/** Canal por el que llegó el pedido. `portal` no se elige: lo pone la base si la cargó el propio odontólogo. */
+export type StudyOrderChannel = 'phone' | 'in_person' | 'whatsapp' | 'email' | 'portal';
+/** Filtro de la bandeja: un canal, o `none` para las órdenes sin canal registrado. */
+export type StudyOrderChannelFilter = StudyOrderChannel | 'none';
+
 /** Un original (foto o PDF) que el usuario mandó por WhatsApp. El archivo se pide aparte, con sesión. */
 export interface WhatsappIntakeFile {
   id: string;
@@ -4790,6 +4795,9 @@ export interface StudyOrder {
   doctor_id?: string | null;
   doctor_name?: string | null;
   source?: StudyOrderSource;
+  channel?: StudyOrderChannel | null;
+  /** La orden en papel no tiene dorso (o ya está en el archivo del frente). */
+  has_no_back?: boolean | null;
   /** Doctor tal como figura en el papel (órdenes de WhatsApp). Sólo referencia. */
   referring_doctor_name?: string | null;
   source_intake_id?: string | null;
@@ -4849,6 +4857,7 @@ export interface StudyOrderListItem {
   doctor_id?: string | null;
   doctor_name?: string | null;
   source?: StudyOrderSource;
+  channel?: StudyOrderChannel | null;
   referring_doctor_name?: string | null;
   /** Lectura de originales de la que salió (WhatsApp o importada); nulo si se cargó a mano. */
   source_intake_id?: string | null;
@@ -5020,6 +5029,9 @@ export interface StudyOrderUpsertPayload {
   delivery_methods: string[];
   clinical_notes?: string;
   preferred_sede_id?: string | null;
+  /** Vacío = sin elegir. Si no viaja, el backend deja el que tenía. */
+  channel?: Exclude<StudyOrderChannel, 'portal'> | '';
+  has_no_back?: boolean;
   items: Array<{
     service_id: string;
     service_name: string;

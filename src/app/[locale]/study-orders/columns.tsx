@@ -111,6 +111,7 @@ export const StudyOrderColumnsWrapper = ({
 }: StudyOrderColumnsProps): ColumnDef<StudyOrderListItem>[] => {
     const t = useTranslations('StudyOrdersPage.columns');
     const tActions = useTranslations('StudyOrdersPage.actions');
+    const tChannel = useTranslations('StudyOrdersPage.channel');
 
     const columns: ColumnDef<StudyOrderListItem>[] = [
         { ...createSelectColumn<StudyOrderListItem>(), size: WIDTHS.select },
@@ -153,7 +154,7 @@ export const StudyOrderColumnsWrapper = ({
 
     if (scope === 'clinic') {
         columns.push({
-            // Derivador y sede juntos: la sede suele venir vacía y no justifica
+            // Derivador, sede y canal juntos: son datos cortos que no justifican
             // una columna propia.
             accessorKey: 'doctor_name',
             size: WIDTHS.referrer,
@@ -165,9 +166,10 @@ export const StudyOrderColumnsWrapper = ({
                     {!row.original.doctor_id && row.original.referring_doctor_name && (
                         <div className="truncate text-[11px] text-muted-foreground">{t('doctorOnOrder')}</div>
                     )}
-                    {row.original.preferred_sede_name && (
+                    {(row.original.preferred_sede_name || row.original.channel) && (
                         <div className="truncate text-[11px] text-muted-foreground">
-                            {row.original.preferred_sede_name}
+                            {[row.original.preferred_sede_name, row.original.channel && tChannel(row.original.channel)]
+                                .filter(Boolean).join(' · ')}
                         </div>
                     )}
                 </div>

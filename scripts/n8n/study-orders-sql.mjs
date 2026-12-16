@@ -136,6 +136,7 @@ const INBOX_ARGS = `
            coalesce(f ->> 'search', '')                         AS search,
            NULLIF(f ->> 'sede_id', '')                          AS sede_id,
            coalesce(f ->> 'source', '')                         AS source,
+           coalesce(f ->> 'channel', '')                        AS channel,
            NULLIF(f ->> 'patient_id', '')                       AS patient_id,
            NULLIF(f ->> 'doctor_id', '')                        AS doctor_id,
            coalesce(f ->> 'assigned', '')                       AS assigned,
@@ -168,6 +169,7 @@ base AS (
     SELECT b.*,
            d.name  AS doctor_name,
            so.source,
+           so.channel,
            so.referring_doctor_name,
            -- Lectura de originales de la que salió (WhatsApp o importada); nulo si se cargó a mano.
            so.source_intake_id,
@@ -213,6 +215,8 @@ base AS (
        -- so.source y no b.source: b es la vista del tablero, que no tiene esa columna.
        -- Las derivadas de WhatsApp son las de origen whatsapp en borrador: se combinan los dos filtros.
        AND (a.source = '' OR so.source = a.source)
+       -- Canal de origen; 'none' = sin registrar (órdenes anteriores a la migración 203).
+       AND (a.channel = '' OR coalesce(so.channel, 'none') = a.channel)
        -- Órdenes de un paciente concreto: lo usa el selector del diálogo de cita.
        AND (a.patient_id IS NULL OR b.patient_id = a.patient_id::uuid)
        -- Órdenes de un doctor concreto: tab Órdenes de Config > Doctores.
@@ -233,7 +237,7 @@ const inboxRowColumns = (t) => `${t}.id::text, ${t}.order_number, ${t}.doctor_id
                         ${t}.patient_id::text, ${t}.patient_name, ${t}.patient_document, ${t}.patient_phone,
                         ${t}.status, ${t}.board_status, ${t}.items_total, ${t}.items_scheduled, ${t}.items_completed,
                         ${t}.items_summary, ${t}.is_overdue, ${t}.hours_since_submitted,
-                        ${t}.source, ${t}.referring_doctor_name, ${t}.source_intake_id::text,
+                        ${t}.source, ${t}.channel, ${t}.referring_doctor_name, ${t}.source_intake_id::text,
                         ${t}.preferred_sede_id::text, ${t}.preferred_sede_name,
                         ${t}.submitted_at, ${t}.acknowledged_at, ${t}.completed_at, ${t}.created_at,
                         ${t}.review_pending,
@@ -365,7 +369,7 @@ SELECT row_to_json(o) AS data
            so.submitted_at, so.acknowledged_at, so.completed_at, so.cancelled_at,
            so.delivered_at,
            so.cancellation_reason, so.created_at, so.updated_at,
-           so.source, so.referring_doctor_name, so.source_intake_id::text,
+           so.source, so.channel, so.has_no_back, so.referring_doctor_name, so.source_intake_id::text,
            -- Responsable en la clínica (migración 129).
            so.assigned_to::text,
            (SELECT u.name FROM public.users u WHERE u.id = so.assigned_to) AS assigned_to_name,
@@ -578,6 +582,14 @@ vals AS (
            coalesce(body -> 'delivery_methods', '[]'::jsonb)  AS delivery_methods,
            NULLIF(body ->> 'clinical_notes', '')    AS clinical_notes,
            NULLIF(body ->> 'preferred_sede_id', '') AS preferred_sede_id,
+           -- Canal de origen: lo elige quien carga la orden para otro. Si el body no lo trae, no se
+           -- toca; sin CREATE_FOR_DOCTOR se ignora (la base pone 'portal', migración 203).
+           (body -> 'channel') IS NOT NULL
+             AND coalesce((SELECT can_create_for_doctor FROM perms), false) AS sets_channel,
+           CASE WHEN (SELECT can_create_for_doctor FROM perms)
+                THEN NULLIF(body ->> 'channel', '') END  AS channel,
+           -- La orden en papel no tiene dorso. Nulo = el body no lo trae: no se toca.
+           (body ->> 'has_no_back')::boolean        AS has_no_back,
            -- source, referring_doctor_name y source_intake_id los manda sólo el
            -- agente; sin CREATE_FOR_DOCTOR se ignoran y la orden es del portal.
            CASE WHEN (SELECT can_create_for_doctor FROM perms)
@@ -594,6 +606,7 @@ vals AS (
 before AS (
     SELECT so.doctor_id, so.patient_name, so.patient_document, so.patient_phone, so.patient_email,
            so.preferred_sede_id, so.clinical_notes, so.referring_doctor_name, so.delivery_methods,
+           so.channel, so.has_no_back,
            coalesce((SELECT array_agg(i.service_name::text ORDER BY i.service_name)
                        FROM public.study_order_items i
                       WHERE i.study_order_id = so.id), ARRAY[]::text[]) AS services
@@ -602,7 +615,7 @@ before AS (
        AND so.id = v.id::uuid
 ),
 -- Orden que carga la clínica a mano: paciente con ficha y es obligatorio desde el borrador.
--- La sede no: se define al agendar (la orden toma la de la cita, ver study_order_sync).
+-- La sede, el canal, el frente y el dorso no: se exigen al confirmar (ver /study-orders/submit).
 -- Las del agente y las importadas (source_intake_id) no: se completan al revisarlas.
 missing AS (
     SELECT CASE WHEN v.patient_id IS NULL        THEN 'patient' END AS field
@@ -629,6 +642,13 @@ updated AS (
            delivery_methods  = v.delivery_methods,
            clinical_notes    = v.clinical_notes,
            preferred_sede_id = v.preferred_sede_id::int,
+           -- 'portal' y el de las órdenes del agente los pone la base: no se cambian a mano.
+           channel           = CASE
+                                 WHEN so.channel = 'portal' OR so.source = 'whatsapp' THEN so.channel
+                                 WHEN v.sets_channel THEN v.channel
+                                 ELSE so.channel
+                               END,
+           has_no_back       = coalesce(v.has_no_back, so.has_no_back),
            referring_doctor_name = coalesce(v.referring_doctor_name, so.referring_doctor_name),
            -- El odontólogo puede quedar para después: se cambia mientras sea borrador, si el body lo
            -- trae y con CREATE_FOR_DOCTOR.
@@ -646,19 +666,20 @@ updated AS (
        AND so.status = 'draft'
        AND (so.doctor_id = $1::uuid OR (SELECT can_view_all FROM perms))
        AND NOT EXISTS (SELECT 1 FROM missing WHERE field IS NOT NULL)
-    RETURNING so.id
+    RETURNING so.id, so.channel, so.has_no_back
 ),
 inserted AS (
     INSERT INTO public.study_orders
            (doctor_id, patient_id, patient_name, patient_document, patient_email,
             patient_phone, regions, section_modifiers, texts, delivery_methods,
             clinical_notes, preferred_sede_id, created_by,
-            source, referring_doctor_name, source_intake_id)
+            source, referring_doctor_name, source_intake_id, channel, has_no_back)
     SELECT (SELECT doctor_id FROM resolved), v.patient_id::uuid, v.patient_name,
            v.patient_document, v.patient_email, v.patient_phone, v.regions,
            v.section_modifiers, v.texts, v.delivery_methods, v.clinical_notes,
            v.preferred_sede_id::int, $1::uuid,
-           v.source, v.referring_doctor_name, v.source_intake_id::uuid
+           v.source, v.referring_doctor_name, v.source_intake_id::uuid,
+           v.channel, coalesce(v.has_no_back, false)
       FROM vals v
      WHERE v.id IS NULL
        AND NOT EXISTS (SELECT 1 FROM missing WHERE field IS NOT NULL)
@@ -725,6 +746,9 @@ tracked AS (
                                  THEN (SELECT doctor_id FROM resolved)
                                  ELSE b.doctor_id
                                END)),
+               -- Código del canal y true/false: el frontend los muestra con su texto.
+               (12, 'channel',      b.channel::text,     (SELECT u.channel::text FROM updated u)),
+               (13, 'has_no_back',  b.has_no_back::text, (SELECT u.has_no_back::text FROM updated u)),
                (8, 'clinical_notes',        b.clinical_notes,              v.clinical_notes),
                (9, 'services_added', NULL::text,
                    (SELECT string_agg(n.name, ', ' ORDER BY n.name)
@@ -760,6 +784,12 @@ missing AS (
              WHEN NOT EXISTS (SELECT 1 FROM public.attachments at
                                WHERE at.source_name = 'study_order_front' AND at.source_id = so.id::text)
                                                THEN 'front'
+             WHEN NOT so.has_no_back
+              AND NOT EXISTS (SELECT 1 FROM public.attachments at
+                               WHERE at.source_name = 'study_order_back' AND at.source_id = so.id::text)
+                                               THEN 'back'
+             WHEN so.preferred_sede_id IS NULL THEN 'sede'
+             WHEN so.channel IS NULL           THEN 'channel'
              WHEN so.doctor_id IS NULL
               AND coalesce(trim(so.referring_doctor_name), '') = ''
               AND $3::text IS DISTINCT FROM 'true' THEN 'doctor'

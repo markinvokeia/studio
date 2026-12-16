@@ -192,8 +192,9 @@ const limit = Math.min(200, Math.max(1, parseInt(q.limit, 10) || 25));
 
 // Lista blanca: 'sort' entra en el SQL como valor, pero se acota igual para que
 // un valor raro no cambie silenciosamente el orden.
-const SORTS = ['submitted_at:desc', 'submitted_at:asc', 'patient_name:asc',
-               'patient_name:desc', 'order_number:asc', 'order_number:desc'];
+// Las mismas opciones que el tablero ("Ordenar por" es uno solo para las dos vistas).
+const SORTS = ['priority', 'submitted_at:desc', 'submitted_at:asc', 'patient_name:asc', 'patient_name:desc',
+               'doctor_name:asc', 'doctor_name:desc', 'sede_name:asc', 'order_number:asc', 'order_number:desc'];
 const sort = SORTS.includes(q.sort) ? q.sort : 'submitted_at:desc';
 
 // Un solo objeto de filtros: el SQL los lee por nombre.
@@ -205,6 +206,8 @@ const filters = {
   search: (q.q || '').trim(),
   sede_id: q.sede_id || '',
   source: ['portal', 'whatsapp'].includes(q.source) ? q.source : '',
+  // Canal de origen; 'none' = sin registrar.
+  channel: ['phone', 'in_person', 'whatsapp', 'email', 'portal', 'none'].includes(q.channel) ? q.channel : '',
   patient_id: q.patient_id || '',
   // Órdenes de un doctor concreto (tab Órdenes de Config > Doctores). Sólo acota:
   // sin VIEW_ALL el SQL ya restringe a las propias, así que pedir otro doctor da vacío.
@@ -259,6 +262,8 @@ const filters = {
   search: (q.q || '').trim(),
   sede_id: q.sede_id || '',
   source: ['portal', 'whatsapp'].includes(q.source) ? q.source : '',
+  // Canal de origen; 'none' = sin registrar.
+  channel: ['phone', 'in_person', 'whatsapp', 'email', 'portal', 'none'].includes(q.channel) ? q.channel : '',
   patient_id: q.patient_id || '',
   doctor_id: q.doctor_id || '',
   // Responsable: 'me' (asignadas a quien consulta), 'none' (sin asignar) o el id de un usuario.
@@ -332,6 +337,12 @@ for (const it of items) {
 
 const str = (v) => (v ?? '').toString().trim();
 
+// Canal por el que llegó el pedido. 'portal' no se elige: lo pone la base.
+const channel = str(b.channel);
+if (channel && !['phone', 'in_person', 'whatsapp', 'email'].includes(channel)) {
+  return [{ json: { __error: true, __code: 400, __error_code: 'INVALID_VALUE', __params: { field: 'channel' }, __message: 'Canal de origen no válido' } }];
+}
+
 // Un solo objeto: el SQL lee cada campo por nombre, así que no hay orden que
 // mantener sincronizado entre este nodo y la consulta.
 const payload = {
@@ -353,6 +364,9 @@ const payload = {
   delivery_methods: b.delivery_methods ?? [],
   clinical_notes: (b.clinical_notes ?? '').toString(),
   preferred_sede_id: str(b.preferred_sede_id),
+  // Sólo viajan si el cliente los manda: un cliente viejo no borra lo guardado.
+  ...(b.channel !== undefined ? { channel } : {}),
+  ...(b.has_no_back !== undefined ? { has_no_back: b.has_no_back === true || b.has_no_back === 'true' } : {}),
   items: items.map((it) => ({
     service_id: str(it.service_id),
     service_name: str(it.service_name),
@@ -417,6 +431,8 @@ if (!rows.length || !rows[0].id) {
     patient: 'falta elegir el paciente',
     sede: 'falta elegir la sede',
     front: 'falta adjuntar el frente de la orden',
+    back: 'falta adjuntar el dorso (o marcar que no tiene)',
+    channel: 'falta elegir el canal de origen',
     doctor: 'falta el odontólogo (o marcar que no tiene)',
   }[rows[0]?.missing];
   if (missing) {

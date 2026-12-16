@@ -40,7 +40,7 @@ import {
     type StudyOrderSummarySection,
 } from './study-order-summary';
 
-import { STUDY_ORDERS_FEATURES } from '@/constants/study-order-status';
+import { STUDY_ORDER_CHANNELS, STUDY_ORDERS_FEATURES } from '@/constants/study-order-status';
 import { useStudyOrderChatterMode } from '@/hooks/use-study-order-chatter-source';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -60,6 +60,7 @@ import {
 import { BUSINESS_CONFIG_PERMISSIONS, PATIENTS_PERMISSIONS, STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
 import type {
     StudyOrderCatalogService,
+    StudyOrderChannel,
     StudyOrderFormOptions,
     StudyOrderImage,
     StudyOrderImageSide,
@@ -97,6 +98,8 @@ export interface StudyOrderWizardProps {
      * mirar. Nada se guarda hasta que la persona guarda.
      */
     photoRead?: StudyOrderPhotoRead | null;
+    /** Al abrir, marca lo primero que falta para confirmar ("Completar" en el diálogo de confirmar). */
+    showMissing?: boolean;
 }
 
 /** Originales que se muestran al lado del formulario: los de WhatsApp o las fotos de la carga asistida. */
@@ -133,12 +136,12 @@ const saveChatterPref = (open: boolean) => {
 };
 
 /** Datos obligatorios cuyo faltante frena el guardado (claves de `validation.*`). */
-type MissingField = 'patientNameRequired' | 'patientRequired' | 'frontRequired'
+type MissingField = 'patientNameRequired' | 'patientRequired' | 'sedeRequired' | 'channelRequired' | 'frontRequired' | 'backRequired'
     | 'doctorRequired' | 'itemsRequired' | 'patientUnfinished' | 'doctorUnfinished';
 
 /** Faltas que tienen un campo en el paso del paciente: el aviso va debajo de él y no al pie. */
 const FIELD_MISSING: ReadonlySet<MissingField> = new Set<MissingField>([
-    'patientNameRequired', 'patientRequired', 'frontRequired', 'doctorRequired',
+    'patientNameRequired', 'patientRequired', 'sedeRequired', 'channelRequired', 'frontRequired', 'backRequired', 'doctorRequired',
     'patientUnfinished', 'doctorUnfinished',
 ]);
 
@@ -183,6 +186,7 @@ export function StudyOrderWizard({
     orderNumber,
     onSaved,
     photoRead = null,
+    showMissing = false,
 }: StudyOrderWizardProps) {
     const t = useTranslations('StudyOrdersPage');
     const tDiscard = useTranslations('ConfirmCloseDialog');
@@ -259,6 +263,11 @@ export function StudyOrderWizard({
         setAutoFilled((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
     }, []);
     const [sedeId, setSedeId] = React.useState('');
+    const [isReloadingSedes, setIsReloadingSedes] = React.useState(false);
+    /** Canal por el que llegó el pedido. Sin valor por defecto, para que sea un dato elegido. */
+    const [channel, setChannel] = React.useState<StudyOrderChannel | ''>('');
+    /** La orden en papel no tiene dorso, o ya está en el archivo del frente. */
+    const [noBack, setNoBack] = React.useState(false);
     const [deliveryMethods, setDeliveryMethods] = React.useState<string[]>([]);
     const [clinicalNotes, setClinicalNotes] = React.useState('');
     const [texts, setTexts] = React.useState<Record<string, string>>({});
@@ -409,6 +418,7 @@ export function StudyOrderWizard({
     const [pendingImages, setPendingImages] = React.useState<PendingOrderImages>({});
     const changeImage = React.useCallback((side: StudyOrderImageSide, value: File | 'remove' | undefined) => {
         setPendingImages((prev) => ({ ...prev, [side]: value }));
+        if (side === 'back' && value instanceof File) setNoBack(false);
     }, []);
     /**
      * Orden creada cuyas imágenes no terminaron de subir: reintentar guarda sobre esta, sin
@@ -416,8 +426,8 @@ export function StudyOrderWizard({
      */
     const [createdId, setCreatedId] = React.useState<string | null>(null);
     /**
-     * Cargada por la clínica a mano: exige paciente con ficha; el frente y el resto, al confirmar. La
-     * sede no: todavía no se sabe adónde va, se define al agendar (la orden toma la de la cita).
+     * Cargada por la clínica a mano: exige paciente con ficha; sede, canal, frente, dorso (o la marca
+     * de que no tiene) y el resto, al confirmar. Si la cita se agenda en otra sede, manda la de la cita.
      */
     const [createdByDoctor, setCreatedByDoctor] = React.useState(false);
     const isClinicOrder = canChooseDoctor && !sourceIntakeId && !createdByDoctor;
@@ -482,7 +492,7 @@ export function StudyOrderWizard({
     const resetForm = React.useCallback(() => {
         setAutoFilled({ document: false, phone: false, email: false });
         setPatientId(''); setPatientName(''); setPatientDocument('');
-        setPatientPhone(''); setPatientEmail(''); setSedeId('');
+        setPatientPhone(''); setPatientEmail(''); setSedeId(''); setChannel(''); setNoBack(false);
         setDeliveryMethods([]); setClinicalNotes(''); setTexts({});
         setSelection({ ...EMPTY_SELECTION, services: new Map() });
         setLoadedNumber(''); setError(null); setMissing(null); setActiveIndex(0);
@@ -523,6 +533,8 @@ export function StudyOrderWizard({
                     setPatientPhone(order.patient_phone ?? '');
                     setPatientEmail(order.patient_email ?? '');
                     setSedeId(order.preferred_sede_id ?? '');
+                    setChannel(order.channel ?? '');
+                    setNoBack(order.has_no_back === true);
                     setDeliveryMethods(order.delivery_methods ?? []);
                     setClinicalNotes(order.clinical_notes ?? '');
                     setTexts(order.texts ?? {});
@@ -774,8 +786,12 @@ export function StudyOrderWizard({
         const rows: Array<{ label: string; value: string }> = [
             { label: t('form.preferredSede'), value: sedeName ?? '' },
             ...(isClinicOrder ? [
+                { label: t('channel.label'), value: channel ? t(`channel.${channel}`) : '' },
                 { label: t('form.referringDoctor'), value: doctor },
-                ...STUDY_ORDER_IMAGE_SIDES.map((side) => ({ label: t(`images.${side}`), value: imageName(side) })),
+                ...STUDY_ORDER_IMAGE_SIDES.map((side) => ({
+                    label: t(`images.${side}`),
+                    value: imageName(side) || (side === 'back' && noBack ? t('images.noBack') : ''),
+                })),
             ] : []),
         ];
         return (
@@ -788,7 +804,7 @@ export function StudyOrderWizard({
                 ))}
             </dl>
         );
-    }, [isClinicOrder, sedeId, sedes, doctorName, referringDoctorName, withoutDoctor, pendingImages, images, t]);
+    }, [isClinicOrder, sedeId, sedes, channel, noBack, doctorName, referringDoctorName, withoutDoctor, pendingImages, images, t]);
 
     /** Sólo entran al recorrido las secciones que tienen algo para elegir. */
     const steps = React.useMemo<Step[]>(() => {
@@ -965,6 +981,10 @@ export function StudyOrderWizard({
     }, []);
 
     // ── Guardado ─────────────────────────────────────────────────────────────
+    /** Queda una imagen de dorso al guardar: la elegida ahora, o la guardada si no se quita. */
+    const hasBackImage = pendingImages.back instanceof File
+        || (pendingImages.back !== 'remove' && images.some((image) => image.side === 'back'));
+
     const buildPayload = React.useCallback((): StudyOrderUpsertPayload => {
         let position = 0;
         const items = Array.from(selection.services.values()).map((service) => ({
@@ -994,12 +1014,17 @@ export function StudyOrderWizard({
             // orden no quede a nombre de quien la carga. Los borradores de WhatsApp o importados
             // conservan el suyo.
             ...(isClinicOrder
-                ? (doctorId ? { doctor_id: doctorId } : { without_doctor: true })
+                ? {
+                    ...(doctorId ? { doctor_id: doctorId } : { without_doctor: true }),
+                    // 'portal' lo pone la base: no se manda y queda como está.
+                    ...(channel === 'portal' ? {} : { channel }),
+                    has_no_back: noBack && !hasBackImage,
+                }
                 : {}),
             ...(referringDoctorName.trim() ? { referring_doctor_name: referringDoctorName.trim() } : {}),
         };
     }, [orderId, createdId, patientId, patientName, patientDocument, patientEmail, patientPhone,
-        selection, texts, deliveryMethods, clinicalNotes, sedeId,
+        selection, texts, deliveryMethods, clinicalNotes, sedeId, channel, noBack, hasBackImage,
         isClinicOrder, doctorId, referringDoctorName]);
 
     /** Qué datos obligatorios ya están: lo usa el guardado y, después, para retirar su aviso. */
@@ -1008,11 +1033,14 @@ export function StudyOrderWizard({
         patientRequired: !!patientId,
         frontRequired: pendingImages.front instanceof File
             || (pendingImages.front !== 'remove' && images.some((image) => image.side === 'front')),
+        backRequired: noBack || hasBackImage,
+        sedeRequired: !!sedeId,
+        channelRequired: !!channel,
         doctorRequired: !!doctorId || withoutDoctor || !!referringDoctorName.trim(),
         itemsRequired: totalSelected > 0,
         patientUnfinished: !createPatient.open,
         doctorUnfinished: !createDoctor.open,
-    }), [createPatient.open, createDoctor.open, patientName, patientId, pendingImages, images, doctorId, withoutDoctor, referringDoctorName, totalSelected]);
+    }), [createPatient.open, createDoctor.open, patientName, patientId, sedeId, channel, noBack, hasBackImage, pendingImages, images, doctorId, withoutDoctor, referringDoctorName, totalSelected]);
 
     React.useEffect(() => {
         if (missing && missingFilled[missing]) {
@@ -1021,28 +1049,59 @@ export function StudyOrderWizard({
         }
     }, [missing, missingFilled]);
 
+    /** Lo primero que falta para guardar el borrador o, con `toSubmit`, para confirmar la orden. */
+    const firstMissing = React.useCallback((toSubmit: boolean): MissingField | undefined => {
+        // Un alta a medio cargar no se guarda con la orden: se perdería sin avisar.
+        const required: MissingField[] = ['patientUnfinished', 'doctorUnfinished'];
+        if (isClinicOrder) {
+            required.push('patientRequired');
+            // Lo demás se puede dejar para después, pero no más allá de confirmar (el backend
+            // también lo exige): el borrador se guarda incompleto.
+            if (toSubmit) required.push('sedeRequired', 'channelRequired', 'frontRequired', 'backRequired', 'doctorRequired', 'itemsRequired');
+        } else {
+            required.push('patientNameRequired', 'itemsRequired');
+        }
+        return required.find((key) => !missingFilled[key]);
+    }, [isClinicOrder, missingFilled]);
+
+    const failMissing = React.useCallback((key: MissingField) => {
+        setError(t(`validation.${key}`));
+        setMissing(key);
+        setErrorRevealTick((tick) => tick + 1);
+    }, [t]);
+
+    // Abierto con "Completar" desde el diálogo de confirmar: va derecho a lo primero que falta.
+    const missingShownRef = React.useRef(false);
+    React.useEffect(() => {
+        if (!open || isLoading) {
+            missingShownRef.current = false;
+            return;
+        }
+        if (!showMissing || missingShownRef.current) return;
+        missingShownRef.current = true;
+        const key = firstMissing(true);
+        if (key) failMissing(key);
+    }, [open, showMissing, isLoading, firstMissing, failMissing]);
+
+    /** Confirmar: primero se marca lo que falta; la pregunta aparece cuando la orden está completa. */
+    const requestSubmit = () => {
+        const key = firstMissing(true);
+        if (key) failMissing(key);
+        else setConfirmSubmit(true);
+    };
+
+    const reloadSedes = async () => {
+        setIsReloadingSedes(true);
+        setSedes(await fetchBookingSedes());
+        setIsReloadingSedes(false);
+    };
+
     const handleSave = React.useCallback(async (submitAfterSave: boolean, acceptDoubtful = false) => {
         if (savingRef.current) return;
         setError(null);
         setMissing(null);
-        const fail = (key: MissingField) => {
-            setError(t(`validation.${key}`));
-            setMissing(key);
-            setErrorRevealTick((tick) => tick + 1);
-        };
-        // Un alta a medio cargar no se guarda con la orden: se perdería sin avisar.
-        if (!missingFilled.patientUnfinished) return fail('patientUnfinished');
-        if (!missingFilled.doctorUnfinished) return fail('doctorUnfinished');
-        if (!isClinicOrder && !missingFilled.patientNameRequired) return fail('patientNameRequired');
-        if (isClinicOrder) {
-            if (!missingFilled.patientRequired) return fail('patientRequired');
-            // El frente y el odontólogo se pueden dejar para después, pero no más allá de confirmar:
-            // el borrador se guarda sin imagen (el backend también exige el frente al confirmar).
-            if (submitAfterSave && !missingFilled.frontRequired) return fail('frontRequired');
-            if (submitAfterSave && !missingFilled.doctorRequired) return fail('doctorRequired');
-        }
-        // El borrador de la clínica se guarda sin estudios; confirmarlo los exige.
-        if (!missingFilled.itemsRequired && (!isClinicOrder || submitAfterSave)) return fail('itemsRequired');
+        const missingKey = firstMissing(submitAfterSave);
+        if (missingKey) return failMissing(missingKey);
 
         // Carga asistida: lo rojo (ilegible) no se guarda sin corregirlo o darlo por revisado; lo
         // amarillo (dudoso) se avisa y se puede guardar igual.
@@ -1118,7 +1177,7 @@ export function StudyOrderWizard({
             savingRef.current = false;
             setIsSaving(false);
         }
-    }, [missingFilled, buildPayload, toast, t, onSaved, onOpenChange,
+    }, [firstMissing, failMissing, buildPayload, toast, t, onSaved, onOpenChange,
         isCreating, isClinicOrder, patientName, withoutDoctor, pendingImages, changeImage,
         fromPhoto, effectiveReviewItems, goToNextMark]);
 
@@ -2049,12 +2108,20 @@ export function StudyOrderWizard({
 
                                             {showContact && !showPatientCard && contactFields}
 
-                                            <div className="sm:max-w-sm">
-                                                {/* Opcional: si todavía no se sabe, la orden toma la sede de la cita al agendarla. */}
-                                                <div className="space-y-1.5">
-                                                    <Label className="flex items-center gap-1.5">{t('form.preferredSede')}</Label>
-                                                    <Select value={sedeId} onValueChange={setSedeId}>
-                                                        <SelectTrigger>
+                                            <div className={isClinicOrder ? 'grid gap-4 sm:grid-cols-2' : 'sm:max-w-sm'}>
+                                                {/* La clínica la necesita para confirmar; para el odontólogo es una sugerencia. */}
+                                                <div className="space-y-1.5" data-missing-field="sedeRequired">
+                                                    <Label htmlFor="so-sede" className={cn('flex items-center gap-1.5', isMissing('sedeRequired') && 'text-destructive')}>
+                                                        {t('form.preferredSede')}
+                                                    </Label>
+                                                    {/* Radix avisa '' cuando cambian las opciones: no es una elección. */}
+                                                    <Select value={sedeId} onValueChange={(next) => { if (next) setSedeId(next); }} disabled={isSaving}>
+                                                        <SelectTrigger
+                                                            id="so-sede"
+                                                            className={cn(isMissing('sedeRequired') && 'border-destructive')}
+                                                            aria-invalid={isMissing('sedeRequired') || undefined}
+                                                            data-help-id="study-orders.field.sede"
+                                                        >
                                                             <SelectValue placeholder={t('form.preferredSedePlaceholder')} />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -2063,12 +2130,51 @@ export function StudyOrderWizard({
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
-                                                    <p className="text-xs text-muted-foreground">{t('form.preferredSedeHint')}</p>
+                                                    {sedes.length === 0 ? (
+                                                        <div className="flex items-center gap-2 text-sm text-destructive" role="alert">
+                                                            <span>{t('form.sedesLoadError')}</span>
+                                                            <Button type="button" variant="outline" size="sm" className="h-8" loading={isReloadingSedes} onClick={() => void reloadSedes()}>
+                                                                {t('form.sedesRetry')}
+                                                            </Button>
+                                                        </div>
+                                                    ) : (
+                                                        <p className="text-xs text-muted-foreground">{t(isClinicOrder ? 'form.sedeRequiredHint' : 'form.preferredSedeHint')}</p>
+                                                    )}
+                                                    {renderMissing('sedeRequired')}
                                                 </div>
+                                                {isClinicOrder && (
+                                                    <div className="space-y-1.5" data-missing-field="channelRequired">
+                                                        <Label htmlFor="so-channel" className={cn('flex items-center gap-1.5', isMissing('channelRequired') && 'text-destructive')}>
+                                                            {t('channel.label')}
+                                                        </Label>
+                                                        <Select
+                                                            value={channel}
+                                                            onValueChange={(next) => { if (next) setChannel(next as StudyOrderChannel); }}
+                                                            disabled={isSaving || channel === 'portal'}
+                                                        >
+                                                            <SelectTrigger
+                                                                id="so-channel"
+                                                                className={cn(isMissing('channelRequired') && 'border-destructive')}
+                                                                aria-invalid={isMissing('channelRequired') || undefined}
+                                                                data-help-id="study-orders.field.channel"
+                                                            >
+                                                                <SelectValue placeholder={t('channel.placeholder')} />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {STUDY_ORDER_CHANNELS.map((option) => (
+                                                                    <SelectItem key={option} value={option}>{t(`channel.${option}`)}</SelectItem>
+                                                                ))}
+                                                                {channel === 'portal' && <SelectItem value="portal">{t('channel.portal')}</SelectItem>}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        <p className="text-xs text-muted-foreground">{t('channel.hint')}</p>
+                                                        {renderMissing('channelRequired')}
+                                                    </div>
+                                                )}
                                             </div>
 
                                             {isClinicOrder && (
-                                                <div data-missing-field="frontRequired">
+                                                <div>
                                                     <StudyOrderImageFields
                                                         orderId={orderId ?? createdId ?? ''}
                                                         images={images}
@@ -2076,6 +2182,9 @@ export function StudyOrderWizard({
                                                         onChange={changeImage}
                                                         frontRequired
                                                         frontError={isMissing('frontRequired') ? error : null}
+                                                        noBack={noBack}
+                                                        onNoBackChange={setNoBack}
+                                                        backError={isMissing('backRequired') ? error : null}
                                                         disabled={isSaving}
                                                     />
                                                 </div>
@@ -2229,7 +2338,7 @@ export function StudyOrderWizard({
                                 </Button>
                                 {/* Toda orden nace en borrador (RF-04): se confirma después, al revisarla. */}
                                 {!isCreating && <Button
-                                    onClick={() => setConfirmSubmit(true)}
+                                    onClick={requestSubmit}
                                     disabled={isSaving || totalSelected === 0 || blockingPending > 0}
                                     title={blockingPending > 0 ? t('review.submitBlocked', { count: blockingPending }) : undefined}
                                 >

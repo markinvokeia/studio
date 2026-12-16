@@ -21,7 +21,7 @@ import { WhatsappSourceBadge } from './whatsapp-source-badge';
 
 import { STUDY_ORDERS_FEATURES, STUDY_ORDER_STATUSES, isAppointmentDrivenStatus, isStudyOrderCancellable } from '@/constants/study-order-status';
 import { cn, formatDisplayDate } from '@/lib/utils';
-import type { StudyOrderAssignedFilter, StudyOrderBoardSort, StudyOrderBoardStatus, StudyOrderListItem } from '@/lib/types';
+import type { StudyOrderAssignedFilter, StudyOrderBoardSort, StudyOrderBoardStatus, StudyOrderChannelFilter, StudyOrderListItem } from '@/lib/types';
 import { getStudyOrderBoard, type StudyOrderOrigin, type StudyOrderScope } from '@/services/study-orders';
 
 /**
@@ -139,6 +139,7 @@ function readCollapsed(scope: StudyOrderScope): Set<StudyOrderBoardStatus> {
 export interface StudyOrderBoardProps {
     scope: StudyOrderScope;
     source?: StudyOrderOrigin;
+    channel?: StudyOrderChannelFilter;
     search: string;
     assigned: StudyOrderAssignedFilter;
     /** Orden de las tarjetas dentro de cada columna. */
@@ -157,7 +158,7 @@ export interface StudyOrderBoardProps {
 }
 
 export function StudyOrderBoard({
-    scope, source, search, assigned, sort, reloadKey, capabilities, selectedId,
+    scope, source, channel, search, assigned, sort, reloadKey, capabilities, selectedId,
     onOpen, onMove, onAssign, onLoadingChange, className,
 }: StudyOrderBoardProps) {
     const t = useTranslations('StudyOrdersPage');
@@ -185,7 +186,7 @@ export function StudyOrderBoard({
     // Lo que define qué se ve. Si cambia, el tablero arranca de nuevo desde arriba; si solo se
     // recarga (después de una acción o con Actualizar), se vuelve a pedir lo que ya estaba a la vista
     // para que la columna no se achique ni salte al principio.
-    const viewKey = JSON.stringify({ scope, source, search, assigned, sort });
+    const viewKey = JSON.stringify({ scope, source, channel, search, assigned, sort });
     const lastViewKeyRef = React.useRef<string | null>(null);
     const dataRef = React.useRef<BoardData | null>(null);
     React.useEffect(() => { dataRef.current = data; }, [data]);
@@ -206,7 +207,7 @@ export function StudyOrderBoard({
         setError(false);
         setLoadingMore(new Set());
         onLoadingChange?.(true);
-        getStudyOrderBoard({ scope, source, search: search || undefined, assigned, sort, limit, signal: controller.signal })
+        getStudyOrderBoard({ scope, source, channel, search: search || undefined, assigned, sort, limit, signal: controller.signal })
             .then((columns) => {
                 if (controller.signal.aborted || generation !== generationRef.current) return;
                 const next = Object.fromEntries(BOARD_COLUMNS.map((s) => [s, { total: 0, items: [] }])) as unknown as BoardData;
@@ -219,7 +220,7 @@ export function StudyOrderBoard({
             .finally(() => { if (!controller.signal.aborted) onLoadingChange?.(false); });
         return () => controller.abort();
         // `onLoadingChange` no va: es un aviso hacia afuera, no una entrada. `viewKey` resume
-        // scope/source/search/assigned/sort.
+        // scope/source/channel/search/assigned/sort.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [viewKey, reloadKey, retryKey]);
 
@@ -231,7 +232,7 @@ export function StudyOrderBoard({
         setLoadingMore((prev) => new Set(prev).add(status));
         try {
             const [page] = await getStudyOrderBoard({
-                scope, source, search: search || undefined, assigned, sort, limit: PAGE_SIZE,
+                scope, source, channel, search: search || undefined, assigned, sort, limit: PAGE_SIZE,
                 column: status, offset: column.items.length,
             });
             // Cambiaron los filtros o el orden mientras tanto: esta tanda ya no corresponde.
@@ -599,6 +600,7 @@ function OrderSummaryPopover({ order, scope, onOpen, onAssign }: OrderSummaryPop
                         scheduled: order.items_scheduled, completed: order.items_completed, total: order.items_total,
                     }))}
                     {row(t('board.fields.sede'), order.preferred_sede_name)}
+                    {scope === 'clinic' && row(t('board.fields.channel'), order.channel ? t(`channel.${order.channel}`) : null)}
                     {row(t('board.fields.submitted'), order.submitted_at ? formatDisplayDate(order.submitted_at) : null)}
                     {STUDY_ORDERS_FEATURES.assign && scope === 'clinic' && row(t('board.fields.assigned'), order.assigned_to_name || t('board.unassigned'))}
                     {reviewPending > 0 && row(t('board.fields.review'), t('review.pendingCount', { count: reviewPending }))}

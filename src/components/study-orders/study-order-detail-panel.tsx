@@ -520,7 +520,7 @@ export function StudyOrderDetailPanel({
                                 <StudyOrderLabReferral orderId={order.id} refreshKey={refreshKey + reloadKey} readOnly={readOnly} />
                             )}
                             <OrderTab order={order} />
-                            <StudyOrderImages orderId={order.id} images={order.images ?? NO_IMAGES} />
+                            <StudyOrderImages orderId={order.id} images={order.images ?? NO_IMAGES} hasNoBack={order.has_no_back === true} />
                         </>
                     )}
 
@@ -651,11 +651,12 @@ function OrderTab({ order }: { order: StudyOrder }) {
             clinicalNotes={order.clinical_notes}
             people={<StudyOrderPeople order={order} />}
             emptyLabel={order.status === 'draft' ? t('form.noServicesYet') : undefined}
-            header={order.preferred_sede_name ? (
+            header={(
                 <dl className="grid grid-cols-2 gap-3">
-                    <Field label={t('form.preferredSede')} value={order.preferred_sede_name} />
+                    <Field label={t('form.preferredSede')} value={order.preferred_sede_name || '—'} />
+                    <Field label={t('channel.label')} value={t(`channel.${order.channel ?? 'none'}`)} />
                 </dl>
-            ) : undefined}
+            )}
         />
     );
 }
