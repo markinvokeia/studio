@@ -13,11 +13,11 @@ pnpm knowledge:build  # Regenerate the assistant's product map (src/generated/he
 pnpm knowledge:check  # Fail if the map is stale or a guide points to a missing route/help id
 pnpm n8n:help         # Regenerate n8n-workflows/help-*.json (never edit them by hand)
 pnpm n8n:dev <cmd>    # Edit DEV n8n workflows: list/status/pull/diff/copy/push (see "Workflows de n8n")
-pnpm i18n:check       # Same keys in every src/messages/*.json + same ICU placeholders on changed keys
+pnpm i18n:check       # Same keys in every src/messages/*.json, same ICU placeholders on changed keys, every key used in code exists
 pnpm i18n:audit       # Same, but checks placeholders on every key
 ```
 
-**Before committing:** Always run `pnpm typecheck && pnpm lint`. The pre-commit hook (`.githooks/pre-commit`, set by `pnpm install`) regenerates the product map and blocks the commit if an assistant guide broke; when `src/messages/` is staged it also runs `i18n:check --staged` and blocks on missing keys or mismatched placeholders.
+**Before committing:** Always run `pnpm typecheck && pnpm lint`. The pre-commit hook (`.githooks/pre-commit`, set by `pnpm install`) regenerates the product map and blocks the commit if an assistant guide broke; when `src/messages/` or any `src/**/*.ts(x)` is staged it also runs `i18n:check --staged` and blocks on missing keys, mismatched placeholders or a key used in code that no locale has (`scripts/i18n/used-keys.mjs`; keys held in variables or the `${x}` part of a template are not checked).
 
 ## Architecture
 

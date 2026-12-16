@@ -100,7 +100,7 @@
       "action": "highlight",
       "target": "nav.group.BusinessSetup",
       "title": "Configuración de Negocio",
-      "details": "Al pasar el mouse se abre su submenú: Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Sedes, Horarios, Horarios de Excepción, Calendarios, Colores de Calendario, Doctores, Secretarias y Administración, Disponibilidad Médica, Excepciones de Disponibilidad, Monedas y Tipos de Cambio, Secuencias, Sociedades Mutuales, Grupos de Pacientes, Grupos de Proveedores, Plantillas, Plantillas de Indicaciones Médicas y Plantillas de Receta.",
+      "details": "Al pasar el mouse se abre su submenú: Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Agente WhatsApp, Sedes, Horarios, Horarios de Excepción, Calendarios, Colores de Calendario, Doctores, Secretarias y Administración, Disponibilidad Médica, Excepciones de Disponibilidad, Monedas y Tipos de Cambio, Secuencias, Sociedades Mutuales, Grupos de Pacientes, Grupos de Proveedores, Plantillas, Plantillas de Indicaciones Médicas y Plantillas de Receta.",
       "skipIfMissing": true
     },
     {
@@ -108,7 +108,7 @@
       "action": "highlight",
       "target": "nav.group.System",
       "title": "Sistema",
-      "details": "Al pasar el mouse se abre su submenú: Usuarios, Roles, Permisos, Configuración de Alertas, Categorías de Alertas, Reglas de Alertas, Plantillas de Alertas, Historial de Alertas, Ejecuciones de Alertas, Agente WhatsApp, Métricas del Asistente, Configuraciones, Notificaciones, Registro de Auditoría, Registro de Acceso, Registro de Errores, Importar Datos, Licencias y Suscripciones.",
+      "details": "Al pasar el mouse se abre su submenú: Usuarios, Roles, Permisos, Configuración de Alertas, Categorías de Alertas, Reglas de Alertas, Plantillas de Alertas, Historial de Alertas, Ejecuciones de Alertas, Métricas del Asistente, Configuraciones, Notificaciones, Registro de Auditoría, Registro de Acceso, Registro de Errores, Importar Datos, Licencias y Suscripciones.",
       "skipIfMissing": true
     },
     {

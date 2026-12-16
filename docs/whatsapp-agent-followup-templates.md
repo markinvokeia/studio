@@ -22,7 +22,7 @@ hasta 24 h después del último mensaje del paciente; pasado ese plazo hay que u
 ## Configuración
 
 `system_configurations.whatsapp_followup_templates = {"registered": id | null, "unregistered": id | null}`
-(ids de `communication_templates`). Se elige en Sistema → Agente de WhatsApp → Seguimiento.
+(ids de `communication_templates`). Se elige en Configuración de Negocio → Agente WhatsApp → Seguimiento.
 
 - **registered**: para números de un paciente registrado (búsqueda por teléfono con la misma regla que el
   agente; si el número es de varios pacientes cuenta como no registrado).

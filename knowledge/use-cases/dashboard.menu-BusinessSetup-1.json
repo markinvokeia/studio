@@ -2,7 +2,7 @@
   "id": "dashboard.menu-BusinessSetup-1",
   "title": "Conocer Configuración de Negocio: Detalles de la Clínica, Preferencias de Clínica y más",
   "module": "Panel de Control",
-  "summary": "Recorrido por Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Sedes y Horarios: para qué sirve cada pantalla.",
+  "summary": "Recorrido por Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Agente WhatsApp, Sedes y Horarios: para qué sirve cada pantalla.",
   "screens": [
     "dashboard"
   ],
@@ -13,6 +13,7 @@
     "detalles de la clínica",
     "preferencias de clínica",
     "portal del paciente",
+    "agente whatsapp",
     "sedes",
     "horarios"
   ],
@@ -22,7 +23,7 @@
       "action": "highlight",
       "target": "nav.group.BusinessSetup",
       "title": "Configuración de Negocio",
-      "details": "Recorremos Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Sedes y Horarios.",
+      "details": "Recorremos Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Agente WhatsApp, Sedes y Horarios.",
       "skipIfMissing": true
     },
     {
@@ -63,6 +64,19 @@
       "target": "app.section.page",
       "title": "Portal del Paciente",
       "details": "Define qué ve y qué puede hacer el paciente online: reservar turnos, elegir servicios, ver precios, mensaje y video de bienvenida. Tiene 1 guías en «Guiame en esta pantalla»."
+    },
+    {
+      "id": "go-system.whatsapp-agent",
+      "action": "navigate",
+      "route": "/system/whatsapp-agent",
+      "title": "Menú → Configuración de Negocio → Agente WhatsApp"
+    },
+    {
+      "id": "page-system.whatsapp-agent",
+      "action": "highlight",
+      "target": "app.section.page",
+      "title": "Agente WhatsApp",
+      "details": "Activa el agente que atiende a los pacientes por WhatsApp y define su horario de atención. Tiene 2 guías en «Guiame en esta pantalla»."
     },
     {
       "id": "go-config.sedes",

@@ -2,7 +2,7 @@
   "id": "dashboard.menu-System-3",
   "title": "Conocer Sistema: Historial de Alertas, Ejecuciones de Alertas y más",
   "module": "Panel de Control",
-  "summary": "Recorrido por Historial de Alertas, Ejecuciones de Alertas, Agente WhatsApp y Métricas del Asistente: para qué sirve cada pantalla.",
+  "summary": "Recorrido por Historial de Alertas, Ejecuciones de Alertas y Métricas del Asistente: para qué sirve cada pantalla.",
   "screens": [
     "dashboard"
   ],
@@ -12,7 +12,6 @@
     "qué hay en sistema",
     "historial de alertas",
     "ejecuciones de alertas",
-    "agente whatsapp",
     "métricas del asistente"
   ],
   "steps": [
@@ -21,7 +20,7 @@
       "action": "highlight",
       "target": "nav.group.System",
       "title": "Sistema",
-      "details": "Recorremos Historial de Alertas, Ejecuciones de Alertas, Agente WhatsApp y Métricas del Asistente.",
+      "details": "Recorremos Historial de Alertas, Ejecuciones de Alertas y Métricas del Asistente.",
       "skipIfMissing": true
     },
     {
@@ -49,19 +48,6 @@
       "target": "app.section.page",
       "title": "Ejecuciones de Alertas",
       "details": "Cada corrida del motor de alertas: cuántas generó y si hubo errores. Tiene 1 guías en «Guiame en esta pantalla»."
-    },
-    {
-      "id": "go-system.whatsapp-agent",
-      "action": "navigate",
-      "route": "/system/whatsapp-agent",
-      "title": "Menú → Sistema → Agente WhatsApp"
-    },
-    {
-      "id": "page-system.whatsapp-agent",
-      "action": "highlight",
-      "target": "app.section.page",
-      "title": "Agente WhatsApp",
-      "details": "Activa el agente que atiende a los pacientes por WhatsApp y define su horario de atención. Tiene 2 guías en «Guiame en esta pantalla»."
     },
     {
       "id": "go-system.help-insights",

@@ -164,12 +164,10 @@ export function AppointmentHistorySection({ appointmentId, active }: Appointment
 
     const fieldLabel = React.useCallback((field: string) => {
         const key = `fields.${field}`;
-        const translated = t(key as any);
-        // next-intl returns the key itself when there's no translation for it.
-        if (translated === key) {
+        if (!t.has(key as any)) {
             return field.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
         }
-        return translated;
+        return t(key as any);
     }, [t]);
 
     return (

@@ -1,7 +1,7 @@
 {
   "id": "dashboard.menu-System-3",
   "title": "Get to know System: Alert History, Alert Executions and more",
-  "summary": "Tour of Alert History, Alert Executions, WhatsApp Agent and Assistant Insights: what each screen is for.",
+  "summary": "Tour of Alert History, Alert Executions and Assistant Insights: what each screen is for.",
   "module": "Dashboard",
   "group": "Menu",
   "keywords": [
@@ -9,14 +9,13 @@
     "what's in system",
     "alert history",
     "alert executions",
-    "whatsapp agent",
     "assistant insights"
   ],
   "steps": [
     {
       "id": "section",
       "title": "System",
-      "details": "We'll go through Alert History, Alert Executions, WhatsApp Agent and Assistant Insights."
+      "details": "We'll go through Alert History, Alert Executions and Assistant Insights."
     },
     {
       "id": "go-system.communication-history",
@@ -35,15 +34,6 @@
       "id": "page-system.execution-history",
       "title": "Alert Executions",
       "details": "Each run of the alerts engine: how many it created and whether there were errors. It has 1 guide in «Guide me on this screen»."
-    },
-    {
-      "id": "go-system.whatsapp-agent",
-      "title": "Menu → System → WhatsApp Agent"
-    },
-    {
-      "id": "page-system.whatsapp-agent",
-      "title": "WhatsApp Agent",
-      "details": "Turns on the agent that serves patients over WhatsApp and sets its office hours. It has 2 guides in «Guide me on this screen»."
     },
     {
       "id": "go-system.help-insights",

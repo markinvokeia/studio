@@ -245,7 +245,7 @@ export default function PermissionsPage() {
     try {
       await upsertPermission(values);
       toast({
-        title: t('toast.editSuccess'),
+        title: t('toast.editSuccessTitle'),
         description: t('toast.successDescription', { name: values.name }),
       });
       setPermissions(prev => prev.map(p => p.id === values.id ? { ...p, ...values } : p));

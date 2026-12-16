@@ -13,6 +13,7 @@
  *   - Una clave agregada o modificada usa distintos placeholders ICU ({name},
  *     {count, plural, ...}) o distintas etiquetas rich-text (<b>…</b>) entre locales.
  *   - Un override de cliente define una clave que no existe en la base.
+ *   - El código usa una clave que no existe en ningún locale (ver used-keys.mjs).
  *
  * Avisos (no bloquean):
  *   - Una clave cambió de valor en un locale pero no en los demás.
@@ -21,6 +22,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+
+import { findUsedKeys } from './used-keys.mjs';
 
 const args = new Set(process.argv.slice(2));
 const STAGED = args.has('--staged');
@@ -68,6 +71,29 @@ function readCurrent(rel) {
   if (STAGED) return gitShow(`:${rel}`);
   const abs = path.join(ROOT, rel);
   return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : null;
+}
+
+/** Contenido de varios archivos a la vez; con --staged, en un solo proceso de git (son ~1000). */
+function* readMany(files) {
+  if (!STAGED) {
+    for (const f of files) yield [f, readCurrent(f) ?? ''];
+    return;
+  }
+  const out = execFileSync('git', ['cat-file', '--batch'], {
+    cwd: ROOT,
+    input: files.map((f) => `:${f}\n`).join(''),
+    maxBuffer: 512 * 1024 * 1024,
+  });
+  let pos = 0;
+  for (const f of files) {
+    const eol = out.indexOf(10, pos);
+    const header = out.toString('utf8', pos, eol);
+    pos = eol + 1;
+    if (header.endsWith(' missing')) continue;
+    const size = Number(header.split(' ').pop());
+    yield [f, out.toString('utf8', pos, pos + size)];
+    pos += size + 1;
+  }
 }
 
 const readHead = (rel) => gitShow(`HEAD:${rel}`);
@@ -272,6 +298,43 @@ if (valid) {
   }
 }
 
+// ── claves que usa el código ─────────────────────────────────────────────────
+
+let usedCount = 0;
+
+if (valid) {
+  // Con que exista en un locale alcanza: si falta en otro ya lo informa el punto 1.
+  const known = new Set();
+  const groups = new Set();
+  for (const l of locales) {
+    for (const k of base.get(l).cur.keys()) {
+      known.add(k);
+      for (let dot = k.lastIndexOf('.'); dot > 0; dot = k.lastIndexOf('.', dot - 1)) groups.add(k.slice(0, dot));
+    }
+  }
+  const exists = {
+    key: (k) => known.has(k),
+    raw: (k) => known.has(k) || groups.has(k),
+    group: (k) => groups.has(k),
+  };
+
+  const sources = listFiles('src').filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.d.ts') && !f.startsWith('src/generated/'));
+  const missing = new Map(); // clave -> [archivo:línea]
+  for (const [file, text] of readMany(sources)) {
+    for (const { key, kind, line } of findUsedKeys(file, text)) {
+      usedCount++;
+      if (exists[kind](key)) continue;
+      const label = kind === 'group' ? `${key}.*` : key;
+      if (!missing.has(label)) missing.set(label, new Set());
+      missing.get(label).add(`${file}:${line}`);
+    }
+  }
+  if (missing.size) {
+    const detail = [...missing].sort(([a], [b]) => a.localeCompare(b)).map(([k, at]) => `      ${k}\n${[...at].map((x) => `        ${x}`).join('\n')}`);
+    errors.push(`El código usa ${missing.size} clave(s) que no existen en ningún locale:\n${detail.join('\n')}`);
+  }
+}
+
 // ── overrides por cliente ─────────────────────────────────────────────────────
 
 const overrideFiles = listFiles(OVERRIDES).filter((f) => /^src\/messages\/overrides\/[^/]+\/[^/]+\.json$/.test(f));
@@ -320,11 +383,11 @@ if (warnings.length) {
 if (errors.length) {
   console.error('\n✖ i18n — traducciones inconsistentes:');
   for (const e of errors) console.error(`  • ${e}`);
-  console.error(`\nLocales base: ${locales.join(', ')}. Cada clave tiene que existir en todos, con los mismos placeholders.`);
+  console.error(`\nLocales base: ${locales.join(', ')}. Cada clave que usa el código tiene que existir en todos, con los mismos placeholders.`);
   process.exit(1);
 }
 
 const touched = added.size + modified.size + removed.size;
 console.log(
-  `✔ i18n OK — ${locales.length} locales${touched ? ` (${added.size} agregada(s), ${modified.size} modificada(s), ${removed.size} borrada(s))` : ''}.`,
+  `✔ i18n OK — ${locales.length} locales${touched ? ` (${added.size} agregada(s), ${modified.size} modificada(s), ${removed.size} borrada(s))` : ''}, ${usedCount} usos en el código.`,
 );

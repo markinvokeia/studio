@@ -15,11 +15,12 @@ cd "$ROOT" || exit 1
 STAGED="$(git diff --cached --name-only --diff-filter=ACMRD)"
 
 # Traducciones: toda clave agregada/borrada tiene que estar en todos los
-# src/messages/*.json con los mismos placeholders ICU. Ver scripts/i18n/check-translations.mjs.
-if printf '%s\n' "$STAGED" | grep -q '^src/messages/'; then
+# src/messages/*.json con los mismos placeholders ICU, y toda clave que usa el código
+# tiene que existir. Ver scripts/i18n/check-translations.mjs.
+if printf '%s\n' "$STAGED" | grep -qE '^src/(messages/|.*\.tsx?$)'; then
   if ! node scripts/i18n/check-translations.mjs --staged; then
     echo ""
-    echo "✖ Traducciones incompletas (ver arriba): agregá la clave en todos los locales y hacé git add."
+    echo "✖ Traducciones incompletas (ver arriba): agregá la clave en todos los locales (o corregila en el código) y hacé git add."
     exit 1
   fi
 fi

@@ -14,7 +14,7 @@
   "steps": [
     {
       "id": "go",
-      "title": "Menu → System → WhatsApp Agent",
+      "title": "Menu → Business Setup → WhatsApp Agent",
       "details": "The agent that replies to patients over WhatsApp: whether it's on, during which hours and whether it shares prices."
     },
     {

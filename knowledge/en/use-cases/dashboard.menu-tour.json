@@ -65,12 +65,12 @@
     {
       "id": "BusinessSetup",
       "title": "Business Setup",
-      "details": "Hovering opens its submenu: Clinic Details, Clinic Preferences, Patient Portal, Branches, Schedules, Exception Schedules, Calendars, Calendar Colors, Doctors, Receptionists & Administration, Doctor Availability, Availability Exceptions, Currencies & Exchange Rates, Sequences, Mutual Societies, Patient Groups, Provider Groups, Templates, Medical Instruction Templates and Prescription Templates."
+      "details": "Hovering opens its submenu: Clinic Details, Clinic Preferences, Patient Portal, WhatsApp Agent, Branches, Schedules, Exception Schedules, Calendars, Calendar Colors, Doctors, Receptionists & Administration, Doctor Availability, Availability Exceptions, Currencies & Exchange Rates, Sequences, Mutual Societies, Patient Groups, Provider Groups, Templates, Medical Instruction Templates and Prescription Templates."
     },
     {
       "id": "System",
       "title": "System",
-      "details": "Hovering opens its submenu: Users, Roles, Permissions, Alerts Configuration, Alert Categories, Alert Rules, Alert Templates, Alert History, Alert Executions, WhatsApp Agent, Assistant Insights, Configurations, Notifications, Audit Log, Access Log, Error Log, Import Data, Licenses and Subscriptions."
+      "details": "Hovering opens its submenu: Users, Roles, Permissions, Alerts Configuration, Alert Categories, Alert Rules, Alert Templates, Alert History, Alert Executions, Assistant Insights, Configurations, Notifications, Audit Log, Access Log, Error Log, Import Data, Licenses and Subscriptions."
     },
     {
       "id": "Reports",

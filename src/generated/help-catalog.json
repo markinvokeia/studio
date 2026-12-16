@@ -1,5 +1,5 @@
 {
- "version": "4ca1a393930b912d",
+ "version": "6a84fbb6d98b2659",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -12047,6 +12047,7 @@
     {
      "id": "permissions.filter.search",
      "kind": "filter",
+     "label": "Filtrar por nombre...",
      "source": "src/app/[locale]/permissions/page.tsx"
     },
     {
@@ -20607,7 +20608,7 @@
    ],
    "id": "system.whatsapp-agent",
    "inMenu": true,
-   "module": "Sistema",
+   "module": "Configuración de Negocio",
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
@@ -30994,6 +30995,7 @@
     "detalles de la clínica",
     "preferencias de clínica",
     "portal del paciente",
+    "agente whatsapp",
     "sedes",
     "horarios"
    ],
@@ -31004,7 +31006,7 @@
    "steps": [
     {
      "action": "highlight",
-     "details": "Recorremos Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Sedes y Horarios.",
+     "details": "Recorremos Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Agente WhatsApp, Sedes y Horarios.",
      "id": "section",
      "skipIfMissing": true,
      "target": "nav.group.BusinessSetup",
@@ -31051,6 +31053,19 @@
     },
     {
      "action": "navigate",
+     "id": "go-system.whatsapp-agent",
+     "route": "/system/whatsapp-agent",
+     "title": "Menú → Configuración de Negocio → Agente WhatsApp"
+    },
+    {
+     "action": "highlight",
+     "details": "Activa el agente que atiende a los pacientes por WhatsApp y define su horario de atención. Tiene 2 guías en «Guiame en esta pantalla».",
+     "id": "page-system.whatsapp-agent",
+     "target": "app.section.page",
+     "title": "Agente WhatsApp"
+    },
+    {
+     "action": "navigate",
      "id": "go-config.sedes",
      "route": "/config/sedes",
      "title": "Menú → Configuración de Negocio → Sedes"
@@ -31076,7 +31091,7 @@
      "title": "Horarios"
     }
    ],
-   "summary": "Recorrido por Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Sedes y Horarios: para qué sirve cada pantalla.",
+   "summary": "Recorrido por Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Agente WhatsApp, Sedes y Horarios: para qué sirve cada pantalla.",
    "title": "Conocer Configuración de Negocio: Detalles de la Clínica, Preferencias de Clínica y más"
   },
   {
@@ -32291,7 +32306,6 @@
     "qué hay en sistema",
     "historial de alertas",
     "ejecuciones de alertas",
-    "agente whatsapp",
     "métricas del asistente"
    ],
    "module": "Panel de Control",
@@ -32301,7 +32315,7 @@
    "steps": [
     {
      "action": "highlight",
-     "details": "Recorremos Historial de Alertas, Ejecuciones de Alertas, Agente WhatsApp y Métricas del Asistente.",
+     "details": "Recorremos Historial de Alertas, Ejecuciones de Alertas y Métricas del Asistente.",
      "id": "section",
      "skipIfMissing": true,
      "target": "nav.group.System",
@@ -32335,19 +32349,6 @@
     },
     {
      "action": "navigate",
-     "id": "go-system.whatsapp-agent",
-     "route": "/system/whatsapp-agent",
-     "title": "Menú → Sistema → Agente WhatsApp"
-    },
-    {
-     "action": "highlight",
-     "details": "Activa el agente que atiende a los pacientes por WhatsApp y define su horario de atención. Tiene 2 guías en «Guiame en esta pantalla».",
-     "id": "page-system.whatsapp-agent",
-     "target": "app.section.page",
-     "title": "Agente WhatsApp"
-    },
-    {
-     "action": "navigate",
      "id": "go-system.help-insights",
      "route": "/system/help-insights",
      "title": "Menú → Sistema → Métricas del Asistente"
@@ -32360,7 +32361,7 @@
      "title": "Métricas del Asistente"
     }
    ],
-   "summary": "Recorrido por Historial de Alertas, Ejecuciones de Alertas, Agente WhatsApp y Métricas del Asistente: para qué sirve cada pantalla.",
+   "summary": "Recorrido por Historial de Alertas, Ejecuciones de Alertas y Métricas del Asistente: para qué sirve cada pantalla.",
    "title": "Conocer Sistema: Historial de Alertas, Ejecuciones de Alertas y más"
   },
   {
@@ -32620,7 +32621,7 @@
     },
     {
      "action": "highlight",
-     "details": "Al pasar el mouse se abre su submenú: Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Sedes, Horarios, Horarios de Excepción, Calendarios, Colores de Calendario, Doctores, Secretarias y Administración, Disponibilidad Médica, Excepciones de Disponibilidad, Monedas y Tipos de Cambio, Secuencias, Sociedades Mutuales, Grupos de Pacientes, Grupos de Proveedores, Plantillas, Plantillas de Indicaciones Médicas y Plantillas de Receta.",
+     "details": "Al pasar el mouse se abre su submenú: Detalles de la Clínica, Preferencias de Clínica, Portal del Paciente, Agente WhatsApp, Sedes, Horarios, Horarios de Excepción, Calendarios, Colores de Calendario, Doctores, Secretarias y Administración, Disponibilidad Médica, Excepciones de Disponibilidad, Monedas y Tipos de Cambio, Secuencias, Sociedades Mutuales, Grupos de Pacientes, Grupos de Proveedores, Plantillas, Plantillas de Indicaciones Médicas y Plantillas de Receta.",
      "id": "BusinessSetup",
      "skipIfMissing": true,
      "target": "nav.group.BusinessSetup",
@@ -32628,7 +32629,7 @@
     },
     {
      "action": "highlight",
-     "details": "Al pasar el mouse se abre su submenú: Usuarios, Roles, Permisos, Configuración de Alertas, Categorías de Alertas, Reglas de Alertas, Plantillas de Alertas, Historial de Alertas, Ejecuciones de Alertas, Agente WhatsApp, Métricas del Asistente, Configuraciones, Notificaciones, Registro de Auditoría, Registro de Acceso, Registro de Errores, Importar Datos, Licencias y Suscripciones.",
+     "details": "Al pasar el mouse se abre su submenú: Usuarios, Roles, Permisos, Configuración de Alertas, Categorías de Alertas, Reglas de Alertas, Plantillas de Alertas, Historial de Alertas, Ejecuciones de Alertas, Métricas del Asistente, Configuraciones, Notificaciones, Registro de Auditoría, Registro de Acceso, Registro de Errores, Importar Datos, Licencias y Suscripciones.",
      "id": "System",
      "skipIfMissing": true,
      "target": "nav.group.System",
@@ -51037,7 +51038,7 @@
      "details": "El agente que responde por WhatsApp a los pacientes: si está prendido, en qué horario y si informa precios.",
      "id": "go",
      "route": "/system/whatsapp-agent",
-     "title": "Menú → Sistema → Agente WhatsApp"
+     "title": "Menú → Configuración de Negocio → Agente WhatsApp"
     },
     {
      "action": "highlight",

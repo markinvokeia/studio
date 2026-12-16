@@ -1,5 +1,5 @@
 {
- "version": "d2466b954d8f99f0",
+ "version": "bf1d89e64b709efe",
  "locale": "en",
  "journey": [
   {
@@ -11958,6 +11958,7 @@
     {
      "id": "permissions.filter.search",
      "kind": "filter",
+     "label": "Filter by name...",
      "source": "src/app/[locale]/permissions/page.tsx"
     },
     {
@@ -20518,7 +20519,7 @@
    ],
    "id": "system.whatsapp-agent",
    "inMenu": true,
-   "module": "System",
+   "module": "Business Setup",
    "permissions": [
     "WHATSAPP_AGENT_CONFIG_VIEW_MENU"
    ],
@@ -30907,6 +30908,7 @@
     "clinic details",
     "clinic preferences",
     "patient portal",
+    "whatsapp agent",
     "branches",
     "schedules"
    ],
@@ -30917,7 +30919,7 @@
    "steps": [
     {
      "action": "highlight",
-     "details": "We'll go through Clinic Details, Clinic Preferences, Patient Portal, Branches and Schedules.",
+     "details": "We'll go through Clinic Details, Clinic Preferences, Patient Portal, WhatsApp Agent, Branches and Schedules.",
      "id": "section",
      "skipIfMissing": true,
      "target": "nav.group.BusinessSetup",
@@ -30964,6 +30966,19 @@
     },
     {
      "action": "navigate",
+     "id": "go-system.whatsapp-agent",
+     "route": "/system/whatsapp-agent",
+     "title": "Menu → Business Setup → WhatsApp Agent"
+    },
+    {
+     "action": "highlight",
+     "details": "Turns on the agent that serves patients over WhatsApp and sets its office hours. It has 2 guides in «Guide me on this screen».",
+     "id": "page-system.whatsapp-agent",
+     "target": "app.section.page",
+     "title": "WhatsApp Agent"
+    },
+    {
+     "action": "navigate",
      "id": "go-config.sedes",
      "route": "/config/sedes",
      "title": "Menu → Business Setup → Branches"
@@ -30989,7 +31004,7 @@
      "title": "Schedules"
     }
    ],
-   "summary": "Tour of Clinic Details, Clinic Preferences, Patient Portal, Branches and Schedules: what each screen is for.",
+   "summary": "Tour of Clinic Details, Clinic Preferences, Patient Portal, WhatsApp Agent, Branches and Schedules: what each screen is for.",
    "title": "Get to know Business Setup: Clinic Details, Clinic Preferences and more"
   },
   {
@@ -32204,7 +32219,6 @@
     "what's in system",
     "alert history",
     "alert executions",
-    "whatsapp agent",
     "assistant insights"
    ],
    "module": "Dashboard",
@@ -32214,7 +32228,7 @@
    "steps": [
     {
      "action": "highlight",
-     "details": "We'll go through Alert History, Alert Executions, WhatsApp Agent and Assistant Insights.",
+     "details": "We'll go through Alert History, Alert Executions and Assistant Insights.",
      "id": "section",
      "skipIfMissing": true,
      "target": "nav.group.System",
@@ -32248,19 +32262,6 @@
     },
     {
      "action": "navigate",
-     "id": "go-system.whatsapp-agent",
-     "route": "/system/whatsapp-agent",
-     "title": "Menu → System → WhatsApp Agent"
-    },
-    {
-     "action": "highlight",
-     "details": "Turns on the agent that serves patients over WhatsApp and sets its office hours. It has 2 guides in «Guide me on this screen».",
-     "id": "page-system.whatsapp-agent",
-     "target": "app.section.page",
-     "title": "WhatsApp Agent"
-    },
-    {
-     "action": "navigate",
      "id": "go-system.help-insights",
      "route": "/system/help-insights",
      "title": "Menu → System → Assistant Insights"
@@ -32273,7 +32274,7 @@
      "title": "Assistant Insights"
     }
    ],
-   "summary": "Tour of Alert History, Alert Executions, WhatsApp Agent and Assistant Insights: what each screen is for.",
+   "summary": "Tour of Alert History, Alert Executions and Assistant Insights: what each screen is for.",
    "title": "Get to know System: Alert History, Alert Executions and more"
   },
   {
@@ -32533,7 +32534,7 @@
     },
     {
      "action": "highlight",
-     "details": "Hovering opens its submenu: Clinic Details, Clinic Preferences, Patient Portal, Branches, Schedules, Exception Schedules, Calendars, Calendar Colors, Doctors, Receptionists & Administration, Doctor Availability, Availability Exceptions, Currencies & Exchange Rates, Sequences, Mutual Societies, Patient Groups, Provider Groups, Templates, Medical Instruction Templates and Prescription Templates.",
+     "details": "Hovering opens its submenu: Clinic Details, Clinic Preferences, Patient Portal, WhatsApp Agent, Branches, Schedules, Exception Schedules, Calendars, Calendar Colors, Doctors, Receptionists & Administration, Doctor Availability, Availability Exceptions, Currencies & Exchange Rates, Sequences, Mutual Societies, Patient Groups, Provider Groups, Templates, Medical Instruction Templates and Prescription Templates.",
      "id": "BusinessSetup",
      "skipIfMissing": true,
      "target": "nav.group.BusinessSetup",
@@ -32541,7 +32542,7 @@
     },
     {
      "action": "highlight",
-     "details": "Hovering opens its submenu: Users, Roles, Permissions, Alerts Configuration, Alert Categories, Alert Rules, Alert Templates, Alert History, Alert Executions, WhatsApp Agent, Assistant Insights, Configurations, Notifications, Audit Log, Access Log, Error Log, Import Data, Licenses and Subscriptions.",
+     "details": "Hovering opens its submenu: Users, Roles, Permissions, Alerts Configuration, Alert Categories, Alert Rules, Alert Templates, Alert History, Alert Executions, Assistant Insights, Configurations, Notifications, Audit Log, Access Log, Error Log, Import Data, Licenses and Subscriptions.",
      "id": "System",
      "skipIfMissing": true,
      "target": "nav.group.System",
@@ -50960,7 +50961,7 @@
      "details": "The agent that replies to patients over WhatsApp: whether it's on, during which hours and whether it shares prices.",
      "id": "go",
      "route": "/system/whatsapp-agent",
-     "title": "Menu → System → WhatsApp Agent"
+     "title": "Menu → Business Setup → WhatsApp Agent"
     },
     {
      "action": "highlight",

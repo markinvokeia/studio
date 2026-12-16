@@ -1284,7 +1284,9 @@
       "appointmentMoved": "Cita movida",
       "appointmentMovedDesc": "Nuevo horario: {date} · {time}",
       "appointmentResized": "Duración actualizada",
-      "appointmentResizedDesc": "{start} – {end} ({minutes} min)"
+      "appointmentResizedDesc": "{start} – {end} ({minutes} min)",
+      "pendingSessionTitle": "Sesión clínica pendiente",
+      "pendingSessionDesc": "Complete la sesión clínica antes de cerrar."
     },
     "inlineCreate": {
       "title": "Nueva cita",
@@ -2435,7 +2437,8 @@
     "deactivateSuccess": "Paciente desactivado",
     "deactivateSuccessDescription": "{name} ha sido desactivado exitosamente.",
     "toggleStatusError": "Error al actualizar estado",
-    "toggleStatusErrorDescription": "No se pudo actualizar el estado del paciente."
+    "toggleStatusErrorDescription": "No se pudo actualizar el estado del paciente.",
+    "filterByPatient": "Filtrar por nombre..."
   },
   "UserRoles": {
     "addRoles": "Marcar/Desmarcar Roles",
@@ -2790,7 +2793,8 @@
       "notes": "Notas",
       "notesPlaceholder": "Agregue notas adicionales aquí...",
       "patientConfirmed": "Confirmado por el paciente",
-      "patientConfirmedNote": "Al seleccionar esta opción se creará el presupuesto confirmado. Desmarcar para crear en estado Borrador y confirmar o rechazar luego."
+      "patientConfirmedNote": "Al seleccionar esta opción se creará el presupuesto confirmado. Desmarcar para crear en estado Borrador y confirmar o rechazar luego.",
+      "sent": "Enviado"
     },
     "quickQuote": {
       "title": "Crear Presupuesto Rápido",
@@ -2968,7 +2972,8 @@
     },
     "defaults": {
       "noEmail": "sin-correo@ejemplo.com",
-      "notAvailable": "N/D"
+      "notAvailable": "N/D",
+      "noName": "Sin nombre"
     },
     "rejectedBanner": {
       "title": "Motivo de rechazo"
@@ -2992,6 +2997,11 @@
       "pendienteFacturar": "Pendiente Facturar",
       "pendientePagoFacturado": "Pendiente Pago Facturado",
       "notes": "Notas"
+    },
+    "summary": {
+      "total": "Total",
+      "paid": "Pagado",
+      "balance": "Saldo pendiente"
     }
   },
   "SalesQuotesPage": {
@@ -3042,7 +3052,8 @@
       "creditNote": "Nota de Crédito",
       "invoice": "Factura",
       "isHistorical": "Histórico",
-      "externalId": "ID Externo"
+      "externalId": "ID Externo",
+      "historical": "Sí"
     },
     "invoiceDialog": {
       "isHistorical": "Histórico",
@@ -3126,7 +3137,8 @@
       "overpayment": "El pago total excede el monto restante de la factura.",
       "serviceRequired": "Un servicio es obligatorio",
       "quantityMin": "La cantidad debe ser al menos 1",
-      "priceNonNegative": "El precio unitario no puede ser negativo"
+      "priceNonNegative": "El precio unitario no puede ser negativo",
+      "discountOverLimit": "Supera el descuento máximo permitido por la clínica"
     },
     "toast": {
       "error": "Error",
@@ -3251,7 +3263,8 @@
         "quantityMin": "La cantidad debe ser al menos 1.",
         "unitPriceNonNegative": "El precio unitario no puede ser negativo.",
         "sedeRequired": "La sede es obligatoria.",
-        "parentInvoiceRequired": "Debe seleccionar la factura padre."
+        "parentInvoiceRequired": "Debe seleccionar la factura padre.",
+        "discountOverLimit": "Supera el descuento máximo permitido por la clínica"
       },
       "errors": {
         "title": "Error",
@@ -3459,7 +3472,8 @@
       "closeSuccessDescription": "La sesión de caja se ha cerrado exitosamente.",
       "closeErrorTitle": "Error",
       "closeErrorDescription": "Error al cerrar la sesión.",
-      "unexpectedError": "Ocurrió un error inesperado."
+      "unexpectedError": "Ocurrió un error inesperado.",
+      "error": "Error"
     },
     "viewAllCashPoints": "Ver Todas las Cajas",
     "declareCashup": {
@@ -3486,7 +3500,10 @@
       "difference": "Diferencia",
       "toast": {
         "closeSuccessTitle": "Sesión Cerrada",
-        "closeSuccessDescription": "La sesión de caja se ha cerrado exitosamente."
+        "closeSuccessDescription": "La sesión de caja se ha cerrado exitosamente.",
+        "closeErrorTitle": "Error",
+        "closeErrorDescription": "Error al cerrar la sesión.",
+        "unexpectedError": "Ocurrió un error inesperado."
       },
       "wizard": {
         "back": "Atrás"
@@ -3551,7 +3568,8 @@
       "cash": "Efectivo",
       "transfer": "Transferencia",
       "other": "Otro",
-      "card": "Tarjeta"
+      "card": "Tarjeta",
+      "notes": "Notas de cierre"
     },
     "printClosingReport": "Imprimir Reporte de Cierre",
     "toasts": {
@@ -4260,7 +4278,8 @@
     "actions": "Acciones",
     "copyId": "Copiar ID de usuario",
     "edit": "Editar",
-    "deactivate": "Desactivar"
+    "deactivate": "Desactivar",
+    "activate": "Activar"
   },
   "LoginPage": {
     "title": "Iniciar Sesión",
@@ -5232,7 +5251,8 @@
       "deleteSuccess": "Permiso eliminado",
       "deleteSuccessDescription": "Permiso eliminado exitosamente",
       "createSuccess": "Permiso creado exitosamente",
-      "successDescription": "El permiso \"{name}\" se ha guardado exitosamente."
+      "successDescription": "El permiso \"{name}\" se ha guardado exitosamente.",
+      "deleteError": "No se pudo eliminar el permiso."
     },
     "close": "Cerrar",
     "detailsFor": "Detalles para {name}",
@@ -5600,7 +5620,8 @@
         "success": "Éxito",
         "deleteSuccess": "Eliminado exitosamente",
         "saveSuccess": "Guardado exitosamente",
-        "error": "Error al eliminar la sesión"
+        "error": "Error al eliminar la sesión",
+        "deleteError": "No se pudo eliminar la sesión. Intente nuevamente."
       },
       "nextSessionPlan": "Plan para la Próxima Sesión",
       "nextSessionDate": "Fecha",
@@ -5734,11 +5755,21 @@
         "medicationSuccess": "Medicamento guardado exitosamente",
         "allergySuccess": "Alergia guardada exitosamente",
         "familySuccess": "Información familiar guardada exitosamente",
-        "error": "Error"
+        "error": "Error",
+        "invalidAilment": "Seleccione un padecimiento válido.",
+        "requiredFields": "Complete los campos obligatorios.",
+        "personalError": "No se pudo guardar la información personal.",
+        "familyError": "No se pudo guardar la información familiar.",
+        "allergyError": "No se pudo guardar la alergia.",
+        "medicationError": "No se pudo guardar el medicamento.",
+        "genericError": "Ocurrió un error inesperado.",
+        "deleteError": "No se pudo eliminar el registro ({item})."
       },
       "itemTypes": {
         "personal": "Personal",
-        "medication": "Medicamento"
+        "medication": "Medicamento",
+        "family": "Antecedente familiar",
+        "allergy": "Alergia"
       },
       "deleteDialog": {
         "title": "Eliminar",
@@ -7949,7 +7980,8 @@
       "selectedOne": "Elegida: {tooth}",
       "none": "Ninguna elegida",
       "clear": "Limpiar"
-    }
+    },
+    "cancel": "Cancelar"
   },
   "ImportPage": {
     "title": "Importar Datos",

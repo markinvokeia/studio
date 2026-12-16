@@ -1,7 +1,7 @@
 {
   "id": "dashboard.menu-BusinessSetup-1",
   "title": "Get to know Business Setup: Clinic Details, Clinic Preferences and more",
-  "summary": "Tour of Clinic Details, Clinic Preferences, Patient Portal, Branches and Schedules: what each screen is for.",
+  "summary": "Tour of Clinic Details, Clinic Preferences, Patient Portal, WhatsApp Agent, Branches and Schedules: what each screen is for.",
   "module": "Dashboard",
   "group": "Menu",
   "keywords": [
@@ -10,6 +10,7 @@
     "clinic details",
     "clinic preferences",
     "patient portal",
+    "whatsapp agent",
     "branches",
     "schedules"
   ],
@@ -17,7 +18,7 @@
     {
       "id": "section",
       "title": "Business Setup",
-      "details": "We'll go through Clinic Details, Clinic Preferences, Patient Portal, Branches and Schedules."
+      "details": "We'll go through Clinic Details, Clinic Preferences, Patient Portal, WhatsApp Agent, Branches and Schedules."
     },
     {
       "id": "go-config.clinics",
@@ -45,6 +46,15 @@
       "id": "page-config.patients-portal",
       "title": "Patient Portal",
       "details": "Defines what the patient sees and can do online: book appointments, choose services, see prices, welcome message and video. It has 1 guide in «Guide me on this screen»."
+    },
+    {
+      "id": "go-system.whatsapp-agent",
+      "title": "Menu → Business Setup → WhatsApp Agent"
+    },
+    {
+      "id": "page-system.whatsapp-agent",
+      "title": "WhatsApp Agent",
+      "details": "Turns on the agent that serves patients over WhatsApp and sets its office hours. It has 2 guides in «Guide me on this screen»."
     },
     {
       "id": "go-config.sedes",

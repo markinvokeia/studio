@@ -19,7 +19,7 @@
       "id": "go",
       "action": "navigate",
       "route": "/system/whatsapp-agent",
-      "title": "Menú → Sistema → Agente WhatsApp",
+      "title": "Menú → Configuración de Negocio → Agente WhatsApp",
       "details": "El agente que responde por WhatsApp a los pacientes: si está prendido, en qué horario y si informa precios."
     },
     {

@@ -1041,7 +1041,7 @@ export default function QuotesPage() {
 
     const handleEditQuote = async (quote: Quote) => {
         if (quote.status.toLowerCase() !== 'draft') {
-            toast({ variant: 'destructive', title: t('errors.cannotEdit'), description: t('errors.cannotEditDetail') });
+            toast({ variant: 'destructive', title: t('errors.cannotEditQuote'), description: t('errors.cannotEditQuoteDetail') });
             return;
         }
         setEditingQuote(quote);
@@ -1090,7 +1090,7 @@ export default function QuotesPage() {
 
     const handleDeleteQuote = (quote: Quote) => {
         if (quote.status.toLowerCase() !== 'draft') {
-            toast({ variant: 'destructive', title: t('errors.cannotDelete'), description: t('errors.cannotDeleteDetail') });
+            toast({ variant: 'destructive', title: t('errors.cannotDeleteQuote'), description: t('errors.cannotDeleteQuoteDetail') });
             return;
         }
         setDeletingQuote(quote);
