@@ -11795,7 +11795,9 @@
       "all": "Todas",
       "new": "Nuevas",
       "overdue": "Atrasadas",
-      "review": "Por revisar"
+      "review": "Por revisar",
+      "active": "En curso",
+      "to_schedule": "Por agendar"
     },
     "columns": {
       "orderNumber": "Nº",
@@ -11918,7 +11920,8 @@
       "loadingAppointments": "Buscando citas de la orden…",
       "alsoAppointments": "{count, plural, one {Cancelar también su cita pendiente, para liberar el horario:} other {Cancelar también sus # citas pendientes, para liberar los horarios:}}",
       "appointmentNote": "Orden {number} anulada",
-      "appointmentsFailed": "{count, plural, one {La orden se ha anulado, pero no se ha podido cancelar 1 cita. Cancélala desde la agenda.} other {La orden se ha anulado, pero no se han podido cancelar # citas. Cancélalas desde la agenda.}}"
+      "appointmentsFailed": "{count, plural, one {La orden se ha anulado, pero no se ha podido cancelar 1 cita. Cancélala desde la agenda.} other {La orden se ha anulado, pero no se han podido cancelar # citas. Cancélalas desde la agenda.}}",
+      "appointmentsLoadError": "No se ha podido comprobar si la orden tiene una cita. Si la tiene, cancélala desde la agenda."
     },
     "actions": {
       "edit": "Editar",
@@ -11943,7 +11946,8 @@
       "restore": "Restaurar tamaño",
       "close": "Cerrar",
       "back": "Volver",
-      "backToList": "Volver a la lista"
+      "backToList": "Volver a la lista",
+      "loadError": "No se ha podido cargar la orden."
     },
     "toast": {
       "savedTitle": "Orden guardada",
@@ -12353,7 +12357,8 @@
         "submitted": "Revisada",
         "assigned": "Revisada por",
         "review": "Revisión",
-        "channel": "Canal"
+        "channel": "Canal",
+        "appointment": "Cita"
       },
       "blocked": {
         "title": "{order} no puede pasar a «{status}».",
@@ -12598,6 +12603,17 @@
       "portal": "Portal",
       "none": "Sin registrar"
     },
+    "emptyList": "Todavía no hay órdenes.",
+    "moreFilters": {
+      "label": "Filtros",
+      "sede": "Sede",
+      "anySede": "Todas las sedes",
+      "from": "Confirmada desde",
+      "to": "Confirmada hasta",
+      "dateHint": "La fecha es la de confirmación: con una puesta, los borradores no aparecen.",
+      "clear": "Limpiar",
+      "clearAll": "Limpiar filtros"
+    },
     "studySearch": {
       "label": "Buscar estudios",
       "placeholder": "Buscar un estudio para añadirlo…",
@@ -12610,7 +12626,10 @@
     "section": {
       "itemNote": "Indicación (opcional)",
       "minutes": "{count} min"
-    }
+    },
+    "emptyActive": "No hay órdenes en curso.",
+    "appointmentOn": "Cita: {date}",
+    "searchAll": "Buscar en todas"
   },
   "StudyOrderBooking": {
     "greeting": "Hola {name}",

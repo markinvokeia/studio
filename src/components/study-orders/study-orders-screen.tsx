@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataCard } from '@/components/ui/data-card';
 import { DataTable } from '@/components/ui/data-table';
+import { ConfirmActionDialog } from '@/components/ui/confirm-action-dialog';
 import { useDataTableToolbarCompact } from '@/components/ui/data-table-toolbar-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -23,6 +24,7 @@ import { BoardDetailDrawer } from '@/components/board/board-detail-drawer';
 import { BoardToolbar } from '@/components/board/board-toolbar';
 import { useViewMode, ViewModeSwitch, type ViewMode } from '@/components/board/view-mode-switch';
 import { StudyOrderAssignDialog, isStudyOrderAssignable } from './study-order-assign-dialog';
+import { StudyOrderMoreFilters } from './study-order-more-filters';
 import { StudyOrderChannelFilterSelect, type ChannelFilterValue } from './study-order-channel';
 import { StudyOrderBoard, type BoardCapabilities, type BoardMove } from './study-order-board';
 import { StudyOrderDetailPanel } from './study-order-detail-panel';
@@ -30,15 +32,19 @@ import { StudyOrderImportDialog, type StudyOrderPhotoRead } from './study-order-
 import { StudyOrderRescheduleDialog } from './study-order-reschedule-dialog';
 import { ReviewPendingBadge } from './review-pending-badge';
 import { StudyOrderWizard } from './study-order-wizard';
+import { StudyOrderAppointmentDate } from './study-order-appointment-date';
 import { referralLabel } from './study-order-referral-line';
 import { StudyOrderStatusBadge } from './study-order-status-badge';
 import { WhatsappSourceBadge } from './whatsapp-source-badge';
 
 import { STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
 import { STUDY_ORDERS_FEATURES, STUDY_ORDER_CHANNEL_FILTERS, STUDY_ORDER_STATUSES } from '@/constants/study-order-status';
+import { useAuth } from '@/context/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useAsyncAction } from '@/hooks/use-async-action';
 import { useToast } from '@/hooks/use-toast';
 import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
+import { getErrorMessage } from '@/lib/error-utils';
 import { studyOrderMissing, type StudyOrderMissing } from '@/lib/study-order-missing';
 import { cn, formatDateTime, formatDisplayDate } from '@/lib/utils';
 import { useStudyOrderScheduling } from '@/stores/study-order-scheduling-store';
@@ -48,13 +54,15 @@ import {
     acknowledgeStudyOrder,
     cancelStudyOrder,
     deleteStudyOrder,
+    fetchStudyOrder,
+    fetchStudyOrders,
     getStudyOrder,
-    getStudyOrders,
     submitStudyOrder,
     updateStudyOrderStatus,
     type StudyOrderOrigin,
     type StudyOrderScope,
 } from '@/services/study-orders';
+import { isAbortError, isTimeoutError } from '@/services/api';
 import { updateAppointmentStatusRequest } from '@/services/appointments';
 
 /** Estados de cita que se ofrecen cancelar al anular la orden: el paciente todavía no vino. */
@@ -94,6 +102,12 @@ export interface StudyOrdersScreenProps {
     scope: StudyOrderScope;
 }
 
+/** Con qué abre la lista: "En curso", todo menos lo entregado y lo cancelado. */
+const DEFAULT_BUCKET = 'active';
+
+/** Fecha de la URL: solo yyyy-MM-dd. */
+const dateParam = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '');
+
 interface TableWithCardsProps {
     /**
      * En "Mis Órdenes" todas las filas son del mismo derivador —el que está
@@ -126,6 +140,10 @@ interface TableWithCardsProps {
     onRefresh: () => void;
     isRefreshing: boolean;
     isLoading: boolean;
+    /** La última carga falló: no es lo mismo que no tener órdenes. */
+    loadError: string | null;
+    /** Con filtros puestos, la lista vacía ofrece quitarlos. */
+    onClearFilters?: () => void;
 }
 
 type OriginFilterValue = 'all' | StudyOrderOrigin;
@@ -302,7 +320,7 @@ function StudyOrdersTableWithCards({
     scope,
     orders, total, columns, selected, rowSelection, setRowSelection, onRowSelect,
     pagination, setPagination, columnFilters, setColumnFilters,
-    bucket, onBucketChange, originFilter, createActions, onCreate, onEditOrder, onAssignOrder, onRefresh, isRefreshing, isLoading,
+    bucket, onBucketChange, originFilter, createActions, onCreate, onEditOrder, onAssignOrder, onRefresh, isRefreshing, isLoading, loadError, onClearFilters,
 }: TableWithCardsProps) {
     const t = useTranslations('StudyOrdersPage');
     const tCols = useTranslations('StudyOrdersPage.columns');
@@ -315,6 +333,7 @@ function StudyOrdersTableWithCards({
     // mismo value, y repetirla dejaba dos ítems marcados a la vez.
     const bucketOptions = React.useMemo(
         () => [
+            ...(['active', 'to_schedule'] as const).map((value) => ({ value: value as string, label: t(`buckets.${value}`) })),
             ...(['new', 'overdue', 'review'] as const).filter((value) => BUCKET_ENABLED[value]).map((value) => ({ value: value as string, label: t(`buckets.${value}`) })),
             // Los nueve estados, en el orden en que avanza la orden.
             ...STUDY_ORDER_STATUSES.map((value) => ({ value: value as string, label: t(`status.${value}`) })),
@@ -357,6 +376,21 @@ function StudyOrdersTableWithCards({
             onRefresh={onRefresh}
             isRefreshing={isRefreshing}
             isLoading={isLoading}
+            loadError={loadError}
+            emptyState={
+                <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
+                    <p>{onClearFilters ? t('noResults') : bucket === DEFAULT_BUCKET ? t('emptyActive') : t('emptyList')}</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                        {/* Puede estar entregada, cancelada o en otro estado: mismos filtros, en todas. */}
+                        {bucket !== 'all' && (
+                            <Button variant="outline" size="sm" onClick={() => onBucketChange('all')}>{t('searchAll')}</Button>
+                        )}
+                        {onClearFilters && (
+                            <Button variant="ghost" size="sm" onClick={onClearFilters}>{t('moreFilters.clearAll')}</Button>
+                        )}
+                    </div>
+                </div>
+            }
             enableSingleRowSelection
             rowSelection={rowSelection}
             setRowSelection={setRowSelection}
@@ -391,8 +425,9 @@ function StudyOrdersTableWithCards({
                     showArrow
                     onClick={() => onRowSelect([order])}
                     actions={
-                        (order.status === 'draft' && onEditOrder) || (STUDY_ORDERS_FEATURES.assign && scope === 'clinic' && (order.assigned_to_name || onAssignOrder)) ? (
+                        order.appointment_start || (order.status === 'draft' && onEditOrder) || (STUDY_ORDERS_FEATURES.assign && scope === 'clinic' && (order.assigned_to_name || onAssignOrder)) ? (
                             <>
+                                <StudyOrderAppointmentDate order={order} className="px-2 py-1 text-xs" />
                                 {order.status === 'draft' && onEditOrder && (
                                     <button
                                         type="button"
@@ -433,6 +468,7 @@ function StudyOrdersTableWithCards({
 export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const t = useTranslations('StudyOrdersPage');
     const tAppointmentStatus = useTranslations('AppointmentStatus');
+    const { sedes } = useAuth();
     const { toast } = useToast();
     const { hasPermission, hasAllPermissions } = usePermissions();
     const router = useRouter();
@@ -525,14 +561,29 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     });
     const channelFilter = isClinic && channel !== 'all' ? channel : undefined;
 
+    // Sede preferida y fecha de confirmación (yyyy-MM-dd). Con fecha, los borradores no salen:
+    // todavía no se confirmaron.
+    const [sedeId, setSedeId] = React.useState(() => {
+        const value = searchParams.get('sede') ?? '';
+        return /^\d+$/.test(value) ? value : '';
+    });
+    const [dateFrom, setDateFrom] = React.useState(() => dateParam(searchParams.get('from')));
+    const [dateTo, setDateTo] = React.useState(() => dateParam(searchParams.get('to')));
+    const clearMoreFilters = React.useCallback(() => {
+        setSedeId('');
+        setDateFrom('');
+        setDateTo('');
+    }, []);
+
     const [orders, setOrders] = React.useState<StudyOrderListItem[]>([]);
     const [total, setTotal] = React.useState(0);
     const [isLoading, setIsLoading] = React.useState(true);
     const [isRefreshing, setIsRefreshing] = React.useState(false);
+    const [loadError, setLoadError] = React.useState<string | null>(null);
     const [selected, setSelected] = React.useState<StudyOrderListItem | null>(null);
     const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
     const [bucket, setBucket] = React.useState(() => {
-        const value = legacyHandoffLink ? 'draft' : searchParams.get('bucket') || 'all';
+        const value = legacyHandoffLink ? 'draft' : searchParams.get('bucket') || DEFAULT_BUCKET;
         // Links guardados antes de los nueve estados.
         return value === 'drafts' ? 'draft' : value;
     });
@@ -564,19 +615,23 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const [pendingDeliver, setPendingDeliver] = React.useState<PendingOrder | null>(null);
     const [pendingCancel, setPendingCancel] = React.useState<PendingOrder | null>(null);
     const [cancelReason, setCancelReason] = React.useState('');
-    const [isMutating, setIsMutating] = React.useState(false);
     // Citas de la orden que todavía no pasaron (Programada, Pendiente o Confirmada): al anular la
     // orden se pregunta si se cancelan también, para no dejar el horario ocupado. `null` = cargando.
     const [cancelAppointments, setCancelAppointments] = React.useState<StudyOrderAppointment[] | null>(null);
     const [cancelAlsoAppointments, setCancelAlsoAppointments] = React.useState(true);
+    // No se pudieron leer: se avisa, o la cita quedaría ocupando el horario sin que nadie lo note.
+    const [cancelAppointmentsError, setCancelAppointmentsError] = React.useState(false);
     const pendingCancelId = pendingCancel?.id ?? null;
     React.useEffect(() => {
         setCancelAppointments(null);
         setCancelAlsoAppointments(true);
+        setCancelAppointmentsError(false);
+        setCancelReason('');
         if (!pendingCancelId) return;
         let stale = false;
         void getStudyOrder(pendingCancelId).then((order) => {
             if (stale) return;
+            setCancelAppointmentsError(!order);
             setCancelAppointments((order?.appointments ?? []).filter((a) => CANCELLABLE_WITH_ORDER.includes(a.status)));
         });
         return () => { stale = true; };
@@ -599,37 +654,70 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         [columnFilters],
     );
 
+    // Solo cuenta el último pedido: una respuesta vieja no pisa la de los filtros actuales.
+    const loadAbortRef = React.useRef<AbortController | null>(null);
+    React.useEffect(() => () => loadAbortRef.current?.abort(), []);
+
     const loadOrders = React.useCallback(
         async (silent = false) => {
+            loadAbortRef.current?.abort();
+            const controller = new AbortController();
+            loadAbortRef.current = controller;
             if (silent) setIsRefreshing(true);
             else setIsLoading(true);
 
-            const { items, total: count } = await getStudyOrders({
-                scope,
-                boardStatus: bucket === 'all' ? undefined : bucket,
-                source: sourceFilter,
-                channel: channelFilter,
-                search: searchTerm || undefined,
-                assigned: canSeeAll && STUDY_ORDERS_FEATURES.assign ? assigned : undefined,
-                slaHours: DEFAULT_SLA_HOURS,
-                sort: effectiveBoardSort,
-                page: pagination.pageIndex + 1,
-                limit: pagination.pageSize,
-            });
-
-            setOrders(items);
-            setTotal(count);
+            try {
+                const { items, total: count } = await fetchStudyOrders({
+                    scope,
+                    boardStatus: bucket === 'all' ? undefined : bucket,
+                    source: sourceFilter,
+                    channel: channelFilter,
+                    search: searchTerm || undefined,
+                    sedeId: sedeId || undefined,
+                    dateFrom: dateFrom || undefined,
+                    dateTo: dateTo || undefined,
+                    assigned: canSeeAll && STUDY_ORDERS_FEATURES.assign ? assigned : undefined,
+                    slaHours: DEFAULT_SLA_HOURS,
+                    sort: effectiveBoardSort,
+                    page: pagination.pageIndex + 1,
+                    limit: pagination.pageSize,
+                }, controller.signal);
+                if (controller.signal.aborted) return;
+                setOrders(items);
+                setTotal(count);
+                setLoadError(null);
+            } catch (error) {
+                if (controller.signal.aborted || isAbortError(error)) return;
+                // Al actualizar quedan las filas que había, con el aviso; con otros filtros no
+                // corresponden a lo que se pidió.
+                if (!silent) {
+                    setOrders([]);
+                    setTotal(0);
+                }
+                setLoadError(getErrorMessage(error));
+            }
             setIsLoading(false);
             setIsRefreshing(false);
         },
-        [scope, bucket, sourceFilter, channelFilter, canSeeAll, assigned, searchTerm, effectiveBoardSort, pagination.pageIndex, pagination.pageSize],
+        [scope, bucket, sourceFilter, channelFilter, sedeId, dateFrom, dateTo, canSeeAll, assigned, searchTerm, effectiveBoardSort, pagination.pageIndex, pagination.pageSize],
     );
 
     // Cualquier cambio de filtro vuelve a la primera página, o se pediría una
     // página que ya no existe.
     React.useEffect(() => {
         setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
-    }, [bucket, origin, channel, assigned, searchTerm, effectiveBoardSort]);
+    }, [bucket, origin, channel, sedeId, dateFrom, dateTo, assigned, searchTerm, effectiveBoardSort]);
+
+    const hasFilters = (bucket !== DEFAULT_BUCKET && bucket !== 'all') || origin !== 'all' || channel !== 'all' || assigned !== 'all'
+        || !!searchTerm || !!sedeId || !!dateFrom || !!dateTo;
+    const clearAllFilters = React.useCallback(() => {
+        setBucket(DEFAULT_BUCKET);
+        setOrigin('all');
+        setChannel('all');
+        setAssigned('all');
+        setColumnFilters([]);
+        clearMoreFilters();
+    }, [clearMoreFilters]);
 
     // Debounce: la búsqueda por paciente escribe letra a letra. En la vista Estados la lista no
     // se pide: el tablero trae lo suyo.
@@ -674,19 +762,27 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
      */
     const buildReturnTo = React.useCallback((orderId: string) => {
         const params = new URLSearchParams();
-        if (bucket !== 'all') params.set('bucket', bucket);
+        if (bucket !== DEFAULT_BUCKET) params.set('bucket', bucket);
         if (origin !== 'all') params.set('source', origin);
         if (channel !== 'all') params.set('channel', channel);
         if (assigned !== 'all') params.set('assigned', assigned);
+        if (sedeId) params.set('sede', sedeId);
+        if (dateFrom) params.set('from', dateFrom);
+        if (dateTo) params.set('to', dateTo);
         const search = (isBoard ? boardSearchInput : searchTerm).trim();
         if (search) params.set('q', search);
         params.set('orderId', orderId);
         return `${pathname}?${params.toString()}`;
-    }, [bucket, origin, channel, assigned, isBoard, boardSearchInput, searchTerm, pathname]);
+    }, [bucket, origin, channel, assigned, sedeId, dateFrom, dateTo, isBoard, boardSearchInput, searchTerm, pathname]);
 
     const handleSchedule = React.useCallback(async (orderId: string) => {
-        const order = await getStudyOrder(orderId);
-        if (!order) return;
+        let order: StudyOrder;
+        try {
+            order = await fetchStudyOrder(orderId);
+        } catch (error) {
+            toast({ variant: 'destructive', title: t('detail.loadError'), description: getErrorMessage(error) });
+            return;
+        }
 
         // Una única cita por orden: si ya la tiene, se mueve o se cancela desde la agenda.
         const active = order.items.filter((i) => !i.is_cancelled);
@@ -807,28 +903,30 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         setIsDetailExpanded(false);
     }, []);
 
-    /** Envuelve una mutación con toasts y recarga silenciosa. */
-    const runMutation = React.useCallback(
-        async (action: () => Promise<unknown>, successTitle: string, successDescription?: string) => {
-            setIsMutating(true);
-            try {
-                await action();
-                toast({ title: successTitle, description: successDescription });
-                if (isBoard) setBoardReloadKey((k) => k + 1);
-                else await loadOrders(true);
-                // El panel de detalle no se entera solo: su orderId no cambió.
-                setDetailRefreshKey((k) => k + 1);
-            } catch (error) {
-                toast({
-                    variant: 'destructive',
-                    title: t('toast.errorTitle'),
-                    description: error instanceof Error ? error.message : t('toast.genericError'),
-                });
-            } finally {
-                setIsMutating(false);
-            }
+    /** Recarga lo que esté a la vista (lista o tablero) y el detalle abierto, que no se entera solo. */
+    const refreshAfterMutation = React.useCallback(async () => {
+        if (isBoard) setBoardReloadKey((k) => k + 1);
+        else await loadOrders(true);
+        setDetailRefreshKey((k) => k + 1);
+    }, [isBoard, loadOrders]);
+
+    /**
+     * Envuelve una mutación con toasts y recarga silenciosa, de a una por vez. `onDone` cierra el
+     * diálogo que la pidió: si falla, queda abierto con lo que la persona escribió.
+     */
+    const { run: runMutation, isPending: isMutating } = useAsyncAction(
+        async (action: () => Promise<unknown>, successTitle: string, { description, onDone }: { description?: string; onDone?: () => void } = {}) => {
+            await action();
+            toast({ title: successTitle, description });
+            onDone?.();
+            await refreshAfterMutation();
         },
-        [toast, loadOrders, isBoard, t],
+        {
+            errorTitle: t('toast.errorTitle'),
+            describeError: (error) => getErrorMessage(error) || t('toast.genericError'),
+            // Pudo haberse aplicado igual: mostrar cómo quedó antes de que se reintente.
+            onError: (error) => { if (isTimeoutError(error)) void refreshAfterMutation(); },
+        },
     );
 
     /** Recarga lo que esté a la vista: la lista o el tablero. */
@@ -915,6 +1013,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
             onEdit={(order) => {
                 setEditingId(order.id);
                 setEditingNumber(order.order_number);
+                setShowMissing(false);
                 setIsFormOpen(true);
             }}
             onSubmit={setPendingSubmit}
@@ -931,6 +1030,26 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
             onReviewChanged={reloadView}
         />
     ) : null;
+
+    /** Filtros y orden: los mismos en la lista y en el tablero. */
+    const toolbarFilters = (
+        <>
+            {isClinic && <StudyOrderChannelFilterSelect value={channel} onChange={setChannel} />}
+            {isClinic && STUDY_ORDERS_FEATURES.whatsapp && <OriginFilter value={origin} onChange={setOrigin} />}
+            {isClinic && STUDY_ORDERS_FEATURES.assign && canSeeAll && <AssignedFilter value={assigned} onChange={setAssigned} />}
+            <StudyOrderMoreFilters
+                sedes={sedes}
+                sedeId={sedeId}
+                onSedeChange={setSedeId}
+                dateFrom={dateFrom}
+                onDateFromChange={setDateFrom}
+                dateTo={dateTo}
+                onDateToChange={setDateTo}
+                onClear={clearMoreFilters}
+            />
+            <BoardSortSelect value={effectiveBoardSort} onChange={setBoardSort} showDoctor={isClinic} />
+        </>
+    );
 
     return (
         <div className="flex flex-1 flex-col overflow-hidden">
@@ -977,16 +1096,16 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                         createLabel={t('newOrder')}
                                         createActions={canImport ? <ImportOrderButton onClick={() => setIsImportOpen(true)} /> : undefined}
                                     >
-                                        {isClinic && <StudyOrderChannelFilterSelect value={channel} onChange={setChannel} />}
-                                        {isClinic && STUDY_ORDERS_FEATURES.whatsapp && <OriginFilter value={origin} onChange={setOrigin} />}
-                                        {isClinic && STUDY_ORDERS_FEATURES.assign && canSeeAll && <AssignedFilter value={assigned} onChange={setAssigned} />}
-                                        <BoardSortSelect value={effectiveBoardSort} onChange={setBoardSort} showDoctor={isClinic} />
+                                        {toolbarFilters}
                                     </BoardToolbar>
                                     <StudyOrderBoard
                                         scope={scope}
                                         source={sourceFilter}
                                         channel={channelFilter}
                                         search={boardSearch}
+                                        sedeId={sedeId || undefined}
+                                        dateFrom={dateFrom || undefined}
+                                        dateTo={dateTo || undefined}
                                         assigned={canSeeAll && STUDY_ORDERS_FEATURES.assign ? assigned : 'all'}
                                         sort={effectiveBoardSort}
                                         reloadKey={boardReloadKey}
@@ -1014,14 +1133,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                 setColumnFilters={setColumnFilters}
                                 bucket={bucket}
                                 onBucketChange={setBucket}
-                                originFilter={
-                                    <>
-                                        {isClinic && <StudyOrderChannelFilterSelect value={channel} onChange={setChannel} />}
-                                        {isClinic && STUDY_ORDERS_FEATURES.whatsapp && <OriginFilter value={origin} onChange={setOrigin} />}
-                                        {isClinic && STUDY_ORDERS_FEATURES.assign && canSeeAll && <AssignedFilter value={assigned} onChange={setAssigned} />}
-                                        <BoardSortSelect value={effectiveBoardSort} onChange={setBoardSort} showDoctor={isClinic} />
-                                    </>
-                                }
+                                originFilter={toolbarFilters}
                                 createActions={canImport ? <ImportOrderButton onClick={() => setIsImportOpen(true)} /> : undefined}
                                 onCreate={canCreate ? handleCreate : undefined}
                                 onEditOrder={canUpdate ? handleEdit : undefined}
@@ -1029,6 +1141,8 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                 onRefresh={() => void loadOrders(true)}
                                 isRefreshing={isRefreshing}
                                 isLoading={isLoading}
+                                loadError={loadError}
+                                onClearFilters={hasFilters ? clearAllFilters : undefined}
                             />
                             )}
                         </CardContent>
@@ -1094,7 +1208,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 />
             )}
 
-            <AlertDialog open={!!pendingSubmit} onOpenChange={(open) => !open && setPendingSubmit(null)}>
+            <AlertDialog open={!!pendingSubmit} onOpenChange={(open) => { if (!open && !isMutating) setPendingSubmit(null); }}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('submitDialog.title')}</AlertDialogTitle>
@@ -1128,7 +1242,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                         </div>
                     )}
                     <AlertDialogFooter>
-                        <AlertDialogCancel>{t('submitDialog.cancel')}</AlertDialogCancel>
+                        <AlertDialogCancel disabled={isMutating}>{t('submitDialog.cancel')}</AlertDialogCancel>
                         {submitMissing?.length ? canUpdate && (
                             <Button onClick={() => { if (pendingSubmit) handleComplete(pendingSubmit); }}>
                                 {t('submitDialog.complete')}
@@ -1136,18 +1250,23 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                         ) : (
                         <AlertDialogAction
                             disabled={isMutating || submitMissing === null || (lacksDoctor(pendingSubmit) && !confirmWithoutDoctor)}
-                            onClick={() => {
+                            aria-busy={isMutating || undefined}
+                            onClick={(e) => {
+                                // Abierto hasta que responda: si falla, se reintenta desde acá.
+                                e.preventDefault();
                                 const order = pendingSubmit;
-                                setPendingSubmit(null);
-                                if (order) {
-                                    void runMutation(
-                                        () => submitStudyOrder(order.id, { withoutDoctor: confirmWithoutDoctor }),
-                                        t('toast.submittedTitle'),
-                                        t('toast.submittedDescription', { number: order.order_number }),
-                                    );
-                                }
+                                if (!order) return;
+                                void runMutation(
+                                    () => submitStudyOrder(order.id, { withoutDoctor: confirmWithoutDoctor }),
+                                    t('toast.submittedTitle'),
+                                    {
+                                        description: t('toast.submittedDescription', { number: order.order_number }),
+                                        onDone: () => setPendingSubmit(null),
+                                    },
+                                );
                             }}
                         >
+                            {isMutating && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                             {t('submitDialog.confirm')}
                         </AlertDialogAction>
                         )}
@@ -1155,64 +1274,50 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 </AlertDialogContent>
             </AlertDialog>
 
-            <AlertDialog open={!!pendingDeliver} onOpenChange={(open) => !open && setPendingDeliver(null)}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>{t('deliverDialog.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {t('deliverDialog.description', { number: pendingDeliver?.order_number ?? '' })}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>{t('deliverDialog.cancel')}</AlertDialogCancel>
-                        <AlertDialogAction
-                            disabled={isMutating}
-                            onClick={() => {
-                                const order = pendingDeliver;
-                                setPendingDeliver(null);
-                                if (order) {
-                                    void runMutation(() => updateStudyOrderStatus(order.id, 'delivered'), t('toast.deliveredTitle'));
-                                }
-                            }}
-                        >
-                            {t('deliverDialog.confirm')}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <ConfirmActionDialog
+                open={!!pendingDeliver}
+                onOpenChange={(open) => { if (!open) setPendingDeliver(null); }}
+                title={t('deliverDialog.title')}
+                description={t('deliverDialog.description', { number: pendingDeliver?.order_number ?? '' })}
+                confirmLabel={t('deliverDialog.confirm')}
+                cancelLabel={t('deliverDialog.cancel')}
+                destructive={false}
+                isPending={isMutating}
+                onConfirm={() => {
+                    const order = pendingDeliver;
+                    if (!order) return;
+                    void runMutation(() => updateStudyOrderStatus(order.id, 'delivered'), t('toast.deliveredTitle'), {
+                        onDone: () => setPendingDeliver(null),
+                    });
+                }}
+            />
 
-            <AlertDialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {t('deleteDialog.description', { patient: pendingDelete?.patient_name ?? '' })}
-                            {pendingDelete?.source === 'whatsapp' && <> {t('deleteDialog.whatsappHandoff')}</>}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>{t('deleteDialog.cancel')}</AlertDialogCancel>
-                        <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
-                            disabled={isMutating}
-                            onClick={() => {
-                                const order = pendingDelete;
-                                setPendingDelete(null);
-                                if (order) {
-                                    if (selected?.id === order.id) handleCloseDetail();
-                                    void runMutation(() => deleteStudyOrder(order.id), t('toast.deletedTitle'));
-                                }
-                            }}
-                        >
-                            {t('deleteDialog.confirm')}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <ConfirmActionDialog
+                open={!!pendingDelete}
+                onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+                title={t('deleteDialog.title')}
+                description={<>
+                    {t('deleteDialog.description', { patient: pendingDelete?.patient_name ?? '' })}
+                    {pendingDelete?.source === 'whatsapp' && <> {t('deleteDialog.whatsappHandoff')}</>}
+                </>}
+                confirmLabel={t('deleteDialog.confirm')}
+                cancelLabel={t('deleteDialog.cancel')}
+                isPending={isMutating}
+                onConfirm={() => {
+                    const order = pendingDelete;
+                    if (!order) return;
+                    void runMutation(() => deleteStudyOrder(order.id), t('toast.deletedTitle'), {
+                        onDone: () => {
+                            setPendingDelete(null);
+                            if (selected?.id === order.id) handleCloseDetail();
+                        },
+                    });
+                }}
+            />
 
             <AlertDialog
                 open={!!pendingCancel}
-                onOpenChange={(open) => { if (!open) { setPendingCancel(null); setCancelReason(''); } }}
+                onOpenChange={(open) => { if (!open && !isMutating) setPendingCancel(null); }}
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -1226,16 +1331,23 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                             value={cancelReason}
                             onChange={(e) => setCancelReason(e.target.value)}
                             placeholder={t('cancelDialog.reasonLabel')}
+                            aria-label={t('cancelDialog.reasonLabel')}
                             rows={3}
+                            disabled={isMutating}
                         />
                         {cancelAppointments === null ? (
                             <p className="text-sm text-muted-foreground">{t('cancelDialog.loadingAppointments')}</p>
+                        ) : cancelAppointmentsError ? (
+                            <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                                {t('cancelDialog.appointmentsLoadError')}
+                            </p>
                         ) : cancelAppointments.length > 0 && (
                             <div className="space-y-2 rounded-lg border p-3">
                                 <div className="flex items-start gap-2">
                                     <Checkbox
                                         id="cancel-order-appointments"
                                         checked={cancelAlsoAppointments}
+                                        disabled={isMutating}
                                         onCheckedChange={(checked) => setCancelAlsoAppointments(checked === true)}
                                         className="mt-0.5"
                                     />
@@ -1256,16 +1368,17 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                         )}
                     </div>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>{t('cancelDialog.cancel')}</AlertDialogCancel>
+                        <AlertDialogCancel disabled={isMutating}>{t('cancelDialog.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             className="bg-destructive hover:bg-destructive/90"
                             disabled={isMutating || !cancelReason.trim() || cancelAppointments === null}
-                            onClick={() => {
+                            aria-busy={isMutating || undefined}
+                            onClick={(e) => {
+                                // Abierto hasta que responda: si falla, el motivo escrito sigue ahí.
+                                e.preventDefault();
                                 const order = pendingCancel;
                                 const reason = cancelReason.trim();
                                 const appointments = cancelAlsoAppointments ? cancelAppointments ?? [] : [];
-                                setPendingCancel(null);
-                                setCancelReason('');
                                 if (order && reason) {
                                     void runMutation(async () => {
                                         // Primero la orden: si falla, las citas quedan como estaban.
@@ -1296,10 +1409,11 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                                 description: t('cancelDialog.appointmentsFailed', { count: failed }),
                                             });
                                         }
-                                    }, t('toast.cancelledTitle'));
+                                    }, t('toast.cancelledTitle'), { onDone: () => setPendingCancel(null) });
                                 }
                             }}
                         >
+                            {isMutating && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                             {t('cancelDialog.confirm')}
                         </AlertDialogAction>
                     </AlertDialogFooter>

@@ -4877,6 +4877,9 @@ export interface StudyOrderListItem {
   hours_since_submitted?: number | null;
   preferred_sede_id?: string | null;
   preferred_sede_name?: string | null;
+  /** Inicio de la cita vigente de la orden (es una sola) y su sede; nulo si no tiene. */
+  appointment_start?: string | null;
+  appointment_sede_name?: string | null;
   submitted_at?: string | null;
   acknowledged_at?: string | null;
   completed_at?: string | null;

@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { DataTableColumnHeader } from '@/components/ui/data-table-column-header';
 import { createSelectColumn } from '@/components/ui/table-select-column';
 
+import { StudyOrderAppointmentDate } from '@/components/study-orders/study-order-appointment-date';
 import { StudyOrderStatusBadge } from '@/components/study-orders/study-order-status-badge';
 import { WhatsappSourceBadge } from '@/components/study-orders/whatsapp-source-badge';
 import { ReviewPendingBadge } from '@/components/study-orders/review-pending-badge';
@@ -215,6 +216,7 @@ export const StudyOrderColumnsWrapper = ({
                         itemsScheduled={row.original.items_scheduled}
                         itemsTotal={row.original.items_total}
                     />
+                    <div className="empty:hidden"><StudyOrderAppointmentDate order={row.original} /></div>
                     {/* Quién la revisa, debajo del estado: no justifica una columna propia. */}
                     {scope === 'clinic' && row.original.assigned_to_name && (
                         <div

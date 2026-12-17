@@ -11795,7 +11795,9 @@
       "all": "All",
       "new": "New",
       "overdue": "Overdue",
-      "review": "To review"
+      "review": "To review",
+      "active": "In progress",
+      "to_schedule": "To schedule"
     },
     "columns": {
       "orderNumber": "No.",
@@ -11918,7 +11920,8 @@
       "loadingAppointments": "Looking for the order’s appointments…",
       "alsoAppointments": "{count, plural, one {Also cancel its pending appointment, to free the slot:} other {Also cancel its # pending appointments, to free the slots:}}",
       "appointmentNote": "Order {number} cancelled",
-      "appointmentsFailed": "{count, plural, one {The order was cancelled, but 1 appointment could not be cancelled. Cancel it from the calendar.} other {The order was cancelled, but # appointments could not be cancelled. Cancel them from the calendar.}}"
+      "appointmentsFailed": "{count, plural, one {The order was cancelled, but 1 appointment could not be cancelled. Cancel it from the calendar.} other {The order was cancelled, but # appointments could not be cancelled. Cancel them from the calendar.}}",
+      "appointmentsLoadError": "We could not check whether the order has an appointment. If it does, cancel it from the calendar."
     },
     "actions": {
       "edit": "Edit",
@@ -11943,7 +11946,8 @@
       "restore": "Restore size",
       "close": "Close",
       "back": "Back",
-      "backToList": "Back to the list"
+      "backToList": "Back to the list",
+      "loadError": "The order could not be loaded."
     },
     "toast": {
       "savedTitle": "Order saved",
@@ -12353,7 +12357,8 @@
         "submitted": "Reviewed",
         "assigned": "Reviewed by",
         "review": "Review",
-        "channel": "Channel"
+        "channel": "Channel",
+        "appointment": "Appointment"
       },
       "blocked": {
         "title": "{order} can't move to “{status}”.",
@@ -12598,6 +12603,17 @@
       "portal": "Portal",
       "none": "Not recorded"
     },
+    "emptyList": "There are no orders yet.",
+    "moreFilters": {
+      "label": "Filters",
+      "sede": "Location",
+      "anySede": "All locations",
+      "from": "Confirmed from",
+      "to": "Confirmed until",
+      "dateHint": "This is the confirmation date: with one set, drafts are not shown.",
+      "clear": "Clear",
+      "clearAll": "Clear filters"
+    },
     "studySearch": {
       "label": "Search studies",
       "placeholder": "Search for a study to add…",
@@ -12610,7 +12626,10 @@
     "section": {
       "itemNote": "Instructions (optional)",
       "minutes": "{count} min"
-    }
+    },
+    "emptyActive": "There are no orders in progress.",
+    "appointmentOn": "Appointment: {date}",
+    "searchAll": "Search all orders"
   },
   "StudyOrderBooking": {
     "greeting": "Hi {name}",
