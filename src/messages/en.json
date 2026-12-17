@@ -12085,7 +12085,6 @@
         "has_no_back": "No back"
       },
       "emptyValue": "empty",
-      "automatic": "automatic",
       "role": {
         "clinic": "Clinic",
         "doctor": "Dentist",

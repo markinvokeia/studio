@@ -158,7 +158,6 @@ function StatusChange({ event }: { event: StudyOrderEvent }) {
             <span>{t(`status.${normalizeStudyOrderStatus(meta.from)}`)}</span>
             <span aria-hidden="true"> → </span>
             <span className="font-medium text-foreground">{t(`status.${normalizeStudyOrderStatus(meta.to)}`)}</span>
-            {meta.automatic === true && <span className="italic"> · {t('timeline.automatic')}</span>}
         </p>
     );
 }
