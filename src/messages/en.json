@@ -11736,8 +11736,8 @@
     "searchPlaceholder": "Order no., patient, doctor, ID, phone or date…",
     "searchHelp": "Search by order number, patient, doctor, ID number, mobile phone or date the order came in (dd/mm or dd/mm/yyyy)",
     "importDialog": {
-      "title": "Import order",
-      "description": "Upload the photo of the front of the paper order and, if it has something on the back, the back. The data is read so you don't have to type it: then you review it and save it.",
+      "title": "New order",
+      "description": "Start with the photos of the paper order: the front and, if it has something on it, the back. They are read while you fill in the form, and the data is added for you to review.",
       "sides": {
         "front": "Front",
         "back": "Back"
@@ -11746,26 +11746,13 @@
       "dropzone": "Drag the file here, paste it or click to choose it",
       "hint": "JPG, PNG, WEBP, HEIC or PDF up to 10 MB each. Photos are adjusted automatically for reading.",
       "remove": "Remove {name}",
-      "submit": "Read order",
-      "cancel": "Cancel",
-      "cancelReading": "Cancel reading",
-      "close": "Close",
+      "submit": "Continue with photos",
       "errors": {
         "format": "{name}: unsupported format. Use JPG, PNG, WEBP, HEIC or PDF.",
         "size": "{name} is larger than 10 MB.",
-        "frontRequired": "The front photo is missing.",
-        "read": "The order could not be read.",
         "heic": "{name}: this browser cannot convert HEIC photos. Use \"Take photo\" or choose it as JPG.",
         "empty": "{name} is empty.",
         "tooMany": "{count, plural, one {Only the front and back are used: # file was left out.} other {Only the front and back are used: # files were left out.}}"
-      },
-      "reading": {
-        "title": "Reading the order…",
-        "description": "It usually takes less than a minute. Nothing is saved: when it finishes the order opens for you to review."
-      },
-      "failed": {
-        "description": "The order could not be read. Try another photo or enter it manually with \"New order\".",
-        "retry": "Try again"
       },
       "dropzoneTouch": "Tap to choose a file or a photo from the gallery",
       "dropActive": "Drop to load: {side}",
@@ -11785,10 +11772,10 @@
       },
       "takePhotoSide": "Take photo of the {side}",
       "takePhotoWebcam": "Take photo with the camera",
-      "chooseFileSide": "Choose file for the {side}"
+      "chooseFileSide": "Choose file for the {side}",
+      "manual": "Create manually"
     },
     "newOrder": "New order",
-    "importOrder": "Import order",
     "noResults": "No orders match the filter.",
     "itemsCount": "{scheduled} of {total} scheduled",
     "buckets": {
@@ -11852,6 +11839,7 @@
     "form": {
       "title": "New study order",
       "editTitle": "Edit order {number}",
+      "orderSection": "Order details",
       "patientSection": "Patient details",
       "patientName": "Full name",
       "patientDocument": "ID number",
@@ -12510,7 +12498,8 @@
       "formHint": "Choose the patient. The rest can be completed later: location, channel, front, back and studies are required to confirm the order.",
       "invalidHeic": "This browser cannot convert HEIC photos. Use \"Take photo\" or choose it as JPG.",
       "preparing": "Preparing the photo…",
-      "noBack": "It has no back, or it's already in the front file"
+      "noBack": "It has no back, or it's already in the front file",
+      "formHintRead": "The photos are read in the background and fill in the missing data."
     },
     "photoRead": {
       "saveBlocked": "{count, plural, one {There is 1 unreadable field not reviewed.} other {There are # unreadable fields not reviewed.}} Fix or mark them as reviewed before saving.",
@@ -12527,12 +12516,24 @@
         "warnings": "{count, plural, one {1 doubtful} other {# doubtful}}",
         "allReviewed": "All reviewed",
         "hint": "Tap the icon next to each field to see what was read and mark it.",
-        "next": "Next"
+        "next": "Next",
+        "reading": "Reading the order…",
+        "readingHint": "You can keep filling in the form: what you enter by hand is not changed.",
+        "cancel": "Cancel reading",
+        "failed": "The order could not be read.",
+        "timedOut": "It took too long. Try again or fill it in by hand.",
+        "retry": "Retry"
       },
       "photos": "Order photos",
       "showPhotos": "Show photos",
       "hidePhotos": "Hide photos",
-      "doctorOnOrder": "The order says “{name}”: pick them from the list or register them as a doctor."
+      "doctorOnOrder": "The order says “{name}”: pick them from the list or register them as a doctor.",
+      "readingPrompt": {
+        "title": "The order is still being read",
+        "description": "If you save now, the data from the photos will not be filled in.",
+        "wait": "Wait",
+        "save": "Save without waiting"
+      }
     },
     "webcam": {
       "title": "Take photo: {side}",
@@ -12607,10 +12608,7 @@
       "label": "Search studies",
       "placeholder": "Search for a study to add…",
       "empty": "No study matches “{query}”.",
-      "chosen": "Selected",
-      "selected": "Selected studies",
-      "goTo": "Go to {name}",
-      "remove": "Remove {name}"
+      "chosen": "Selected"
     },
     "section": {
       "itemNote": "Instructions (optional)",

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-/** Arrastrar y pegar archivos de una orden: lo comparten "Importar orden" y el formulario. */
+/** Arrastrar y pegar archivos de una orden: lo comparten "Nueva orden" y el formulario. */
 
 /** Los archivos de un arrastre o de un pegado (los textos y enlaces se ignoran). */
 export function filesOf(data: DataTransfer | null): File[] {

@@ -414,7 +414,7 @@ export function studyOrderImageLoader(orderId: string) {
 }
 
 /**
- * Carga asistida ("Importar orden"): lee el frente (y el dorso, si lo hay) de una orden en papel y
+ * Carga asistida (las fotos de "Nueva orden"): lee el frente (y el dorso, si lo hay) de una orden en papel y
  * devuelve los datos para el formulario con una marca por cada dato dudoso o ilegible. No guarda
  * nada; la lectura tarda lo que tarde el modelo (de 20 a 60 s), por eso el plazo largo. Los límites
  * de cada archivo son los del frente y el dorso (`STUDY_ORDER_IMAGE_LIMITS`).

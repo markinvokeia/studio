@@ -11736,8 +11736,8 @@
     "searchPlaceholder": "N.º de orden, paciente, doctor, cédula, móvil o fecha…",
     "searchHelp": "Busca por número de orden, paciente, doctor, cédula, móvil o fecha en que entró la orden (dd/mm o dd/mm/aaaa)",
     "importDialog": {
-      "title": "Importar orden",
-      "description": "Sube la foto del anverso de la orden en papel y, si tiene algo detrás, la del reverso. Se leen los datos para que no tengas que escribirlos: después los revisas y guardas tú.",
+      "title": "Nueva orden",
+      "description": "Empieza por las fotos de la orden en papel: el anverso y, si tiene algo detrás, el reverso. Se leen mientras completas el formulario y los datos se rellenan solos para que los revises.",
       "sides": {
         "front": "Anverso",
         "back": "Reverso"
@@ -11746,26 +11746,13 @@
       "dropzone": "Arrastra el archivo, pégalo o haz clic para elegirlo",
       "hint": "JPG, PNG, WEBP, HEIC o PDF de hasta 10 MB cada uno. Las fotos se ajustan solas para la lectura.",
       "remove": "Quitar {name}",
-      "submit": "Leer orden",
-      "cancel": "Cancelar",
-      "cancelReading": "Cancelar lectura",
-      "close": "Cerrar",
+      "submit": "Continuar con las fotos",
       "errors": {
         "format": "{name}: formato no admitido. Usa JPG, PNG, WEBP, HEIC o PDF.",
         "size": "{name} supera los 10 MB.",
-        "frontRequired": "Falta la foto del anverso.",
-        "read": "No se ha podido leer la orden.",
         "heic": "{name}: este navegador no puede convertir fotos HEIC. Haz la foto con \"Hacer foto\" o elígela en JPG.",
         "empty": "{name} está vacío.",
         "tooMany": "{count, plural, one {Solo se usan el anverso y el reverso: se ha descartado # archivo.} other {Solo se usan el anverso y el reverso: se han descartado # archivos.}}"
-      },
-      "reading": {
-        "title": "Leyendo la orden…",
-        "description": "Suele tardar menos de un minuto. No se guarda nada: al terminar se abrirá la orden para que la revises."
-      },
-      "failed": {
-        "description": "No se ha podido leer la orden. Prueba con otra foto o introdúcela a mano con \"Nueva orden\".",
-        "retry": "Inténtalo de nuevo"
       },
       "dropzoneTouch": "Toca para elegir un archivo o una foto de la galería",
       "dropActive": "Suelta para cargar: {side}",
@@ -11785,10 +11772,10 @@
       },
       "takePhotoSide": "Hacer foto del {side}",
       "takePhotoWebcam": "Hacer foto con la cámara",
-      "chooseFileSide": "Elegir archivo para el {side}"
+      "chooseFileSide": "Elegir archivo para el {side}",
+      "manual": "Crear manualmente"
     },
     "newOrder": "Nueva orden",
-    "importOrder": "Importar orden",
     "noResults": "No hay órdenes que coincidan con el filtro.",
     "itemsCount": "{scheduled} de {total} agendados",
     "buckets": {
@@ -11852,6 +11839,7 @@
     "form": {
       "title": "Nueva orden de estudio",
       "editTitle": "Editar orden {number}",
+      "orderSection": "Datos de la orden",
       "patientSection": "Datos del paciente",
       "patientName": "Nombre y apellido",
       "patientDocument": "Cédula de identidad",
@@ -12510,7 +12498,8 @@
       "formHint": "Elige el paciente. Lo demás se puede completar después: sede, canal, frente, dorso y estudios se exigen al confirmar la orden.",
       "invalidHeic": "Este navegador no puede convertir fotos HEIC. Haz la foto con \"Hacer foto\" o elígela en JPG.",
       "preparing": "Preparando la foto…",
-      "noBack": "No tiene dorso, o ya está en el archivo del frente"
+      "noBack": "No tiene dorso, o ya está en el archivo del frente",
+      "formHintRead": "Las fotos se leen en segundo plano y completan los datos que falten."
     },
     "photoRead": {
       "saveBlocked": "{count, plural, one {Hay 1 dato ilegible sin revisar.} other {Hay # datos ilegibles sin revisar.}} Corrígelos o márcalos como revisados antes de guardar.",
@@ -12527,12 +12516,24 @@
         "warnings": "{count, plural, one {1 dudoso} other {# dudosos}}",
         "allReviewed": "Todo revisado",
         "hint": "Toca el icono junto a cada dato para ver qué se ha leído y marcarlo.",
-        "next": "Siguiente"
+        "next": "Siguiente",
+        "reading": "Leyendo la orden…",
+        "readingHint": "Puedes seguir completando: lo que introduzcas a mano no se cambia.",
+        "cancel": "Cancelar lectura",
+        "failed": "No se ha podido leer la orden.",
+        "timedOut": "Ha tardado demasiado. Inténtalo de nuevo o complétala a mano.",
+        "retry": "Reintentar"
       },
       "photos": "Fotos de la orden",
       "showPhotos": "Ver fotos",
       "hidePhotos": "Ocultar fotos",
-      "doctorOnOrder": "En la orden figura «{name}»: elígelo de la lista o regístralo como doctor."
+      "doctorOnOrder": "En la orden figura «{name}»: elígelo de la lista o regístralo como doctor.",
+      "readingPrompt": {
+        "title": "Todavía se está leyendo la orden",
+        "description": "Si guardas ahora, los datos de las fotos no se completarán.",
+        "wait": "Esperar",
+        "save": "Guardar sin esperar"
+      }
     },
     "webcam": {
       "title": "Hacer foto: {side}",
@@ -12607,10 +12608,7 @@
       "label": "Buscar estudios",
       "placeholder": "Buscar un estudio para añadirlo…",
       "empty": "Ningún estudio coincide con «{query}».",
-      "chosen": "Elegido",
-      "selected": "Estudios elegidos",
-      "goTo": "Ir a {name}",
-      "remove": "Quitar {name}"
+      "chosen": "Elegido"
     },
     "section": {
       "itemNote": "Indicación (opcional)",

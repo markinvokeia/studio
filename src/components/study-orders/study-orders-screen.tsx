@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { ColumnFiltersState, PaginationState, RowSelectionState } from '@tanstack/react-table';
-import { ArrowUpDown, ClipboardList, FileUp, Globe, Inbox, Loader2, MessageCircle, Pencil, UserCheck, UserPlus, UserRound, UserX, Users, X } from 'lucide-react';
+import { ArrowUpDown, ClipboardList, Globe, Inbox, Loader2, MessageCircle, Pencil, UserCheck, UserPlus, UserRound, UserX, Users, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -28,7 +28,7 @@ import { StudyOrderMoreFilters } from './study-order-more-filters';
 import { StudyOrderChannelFilterSelect, type ChannelFilterValue } from './study-order-channel';
 import { StudyOrderBoard, type BoardCapabilities, type BoardMove } from './study-order-board';
 import { StudyOrderDetailPanel } from './study-order-detail-panel';
-import { StudyOrderImportDialog, type StudyOrderPhotoRead } from './study-order-import-dialog';
+import { StudyOrderImportDialog, type StudyOrderPhotos } from './study-order-import-dialog';
 import { StudyOrderRescheduleDialog } from './study-order-reschedule-dialog';
 import { ReviewPendingBadge } from './review-pending-badge';
 import { StudyOrderWizard } from './study-order-wizard';
@@ -132,7 +132,6 @@ interface TableWithCardsProps {
     /** Filtros de origen y responsable (solo en la clínica) y "Ordenar por": se pintan junto al de estado. */
     originFilter?: React.ReactNode;
     /** Acciones junto a "Nueva orden" (importar). */
-    createActions?: React.ReactNode;
     onCreate?: () => void;
     onEditOrder?: (order: StudyOrderListItem) => void;
     /** Asignar quién la revisa (con permiso). */
@@ -187,26 +186,6 @@ function OriginFilter({ value, onChange }: { value: OriginFilterValue; onChange:
                 <SelectItem value="whatsapp">{t('origin.whatsapp')}</SelectItem>
             </SelectContent>
         </Select>
-    );
-}
-
-/** "Importar orden": en una barra angosta, solo el ícono. */
-/** Mismo color que "Nueva orden" pero más claro: es la otra forma de dar de alta una orden. */
-const IMPORT_BUTTON_CLASSES = 'border border-primary/30 bg-primary/15 text-primary shadow-none hover:bg-primary/25 hover:text-primary';
-
-function ImportOrderButton({ onClick }: { onClick: () => void }) {
-    const t = useTranslations('StudyOrdersPage');
-    const compact = useDataTableToolbarCompact();
-    return compact ? (
-        <Button size="icon" className={cn('h-9 w-9 shrink-0', IMPORT_BUTTON_CLASSES)} onClick={onClick}
-            aria-label={t('importOrder')} title={t('importOrder')}>
-            <FileUp className="h-4 w-4" aria-hidden="true" />
-        </Button>
-    ) : (
-        <Button className={cn('h-9 shrink-0 gap-1.5 px-3', IMPORT_BUTTON_CLASSES)} onClick={onClick}>
-            <FileUp className="h-4 w-4" aria-hidden="true" />
-            {t('importOrder')}
-        </Button>
     );
 }
 
@@ -320,7 +299,7 @@ function StudyOrdersTableWithCards({
     scope,
     orders, total, columns, selected, rowSelection, setRowSelection, onRowSelect,
     pagination, setPagination, columnFilters, setColumnFilters,
-    bucket, onBucketChange, originFilter, createActions, onCreate, onEditOrder, onAssignOrder, onRefresh, isRefreshing, isLoading, loadError, onClearFilters,
+    bucket, onBucketChange, originFilter, onCreate, onEditOrder, onAssignOrder, onRefresh, isRefreshing, isLoading, loadError, onClearFilters,
 }: TableWithCardsProps) {
     const t = useTranslations('StudyOrdersPage');
     const tCols = useTranslations('StudyOrdersPage.columns');
@@ -369,7 +348,6 @@ function StudyOrdersTableWithCards({
             filterValue={bucket}
             onFilterChange={onBucketChange}
             extraButtons={originFilter}
-            primaryActions={createActions}
             columnTranslations={columnTranslations}
             onCreate={onCreate}
             createButtonLabel={t('newOrder')}
@@ -495,14 +473,14 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     // Mis Órdenes las órdenes son propias y el derivador puede anular las que
     // todavía no fueron tomadas — ese corte lo aplican la fila y el panel.
     const canCancel = !isClinic || hasPermission(STUDY_ORDERS_PERMISSIONS.CANCEL);
-    // Importar una orden en papel (fotos o PDF): espeja el backend. Crea el borrador sin doctor
-    // vinculado (CREATE_FOR_DOCTOR) y solo la clínica ve esos borradores y sus originales (VIEW_ALL).
-    const canImport = STUDY_ORDERS_FEATURES.importOrder && isClinic && hasAllPermissions([
+    // Empezar por las fotos de la orden en papel: espeja los permisos con los que el backend las lee.
+    // Sin ellos (o en Mis Órdenes) "Nueva orden" abre el formulario directamente.
+    const canStartFromPhotos = STUDY_ORDERS_FEATURES.importOrder && isClinic && hasAllPermissions([
         STUDY_ORDERS_PERMISSIONS.CREATE,
         STUDY_ORDERS_PERMISSIONS.CREATE_FOR_DOCTOR,
         STUDY_ORDERS_PERMISSIONS.VIEW_ALL,
     ]);
-    const [isImportOpen, setIsImportOpen] = React.useState(false);
+    const [isNewOrderOpen, setIsNewOrderOpen] = React.useState(false);
     // Asignar el responsable y filtrar por él: solo en la bandeja de la clínica, con la bandeja completa.
     const canSeeAll = isClinic && hasPermission(STUDY_ORDERS_PERMISSIONS.VIEW_ALL);
     const canAssign = STUDY_ORDERS_FEATURES.assign && canSeeAll && hasPermission(STUDY_ORDERS_PERMISSIONS.ASSIGN);
@@ -644,8 +622,8 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     const [editingNumber, setEditingNumber] = React.useState<string | null>(null);
     /** Abierto con "Completar": el formulario va a lo primero que falta para confirmar. */
     const [showMissing, setShowMissing] = React.useState(false);
-    /** "Importar orden": lo leído de la foto, para abrir el alta con los datos cargados (sin guardar nada). */
-    const [photoRead, setPhotoRead] = React.useState<StudyOrderPhotoRead | null>(null);
+    /** Las fotos con las que se abre el alta: el formulario las lee en segundo plano. */
+    const [initialPhotos, setInitialPhotos] = React.useState<StudyOrderPhotos | null>(null);
     const [detailRefreshKey, setDetailRefreshKey] = React.useState(0);
     const [reschedulingOrder, setReschedulingOrder] = React.useState<StudyOrder | null>(null);
 
@@ -865,13 +843,19 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         });
     }, [searchParams, handleSchedule]);
 
-    const handleCreate = React.useCallback(() => {
+    /** Abre el formulario de alta, con las fotos de la orden o vacío. */
+    const openNewForm = React.useCallback((photos: StudyOrderPhotos | null) => {
         setEditingId(null);
         setEditingNumber(null);
-        setPhotoRead(null);
+        setInitialPhotos(photos);
         setShowMissing(false);
         setIsFormOpen(true);
     }, []);
+
+    const handleCreate = React.useCallback(() => {
+        if (canStartFromPhotos) setIsNewOrderOpen(true);
+        else openNewForm(null);
+    }, [canStartFromPhotos, openNewForm]);
 
     const handleEdit = React.useCallback((order: StudyOrderListItem) => {
         // Sólo los borradores son editables; sobre una enviada se abre el detalle.
@@ -1094,7 +1078,6 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                         isRefreshing={isBoardLoading}
                                         onCreate={canCreate ? handleCreate : undefined}
                                         createLabel={t('newOrder')}
-                                        createActions={canImport ? <ImportOrderButton onClick={() => setIsImportOpen(true)} /> : undefined}
                                     >
                                         {toolbarFilters}
                                     </BoardToolbar>
@@ -1134,7 +1117,6 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                 bucket={bucket}
                                 onBucketChange={setBucket}
                                 originFilter={toolbarFilters}
-                                createActions={canImport ? <ImportOrderButton onClick={() => setIsImportOpen(true)} /> : undefined}
                                 onCreate={canCreate ? handleCreate : undefined}
                                 onEditOrder={canUpdate ? handleEdit : undefined}
                                 onAssignOrder={canAssign ? setAssigningOrder : undefined}
@@ -1181,7 +1163,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 onOpenChange={setIsFormOpen}
                 orderId={editingId}
                 orderNumber={editingNumber}
-                photoRead={editingId ? null : photoRead}
+                initialPhotos={editingId ? null : initialPhotos}
                 showMissing={showMissing}
                 onSaved={(created) => {
                     reloadAll();
@@ -1193,18 +1175,12 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                 }}
             />
 
-            {canImport && (
+            {canStartFromPhotos && (
                 <StudyOrderImportDialog
-                    open={isImportOpen}
-                    onOpenChange={setIsImportOpen}
-                    onReview={(read) => {
-                        // Alta con lo leído: no hay nada guardado hasta que la persona lo guarde.
-                        setEditingId(null);
-                        setEditingNumber(null);
-                        setPhotoRead(read);
-                        setShowMissing(false);
-                        setIsFormOpen(true);
-                    }}
+                    open={isNewOrderOpen}
+                    onOpenChange={setIsNewOrderOpen}
+                    onContinue={openNewForm}
+                    onManual={() => openNewForm(null)}
                 />
             )}
 

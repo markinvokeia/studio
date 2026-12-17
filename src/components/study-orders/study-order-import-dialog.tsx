@@ -2,13 +2,13 @@
 
 import * as React from 'react';
 import {
-    AlertTriangle,
     ArrowLeftRight,
     Camera,
     FileText,
     FolderOpen,
     ImagePlus,
     Loader2,
+    PenLine,
     RefreshCw,
     ScanText,
     X,
@@ -30,21 +30,16 @@ import { FileViewerDialog } from '@/components/ui/image-viewer';
 import { OrderWebcamDialog } from './order-webcam-dialog';
 import { filesOf, useDragCounter } from './order-file-drop';
 
-import { useAsyncAction } from '@/hooks/use-async-action';
 import { useCameraSupport } from '@/hooks/use-camera-support';
-import { getErrorMessage } from '@/lib/error-utils';
 import { orderImageAccept, prepareOrderImage, type OrderImageError } from '@/lib/order-image-prepare';
 import { cn } from '@/lib/utils';
-import { isTimeoutError } from '@/services/api';
-import { readStudyOrderPhotos, STUDY_ORDER_IMAGE_LIMITS } from '@/services/study-orders';
-import type { StudyOrderImageSide, StudyOrderRead } from '@/lib/types';
+import { STUDY_ORDER_IMAGE_LIMITS } from '@/services/study-orders';
+import type { StudyOrderImageSide } from '@/lib/types';
 
 /**
- * Importar una orden en papel: se sube el frente (obligatorio) y el dorso (si tiene) y se leen para
- * no tener que tipear todo. NO se guarda nada: apenas termina la lectura se cierra y se abre el
- * formulario de una orden nueva con los datos leídos (el resumen de la lectura va arriba del
- * formulario) y las fotos como frente y dorso; quien carga decide si la guarda. Cancelar mientras
- * lee descarta la lectura.
+ * "Nueva orden": lo primero son las fotos de la orden en papel, el frente (obligatorio) y el dorso (si
+ * tiene). Al continuar se abre enseguida el formulario con ellas, que las lee en segundo plano
+ * mientras se completa el resto; "Crear manualmente" lo abre vacío. Acá no se lee ni se guarda nada.
  *
  * Formas de cargar cada cara: hacer clic (o Enter) y elegir el archivo, arrastrarlo al recuadro,
  * arrastrar las dos caras juntas a cualquier parte del diálogo (la primera es el frente), pegar una
@@ -61,17 +56,14 @@ const otherSide = (side: StudyOrderImageSide): StudyOrderImageSide => (side === 
 /** Clase para lo que solo tiene sentido con mouse (arrastrar, pegar). */
 const POINTER_ONLY = '[@media(pointer:coarse)]:hidden';
 
-type Phase = 'select' | 'reading' | 'failed';
-
 interface SelectedFile {
     file: File;
     /** Object URL para la miniatura y el visor (también de los PDF). */
     url: string;
 }
 
-/** Lo leído y las fotos, para abrir el formulario. */
-export interface StudyOrderPhotoRead {
-    read: StudyOrderRead;
+/** Las fotos con las que se abre el formulario. */
+export interface StudyOrderPhotos {
     front: File;
     back: File | null;
 }
@@ -79,8 +71,10 @@ export interface StudyOrderPhotoRead {
 export interface StudyOrderImportDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** La lectura terminó: la pantalla abre el formulario de alta con lo leído. */
-    onReview: (result: StudyOrderPhotoRead) => void;
+    /** Abre el formulario con las fotos, que se leen en segundo plano. */
+    onContinue: (photos: StudyOrderPhotos) => void;
+    /** Abre el formulario vacío. */
+    onManual: () => void;
 }
 
 function formatSize(bytes: number): string {
@@ -98,7 +92,6 @@ interface SideSlotProps {
     value: SelectedFile | null;
     preparing: boolean;
     required: boolean;
-    disabled: boolean;
     /** Se está arrastrando sobre el diálogo (no sobre este recuadro): los vacíos se marcan. */
     highlight: boolean;
     describedBy: string;
@@ -111,7 +104,7 @@ interface SideSlotProps {
 
 /** Recuadro de un lado: elegir, arrastrar o fotografiar el archivo, verlo, cambiarlo y quitarlo. */
 function SideSlot({
-    side, value, preparing, required, disabled, highlight, describedBy, onFiles, onRemove, onView, focusRef,
+    side, value, preparing, required, highlight, describedBy, onFiles, onRemove, onView, focusRef,
 }: SideSlotProps) {
     const t = useTranslations('StudyOrdersPage.importDialog');
     const fileRef = React.useRef<HTMLInputElement>(null);
@@ -119,19 +112,18 @@ function SideSlot({
     const [webcamOpen, setWebcamOpen] = React.useState(false);
     const { touch, webcam } = useCameraSupport();
     const hasCamera = touch || webcam;
-    const busy = disabled || preparing;
-    const { active, handlers } = useDragCounter(onFiles, busy);
+    const { active, handlers } = useDragCounter(onFiles, preparing);
     const label = t(`sides.${side}`);
 
     const openFile = () => {
         const input = fileRef.current;
-        if (busy || !input) return;
+        if (preparing || !input) return;
         input.accept = orderImageAccept(STUDY_ORDER_IMAGE_LIMITS);
         input.click();
     };
     // Teléfono: la cámara nativa (mejor foto que la de un video). Computadora: la webcam.
     const openCamera = () => {
-        if (busy) return;
+        if (preparing) return;
         if (touch) cameraRef.current?.click();
         else if (webcam) setWebcamOpen(true);
     };
@@ -153,7 +145,7 @@ function SideSlot({
     );
 
     const cameraButton = hasCamera ? (
-        <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={busy} onClick={openCamera} aria-label={t('takePhotoSide', { side: label })}>
+        <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={preparing} onClick={openCamera} aria-label={t('takePhotoSide', { side: label })}>
             <Camera className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             {t('takePhoto')}
         </Button>
@@ -201,7 +193,6 @@ function SideSlot({
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 shrink-0"
-                        disabled={disabled}
                         onClick={onRemove}
                         aria-label={t('remove', { name: label })}
                     >
@@ -232,7 +223,7 @@ function SideSlot({
                     </div>
                     <div className={cn('mt-auto grid gap-1.5', cameraButton ? 'grid-cols-2' : 'grid-cols-1')}>
                         {cameraButton}
-                        <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={disabled} onClick={openFile} aria-label={t('replaceSide', { side: label })}>
+                        <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs" onClick={openFile} aria-label={t('replaceSide', { side: label })}>
                             <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                             {t('replace')}
                         </Button>
@@ -250,7 +241,6 @@ function SideSlot({
                 type="button"
                 {...handlers}
                 onClick={openFile}
-                disabled={disabled}
                 aria-describedby={describedBy}
                 className={cn(
                     'flex min-h-[9.5rem] w-full flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed px-3 py-6 text-center transition-colors',
@@ -278,17 +268,17 @@ function SideSlot({
                 computadora con webcam, uno solo: el recuadro ya sirve para elegir o arrastrar. */}
             {touch ? (
                 <div className="grid grid-cols-2 gap-1.5">
-                    <Button type="button" variant="default" size="sm" className="h-10" disabled={disabled} onClick={openCamera} aria-label={t('takePhotoSide', { side: label })}>
+                    <Button type="button" variant="default" size="sm" className="h-10" onClick={openCamera} aria-label={t('takePhotoSide', { side: label })}>
                         <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
                         {t('takePhoto')}
                     </Button>
-                    <Button type="button" variant="outline" size="sm" className="h-10" disabled={disabled} onClick={openFile} aria-label={t('chooseFileSide', { side: label })}>
+                    <Button type="button" variant="outline" size="sm" className="h-10" onClick={openFile} aria-label={t('chooseFileSide', { side: label })}>
                         <FolderOpen className="mr-1.5 h-4 w-4" aria-hidden="true" />
                         {t('chooseFile')}
                     </Button>
                 </div>
             ) : webcam ? (
-                <Button type="button" variant="outline" size="sm" className="h-9 w-full" disabled={disabled} onClick={openCamera} aria-label={t('takePhotoSide', { side: label })}>
+                <Button type="button" variant="outline" size="sm" className="h-9 w-full" onClick={openCamera} aria-label={t('takePhotoSide', { side: label })}>
                     <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
                     {t('takePhotoWebcam')}
                 </Button>
@@ -298,20 +288,16 @@ function SideSlot({
     );
 }
 
-export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOrderImportDialogProps) {
+export function StudyOrderImportDialog({ open, onOpenChange, onContinue, onManual }: StudyOrderImportDialogProps) {
     const t = useTranslations('StudyOrdersPage.importDialog');
-    const tCommon = useTranslations('Common');
     const hintId = React.useId();
     const errorId = React.useId();
 
     const [files, setFiles] = React.useState<Partial<Record<StudyOrderImageSide, SelectedFile>>>({});
     const [preparing, setPreparing] = React.useState<Partial<Record<StudyOrderImageSide, boolean>>>({});
     const [fileErrors, setFileErrors] = React.useState<string[]>([]);
-    const [readError, setReadError] = React.useState<string | null>(null);
-    const [phase, setPhase] = React.useState<Phase>('select');
     const [announcement, setAnnouncement] = React.useState('');
     const [viewing, setViewing] = React.useState<StudyOrderImageSide | null>(null);
-    const controllerRef = React.useRef<AbortController | null>(null);
     const submitRef = React.useRef<HTMLButtonElement>(null);
 
     // Las vistas previas son object URLs: se liberan al reemplazarlas, quitarlas o cerrar.
@@ -321,7 +307,6 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
     }, [files]);
     React.useEffect(() => () => {
         SIDES.forEach((side) => release(filesRef.current[side]));
-        controllerRef.current?.abort();
     }, []);
 
     // Cada carga tiene su número: si se cierra el diálogo o se vuelve a cargar la misma cara mientras
@@ -340,8 +325,6 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
     }, [focusTarget, files, preparing]);
 
     const reset = React.useCallback(() => {
-        controllerRef.current?.abort();
-        controllerRef.current = null;
         SIDES.forEach((side) => {
             release(filesRef.current[side]);
             generationRef.current[side] += 1;
@@ -349,10 +332,8 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
         setFiles({});
         setPreparing({});
         setFileErrors([]);
-        setReadError(null);
         setAnnouncement('');
         setViewing(null);
-        setPhase('select');
     }, []);
 
     const errorText = React.useCallback((error: OrderImageError, name: string) => {
@@ -414,7 +395,7 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
 
         const added = results.filter((r) => r.ok).map((r) => t(`sides.${r.side}`));
         if (added.length > 0) setAnnouncement(t('announce.added', { sides: added.join(', ') }));
-        // Sigue lo que falta: el frente si quedó vacío; si no, leer la orden. Con un error, el foco
+        // Sigue lo que falta: el frente si quedó vacío; si no, continuar. Con un error, el foco
         // queda en la cara que falló para volver a intentar.
         const failed = results.find((r) => r.error);
         setFocusTarget(failed ? failed.side : !filesRef.current.front ? 'front' : 'submit');
@@ -442,55 +423,28 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
 
     const isPreparing = SIDES.some((side) => preparing[side]);
 
-    const reading = useAsyncAction(
-        async () => {
-            const front = files.front?.file;
-            if (!front) throw new Error(t('errors.frontRequired'));
-            const controller = new AbortController();
-            controllerRef.current = controller;
-            setReadError(null);
-            setPhase('reading');
-            return readStudyOrderPhotos({ front, back: files.back?.file ?? null }, controller.signal);
-        },
-        {
-            onSuccess: (read: StudyOrderRead) => {
-                controllerRef.current = null;
-                const front = filesRef.current.front?.file;
-                if (!front) return;
-                // Directo al formulario: lo siguiente es revisar. Las fotos pasan a él (las vistas
-                // previas de acá sí se liberan).
-                onReview({ read, front, back: filesRef.current.back?.file ?? null });
-                reset();
-                onOpenChange(false);
-            },
-            onError: (error) => {
-                controllerRef.current = null;
-                setReadError(isTimeoutError(error) ? tCommon('timeoutError') : getErrorMessage(error) || t('errors.read'));
-                setPhase('failed');
-            },
-            showErrorToast: false,
-        },
-    );
-
-    /** Cancelar la lectura: no hay nada guardado, se vuelve a elegir con las mismas fotos. */
-    const cancelReading = () => {
-        controllerRef.current?.abort();
-        controllerRef.current = null;
-        setPhase('select');
-    };
-
     const handleOpenChange = (next: boolean) => {
         if (!next) reset();
         onOpenChange(next);
     };
 
-    const selecting = phase === 'select' && !reading.isPending;
+    const continueWithPhotos = () => {
+        const front = files.front?.file;
+        if (!front || isPreparing) return;
+        onContinue({ front, back: files.back?.file ?? null });
+        handleOpenChange(false);
+    };
+    const createManually = () => {
+        onManual();
+        handleOpenChange(false);
+    };
+
     // Arrastrar a cualquier parte del diálogo: con dos archivos, frente y dorso de una vez.
-    const dialogDrag = useDragCounter((dropped) => void placeFiles(dropped), !selecting || isPreparing);
+    const dialogDrag = useDragCounter((dropped) => void placeFiles(dropped), isPreparing);
 
     // Pegar (Ctrl+V) una imagen copiada: una captura, un escaneo o una foto del portapapeles.
     const onPaste = (e: React.ClipboardEvent) => {
-        if (!selecting || isPreparing) return;
+        if (isPreparing) return;
         const pasted = filesOf(e.clipboardData);
         if (pasted.length === 0) return;
         e.preventDefault();
@@ -509,7 +463,6 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
                 </DialogHeader>
 
                 <DialogBody className="px-6 py-4" {...dialogDrag.handlers}>
-                {phase === 'select' && (
                     <div className="space-y-3">
                         <div className="relative grid gap-4 sm:grid-cols-2">
                             {SIDES.map((side) => (
@@ -519,7 +472,6 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
                                     value={files[side] ?? null}
                                     preparing={Boolean(preparing[side])}
                                     required={side === 'front'}
-                                    disabled={reading.isPending}
                                     highlight={dialogDrag.active}
                                     describedBy={hasErrors ? `${hintId} ${errorId}` : hintId}
                                     onFiles={(dropped) => void placeFiles(dropped, side)}
@@ -554,57 +506,32 @@ export function StudyOrderImportDialog({ open, onOpenChange, onReview }: StudyOr
                             </div>
                         )}
                     </div>
-                )}
-
-                {phase === 'reading' && (
-                    <div className="flex flex-col items-center gap-3 py-6 text-center" role="status" aria-live="polite">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
-                        <p className="text-sm font-medium">{t('reading.title')}</p>
-                        <p className="max-w-sm text-xs text-muted-foreground">{t('reading.description')}</p>
-                    </div>
-                )}
-
-                {phase === 'failed' && (
-                    <div className="flex items-start gap-3 rounded-md border border-destructive/40 p-3" role="alert">
-                        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
-                        <div className="min-w-0 space-y-1 text-sm">
-                            <p>{t('failed.description')}</p>
-                            {readError && <p className="break-words text-xs text-muted-foreground">{readError}</p>}
-                        </div>
-                    </div>
-                )}
 
                 {/* Lo que pasó al cargar o quitar una cara, para lectores de pantalla. */}
                 <p className="sr-only" aria-live="polite" aria-atomic="true">{hasErrors ? '' : announcement}</p>
                 </DialogBody>
 
-                <DialogFooter>
-                    {phase === 'select' && (
-                        <>
-                            <Button variant="outline" onClick={() => handleOpenChange(false)}>{t('cancel')}</Button>
-                            <Button
-                                ref={submitRef}
-                                onClick={() => void reading.run()}
-                                loading={reading.isPending}
-                                disabled={!files.front || isPreparing}
-                            >
-                                <ScanText className="mr-2 h-4 w-4" aria-hidden="true" />
-                                {t('submit')}
-                            </Button>
-                        </>
-                    )}
-                    {phase === 'reading' && (
-                        <Button variant="outline" onClick={cancelReading}>{t('cancelReading')}</Button>
-                    )}
-                    {phase === 'failed' && (
-                        <>
-                            <Button variant="outline" onClick={() => handleOpenChange(false)}>{t('close')}</Button>
-                            <Button onClick={() => setPhase('select')}>{t('failed.retry')}</Button>
-                        </>
-                    )}
+                <DialogFooter className="flex-wrap [&>button]:grow sm:[&>button]:grow-0">
+                    <Button
+                        variant="outline"
+                        onClick={createManually}
+                        data-help-id="study-orders.btn.create-manually"
+                    >
+                        <PenLine className="mr-2 h-4 w-4" aria-hidden="true" />
+                        {t('manual')}
+                    </Button>
+                    <Button
+                        ref={submitRef}
+                        onClick={continueWithPhotos}
+                        disabled={!files.front || isPreparing}
+                        data-help-id="study-orders.btn.continue-with-photos"
+                    >
+                        <ScanText className="mr-2 h-4 w-4" aria-hidden="true" />
+                        {t('submit')}
+                    </Button>
                 </DialogFooter>
 
-                {/* Ver la foto en grande antes de leerla: en el teléfono es la forma de saber si salió nítida. */}
+                {/* Ver la foto en grande antes de continuar: en el teléfono es la forma de saber si salió nítida. */}
                 <FileViewerDialog
                     open={Boolean(viewed)}
                     onClose={() => setViewing(null)}

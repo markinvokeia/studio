@@ -76,6 +76,11 @@ export interface StudyOrderSectionProps {
     reviewTargets?: ReviewTargets | null;
 }
 
+/** Columnas según el ancho de la sección, no de la pantalla: al lado pueden estar las fotos o el chatter. */
+const COLUMNS = '[@container_(min-width:36rem)]:grid-cols-2 [@container_(min-width:60rem)]:grid-cols-3';
+/** Opciones en columnas parejas, tantas como entren. */
+const OPTION_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-x-4 gap-y-2';
+
 /** Agrupa por `group_code`; las opciones sueltas caen en el grupo `''`. */
 function groupBy(options: StudyOrderOption[]): Array<[string, StudyOrderOption[]]> {
     const map = new Map<string, StudyOrderOption[]>();
@@ -137,7 +142,7 @@ export function StudyOrderSection({
     }, [serviceModifiers]);
 
     return (
-        <div className={cn(hideHeader ? '' : 'rounded-lg border bg-card')} data-testid={`section-${section.code}`}>
+        <div className={cn('[container-type:inline-size]', !hideHeader && 'rounded-lg border bg-card')} data-testid={`section-${section.code}`}>
             {!hideHeader && <button
                 type="button"
                 onClick={() => setIsOpen((v) => !v)}
@@ -176,7 +181,7 @@ export function StudyOrderSection({
                         </div>
                     )}
 
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className={cn('grid gap-3', COLUMNS)}>
                         {section.services.map((service) => {
                             const isChecked = selected.has(service.id);
                             const mods = modifiersByService.get(service.id) ?? [];
@@ -186,9 +191,8 @@ export function StudyOrderSection({
                                 <div
                                     key={service.id}
                                     className={cn(
-                                        'rounded-lg border p-4 transition-colors',
+                                        'min-w-0 rounded-lg border p-4 transition-colors',
                                         isChecked ? 'border-primary/40 bg-primary/5' : 'border-transparent',
-                                        mods.length > 0 && isChecked && 'sm:col-span-2 xl:col-span-3',
                                         flaggedLevel && REVIEW_FIELD_CLASSES[flaggedLevel],
                                     )}
                                 >
@@ -219,11 +223,11 @@ export function StudyOrderSection({
                                     </div>
 
                                     {isChecked && mods.length > 0 && (
-                                        <div className="ml-8 mt-3 space-y-2.5 border-l pl-4">
+                                        <div className="ml-7 mt-3 space-y-2.5">
                                             {groupBy(mods).map(([groupCode, options]) => (
-                                                <div key={groupCode || 'none'} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                                <div key={groupCode || 'none'} className={OPTION_GRID}>
                                                     {options.map((option) => (
-                                                        <div key={option.id} className="flex items-center gap-2">
+                                                        <div key={option.id} className="flex min-w-0 items-center gap-2">
                                                             <Checkbox
                                                                 id={`mod-${service.id}-${option.code}`}
                                                                 checked={(itemModifiers[service.id]?.[groupCode] ?? []).includes(option.code)}
@@ -247,14 +251,14 @@ export function StudyOrderSection({
                                     )}
 
                                     {isChecked && (
-                                        <div className="ml-8 mt-2.5">
+                                        <div className="ml-7 mt-3">
                                             <Input
                                                 value={itemNotes[service.id] ?? ''}
                                                 onChange={(e) => onItemNoteChange(service.id, e.target.value)}
                                                 disabled={disabled}
                                                 placeholder={t('itemNote')}
                                                 aria-label={`${t('itemNote')}: ${service.name}`}
-                                                className="h-9 text-sm"
+                                                className="h-10 text-sm"
                                             />
                                         </div>
                                     )}
@@ -264,7 +268,7 @@ export function StudyOrderSection({
                     </div>
 
                     {textOptions.length > 0 && (
-                        <div className="grid gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className={cn('grid items-start gap-3 border-t pt-4', COLUMNS)}>
                             {textOptions.map((option) => (
                                 <div key={option.id} className="space-y-1.5">
                                     <Label htmlFor={`text-${option.code}`} className="flex items-center gap-1.5 text-sm font-medium">
@@ -285,7 +289,7 @@ export function StudyOrderSection({
                                             id={`text-${option.code}`}
                                             type={option.input_type === 'date' ? 'date' : 'text'}
                                             disabled={disabled}
-                                            className={cn('h-9 text-sm', reviewFieldClass(reviewTargets?.texts.get(option.code)))}
+                                            className={cn('h-10 text-sm', reviewFieldClass(reviewTargets?.texts.get(option.code)))}
                                             value={textValues[option.code] ?? ''}
                                             onChange={(e) => onTextChange?.(option.code, e.target.value)}
                                         />
@@ -296,11 +300,11 @@ export function StudyOrderSection({
                     )}
 
                     {sectionModifiers.length > 0 && (
-                        <div className="space-y-2 border-t pt-3">
+                        <div className="space-y-3 border-t pt-4">
                             {groupBy(sectionModifiers).map(([groupCode, options]) => (
-                                <div key={groupCode || 'none'} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                <div key={groupCode || 'none'} className={OPTION_GRID}>
                                     {options.map((option) => (
-                                        <div key={option.id} className="flex items-center gap-2">
+                                        <div key={option.id} className="flex min-w-0 items-center gap-2">
                                             <Checkbox
                                                 id={`secmod-${section.code}-${option.code}`}
                                                 checked={(sectionModifierValues[groupCode] ?? []).includes(option.code)}

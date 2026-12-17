@@ -1,11 +1,9 @@
-import type { OrderFile, OrderFileLoader } from './order-file-gallery';
-
 import type { StudyOrderReadMark, StudyOrderReviewItem } from '@/lib/types';
 
 /**
  * Color de las marcas sobre los datos de una orden.
  *
- * En la carga asistida ("Importar orden") cada marca trae su nivel: rojo (`error`, ilegible o muy
+ * En una orden leída de las fotos cada marca trae su nivel: rojo (`error`, ilegible o muy
  * dudoso), amarillo (`warn`, dudoso) u `ok` (leído con confianza, solo informa). Los puntos a
  * revisar de WhatsApp no lo traen y se ven en ámbar, como siempre (cuentan como `warn`).
  */
@@ -57,20 +55,4 @@ export function readMarksToReviewItems(marks: StudyOrderReadMark[]): StudyOrderR
         status: m.level === 'ok' ? 'confirmed' : 'pending',
         created_at: '',
     }));
-}
-
-/** El frente y el dorso elegidos en el navegador, en la forma del panel de originales. */
-export function localPhotoFiles(photos: { front: File; back: File | null }): {
-    files: OrderFile[];
-    load: OrderFileLoader;
-} {
-    const byId: Record<string, File> = { front: photos.front, ...(photos.back ? { back: photos.back } : {}) };
-    return {
-        files: Object.entries(byId).map(([id, file]) => ({ id, name: file.name, mimeType: file.type })),
-        load: async (id: string) => {
-            const file = byId[id];
-            if (!file) throw new Error('not found');
-            return file;
-        },
-    };
 }

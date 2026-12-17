@@ -165,7 +165,7 @@ const POINTER_ONLY = '[@media(pointer:coarse)]:hidden';
 
 /**
  * Formulario: un recuadro por lado para adjuntar, reemplazar o quitar. Se guarda con la orden.
- * Como en "Importar orden": se pueden elegir, arrastrar o pegar las dos caras juntas (la primera es
+ * Como en "Nueva orden": se pueden elegir, arrastrar o pegar las dos caras juntas (la primera es
  * el frente), sacar la foto con la cámara del teléfono o la webcam, e intercambiar las caras.
  */
 export function StudyOrderImageFields({ orderId, images, pending, onChange, frontRequired, frontError, noBack, onNoBackChange, backError, disabled }: StudyOrderImageFieldsProps) {
@@ -261,9 +261,9 @@ export function StudyOrderImageFields({ orderId, images, pending, onChange, fron
     };
 
     return (
-        <div className="space-y-2" {...areaDrag.handlers} onPaste={onPaste}>
+        <div className="space-y-2 [container-type:inline-size]" {...areaDrag.handlers} onPaste={onPaste}>
             <p className="text-sm font-semibold">{t('title')}</p>
-            <div className="relative grid gap-4 sm:grid-cols-2">
+            <div className="relative grid gap-x-5 gap-y-4 [@container_(min-width:30rem)]:grid-cols-2">
                 {STUDY_ORDER_IMAGE_SIDES.map((side) => {
                     const index = savedIndex(side);
                     return (
@@ -309,7 +309,7 @@ export function StudyOrderImageFields({ orderId, images, pending, onChange, fron
                         type="button"
                         variant="outline"
                         size="icon"
-                        className="absolute left-1/2 top-[7.125rem] z-10 hidden h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background shadow-sm sm:inline-flex"
+                        className="absolute left-1/2 top-[7.125rem] z-10 hidden h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background shadow-sm [@container_(min-width:30rem)]:inline-flex"
                         onClick={swap}
                         disabled={busy}
                         aria-label={tImport('swap')}
@@ -321,7 +321,7 @@ export function StudyOrderImageFields({ orderId, images, pending, onChange, fron
             </div>
             {canSwap && (
                 // En el teléfono las caras quedan apiladas: el botón va abajo, con texto.
-                <Button type="button" variant="outline" size="sm" className="h-9 w-full sm:hidden" onClick={swap} disabled={busy}>
+                <Button type="button" variant="outline" size="sm" className="h-9 w-full [@container_(min-width:30rem)]:hidden" onClick={swap} disabled={busy}>
                     <ArrowLeftRight className="mr-1.5 h-4 w-4 rotate-90" aria-hidden="true" />
                     {tImport('swap')}
                 </Button>
@@ -474,9 +474,8 @@ function ImageField({
                 ) : null}
                 {/* Lo elegido se descarta (vuelve lo guardado); lo guardado se quita: el borrador puede quedar sin imagen. */}
                 {(picked || shown) && (
-                    <Button type="button" variant="ghost" size="sm" className="h-8 px-2.5" disabled={busy} onClick={onClear}>
-                        <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                        {t('remove')}
+                    <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={busy} onClick={onClear} aria-label={`${t('remove')}: ${label}`} title={t('remove')}>
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                 )}
             </div>
