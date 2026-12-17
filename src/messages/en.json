@@ -12595,6 +12595,92 @@
       "clear": "Clear",
       "clearAll": "Clear filters"
     },
+    "dictation": {
+      "start": "Dictate",
+      "stop": "Stop",
+      "startHint": "Fill in the order by speaking (in Spanish)",
+      "unsupported": "This browser can't take dictation. Use Chrome or Edge.",
+      "listening": "Listening…",
+      "stopped": "Dictation stopped",
+      "hint": "Say a study, a tooth or a correction, in Spanish.",
+      "undo": "Undo",
+      "close": "Close",
+      "notUnderstood": "Didn't understand “{text}”.",
+      "leftover": "Not understood: “{text}”",
+      "notes": "Notes",
+      "teeth": "{count, plural, one {Tooth {teeth}} other {Teeth {teeth}}}",
+      "delivery": "Delivery: {name}",
+      "channel": "Channel: {name}",
+      "sede": "Branch: {name}",
+      "range": "From {from} to {to}",
+      "onlyThese": "Only {teeth}",
+      "outcome": {
+        "added": "Added",
+        "removed": "Removed",
+        "set": "Changed",
+        "same": "already there",
+        "absent": "wasn't there"
+      },
+      "note": {
+        "save": "Save the order with the button.",
+        "undone": "Undone.",
+        "nothingToUndo": "Nothing to undo.",
+        "awaitingText": "Listening: say the text for “{name}”.",
+        "bareSection": "{name}: say which study.",
+        "searchFailed": "Couldn't search for “{name}”. Say it again.",
+        "noDoctorField": "The doctor can't be changed on this order."
+      },
+      "question": {
+        "label": "Dictation question",
+        "which": "“{heard}”: which one?",
+        "confirm": "Did you mean {name}?",
+        "teethRange": "“{heard}”: which teeth?",
+        "teethSection": "Tooth {heard}: where does it go?",
+        "emailUse": "“{heard}”: delivery method or source channel?",
+        "yes": "Yes",
+        "no": "No",
+        "none": "None",
+        "patient": "“{heard}”: which patient?",
+        "doctor": "“{heard}”: which doctor?",
+        "patientMissing": "Couldn't find the patient “{heard}”.",
+        "doctorMissing": "Couldn't find the doctor “{heard}”.",
+        "more": {
+          "patient": "There are more: say the ID number to find them.",
+          "doctor": "There are more: say first and last name."
+        }
+      },
+      "error": {
+        "not-allowed": "The browser isn't allowed to use the microphone. Enable it from the padlock in the address bar.",
+        "unavailable": "The microphone couldn't be used. Check that it is connected."
+      },
+      "examples": {
+        "title": "What you can say",
+        "patient": "“Paciente Ximena Pérez”, “cédula 1 2 3…”",
+        "doctor": "“Doctor Juan Gómez”, “sin doctor”",
+        "study": "“Panorámica y telerradiografía de perfil”",
+        "teeth": "“Periapical del 36 y 37”, “del 14 al 17”",
+        "option": "“Con plano de Frankfort”, “borde festoneado”",
+        "fix": "“No es el 36, es el 46”, “sacá Ricketts”",
+        "delivery": "“Se entrega por correo”, “llegó por WhatsApp”",
+        "sede": "“Sede Carrasco”",
+        "notes": "“Aclaración: viene con dolor”",
+        "undo": "“Deshacer”, “parar dictado”",
+        "manual": "Saving the order and registering someone new are done by hand."
+      },
+      "patient": "Patient: {name}",
+      "doctor": "Doctor: {name}",
+      "withoutDoctor": "No doctor",
+      "searching": "Searching “{name}”…",
+      "register": {
+        "patient": "Register patient",
+        "doctor": "Register doctor"
+      },
+      "awaiting": {
+        "paciente": "the patient's name or ID number",
+        "cedula": "the patient's ID number",
+        "doctor": "the doctor's name"
+      }
+    },
     "studySearch": {
       "label": "Search studies",
       "placeholder": "Search for a study to add…",

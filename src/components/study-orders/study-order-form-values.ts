@@ -92,7 +92,7 @@ function canonical(value: unknown): string {
 }
 
 /** `current` si alguien lo cambió desde `auto` (lo último que puso la lectura); si no, lo nuevo. */
-const pick = <T>(current: T, auto: T, incoming: T): T => (canonical(current) === canonical(auto) ? incoming : current);
+export const pick = <T>(current: T, auto: T, incoming: T): T => (canonical(current) === canonical(auto) ? incoming : current);
 
 function pickRecord<T>(current: Record<string, T>, auto: Record<string, T>, incoming: Record<string, T>): Record<string, T> {
     const merged: Record<string, T> = {};

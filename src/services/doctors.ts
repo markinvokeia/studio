@@ -4,6 +4,8 @@ import { api } from '@/services/api';
 export interface DoctorOption {
   id: string;
   name: string;
+  /** Teléfono o correo, para distinguir a dos con el mismo nombre. */
+  detail?: string;
 }
 
 function normalizeCollectionResponse(data: any): any[] {
@@ -62,6 +64,7 @@ function mapDoctorOption(raw: any): DoctorOption | null {
   return {
     id: String(id),
     name: String(name || '').trim(),
+    detail: String(raw.phone_number || raw.email || '') || undefined,
   };
 }
 

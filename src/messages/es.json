@@ -12595,6 +12595,92 @@
       "clear": "Limpiar",
       "clearAll": "Limpiar filtros"
     },
+    "dictation": {
+      "start": "Dictar",
+      "stop": "Detener",
+      "startHint": "Completar la orden hablando",
+      "unsupported": "Este navegador no permite dictar. Usá Chrome o Edge.",
+      "listening": "Escuchando…",
+      "stopped": "Dictado detenido",
+      "hint": "Decí un estudio, una pieza o una corrección.",
+      "undo": "Deshacer",
+      "close": "Cerrar",
+      "notUnderstood": "No entendí «{text}».",
+      "leftover": "Sin entender: «{text}»",
+      "notes": "Aclaración",
+      "teeth": "{count, plural, one {Pieza {teeth}} other {Piezas {teeth}}}",
+      "delivery": "Envío: {name}",
+      "channel": "Canal: {name}",
+      "sede": "Sede: {name}",
+      "range": "Del {from} al {to}",
+      "onlyThese": "Solo {teeth}",
+      "outcome": {
+        "added": "Agregado",
+        "removed": "Quitado",
+        "set": "Cambiado",
+        "same": "ya estaba",
+        "absent": "no estaba"
+      },
+      "note": {
+        "save": "La orden se guarda con el botón.",
+        "undone": "Deshecho.",
+        "nothingToUndo": "No hay nada para deshacer.",
+        "awaitingText": "Te escucho: decí el texto de «{name}».",
+        "bareSection": "{name}: decí qué estudio.",
+        "searchFailed": "No se pudo buscar «{name}». Decilo de nuevo.",
+        "noDoctorField": "En esta orden el doctor no se puede cambiar."
+      },
+      "question": {
+        "label": "Pregunta del dictado",
+        "which": "«{heard}»: ¿cuál?",
+        "confirm": "¿Quisiste decir {name}?",
+        "teethRange": "«{heard}»: ¿qué piezas son?",
+        "teethSection": "Pieza {heard}: ¿dónde va?",
+        "emailUse": "«{heard}»: ¿es el envío o el canal de origen?",
+        "yes": "Sí",
+        "no": "No",
+        "none": "Ninguno",
+        "patient": "«{heard}»: ¿qué paciente es?",
+        "doctor": "«{heard}»: ¿qué doctor es?",
+        "patientMissing": "No encontré al paciente «{heard}».",
+        "doctorMissing": "No encontré al doctor «{heard}».",
+        "more": {
+          "patient": "Hay más: decí la cédula para encontrarlo.",
+          "doctor": "Hay más: decí nombre y apellido."
+        }
+      },
+      "error": {
+        "not-allowed": "El navegador no tiene permiso para usar el micrófono. Habilitalo en el candado de la barra de direcciones.",
+        "unavailable": "No se pudo usar el micrófono. Revisá que esté conectado."
+      },
+      "examples": {
+        "title": "Qué se puede decir",
+        "patient": "«Paciente Ximena Pérez», «cédula 1 2 3…»",
+        "doctor": "«Doctor Juan Gómez», «sin doctor»",
+        "study": "«Panorámica y telerradiografía de perfil»",
+        "teeth": "«Periapical del 36 y 37», «del 14 al 17»",
+        "option": "«Con plano de Frankfort», «borde festoneado»",
+        "fix": "«No es el 36, es el 46», «sacá Ricketts»",
+        "delivery": "«Se entrega por correo», «llegó por WhatsApp»",
+        "sede": "«Sede Carrasco»",
+        "notes": "«Aclaración: viene con dolor»",
+        "undo": "«Deshacer», «parar dictado»",
+        "manual": "Guardar la orden y registrar a alguien nuevo se hacen a mano."
+      },
+      "patient": "Paciente: {name}",
+      "doctor": "Doctor: {name}",
+      "withoutDoctor": "Sin doctor",
+      "searching": "Buscando «{name}»…",
+      "register": {
+        "patient": "Registrar paciente",
+        "doctor": "Registrar doctor"
+      },
+      "awaiting": {
+        "paciente": "nombre o cédula del paciente",
+        "cedula": "cédula del paciente",
+        "doctor": "nombre del doctor"
+      }
+    },
     "studySearch": {
       "label": "Buscar estudios",
       "placeholder": "Buscar un estudio para agregarlo…",

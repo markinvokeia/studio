@@ -65,6 +65,8 @@ export interface StudyOrderSectionProps {
     onItemNoteChange: (serviceId: string, note: string) => void;
 
     disabled?: boolean;
+    /** Se está dictando la orden: el micrófono de cada campo se oculta, el navegador escucha uno solo. */
+    isDictating?: boolean;
     defaultOpen?: boolean;
     /** Oculta la cabecera colapsable: dentro del asistente cada sección ocupa
      *  su propio paso y el título ya está en la barra de pasos. */
@@ -111,6 +113,7 @@ export function StudyOrderSection({
     onTeethChange,
     itemNotes,
     onItemNoteChange,
+    isDictating,
     disabled = false,
     defaultOpen = false,
     hideHeader = false,
@@ -167,7 +170,7 @@ export function StudyOrderSection({
             {expanded && (
                 <div className={cn('space-y-6', hideHeader ? '' : 'border-t px-4 py-4')}>
                     {regionGroup && (
-                        <div className={cn('space-y-2', teethFlagClass && cn('rounded-lg border p-3', teethFlagClass))}>
+                        <div id={`teeth-${section.code}`} className={cn('space-y-2', teethFlagClass && cn('rounded-lg border p-3', teethFlagClass))}>
                             <Label className="flex items-center gap-1.5 text-sm font-medium">
                                 {regionGroup.label}
                                 <ReviewFlag items={reviewTargets?.teeth.get(section.code)} />
@@ -190,6 +193,7 @@ export function StudyOrderSection({
                             return (
                                 <div
                                     key={service.id}
+                                    data-voice-target
                                     className={cn(
                                         'min-w-0 rounded-lg border p-4 transition-colors',
                                         isChecked ? 'border-primary/40 bg-primary/5' : 'border-transparent',
@@ -280,6 +284,7 @@ export function StudyOrderSection({
                                             id={`text-${option.code}`}
                                             rows={2}
                                             disabled={disabled}
+                                            disableSpeechInput={isDictating}
                                             className={reviewFieldClass(reviewTargets?.texts.get(option.code))}
                                             value={textValues[option.code] ?? ''}
                                             onChange={(e) => onTextChange?.(option.code, e.target.value)}

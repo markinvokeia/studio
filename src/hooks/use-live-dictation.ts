@@ -11,7 +11,11 @@ export type LiveDictationError = ContinuousListeningError | null;
  * apenas el navegador la da por terminada, sin esperar a que se apague el micrófono. El navegador
  * corta el reconocimiento tras un silencio; mientras siga encendido, se reinicia solo.
  */
-export function useLiveDictation(locale: string, onPhrase: (text: string) => void) {
+export function useLiveDictation(
+  locale: string,
+  onPhrase: (text: string, alternatives: string[]) => void,
+  { maxAlternatives }: { maxAlternatives?: number } = {},
+) {
   const [isListening, setIsListening] = React.useState(false);
   const [interim, setInterim] = React.useState('');
   const [error, setError] = React.useState<LiveDictationError>(null);
@@ -27,7 +31,8 @@ export function useLiveDictation(locale: string, onPhrase: (text: string) => voi
     // `let` antes de empezar: si el navegador no deja empezar, onEnd llega antes de que vuelva.
     let listening: ContinuousListening | null = null;
     listening = startContinuousListening(locale, {
-      onPhrase: (text) => onPhraseRef.current(text),
+      onPhrase: (text, alternatives) => onPhraseRef.current(text, alternatives),
+      maxAlternatives,
       onInterim: setInterim,
       onError: setError,
       onEnd: () => {
@@ -43,7 +48,7 @@ export function useLiveDictation(locale: string, onPhrase: (text: string) => voi
     }
     listeningRef.current = listening;
     setIsListening(true);
-  }, [locale]);
+  }, [locale, maxAlternatives]);
 
   const stop = React.useCallback(() => {
     setIsListening(false);

@@ -86,6 +86,11 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       };
     }, []);
 
+    // Sin el botón no habría cómo detenerlo.
+    React.useEffect(() => {
+      if (disableSpeechInput) recognitionRef.current?.abort();
+    }, [disableSpeechInput]);
+
     const setTextareaRefs = React.useCallback(
       (node: HTMLTextAreaElement | null) => {
         textareaRef.current = node;

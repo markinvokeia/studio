@@ -5,7 +5,7 @@
  */
 
 interface ISpeechRecognitionAlternative { readonly transcript: string }
-interface ISpeechRecognitionResult { readonly isFinal: boolean; readonly 0: ISpeechRecognitionAlternative }
+interface ISpeechRecognitionResult { readonly isFinal: boolean; readonly length: number; readonly [index: number]: ISpeechRecognitionAlternative }
 export interface ISpeechRecognitionEvent extends Event {
   readonly resultIndex: number;
   readonly results: { readonly length: number; readonly [index: number]: ISpeechRecognitionResult };
@@ -13,6 +13,7 @@ export interface ISpeechRecognitionEvent extends Event {
 export interface ISpeechRecognition extends EventTarget {
   continuous: boolean;
   interimResults: boolean;
+  maxAlternatives: number;
   lang: string;
   onresult: ((ev: ISpeechRecognitionEvent) => void) | null;
   onerror: ((ev: Event) => void) | null;
@@ -164,14 +165,16 @@ export function listenOnce(locale: string, { onInterim, timeoutMs, signal }: Lis
 export type ContinuousListeningError = 'not-allowed' | 'unavailable';
 
 export interface ContinuousListeningOptions {
-  /** Cada frase apenas el navegador la da por terminada. */
-  onPhrase: (text: string) => void;
+  /** Cada frase apenas el navegador la da por terminada, con las otras versiones que propone (`maxAlternatives`). */
+  onPhrase: (text: string, alternatives: string[]) => void;
   /** Lo que se está diciendo ('' al cerrar una frase). */
   onInterim?: (text: string) => void;
   /** Sin permiso o sin micrófono: se deja de escuchar. */
   onError?: (error: ContinuousListeningError) => void;
   /** Se dejó de escuchar del todo (stop, abort o un error que no deja seguir). */
   onEnd?: () => void;
+  /** Cuántas versiones de cada frase se piden (por defecto, solo la mejor). */
+  maxAlternatives?: number;
 }
 
 export interface ContinuousListening {
@@ -187,7 +190,7 @@ export interface ContinuousListening {
  * el micrófono. El navegador corta el reconocimiento tras un silencio; mientras no se pida parar,
  * se reinicia solo. Devuelve null si el navegador no tiene reconocimiento de voz.
  */
-export function startContinuousListening(locale: string, { onPhrase, onInterim, onError, onEnd }: ContinuousListeningOptions): ContinuousListening | null {
+export function startContinuousListening(locale: string, { onPhrase, onInterim, onError, onEnd, maxAlternatives = 1 }: ContinuousListeningOptions): ContinuousListening | null {
   const Ctor = getSpeechRecognitionCtor();
   if (!Ctor) return null;
   let wanted = true;
@@ -210,13 +213,16 @@ export function startContinuousListening(locale: string, { onPhrase, onInterim, 
     recognition.lang = speechLang(locale);
     recognition.continuous = true;
     recognition.interimResults = true;
+    recognition.maxAlternatives = maxAlternatives;
     recognition.onresult = (event) => {
       let live = '';
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
         if (result.isFinal) {
           const text = result[0].transcript.trim();
-          if (text) onPhrase(text);
+          const alternatives: string[] = [];
+          for (let k = 1; k < result.length; k++) alternatives.push(result[k].transcript.trim());
+          if (text) onPhrase(text, alternatives.filter(Boolean));
         } else {
           live += result[0].transcript;
         }

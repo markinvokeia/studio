@@ -38,6 +38,9 @@ import { StudyOrderPersonCard } from './study-order-person-card';
 import { StudyOrderReviewList, countPendingBlocking } from './study-order-review-list';
 import type { StudyOrderPhotos } from './study-order-import-dialog';
 import { useReviewItemActions, type ReviewItemActions } from './use-review-item-actions';
+import { useStudyOrderDictation } from './use-study-order-dictation';
+import { StudyOrderDictationBar, StudyOrderDictationButton } from './study-order-dictation-bar';
+import type { DictationFormState } from './study-order-dictation-form';
 import { StudyOrderSection } from './study-order-section';
 import { StudyOrderStudySearch } from './study-order-study-search';
 import {
@@ -1346,15 +1349,15 @@ export function StudyOrderWizard({
      * elegido, el nombre, la cédula y el contacto de la orden (lo leído o lo escrito) van cargados.
      * Con un paciente elegido esos datos son de su ficha y no se copian a otra.
      */
-    const openCreatePatient = (typed: string) => {
+    const openCreatePatient = (typed: string, spoken?: { document: string; phone: string }) => {
         if (savingRef.current) return;
         const fromOrder = !patientId;
         setSearchingPatient(false);
         setCreatePatient({
             open: true,
             name: typed || (fromOrder ? patientName.trim() : ''),
-            document: fromOrder ? patientDocument.trim() : '',
-            phone: fromOrder ? patientPhone.trim() : '',
+            document: spoken?.document || (fromOrder ? patientDocument.trim() : ''),
+            phone: spoken?.phone || (fromOrder ? patientPhone.trim() : ''),
             email: fromOrder ? patientEmail.trim() : '',
         });
     };
@@ -1368,6 +1371,75 @@ export function StudyOrderWizard({
     const closeDoctorForm = () => { setCreateDoctor((prev) => ({ ...prev, open: false })); clearQuiet(); };
     const cancelPatientForm = () => { if (patientFormRef.current.dirty) setDiscardPrompt('patient'); else closePatientForm(); };
     const cancelDoctorForm = () => { if (doctorFormRef.current.dirty) setDiscardPrompt('doctor'); else closeDoctorForm(); };
+
+    // ── Dictado ──────────────────────────────────────────────────────────────
+    /** De momento solo para quien carga órdenes de otros (recepción), no para el doctor con la suya. */
+    const canDictate = canChooseDoctor && hasForm;
+    /** La orden del portal conserva su canal. */
+    const canDictateChannel = isClinicOrder && channel !== 'portal';
+    const dictationCatalog = React.useMemo(() => (options
+        ? { options, sedes, channels: canDictateChannel ? [...STUDY_ORDER_CHANNELS] : [] }
+        : null), [options, sedes, canDictateChannel]);
+    const dictationState = React.useMemo<DictationFormState>(
+        () => ({ values: readableValues, sedeId, channel, clinicalNotes, autoContact: autoFilled }),
+        [readableValues, sedeId, channel, clinicalNotes, autoFilled],
+    );
+    const dictation = useStudyOrderDictation({
+        enabled: open && canDictate && !isSaving,
+        catalog: dictationCatalog,
+        state: dictationState,
+        canPickDoctor: isClinicOrder,
+        canRegister: { patient: canCreatePatient, doctor: canCreateDoctor },
+        // Registrar sigue siendo a mano: se abre el alta con lo dicho.
+        onRegister: (role, { name, document, phone }) => {
+            if (role === 'doctor') { openCreateDoctor(name); return; }
+            openCreatePatient(name, { document, phone });
+        },
+        onChange: (next) => {
+            const { patient, doctor } = next.values;
+            if (patient.id !== patientId || patient.name !== patientName) {
+                setSearchingPatient(false);
+                setEditContact(false);
+                if (createPatient.open) closePatientForm();
+            }
+            setPatientId(patient.id);
+            setPatientName(patient.name);
+            setPatientDocument(patient.document);
+            setPatientPhone(patient.phone);
+            setPatientEmail(patient.email);
+            setAutoFilled(next.autoContact);
+            if (doctor.id !== doctorId || doctor.without !== withoutDoctor) {
+                setSearchingDoctor(false);
+                if (createDoctor.open) closeDoctorForm();
+            }
+            setDoctorId(doctor.id);
+            setDoctorName(doctor.name);
+            setWithoutDoctor(doctor.without);
+            setSelection(next.values.selection);
+            setTexts(next.values.texts);
+            setDeliveryMethods(next.values.deliveryMethods);
+            setSedeId(next.sedeId);
+            setChannel(next.channel);
+            setClinicalNotes(next.clinicalNotes);
+        },
+        onReveal: (targetId) => {
+            // Después del render: las opciones aparecen al elegir su estudio.
+            window.requestAnimationFrame(() => {
+                const field = document.getElementById(targetId);
+                if (!field || !scrollRef.current?.contains(field)) return;
+                const target = field.closest<HTMLElement>('[data-voice-target]') ?? field;
+                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                spyLockRef.current.locked = false;
+                target.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+                target.animate(
+                    [{ boxShadow: '0 0 0 3px hsl(var(--primary))' }, { boxShadow: '0 0 0 3px hsl(var(--primary))', offset: 0.6 }, { boxShadow: '0 0 0 3px transparent' }],
+                    { duration: 1800 },
+                );
+            });
+        },
+    });
+    const resetDictation = dictation.reset;
+    React.useEffect(() => resetDictation(), [open, orderId, resetDictation]);
 
     /** El foco entra en el primer campo del alta (en pantallas táctiles no: taparía todo el teclado). */
     const focusFirstField = (box: HTMLElement | null) => {
@@ -1704,6 +1776,7 @@ export function StudyOrderWizard({
                             />
                         </>
                     )}
+                    {canDictate && <StudyOrderDictationButton dictation={dictation} disabled={isSaving} />}
                     {orderId && chatterEnabled && (
                         <Button
                             type="button"
@@ -1721,6 +1794,8 @@ export function StudyOrderWizard({
                 </div>
                 </div>
                 </div>
+
+                {canDictate && <StudyOrderDictationBar dictation={dictation} />}
 
                 {/* Lectura en segundo plano: se puede seguir completando mientras tanto. */}
                 {!isLoading && photoReading.status !== 'idle' && (
@@ -2089,6 +2164,7 @@ export function StudyOrderWizard({
                                                 )}
 
                                                 <div
+                                                    id="so-patient"
                                                     className={cn('min-w-0 space-y-2', personRowClass)}
                                                     data-missing-field={isClinicOrder ? 'patientRequired' : 'patientNameRequired'}
                                                 >
@@ -2224,7 +2300,7 @@ export function StudyOrderWizard({
                                                 {(isClinicOrder || withoutDoctor || referringDoctorName || sourceIntakeId) && (
                                                     <div className={cn('min-w-0 space-y-4', personRowClass)}>
                                                         {isClinicOrder && (
-                                                            <div className="space-y-2" data-missing-field="doctorRequired">
+                                                            <div id="so-doctor" className="space-y-2" data-missing-field="doctorRequired">
                                                                 <Label className={cn('flex items-center gap-1.5 text-sm font-semibold', isMissing('doctorRequired') && 'text-destructive')}>
                                                                     {t('form.referringDoctor')}
                                                                     <span className="text-destructive" aria-hidden="true">*</span>
@@ -2452,6 +2528,7 @@ export function StudyOrderWizard({
                                                         rows={3}
                                                         value={clinicalNotes}
                                                         placeholder={t('form.clinicalNotesPlaceholder')}
+                                                        disableSpeechInput={dictation.isListening}
                                                         onChange={(e) => setClinicalNotes(e.target.value)}
                                                     />
                                                 </div>
@@ -2479,6 +2556,7 @@ export function StudyOrderWizard({
                                                 onTeethChange={(teeth) => handleTeethChange(step.section.code, teeth)}
                                                 itemNotes={selection.itemNotes}
                                                 onItemNoteChange={handleItemNoteChange}
+                                                isDictating={dictation.isListening}
                                                 defaultOpen
                                                 hideHeader
                                                 reviewTargets={reviewTargets}
