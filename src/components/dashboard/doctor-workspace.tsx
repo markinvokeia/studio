@@ -79,8 +79,8 @@ interface DoctorWorkspaceProps {
   /**
    * Quién mira. `doctor` es Mi Consultorio: las citas donde el usuario es el
    * derivador, con el selector de calendario. `technician` es el panel de
-   * Tareas: lo mismo en pantalla, pero la fuente son las citas que el usuario
-   * tiene asignadas como técnico más las de sus calendarios.
+   * Tareas: lo mismo en pantalla, pero la fuente son las citas de los
+   * calendarios a los que el usuario tiene acceso.
    *
    * Es la misma vista a propósito — el técnico hace el mismo trabajo clínico que
    * el doctor sobre la cita, sólo que sobre otro conjunto.
@@ -751,14 +751,10 @@ type WorkspaceAppointmentSource =
   | { mode: 'doctor'; doctorId: string }
   | { mode: 'calendar'; calendarId: string }
   /**
-   * Panel de tareas del técnico. No filtra por doctor — el doctor de la cita es
-   * el derivador, no quien la ejecuta.
-   *
-   * `calendarId` decide cuál de las dos pestañas se está mirando: sin él, lo
-   * asignado al usuario ("Asignadas a mí"); con él, todo lo de ese calendario
-   * ("Mis calendarios"). Son excluyentes, igual que para el doctor.
+   * Panel de tareas: todas las citas de un calendario. No filtra por doctor — el doctor de la cita
+   * es el derivador, no quien la ejecuta.
    */
-  | { mode: 'technician'; calendarId?: string };
+  | { mode: 'technician'; calendarId: string };
 
 async function getAppointmentsForRange(source: WorkspaceAppointmentSource, from: Date, to: Date): Promise<Appointment[]> {
   const rangeStart = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 0, 0, 0);
@@ -927,7 +923,9 @@ export function DoctorWorkspace({ locale, initialAppointmentId, variant = 'docto
   // Calendar access: doctors with at least one assigned calendar can switch the
   // agenda between their own appointments and a shared calendar's appointments.
   const [accessibleCalendars, setAccessibleCalendars] = React.useState<{ id: string; name: string; color?: string }[]>([]);
-  const [viewMode, setViewMode] = React.useState<'mine' | 'calendar'>('mine');
+  const [agendaMode, setViewMode] = React.useState<'mine' | 'calendar'>('mine');
+  // El panel de tareas solo muestra calendarios: ahí no hay citas propias.
+  const viewMode = variant === 'technician' ? 'calendar' : agendaMode;
   const [selectedCalendarId, setSelectedCalendarId] = React.useState<string>('');
   const [linkedSession, setLinkedSession] = React.useState<PatientSession | null>(null);
   // Context key linkedSession was loaded for. Until it matches the selected appointment we don't
@@ -1029,15 +1027,14 @@ export function DoctorWorkspace({ locale, initialAppointmentId, variant = 'docto
     else setIsLoadingAppointments(true);
 
     try {
-      // El selector "Asignadas a mí" / "Mis calendarios" vale para los dos: el
-      // médico lo resuelve contra su endpoint y el técnico contra el suyo, pero
-      // la pregunta que hace el usuario es la misma.
       const useCalendar = viewMode === 'calendar' && !!selectedCalendarId;
-      const source: WorkspaceAppointmentSource = variant === 'technician'
-        ? { mode: 'technician', calendarId: useCalendar ? selectedCalendarId : undefined }
-        : useCalendar
-          ? { mode: 'calendar', calendarId: selectedCalendarId }
-          : { mode: 'doctor', doctorId: String(user.id) };
+      if (variant === 'technician' && !useCalendar) {
+        setAppointments([]);
+        return;
+      }
+      const source: WorkspaceAppointmentSource = !useCalendar
+        ? { mode: 'doctor', doctorId: String(user.id) }
+        : { mode: variant === 'technician' ? 'technician' : 'calendar', calendarId: selectedCalendarId };
       const data = await getAppointmentsForRange(source, dateRange.from, dateRange.to);
       const todayKey = formatDate(new Date());
 
@@ -1923,30 +1920,32 @@ export function DoctorWorkspace({ locale, initialAppointmentId, variant = 'docto
 
               {accessibleCalendars.length > 0 && (
                 <div className="shrink-0 space-y-2 border-b px-4 py-2.5">
-                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-0.5">
-                    <button
-                      type="button"
-                      data-help-id="workspace.tab.assigned"
-                      onClick={() => setViewMode('mine')}
-                      className={cn(
-                        'rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
-                        viewMode === 'mine' ? 'bg-background text-foreground shadow-sm dark:ring-1 dark:ring-inset dark:ring-border' : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {t('calendarSwitch.assignedToMe')}
-                    </button>
-                    <button
-                      type="button"
-                      data-help-id="workspace.tab.calendars"
-                      onClick={() => setViewMode('calendar')}
-                      className={cn(
-                        'rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
-                        viewMode === 'calendar' ? 'bg-background text-foreground shadow-sm dark:ring-1 dark:ring-inset dark:ring-border' : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {t('calendarSwitch.myCalendars')}
-                    </button>
-                  </div>
+                  {variant !== 'technician' && (
+                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-0.5">
+                      <button
+                        type="button"
+                        data-help-id="workspace.tab.assigned"
+                        onClick={() => setViewMode('mine')}
+                        className={cn(
+                          'rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
+                          viewMode === 'mine' ? 'bg-background text-foreground shadow-sm dark:ring-1 dark:ring-inset dark:ring-border' : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {t('calendarSwitch.assignedToMe')}
+                      </button>
+                      <button
+                        type="button"
+                        data-help-id="workspace.tab.calendars"
+                        onClick={() => setViewMode('calendar')}
+                        className={cn(
+                          'rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
+                          viewMode === 'calendar' ? 'bg-background text-foreground shadow-sm dark:ring-1 dark:ring-inset dark:ring-border' : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {t('calendarSwitch.myCalendars')}
+                      </button>
+                    </div>
+                  )}
 
                   {viewMode === 'calendar' && (
                     <Select value={selectedCalendarId} onValueChange={setSelectedCalendarId}>

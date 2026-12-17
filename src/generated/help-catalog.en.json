@@ -1,5 +1,5 @@
 {
- "version": "92a91685f7f4c33a",
+ "version": "03107ce2bf184c04",
  "locale": "en",
  "journey": [
   {
@@ -2501,11 +2501,6 @@
      "label": "Sequences"
     },
     {
-     "id": "nav.config.technicians",
-     "kind": "nav",
-     "label": "Technicians & Operators"
-    },
-    {
      "id": "nav.config.templates",
      "kind": "nav",
      "label": "Templates"
@@ -2859,11 +2854,6 @@
      "id": "nav.system.whatsapp-agent",
      "kind": "nav",
      "label": "WhatsApp Agent"
-    },
-    {
-     "id": "nav.tasks",
-     "kind": "nav",
-     "label": "My Tasks"
     },
     {
      "id": "nav.tv-display",
@@ -8318,113 +8308,6 @@
    "route": "/config/services",
    "status": "auto",
    "title": "/config/services"
-  },
-  {
-   "elements": [
-    {
-     "id": "config.technicians.btn.new",
-     "kind": "btn",
-     "label": "Create",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.btn.refresh",
-     "kind": "btn",
-     "label": "Refresh",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.btn.submit",
-     "kind": "btn",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.field.calendar_source_id",
-     "kind": "field",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.field.color",
-     "kind": "field",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.field.email",
-     "kind": "field",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.field.identity_document",
-     "kind": "field",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.field.is_active",
-     "kind": "field",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.field.name",
-     "kind": "field",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.field.phone",
-     "kind": "field",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.filter.search",
-     "kind": "filter",
-     "label": "Filter patients by email...",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.tab.availability",
-     "kind": "tab",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.tab.calendars",
-     "kind": "tab",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.tab.details",
-     "kind": "tab",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.tab.exceptions",
-     "kind": "tab",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.tab.preferences",
-     "kind": "tab",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.tab.services",
-     "kind": "tab",
-     "label": "Services",
-     "source": "src/components/config/staff-directory.tsx"
-    },
-    {
-     "id": "config.technicians.tab.signature",
-     "kind": "tab",
-     "source": "src/components/config/staff-directory.tsx"
-    }
-   ],
-   "id": "config.technicians",
-   "inMenu": true,
-   "module": "Business Setup",
-   "permissions": [
-    "TECHNICIANS_VIEW_LIST"
-   ],
-   "route": "/config/technicians",
-   "status": "auto",
-   "title": "Technicians & Operators"
   },
   {
    "elements": [
@@ -20791,13 +20674,11 @@
     }
    ],
    "id": "tasks",
-   "inMenu": true,
-   "permissions": [
-    "TASKS_VIEW_MENU"
-   ],
+   "inMenu": false,
+   "permissions": [],
    "route": "/tasks",
    "status": "auto",
-   "title": "My Tasks"
+   "title": "/tasks"
   },
   {
    "elements": [

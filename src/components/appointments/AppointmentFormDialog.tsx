@@ -30,10 +30,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { API_ROUTES } from '@/constants/routes';
 import { useToast } from '@/hooks/use-toast';
-import { TechnicianPicker } from '@/components/appointments/technician-picker';
 import { StudyOrderPicker } from '@/components/study-orders/study-order-picker';
 import { logStudyOrderAppointmentUpdated } from '@/services/study-orders';
-import { assignAppointmentTechnician } from '@/services/technicians';
 import { useStudyOrderScheduling } from '@/stores/study-order-scheduling-store';
 import { Appointment, Calendar as CalendarType, PatientSession, Quote, QuoteItem, Service, TreatmentSequence, TreatmentSequenceStepStatus, User as UserType } from '@/lib/types';
 import { cn, formatDisplayDate, toLocalISOString } from '@/lib/utils';
@@ -55,7 +53,7 @@ import { AlertTriangle, CalendarDays, Check, ChevronsUpDown, ClipboardList, Cloc
 import { usePatientLedgerSheet } from '@/stores/patient-ledger-sheet-store';
 import { usePatientView } from '@/stores/patient-view-store';
 import { usePermissions } from '@/hooks/usePermissions';
-import { PATIENT_FINANCIAL_VIEW_PERMISSIONS, PATIENTS_PERMISSIONS, SALES_PERMISSIONS, BUSINESS_CONFIG_PERMISSIONS } from '@/constants/permissions';
+import { PATIENT_FINANCIAL_VIEW_PERMISSIONS, PATIENTS_PERMISSIONS, SALES_PERMISSIONS } from '@/constants/permissions';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -189,12 +187,6 @@ export function AppointmentFormDialog({
      */
     const { context: studyOrderContext } = useStudyOrderScheduling();
     const [studyOrderId, setStudyOrderId] = React.useState<string | null>(null);
-    /**
-     * Técnico que ejecuta. Se guarda en un paso aparte, después del upsert: el
-     * flujo de citas es el monolito compartido de la agenda y no escribe esta
-     * columna. Mismo patrón que la orden de estudio.
-     */
-    const [technicianId, setTechnicianId] = React.useState<string | null | undefined>(undefined);
 
     /**
      * Con una operación de agendado en curso, paciente, orden y doctor quedan
@@ -205,8 +197,6 @@ export function AppointmentFormDialog({
      *
      * La salida es "Cancelar operación" en el aviso, que es explícita.
      */
-    const canAssignTechnician = hasPermission(BUSINESS_CONFIG_PERMISSIONS.APPOINTMENT_ASSIGN_TECHNICIAN);
-
     const isStudyOrderLocked = !!studyOrderContext;
     /** El doctor sólo se fija si la orden trae derivador; si no, hay que poder elegirlo. */
     const isDoctorLocked = isStudyOrderLocked && !!studyOrderContext?.doctorId;
@@ -1094,17 +1084,6 @@ export function AppointmentFormDialog({
                     void logStudyOrderAppointmentUpdated(String(editingAppointment.id));
                 }
 
-                // El técnico va en un paso aparte, como la orden: fire-and-forget,
-                // porque la cita ya quedó guardada y esto se puede rehacer desde
-                // el panel de tareas si falla.
-                const savedId = editingAppointment?.id
-                    ?? result.data?.id ?? result.data?.appointment_id ?? result.id ?? result.appointment_id ?? result.appointmentId;
-                // `undefined` = el picker todavía no resolvió, o nadie tocó el
-                // campo: no se manda nada, para no desasignar por guardar rápido.
-                if (canAssignTechnician && savedId && technicianId !== undefined) {
-                    void assignAppointmentTechnician(String(savedId), technicianId)
-                        .catch((error) => console.warn('[technicians] No se pudo asignar el técnico', error));
-                }
                 if (!isEditing && currentUser?.id) {
                     const newId = result.data?.id ?? result.data?.appointment_id ?? result.id ?? result.appointment_id ?? result.appointmentId;
                     if (newId) markLocallyCreated(String(currentUser.id), String(newId));
@@ -1634,17 +1613,6 @@ export function AppointmentFormDialog({
                                         <p className="text-xs text-muted-foreground">{t('createDialog.selectUserFirst')}</p>
                                     )}
                                 </div>
-                                )}
-
-                                {canAssignTechnician && (
-                                    <TechnicianPicker
-                                        // Al editar, el picker consulta y muestra
-                                        // el técnico que la cita ya tiene.
-                                        appointmentId={editingAppointment?.id ? String(editingAppointment.id) : null}
-                                        value={technicianId}
-                                        onChange={setTechnicianId}
-                                        disabled={readOnlyFields?.services}
-                                    />
                                 )}
 
                                 {/* Orden de estudio: al elegirla se cargan sus estudios en la cita. */}
