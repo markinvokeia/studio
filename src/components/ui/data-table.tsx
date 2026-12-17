@@ -99,6 +99,10 @@ interface DataTableProps<TData, TValue> {
   primaryActions?: React.ReactNode;
   /** View controls (e.g. a view-mode toggle) rendered after pagination in the toolbar */
   viewControls?: React.ReactNode;
+  /** Toolbar width below which its controls go icon-only. Raise it on pages with many filters. */
+  toolbarCompactBelow?: number;
+  /** `data-help-id` of the toolbar's filter group. */
+  filtersHelpId?: string;
   /** Override the default initial page size (default: 25 on tablet/desktop, 10 on mobile) */
   initialPageSize?: number;
   /** A `<TableRow>` (or several) rendered in a `<TableFooter>` right after the body —
@@ -191,6 +195,8 @@ export function DataTable<TData, TValue>({
   cardListClassName,
   primaryActions,
   viewControls,
+  toolbarCompactBelow,
+  filtersHelpId,
   initialPageSize,
   footerRow,
   loadError,
@@ -392,6 +398,8 @@ export function DataTable<TData, TValue>({
             endSlot={<DataTablePagination table={table} />}
             primaryActions={primaryActions}
             viewControls={viewControls}
+            compactBelow={toolbarCompactBelow}
+            filtersHelpId={filtersHelpId}
           />
         ) : (
           <div className="flex justify-end">

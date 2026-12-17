@@ -44,6 +44,10 @@ interface DataTableToolbarProps<TData> {
   primaryActions?: React.ReactNode;
   /** View controls (e.g. a view-mode toggle) rendered after pagination, alongside refresh/columns */
   viewControls?: React.ReactNode;
+  /** Toolbar width below which its controls go icon-only. Raise it on pages with many filters. */
+  compactBelow?: number;
+  /** `data-help-id` of the toolbar's filter group. */
+  filtersHelpId?: string;
 }
 
 export function DataTableToolbar<TData>({
@@ -64,11 +68,13 @@ export function DataTableToolbar<TData>({
   endSlot,
   primaryActions,
   viewControls,
+  compactBelow,
+  filtersHelpId,
 }: DataTableToolbarProps<TData>) {
   const t = useTranslations('DataTableToolbar');
   const rootRef = React.useRef<HTMLDivElement>(null);
   /** Too narrow for labels (mobile or a compressed panel): every control goes icon-only. */
-  const compact = useCompactWidth(rootRef);
+  const compact = useCompactWidth(rootRef, compactBelow);
   const createIconOnly = createButtonIconOnly || compact;
   const filterActive = !!filterValue && filterValue !== 'all';
   const helpScope = useHelpScope();
@@ -157,7 +163,7 @@ export function DataTableToolbar<TData>({
         </div>
         {/* Secondary group: filter + extra + endSlot + refresh + columns — wraps below when it
             doesn't fit next to the search, and wraps internally if the row is still too narrow. */}
-        <div className="flex max-w-full flex-wrap items-center gap-2">
+        <div data-help-id={filtersHelpId} className="flex max-w-full flex-wrap items-center gap-2">
           {/* Filter select — icon-only when compact (a dot marks an active filter) */}
           {filterOptions && onFilterChange && (
             <div className="flex">
@@ -193,8 +199,9 @@ export function DataTableToolbar<TData>({
               </Select>
             </div>
           )}
-          {/* Page action buttons — before pagination; they can read the compact mode from context */}
-          {extraButtons && <div className="flex flex-wrap items-center gap-2">{extraButtons}</div>}
+          {/* Page action buttons — before pagination; they can read the compact mode from context.
+              Icon-only they flow with the other controls instead of wrapping as a block. */}
+          {extraButtons && <div className={compact ? 'contents' : 'flex flex-wrap items-center gap-2'}>{extraButtons}</div>}
           {/* Pagination — after the action buttons, before the control buttons */}
           {endSlot}
           {onRefresh && (

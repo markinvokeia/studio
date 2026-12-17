@@ -205,7 +205,7 @@ export default function LabWorkOrdersPage() {
   ], [t]);
 
   const extraButtons = (
-    <div data-help-id="lab-work-orders.section.filters" className="flex flex-wrap items-center gap-2">
+    <>
       {!isBoard && (
         <>
           <LabQuickFilter
@@ -246,7 +246,7 @@ export default function LabWorkOrdersPage() {
         options={SORTS.map((value) => ({ value, label: t(`sort.${value}`) }))}
         onChange={(value) => setSort(value as LabWorkOrderSort)}
       />
-    </div>
+    </>
   );
 
   const leftPanel = (
@@ -266,6 +266,7 @@ export default function LabWorkOrdersPage() {
           <div className="flex min-h-0 flex-1 flex-col gap-3">
             <BoardToolbar
               helpScope="lab-work-orders"
+              filtersHelpId="lab-work-orders.section.filters"
               search={search}
               onSearchChange={(value) => setColumnFilters(value ? [{ id: 'patient_name', value }] : [])}
               searchPlaceholder={t('filters.search')}
@@ -301,6 +302,9 @@ export default function LabWorkOrdersPage() {
             filterValue={due}
             onFilterChange={(value) => { if (value) setDue(value as LabWorkOrderDue | 'all'); }}
             extraButtons={extraButtons}
+            filtersHelpId="lab-work-orders.section.filters"
+            // Son muchos filtros: con el detalle abierto no entran con su texto.
+            toolbarCompactBelow={920}
             columnTranslations={{
               work_order_number: t('columns.number'),
               patient_name: t('columns.patient'),

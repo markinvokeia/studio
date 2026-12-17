@@ -37,7 +37,7 @@ export function LabQuickFilter({ icon: Icon, label, count, active, onToggle, act
       data-help-id={helpId}
       variant={active ? activeVariant : 'outline'}
       size="sm"
-      className="h-9 shrink-0 gap-1.5"
+      className={cn('h-9 shrink-0 gap-1.5', compact && 'min-w-9 px-2')}
       aria-pressed={active}
       aria-label={count ? `${label} (${count})` : label}
       title={label}
@@ -101,7 +101,7 @@ export function LabMoreFilters({ label, clearLabel, count, onClear, children, 'd
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button data-help-id={helpId} variant="outline" size="sm" className="h-9 shrink-0 gap-1.5" aria-label={label} title={label}>
+        <Button data-help-id={helpId} variant="outline" size="sm" className={cn('h-9 shrink-0 gap-1.5', compact && 'min-w-9 px-2')} aria-label={label} title={label}>
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           {!compact && <span>{label}</span>}
           {count > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{count}</span>}

@@ -246,7 +246,7 @@ export default function LabRequestsPage() {
   ], [t]);
 
   const extraButtons = (
-    <div data-help-id="lab-requests.section.filters" className="flex flex-wrap items-center gap-2">
+    <>
       {!isBoard && QUICK.map((quick) => (
         <LabQuickFilter
           key={quick.status}
@@ -300,7 +300,7 @@ export default function LabRequestsPage() {
           <Filter label={t('filters.to')}><DatePickerInput value={to} onChange={setTo} /></Filter>
         </div>
       </LabMoreFilters>
-    </div>
+    </>
   );
 
   const leftPanel = (
@@ -320,6 +320,7 @@ export default function LabRequestsPage() {
           <div className="flex min-h-0 flex-1 flex-col gap-3">
             <BoardToolbar
               helpScope="lab-requests"
+              filtersHelpId="lab-requests.section.filters"
               search={search}
               onSearchChange={(value) => setColumnFilters(value ? [{ id: 'patient_name', value }] : [])}
               searchPlaceholder={t('filters.search')}
@@ -361,6 +362,9 @@ export default function LabRequestsPage() {
             filterValue={status}
             onFilterChange={(value) => { if (value) setStatus(value as StatusFilter); }}
             extraButtons={extraButtons}
+            filtersHelpId="lab-requests.section.filters"
+            // Son muchos filtros: con el detalle abierto no entran con su texto.
+            toolbarCompactBelow={1000}
             columnTranslations={{
               request_number: t('columns.number'),
               received_at: t('columns.received'),

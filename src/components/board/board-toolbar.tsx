@@ -24,6 +24,8 @@ export interface BoardToolbarProps {
     createActions?: React.ReactNode;
     /** Filtros y orden de la página. */
     children?: React.ReactNode;
+    /** `data-help-id` del grupo de filtros. */
+    filtersHelpId?: string;
     /** Pantalla a la que pertenece: los mismos help ids que la barra de su lista. */
     helpScope?: string;
 }
@@ -34,7 +36,7 @@ export interface BoardToolbarProps {
  */
 export function BoardToolbar({
     search, onSearchChange, searchPlaceholder, searchHelp = searchPlaceholder, onRefresh, isRefreshing,
-    onCreate, createLabel, createActions, children, helpScope,
+    onCreate, createLabel, createActions, children, helpScope, filtersHelpId,
 }: BoardToolbarProps) {
     const tToolbar = useTranslations('DataTableToolbar');
     const rootRef = React.useRef<HTMLDivElement>(null);
@@ -72,7 +74,7 @@ export function BoardToolbar({
                     )}
                     {createActions}
                 </div>
-                <div className="flex max-w-full flex-wrap items-center gap-2">
+                <div data-help-id={filtersHelpId} className="flex max-w-full flex-wrap items-center gap-2">
                     {children}
                     <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" onClick={onRefresh} disabled={isRefreshing}
                         aria-label={tToolbar('refresh')} title={tToolbar('refresh')}>

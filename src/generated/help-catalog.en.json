@@ -1,5 +1,5 @@
 {
- "version": "dc17b3cee78c00ef",
+ "version": "2015ee9141ff4bbf",
  "locale": "en",
  "journey": [
   {
@@ -9557,7 +9557,7 @@
      "id": "lab-requests.section.filters",
      "kind": "section",
      "label": "Filters",
-     "source": "src/app/[locale]/lab-requests/page.tsx"
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "Changes to the request; consecutive ones of the same type are shown together.",
@@ -9768,7 +9768,7 @@
      "id": "lab-work-orders.section.filters",
      "kind": "section",
      "label": "Filters",
-     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+     "source": "knowledge/screens/lab-work-orders.json"
     }
    ],
    "id": "lab-work-orders",

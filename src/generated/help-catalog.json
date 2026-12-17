@@ -1,5 +1,5 @@
 {
- "version": "cbd6dcd5b6c5e798",
+ "version": "201b586b4c234a81",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -9652,7 +9652,7 @@
      "id": "lab-requests.section.filters",
      "kind": "section",
      "label": "Filtros",
-     "source": "src/app/[locale]/lab-requests/page.tsx"
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "Cambios de la solicitud; los seguidos del mismo tipo van juntos.",
@@ -9863,7 +9863,7 @@
      "id": "lab-work-orders.section.filters",
      "kind": "section",
      "label": "Filtros",
-     "source": "src/app/[locale]/lab-work-orders/page.tsx"
+     "source": "knowledge/screens/lab-work-orders.json"
     }
    ],
    "id": "lab-work-orders",

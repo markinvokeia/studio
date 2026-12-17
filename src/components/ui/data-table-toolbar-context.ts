@@ -17,20 +17,20 @@ export function useDataTableToolbarCompact(): boolean {
   return React.useContext(DataTableToolbarCompactContext);
 }
 
-/** Below this toolbar width the controls switch to icon-only. */
+/** Below this toolbar width the controls switch to icon-only, unless the page asks for another one. */
 export const TOOLBAR_COMPACT_MAX_WIDTH = 560;
 
 /**
- * Tracks whether the element is narrower than `TOOLBAR_COMPACT_MAX_WIDTH`. Measured before paint
+ * Tracks whether the element is narrower than `maxWidth`. Measured before paint
  * so the labelled layout never flashes on a narrow panel; an unmeasured (0px) element counts as wide.
  */
-export function useCompactWidth(ref: React.RefObject<HTMLElement | null>): boolean {
+export function useCompactWidth(ref: React.RefObject<HTMLElement | null>, maxWidth = TOOLBAR_COMPACT_MAX_WIDTH): boolean {
   const [compact, setCompact] = React.useState(false);
 
   React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = (width: number) => setCompact(width > 0 && width < TOOLBAR_COMPACT_MAX_WIDTH);
+    const update = (width: number) => setCompact(width > 0 && width < maxWidth);
     update(el.getBoundingClientRect().width);
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
@@ -38,7 +38,7 @@ export function useCompactWidth(ref: React.RefObject<HTMLElement | null>): boole
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, maxWidth]);
 
   return compact;
 }
