@@ -11869,7 +11869,7 @@
       "saveDraftShort": "Guardar",
       "submitShort": "Confirmar",
       "submit": "Confirmar orden",
-      "selectedCount": "{count} estudios seleccionados",
+      "selectedCount": "{count, plural, one {# estudio seleccionado} other {# estudios seleccionados}}",
       "textsSection": "Detalles",
       "referringDoctor": "Doctor derivador",
       "doctorSearch": "Buscar doctor…",
@@ -11987,7 +11987,20 @@
       "replacesOrder": "Esta orden sustituye a la {number}: al confirmarla, la {number} se anula y sus citas pasan a esta.",
       "showOriginals": "Ver originales",
       "hideOriginals": "Ocultar originales",
-      "originals": "Originales de WhatsApp"
+      "originals": "Originales de WhatsApp",
+      "loadError": "No se ha podido cargar el formulario.",
+      "loadErrorEdit": "No se ha podido cargar el borrador. No se ha modificado nada.",
+      "missing": {
+        "count": "{count, plural, one {Falta #} other {Faltan #}}",
+        "countLong": "{count, plural, one {Falta # dato para confirmar} other {Faltan # datos para confirmar}}",
+        "title": "Falta para confirmar la orden:",
+        "draftHint": "Puedes guardar el borrador así y completarlo después.",
+        "none": "No falta ningún dato para confirmar la orden.",
+        "legend": "Obligatorio para confirmar. El borrador se puede guardar solo con el paciente.",
+        "doctor": "Doctor derivador, o marcar que no es del sistema",
+        "patientUnfinished": "Terminar el registro del paciente",
+        "doctorUnfinished": "Terminar el registro del doctor"
+      }
     },
     "itemsCountShort": "{count} estudios",
     "rescheduleDialog": {
@@ -12584,6 +12597,19 @@
       "email": "Correo",
       "portal": "Portal",
       "none": "Sin registrar"
+    },
+    "studySearch": {
+      "label": "Buscar estudios",
+      "placeholder": "Buscar un estudio para añadirlo…",
+      "empty": "Ningún estudio coincide con «{query}».",
+      "chosen": "Elegido",
+      "selected": "Estudios elegidos",
+      "goTo": "Ir a {name}",
+      "remove": "Quitar {name}"
+    },
+    "section": {
+      "itemNote": "Indicación (opcional)",
+      "minutes": "{count} min"
     }
   },
   "StudyOrderBooking": {

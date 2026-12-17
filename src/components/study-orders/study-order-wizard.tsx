@@ -35,6 +35,7 @@ import { StudyOrderReviewList, countPendingBlocking } from './study-order-review
 import type { StudyOrderPhotoRead } from './study-order-import-dialog';
 import { useReviewItemActions, type ReviewItemActions } from './use-review-item-actions';
 import { StudyOrderSection } from './study-order-section';
+import { StudyOrderStudySearch } from './study-order-study-search';
 import {
     StudyOrderSummary, labelForDelivery, labelForModifier,
     type StudyOrderSummarySection,
@@ -45,12 +46,14 @@ import { useStudyOrderChatterMode } from '@/hooks/use-study-order-chatter-source
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
 import { usePatientView } from '@/stores/patient-view-store';
+import { getErrorMessage } from '@/lib/error-utils';
 import { cn } from '@/lib/utils';
 import { fetchBookingSedes, type BookingSede } from '@/services/patient-booking';
 import {
     deleteStudyOrderImage,
+    fetchStudyOrder,
+    fetchStudyOrderFormOptions,
     getStudyOrder,
-    getStudyOrderFormOptions,
     studyOrderImageLoader,
     submitStudyOrder,
     uploadStudyOrderImage,
@@ -139,11 +142,19 @@ const saveChatterPref = (open: boolean) => {
 type MissingField = 'patientNameRequired' | 'patientRequired' | 'sedeRequired' | 'channelRequired' | 'frontRequired' | 'backRequired'
     | 'doctorRequired' | 'itemsRequired' | 'patientUnfinished' | 'doctorUnfinished';
 
-/** Faltas que tienen un campo en el paso del paciente: el aviso va debajo de él y no al pie. */
-const FIELD_MISSING: ReadonlySet<MissingField> = new Set<MissingField>([
-    'patientNameRequired', 'patientRequired', 'sedeRequired', 'channelRequired', 'frontRequired', 'backRequired', 'doctorRequired',
-    'patientUnfinished', 'doctorUnfinished',
-]);
+/** Nombre corto de cada dato, para la lista de lo que falta. */
+const MISSING_LABEL = {
+    patientNameRequired: 'submitDialog.missing.patient',
+    patientRequired: 'submitDialog.missing.patient',
+    sedeRequired: 'submitDialog.missing.sede',
+    channelRequired: 'submitDialog.missing.channel',
+    frontRequired: 'submitDialog.missing.front',
+    backRequired: 'submitDialog.missing.back',
+    doctorRequired: 'wizard.missing.doctor',
+    itemsRequired: 'submitDialog.missing.items',
+    patientUnfinished: 'wizard.missing.patientUnfinished',
+    doctorUnfinished: 'wizard.missing.doctorUnfinished',
+} as const satisfies Record<MissingField, string>;
 
 interface SelectionState {
     services: Map<string, StudyOrderCatalogService>;
@@ -218,8 +229,8 @@ export function StudyOrderWizard({
     const onDoctorState = React.useCallback((state: { isDirty: boolean; isPending: boolean }) => {
         doctorFormRef.current = { dirty: state.isDirty, saving: state.isPending };
     }, []);
-    /** Alta que se quiere cancelar con datos escritos: pide confirmación. */
-    const [discardPrompt, setDiscardPrompt] = React.useState<'patient' | 'doctor' | null>(null);
+    /** Alta que se quiere cancelar, u orden que se quiere cerrar, con datos sin guardar: pide confirmación. */
+    const [discardPrompt, setDiscardPrompt] = React.useState<'patient' | 'doctor' | 'order' | null>(null);
     const openPatientView = usePatientView((state) => state.open);
     const patientFormBoxRef = React.useRef<HTMLDivElement>(null);
     const doctorFormBoxRef = React.useRef<HTMLDivElement>(null);
@@ -228,6 +239,9 @@ export function StudyOrderWizard({
     const [options, setOptions] = React.useState<StudyOrderFormOptions | null>(null);
     const [sedes, setSedes] = React.useState<BookingSede[]>([]);
     const [isLoading, setIsLoading] = React.useState(true);
+    /** No se pudo leer el catálogo o el borrador: sin eso no hay formulario que completar ni guardar. */
+    const [loadError, setLoadError] = React.useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = React.useState(0);
     const [isSaving, setIsSaving] = React.useState(false);
     /** Sección a la vista: la marca el riel, la cuenta el pie y desde ella navegan Atrás/Siguiente. */
     const [activeIndex, setActiveIndex] = React.useState(0);
@@ -238,6 +252,8 @@ export function StudyOrderWizard({
     const [error, setError] = React.useState<string | null>(null);
     /** Falta de un dato que bloqueó el guardado: el aviso se va solo en cuanto se completa. */
     const [missing, setMissing] = React.useState<MissingField | null>(null);
+    /** Se quiso confirmar con datos sin completar: se marcan todos a la vez, no de a uno. */
+    const [markAllMissing, setMarkAllMissing] = React.useState(false);
 
     const [patientId, setPatientId] = React.useState('');
     const [patientName, setPatientName] = React.useState('');
@@ -488,6 +504,9 @@ export function StudyOrderWizard({
     const savingRef = React.useRef(false);
     /** Se guardó algo y el formulario sigue abierto (falló una imagen): al cerrar, quien lo abrió recarga. */
     const savedPartiallyRef = React.useRef(false);
+    /** Contenido del formulario recién abierto o recién guardado: contra él se sabe si hay cambios. */
+    const [baseline, setBaseline] = React.useState<string | null>(null);
+    const needsBaselineRef = React.useRef(false);
 
     const resetForm = React.useCallback(() => {
         setAutoFilled({ document: false, phone: false, email: false });
@@ -495,7 +514,8 @@ export function StudyOrderWizard({
         setPatientPhone(''); setPatientEmail(''); setSedeId(''); setChannel(''); setNoBack(false);
         setDeliveryMethods([]); setClinicalNotes(''); setTexts({});
         setSelection({ ...EMPTY_SELECTION, services: new Map() });
-        setLoadedNumber(''); setError(null); setMissing(null); setActiveIndex(0);
+        setLoadedNumber(''); setError(null); setMissing(null); setMarkAllMissing(false); setActiveIndex(0);
+        setLoadError(null); setBaseline(null); needsBaselineRef.current = false;
         setDoctorId(''); setDoctorName(''); setWithoutDoctor(false); setReferringDoctorName('');
         setSourceIntakeId(''); setOriginals(null); setShowOriginals(false); clearOriginalFocus();
         setReviewItems([]); setReplacesOrderNumber(null);
@@ -514,17 +534,24 @@ export function StudyOrderWizard({
         setShowChatter(!!orderId && readChatterPref());
 
         void (async () => {
-            const [formOptions, sedeList] = await Promise.all([
-                getStudyOrderFormOptions(),
+            // Si el borrador no se puede leer no se abre el formulario: vacío, guardarlo lo pisaría.
+            const loaded = await Promise.all([
+                fetchStudyOrderFormOptions(),
                 fetchBookingSedes(),
-            ]);
-            if (cancelled) return;
+                orderId ? fetchStudyOrder(orderId) : null,
+            ]).catch((err: unknown) => {
+                if (!cancelled) {
+                    setLoadError(getErrorMessage(err));
+                    setIsLoading(false);
+                }
+                return null;
+            });
+            if (cancelled || !loaded) return;
+            const [formOptions, sedeList, order] = loaded;
             setOptions(formOptions);
             setSedes(sedeList);
 
             if (orderId) {
-                const order = await getStudyOrder(orderId);
-                if (cancelled) return;
                 if (order) {
                     setLoadedNumber(order.order_number);
                     setPatientId(order.patient_id ?? '');
@@ -616,11 +643,47 @@ export function StudyOrderWizard({
                 setOriginals(localPhotoFiles(photoRead));
                 setShowOriginals(isWideScreen());
             }
+            needsBaselineRef.current = true;
             setIsLoading(false);
         })();
 
         return () => { cancelled = true; };
-    }, [open, orderId, photoRead, resetForm]);
+    }, [open, orderId, photoRead, resetForm, loadAttempt]);
+
+    /** Todo lo que la persona puede cambiar, menos las imágenes (esas se comparan por su cuenta). */
+    const formContent = React.useMemo(() => JSON.stringify([
+        patientId, patientName, patientDocument, patientPhone, patientEmail, sedeId, channel, noBack,
+        [...deliveryMethods].sort(), clinicalNotes,
+        Object.entries(texts).filter(([, value]) => value.trim()).sort(([a], [b]) => a.localeCompare(b)),
+        [...selection.services.keys()].sort(), selection.itemModifiers, selection.itemNotes,
+        selection.sectionModifiers, selection.teeth,
+        doctorId, withoutDoctor, referringDoctorName,
+    ]), [patientId, patientName, patientDocument, patientPhone, patientEmail, sedeId, channel, noBack,
+        deliveryMethods, clinicalNotes, texts, selection, doctorId, withoutDoctor, referringDoctorName]);
+    React.useEffect(() => {
+        if (!needsBaselineRef.current || isLoading) return;
+        needsBaselineRef.current = false;
+        setBaseline(formContent);
+    }, [isLoading, formContent]);
+    /** Hay algo que se perdería al cerrar. Lo leído de una foto todavía no está guardado en ningún lado. */
+    const isDirty = open && !isLoading && baseline !== null
+        && (baseline !== formContent || Object.values(pendingImages).some(Boolean) || (fromPhoto && !createdId));
+    const hasUnsavedChanges = React.useCallback(
+        () => isDirty
+            || (createPatient.open && patientFormRef.current.dirty)
+            || (createDoctor.open && doctorFormRef.current.dirty),
+        [isDirty, createPatient.open, createDoctor.open],
+    );
+
+    // Recargar o cerrar la pestaña: el navegador pide confirmación.
+    React.useEffect(() => {
+        if (!open) return;
+        const onBeforeUnload = (event: BeforeUnloadEvent) => {
+            if (hasUnsavedChanges() || savingRef.current) event.preventDefault();
+        };
+        window.addEventListener('beforeunload', onBeforeUnload);
+        return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    }, [open, hasUnsavedChanges]);
 
     /** Cada punto pendiente, en su paso y sobre el elemento donde está el dato. */
     const reviewTargets = React.useMemo(() => resolveReviewTargets(effectiveReviewItems, options, fromPhoto), [effectiveReviewItems, options, fromPhoto]);
@@ -818,36 +881,6 @@ export function StudyOrderWizard({
     const isLast = activeIndex >= steps.length - 1;
     const totalSelected = selection.services.size;
 
-    /**
-     * Estado de un paso, para pintar el riel de la izquierda.
-     *
-     *   done       verde  — la sección tiene al menos un estudio elegido
-     *   incomplete rojo   — hay datos huérfanos: piezas, modificadores o texto
-     *                       cargados pero ningún estudio en esa sección. Es
-     *                       decirle a la clínica dónde mirar sin decirle qué
-     *                       hacer, y el backend guardaría la región sin línea.
-     *   empty      gris   — todavía no se tocó
-     */
-    const stepState = React.useCallback((s: Step): 'done' | 'incomplete' | 'empty' => {
-        if (s.kind === 'patient') {
-            if (patientName.trim()) return 'done';
-            // Sólo se marca en rojo cuando ya hay algo pedido: si no, todo el
-            // riel arrancaría en rojo apenas se abre el asistente.
-            return totalSelected > 0 ? 'incomplete' : 'empty';
-        }
-        if (s.kind === 'review') {
-            if (totalSelected === 0) return 'empty';
-            return patientName.trim() ? 'done' : 'incomplete';
-        }
-        const code = s.section.code;
-        if ((selectedIdsBySection.get(code) ?? []).length > 0) return 'done';
-        const hasTeeth = (selection.teeth[code] ?? []).length > 0;
-        const hasSectionMods = Object.values(selection.sectionModifiers[code] ?? {}).some((v) => v.length > 0);
-        const hasTexts = (textsBySection.get(code) ?? []).some((o) => (texts[o.code] ?? '').trim());
-        return hasTeeth || hasSectionMods || hasTexts ? 'incomplete' : 'empty';
-    }, [patientName, totalSelected, selectedIdsBySection, selection.teeth, selection.sectionModifiers, textsBySection, texts]);
-
-
     /** Suelta el bloqueo del seguimiento cuando el scroll pedido se detiene. */
     const releaseSpySoon = React.useCallback(() => {
         const lock = spyLockRef.current;
@@ -924,9 +957,12 @@ export function StudyOrderWizard({
     React.useEffect(() => {
         if (errorRevealTick === 0) return;
         const frame = window.requestAnimationFrame(() => {
-            const root = scrollRef.current;
+            // El padre incluye el buscador de estudios, que queda fijo sobre el documento.
+            const root = scrollRef.current?.parentElement;
             const field = missing ? root?.querySelector<HTMLElement>(`[data-missing-field="${missing}"]`) : null;
             const target = field ?? errorRef.current;
+            // Si todavía dura el salto a otra sección, el riel tiene que volver a seguir al documento.
+            spyLockRef.current.locked = false;
             target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             field?.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled])')
                 ?.focus({ preventScroll: true });
@@ -940,9 +976,14 @@ export function StudyOrderWizard({
      * El campo que bloqueó el guardado se pinta como los inválidos de los formularios (FormLabel /
      * FormControl / FormMessage): etiqueta y borde en rojo, y el aviso debajo.
      */
-    const isMissing = (...keys: MissingField[]) => !!missing && keys.includes(missing);
-    const renderMissing = (...keys: MissingField[]) => isMissing(...keys) && error
-        ? <p className="text-sm font-medium text-destructive" role="alert">{error}</p>
+    const findMissing = (...keys: MissingField[]) => keys.find((key) => key === missing || (markAllMissing && missingToConfirm.includes(key)));
+    const isMissing = (...keys: MissingField[]) => !!findMissing(...keys);
+    const missingText = (...keys: MissingField[]) => {
+        const key = findMissing(...keys);
+        return key ? t(`validation.${key}`) : null;
+    };
+    const renderMissing = (...keys: MissingField[]) => isMissing(...keys)
+        ? <p className="text-sm font-medium text-destructive" role="alert">{missingText(...keys)}</p>
         : null;
 
     // ── Handlers de selección ────────────────────────────────────────────────
@@ -1049,20 +1090,54 @@ export function StudyOrderWizard({
         }
     }, [missing, missingFilled]);
 
-    /** Lo primero que falta para guardar el borrador o, con `toSubmit`, para confirmar la orden. */
-    const firstMissing = React.useCallback((toSubmit: boolean): MissingField | undefined => {
+    /**
+     * Lo que falta para guardar el borrador o, con `toSubmit`, para confirmar la orden; en el orden
+     * del formulario.
+     */
+    const listMissing = React.useCallback((toSubmit: boolean): MissingField[] => {
         // Un alta a medio cargar no se guarda con la orden: se perdería sin avisar.
-        const required: MissingField[] = ['patientUnfinished', 'doctorUnfinished'];
-        if (isClinicOrder) {
-            required.push('patientRequired');
-            // Lo demás se puede dejar para después, pero no más allá de confirmar (el backend
-            // también lo exige): el borrador se guarda incompleto.
-            if (toSubmit) required.push('sedeRequired', 'channelRequired', 'frontRequired', 'backRequired', 'doctorRequired', 'itemsRequired');
-        } else {
-            required.push('patientNameRequired', 'itemsRequired');
-        }
-        return required.find((key) => !missingFilled[key]);
+        const required: MissingField[] = ['doctorUnfinished'];
+        // Lo demás se puede dejar para después, pero no más allá de confirmar (el backend
+        // también lo exige): el borrador se guarda incompleto.
+        if (isClinicOrder && toSubmit && missingFilled.doctorUnfinished) required.push('doctorRequired');
+        required.push('patientUnfinished');
+        if (missingFilled.patientUnfinished) required.push(isClinicOrder ? 'patientRequired' : 'patientNameRequired');
+        if (isClinicOrder && toSubmit) required.push('sedeRequired', 'channelRequired', 'frontRequired', 'backRequired');
+        if (!isClinicOrder || toSubmit) required.push('itemsRequired');
+        return required.filter((key) => !missingFilled[key]);
     }, [isClinicOrder, missingFilled]);
+    const missingToConfirm = listMissing(true);
+    /** Los que están en "Datos del paciente": todos menos los estudios. */
+    const missingInPatientStep = missingToConfirm.filter((key) => key !== 'itemsRequired').length;
+
+    /**
+     * Estado de un paso, para pintar el riel de la izquierda.
+     *
+     *   done       verde  — la sección tiene al menos un estudio elegido; en los datos del paciente
+     *                       y en el resumen, no falta nada para confirmar
+     *   pending    ámbar  — empezado, pero le faltan datos para confirmar (el borrador se guarda igual)
+     *   incomplete rojo   — hay datos huérfanos: piezas, modificadores o texto
+     *                       cargados pero ningún estudio en esa sección. Es
+     *                       decirle a la clínica dónde mirar sin decirle qué
+     *                       hacer, y el backend guardaría la región sin línea.
+     *   empty      gris   — todavía no se tocó
+     */
+    const stepState = (s: Step): 'done' | 'pending' | 'incomplete' | 'empty' => {
+        if (s.kind !== 'section') {
+            const left = s.kind === 'patient' ? missingInPatientStep : missingToConfirm.length;
+            if (left === 0) return 'done';
+            if (patientName.trim()) return 'pending';
+            // Sólo se marca en rojo cuando ya hay algo pedido: si no, todo el
+            // riel arrancaría en rojo apenas se abre el asistente.
+            return totalSelected > 0 ? 'incomplete' : 'empty';
+        }
+        const code = s.section.code;
+        if ((selectedIdsBySection.get(code) ?? []).length > 0) return 'done';
+        const hasTeeth = (selection.teeth[code] ?? []).length > 0;
+        const hasSectionMods = Object.values(selection.sectionModifiers[code] ?? {}).some((v) => v.length > 0);
+        const hasTexts = (textsBySection.get(code) ?? []).some((o) => (texts[o.code] ?? '').trim());
+        return hasTeeth || hasSectionMods || hasTexts ? 'incomplete' : 'empty';
+    };
 
     const failMissing = React.useCallback((key: MissingField) => {
         setError(t(`validation.${key}`));
@@ -1077,17 +1152,19 @@ export function StudyOrderWizard({
             missingShownRef.current = false;
             return;
         }
-        if (!showMissing || missingShownRef.current) return;
+        if (!showMissing || loadError || missingShownRef.current) return;
         missingShownRef.current = true;
-        const key = firstMissing(true);
-        if (key) failMissing(key);
-    }, [open, showMissing, isLoading, firstMissing, failMissing]);
+        if (missingToConfirm.length === 0) return;
+        setMarkAllMissing(true);
+        failMissing(missingToConfirm[0]);
+    }, [open, showMissing, isLoading, loadError, missingToConfirm, failMissing]);
 
     /** Confirmar: primero se marca lo que falta; la pregunta aparece cuando la orden está completa. */
     const requestSubmit = () => {
-        const key = firstMissing(true);
-        if (key) failMissing(key);
-        else setConfirmSubmit(true);
+        if (missingToConfirm.length > 0) {
+            setMarkAllMissing(true);
+            failMissing(missingToConfirm[0]);
+        } else setConfirmSubmit(true);
     };
 
     const reloadSedes = async () => {
@@ -1100,7 +1177,7 @@ export function StudyOrderWizard({
         if (savingRef.current) return;
         setError(null);
         setMissing(null);
-        const missingKey = firstMissing(submitAfterSave);
+        const missingKey = listMissing(submitAfterSave)[0];
         if (missingKey) return failMissing(missingKey);
 
         // Carga asistida: lo rojo (ilegible) no se guarda sin corregirlo o darlo por revisado; lo
@@ -1127,6 +1204,7 @@ export function StudyOrderWizard({
             const saved = await upsertStudyOrder(buildPayload());
             if (isCreating) setCreatedId(saved.id);
             savedPartiallyRef.current = true;
+            setBaseline(formContent);
 
             // Las imágenes van después de la orden (necesitan su id). Si una falla, la orden ya está
             // guardada: se avisa y guardar de nuevo reintenta solo lo que falta.
@@ -1177,17 +1255,37 @@ export function StudyOrderWizard({
             savingRef.current = false;
             setIsSaving(false);
         }
-    }, [firstMissing, failMissing, buildPayload, toast, t, onSaved, onOpenChange,
+    }, [listMissing, failMissing, buildPayload, formContent, toast, t, onSaved, onOpenChange,
         isCreating, isClinicOrder, patientName, withoutDoctor, pendingImages, changeImage,
         fromPhoto, effectiveReviewItems, goToNextMark]);
 
-    /** Mientras guarda no se cierra. Si la orden quedó creada sin todas sus imágenes, se abre igual. */
-    const handleOpenChange = React.useCallback((next: boolean) => {
-        if (!next && (savingRef.current || patientFormRef.current.saving || doctorFormRef.current.saving)) return;
-        if (!next && createdId) onSaved?.({ id: createdId, patientName: patientName.trim() });
-        else if (!next && orderId && savedPartiallyRef.current) onSaved?.();
-        onOpenChange(next);
-    }, [createdId, orderId, onSaved, onOpenChange, patientName]);
+    /** Si la orden quedó creada sin todas sus imágenes, se abre igual. */
+    const closeWizard = () => {
+        if (createdId) onSaved?.({ id: createdId, patientName: patientName.trim() });
+        else if (orderId && savedPartiallyRef.current) onSaved?.();
+        onOpenChange(false);
+    };
+    /** Mientras guarda no se cierra; con cambios sin guardar, primero se pregunta. */
+    const handleOpenChange = (next: boolean) => {
+        if (next) return onOpenChange(true);
+        if (savingRef.current || patientFormRef.current.saving || doctorFormRef.current.saving) return;
+        if (hasUnsavedChanges()) setDiscardPrompt('order');
+        else closeWizard();
+    };
+
+    /** Lleva hasta un estudio elegido: ahí están sus opciones y su indicación. */
+    const revealService = (service: StudyOrderCatalogService) => {
+        // Después del render: al elegirlo, la tarjeta crece con sus opciones.
+        window.requestAnimationFrame(() => {
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            spyLockRef.current.locked = false;
+            scrollRef.current?.querySelector(`#${CSS.escape(`svc-${service.id}`)}`)
+                ?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        });
+    };
+    const catalogSections = options?.sections ?? [];
+    /** Hay formulario a la vista: sin él no se ofrece guardar ni avanzar. */
+    const hasForm = !isLoading && !loadError && steps.length > 2;
 
     /**
      * Lo leído que no corresponde a ningún campo del formulario (fecha de la orden, un texto
@@ -1606,7 +1704,7 @@ export function StudyOrderWizard({
 
                 {/* Cuerpo: riel de secciones a la izquierda, contenido a la derecha */}
                 <div className="relative flex min-h-0 flex-1 overflow-hidden">
-                    {!isLoading && steps.length > 2 && !originalsMaximized && (
+                    {hasForm && !originalsMaximized && (
                         <>
                         {/* Fondo que cierra el cajón al tocar fuera. Sólo en mobile. */}
                         {isRailOpen && (
@@ -1668,6 +1766,8 @@ export function StudyOrderWizard({
                                 const reviewCount = stepReviewItems.length;
                                 const reviewIsError = reviewLevelOf(stepReviewItems) === 'error';
                                 const state = stepState(s);
+                                const missingCount = s.kind === 'patient' ? missingInPatientStep
+                                    : s.kind === 'review' ? missingToConfirm.length : 0;
                                 const isCurrent = index === activeIndex;
                                 return (
                                     <button
@@ -1686,11 +1786,12 @@ export function StudyOrderWizard({
                                                 : 'hover:bg-primary/10',
                                         )}
                                     >
-                                        {/* Punto de estado: verde hecho, rojo incompleto, gris sin tocar */}
+                                        {/* Punto de estado: verde hecho, ámbar le falta algo, rojo incompleto, gris sin tocar */}
                                         <span
                                             className={cn(
                                                 'mt-1.5 h-2.5 w-2.5 flex-none rounded-full',
                                                 state === 'done' && 'bg-emerald-500',
+                                                state === 'pending' && 'bg-amber-500',
                                                 state === 'incomplete' && 'bg-destructive',
                                                 state === 'empty' && 'bg-muted-foreground/30',
                                             )}
@@ -1702,6 +1803,7 @@ export function StudyOrderWizard({
                                                 'line-clamp-2 flex-1 text-sm leading-snug',
                                                 isCurrent && 'font-semibold',
                                                 state === 'done' && 'text-emerald-600 dark:text-emerald-400',
+                                                state === 'pending' && 'text-foreground',
                                                 state === 'incomplete' && 'text-destructive',
                                                 state === 'empty' && 'text-muted-foreground',
                                             )}
@@ -1721,6 +1823,20 @@ export function StudyOrderWizard({
                                                 <ListChecks className="h-3 w-3" aria-hidden="true" />
                                                 {reviewCount}
                                                 <span className="sr-only">{t('review.pendingCount', { count: reviewCount })}</span>
+                                            </span>
+                                        )}
+                                        {missingCount > 0 && (
+                                            <span
+                                                className={cn(
+                                                    'mt-0.5 flex-none whitespace-nowrap rounded-full border px-1.5 text-[10px] font-medium leading-4 tabular-nums',
+                                                    markAllMissing
+                                                        ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                                                        : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+                                                )}
+                                                title={t('wizard.missing.countLong', { count: missingCount })}
+                                            >
+                                                <span aria-hidden="true">{t('wizard.missing.count', { count: missingCount })}</span>
+                                                <span className="sr-only">{t('wizard.missing.countLong', { count: missingCount })}</span>
                                             </span>
                                         )}
                                         {count > 0 && (
@@ -1775,13 +1891,24 @@ export function StudyOrderWizard({
                         />
                     ) : null}
                 >
+                {hasForm && (
+                    <StudyOrderStudySearch
+                        sections={catalogSections}
+                        selected={Array.from(selection.services.values())}
+                        onToggle={handleToggleService}
+                        onReveal={revealService}
+                        disabled={isSaving}
+                        invalid={isMissing('itemsRequired')}
+                        error={renderMissing('itemsRequired')}
+                    />
+                )}
                 {/* Abajo deja lugar para el botón flotante del riel mientras se muestra. */}
                 <div
                     ref={setScrollContainer}
                     className={cn(
                         'min-h-0 flex-1 overflow-y-auto px-4 sm:px-5',
-                        (isLoading || steps.length <= 2) && 'pt-4 sm:pt-5',
-                        steps.length > 2
+                        !hasForm && 'pt-4 sm:pt-5',
+                        hasForm
                             ? (railIsDrawerUpToLg ? 'pb-20 lg:pb-5' : 'pb-20 sm:pb-5')
                             : 'pb-4 sm:pb-5',
                     )}
@@ -1791,6 +1918,15 @@ export function StudyOrderWizard({
                             <Skeleton className="h-10 w-full" />
                             <Skeleton className="h-24 w-full" />
                             <Skeleton className="h-40 w-full" />
+                        </div>
+                    ) : loadError ? (
+                        <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center" role="alert">
+                            <CircleAlert className="h-8 w-8 text-destructive" aria-hidden="true" />
+                            <div className="space-y-1">
+                                <p className="font-medium">{t(orderId ? 'wizard.loadErrorEdit' : 'wizard.loadError')}</p>
+                                <p className="break-words text-sm text-muted-foreground">{loadError}</p>
+                            </div>
+                            <Button type="button" variant="outline" onClick={() => setLoadAttempt((n) => n + 1)}>{t('board.retry')}</Button>
                         </div>
                     ) : steps.length <= 2 ? (
                         // Sin secciones no hay nada que pedir: pasa cuando el catálogo
@@ -1848,9 +1984,16 @@ export function StudyOrderWizard({
                                             {renderStepReview(PATIENT_STEP)}
 
                                             {isClinicOrder && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    <span className="text-destructive" aria-hidden="true">*</span> {t('wizard.missing.legend')}
+                                                </p>
+                                            )}
+
+                                            {isClinicOrder && (
                                                 <div className="space-y-2" data-missing-field="doctorRequired">
                                                     <Label className={cn('flex items-center gap-1.5 text-sm font-semibold', isMissing('doctorRequired') && 'text-destructive')}>
                                                         {t('form.referringDoctor')}
+                                                        <span className="text-destructive" aria-hidden="true">*</span>
                                                         {fromPhoto && <ReviewFlag items={reviewTargets.patientFields.get('doctor')} />}
                                                     </Label>
                                                     {createDoctor.open ? (
@@ -2113,6 +2256,7 @@ export function StudyOrderWizard({
                                                 <div className="space-y-1.5" data-missing-field="sedeRequired">
                                                     <Label htmlFor="so-sede" className={cn('flex items-center gap-1.5', isMissing('sedeRequired') && 'text-destructive')}>
                                                         {t('form.preferredSede')}
+                                                        {isClinicOrder && <span className="text-destructive" aria-hidden="true">*</span>}
                                                     </Label>
                                                     {/* Radix avisa '' cuando cambian las opciones: no es una elección. */}
                                                     <Select value={sedeId} onValueChange={(next) => { if (next) setSedeId(next); }} disabled={isSaving}>
@@ -2146,6 +2290,7 @@ export function StudyOrderWizard({
                                                     <div className="space-y-1.5" data-missing-field="channelRequired">
                                                         <Label htmlFor="so-channel" className={cn('flex items-center gap-1.5', isMissing('channelRequired') && 'text-destructive')}>
                                                             {t('channel.label')}
+                                                            <span className="text-destructive" aria-hidden="true">*</span>
                                                         </Label>
                                                         <Select
                                                             value={channel}
@@ -2181,10 +2326,10 @@ export function StudyOrderWizard({
                                                         pending={pendingImages}
                                                         onChange={changeImage}
                                                         frontRequired
-                                                        frontError={isMissing('frontRequired') ? error : null}
+                                                        frontError={missingText('frontRequired')}
                                                         noBack={noBack}
                                                         onNoBackChange={setNoBack}
-                                                        backError={isMissing('backRequired') ? error : null}
+                                                        backError={missingText('backRequired')}
                                                         disabled={isSaving}
                                                     />
                                                 </div>
@@ -2265,6 +2410,32 @@ export function StudyOrderWizard({
                                                     className="rounded-lg border p-3 sm:p-4"
                                                 />
                                             )}
+                                            {missingToConfirm.length > 0 ? (
+                                                <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm sm:p-4">
+                                                    <p className="flex items-center gap-2 font-medium">
+                                                        <CircleAlert className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                                                        {t('wizard.missing.title')}
+                                                    </p>
+                                                    <ul className="mt-2 flex flex-wrap gap-2">
+                                                        {missingToConfirm.map((key) => (
+                                                            <li key={key}>
+                                                                <Button type="button" variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal py-1 text-left" onClick={() => failMissing(key)}>
+                                                                    {t(MISSING_LABEL[key])}
+                                                                    <ArrowRight className="ml-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                                                </Button>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                    {listMissing(false).length === 0 && (
+                                                        <p className="mt-2 text-xs text-muted-foreground">{t('wizard.missing.draftHint')}</p>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <p className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm">
+                                                    <CircleCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                                                    {t('wizard.missing.none')}
+                                                </p>
+                                            )}
                                             <StudyOrderSummary
                                                 patientName={patientName}
                                                 patientDocument={patientDocument}
@@ -2285,7 +2456,8 @@ export function StudyOrderWizard({
                         </div>
                     )}
 
-                    {error && !(missing && FIELD_MISSING.has(missing)) && (
+                    {/* Lo que falta se avisa junto a su campo; acá, el resto de los errores. */}
+                    {error && !missing && (
                         <p ref={errorRef} className="mx-auto mt-4 max-w-5xl text-sm text-destructive" role="alert">{error}</p>
                     )}
                 </div>
@@ -2317,19 +2489,21 @@ export function StudyOrderWizard({
                         variant="ghost"
                         className="shrink-0 px-3 sm:px-4"
                         onClick={() => goTo(activeIndex - 1)}
-                        disabled={isFirst || isSaving || isLoading}
+                        disabled={isFirst || isSaving || !hasForm}
                         title={t('wizard.back')}
                     >
                         <ArrowUp className="h-4 w-4 sm:mr-2" aria-hidden="true" />
                         <span className="sr-only sm:not-sr-only">{t('wizard.back')}</span>
                     </Button>
 
-                    <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">
-                        {activeIndex + 1} / {steps.length}
-                    </span>
+                    {hasForm && (
+                        <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">
+                            {activeIndex + 1} / {steps.length}
+                        </span>
+                    )}
 
                     <div className="flex items-center gap-2">
-                        {isLast ? (
+                        {!hasForm ? null : isLast ? (
                             <>
                                 <Button variant={isCreating ? 'default' : 'outline'} onClick={() => void handleSave(false)} disabled={isSaving}>
                                     {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -2339,7 +2513,7 @@ export function StudyOrderWizard({
                                 {/* Toda orden nace en borrador (RF-04): se confirma después, al revisarla. */}
                                 {!isCreating && <Button
                                     onClick={requestSubmit}
-                                    disabled={isSaving || totalSelected === 0 || blockingPending > 0}
+                                    disabled={isSaving || blockingPending > 0}
                                     title={blockingPending > 0 ? t('review.submitBlocked', { count: blockingPending }) : undefined}
                                 >
                                     <Send className="mr-2 h-4 w-4" />
@@ -2350,12 +2524,10 @@ export function StudyOrderWizard({
                         ) : (
                             <>
                                 {/* Todo está en la misma página: el borrador se guarda desde cualquier sección. */}
-                                {!isLoading && steps.length > 2 && (
-                                    <Button variant="outline" className="px-3 sm:px-4" onClick={() => void handleSave(false)} loading={isSaving}>
-                                        <span className="sm:hidden">{t('form.saveDraftShort')}</span>
-                                        <span className="hidden sm:inline">{t('form.saveDraft')}</span>
-                                    </Button>
-                                )}
+                                <Button variant="outline" className="px-3 sm:px-4" onClick={() => void handleSave(false)} loading={isSaving}>
+                                    <span className="sm:hidden">{t('form.saveDraftShort')}</span>
+                                    <span className="hidden sm:inline">{t('form.saveDraft')}</span>
+                                </Button>
                                 <Button
                                     variant="ghost"
                                     className="px-3 sm:px-4"
@@ -2366,7 +2538,7 @@ export function StudyOrderWizard({
                                     <Check className="h-4 w-4 sm:mr-2" aria-hidden="true" />
                                     <span className="sr-only sm:not-sr-only">{t('wizard.skipToReview')}</span>
                                 </Button>
-                                <Button onClick={() => goTo(activeIndex + 1)} disabled={isSaving || isLoading}>
+                                <Button onClick={() => goTo(activeIndex + 1)} disabled={isSaving}>
                                     {t('wizard.next')}
                                     <ArrowDown className="ml-2 h-4 w-4" />
                                 </Button>
@@ -2425,7 +2597,8 @@ export function StudyOrderWizard({
                         <AlertDialogAction
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             onClick={() => {
-                                if (discardPrompt === 'doctor') closeDoctorForm();
+                                if (discardPrompt === 'order') closeWizard();
+                                else if (discardPrompt === 'doctor') closeDoctorForm();
                                 else closePatientForm();
                                 setDiscardPrompt(null);
                             }}

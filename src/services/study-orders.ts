@@ -119,7 +119,8 @@ export interface StudyOrdersResponse {
     total: number;
 }
 
-export async function getStudyOrders(params: GetStudyOrdersParams): Promise<StudyOrdersResponse> {
+/** Una página de la lista. Si falla, lanza el error: quien la muestra tiene que distinguirlo de una lista vacía. */
+export async function fetchStudyOrders(params: GetStudyOrdersParams, signal?: AbortSignal): Promise<StudyOrdersResponse> {
     const query: Record<string, string> = { scope: params.scope };
 
     if (params.boardStatus) query.board_status = params.boardStatus;
@@ -137,41 +138,59 @@ export async function getStudyOrders(params: GetStudyOrdersParams): Promise<Stud
     if (params.page) query.page = String(params.page);
     if (params.limit) query.limit = String(params.limit);
 
+    const raw = await api.get(API_ROUTES.STUDY_ORDERS.LIST, query, undefined, { signal });
+    const { data, total } = unwrap<StudyOrderListItem[]>(raw);
+    return { items: Array.isArray(data) ? data : [], total };
+}
+
+/** Como `fetchStudyOrders`, para listados secundarios (selectores, fichas): si falla, queda vacío. */
+export async function getStudyOrders(params: GetStudyOrdersParams): Promise<StudyOrdersResponse> {
     try {
-        const raw = await api.get(API_ROUTES.STUDY_ORDERS.LIST, query);
-        const { data, total } = unwrap<StudyOrderListItem[]>(raw);
-        return { items: Array.isArray(data) ? data : [], total };
+        return await fetchStudyOrders(params);
     } catch (error) {
-        // Un listado que falla no debe romper la pantalla: se muestra vacía.
         console.error('Failed to fetch study orders:', error);
         return { items: [], total: 0 };
     }
 }
 
+/** El detalle de una orden. Si falla, lanza el error. */
+export async function fetchStudyOrder(id: string): Promise<StudyOrder> {
+    const raw = await api.get(API_ROUTES.STUDY_ORDERS.DETAIL, { id });
+    const { data } = unwrap<StudyOrder | null>(raw);
+    if (!data?.id) throw new Error('El servidor no devolvió la orden');
+    return data;
+}
+
+/** Como `fetchStudyOrder`, pero null si falla. No usar para llenar un formulario que después se guarda. */
 export async function getStudyOrder(id: string): Promise<StudyOrder | null> {
     try {
-        const raw = await api.get(API_ROUTES.STUDY_ORDERS.DETAIL, { id });
-        return unwrap<StudyOrder>(raw).data;
+        return await fetchStudyOrder(id);
     } catch (error) {
         console.error('Failed to fetch study order:', error);
         return null;
     }
 }
 
+const EMPTY_FORM_OPTIONS: StudyOrderFormOptions = {
+    sections: [], modifiers: [], texts: [], region_groups: [], delivery: [],
+};
+
 /**
  * Catálogo del formulario. Cambia sólo cuando la clínica agrega una opción, así
- * que la pantalla lo pide una vez y lo mantiene en memoria.
+ * que la pantalla lo pide una vez y lo mantiene en memoria. Si falla, lanza el error.
  */
+export async function fetchStudyOrderFormOptions(): Promise<StudyOrderFormOptions> {
+    const raw = await api.get(API_ROUTES.STUDY_ORDERS.OPTIONS);
+    return { ...EMPTY_FORM_OPTIONS, ...unwrap<StudyOrderFormOptions>(raw).data };
+}
+
+/** Como `fetchStudyOrderFormOptions`, pero vacío si falla: alcanza para traducir códigos en el detalle. */
 export async function getStudyOrderFormOptions(): Promise<StudyOrderFormOptions> {
-    const empty: StudyOrderFormOptions = {
-        sections: [], modifiers: [], texts: [], region_groups: [], delivery: [],
-    };
     try {
-        const raw = await api.get(API_ROUTES.STUDY_ORDERS.OPTIONS);
-        return { ...empty, ...unwrap<StudyOrderFormOptions>(raw).data };
+        return await fetchStudyOrderFormOptions();
     } catch (error) {
         console.error('Failed to fetch study order form options:', error);
-        return empty;
+        return EMPTY_FORM_OPTIONS;
     }
 }
 
@@ -194,7 +213,7 @@ export async function submitStudyOrder(id: string, options?: { withoutDoctor?: b
 }
 
 export async function cancelStudyOrder(id: string, reason: string): Promise<StudyOrder> {
-    const raw = await api.post(API_ROUTES.STUDY_ORDERS.CANCEL, { id, reason });
+    const raw = await api.post(API_ROUTES.STUDY_ORDERS.CANCEL, { id, reason }, undefined, undefined, { timeoutMs: REQUEST_TIMEOUT_MS.mutation });
     return unwrap<StudyOrder>(raw).data;
 }
 
@@ -215,6 +234,10 @@ export interface GetStudyOrderBoardParams {
     source?: StudyOrderOrigin;
     channel?: StudyOrderChannelFilter;
     search?: string;
+    sedeId?: string;
+    /** Confirmadas desde / hasta (yyyy-MM-dd). Con fecha, los borradores no salen. */
+    dateFrom?: string;
+    dateTo?: string;
     assigned?: StudyOrderAssignedFilter;
     /** Orden dentro de cada columna. Sin valor, por prioridad. */
     sort?: StudyOrderBoardSort;
@@ -236,6 +259,9 @@ export async function getStudyOrderBoard(params: GetStudyOrderBoardParams): Prom
     if (params.source) query.source = params.source;
     if (params.channel) query.channel = params.channel;
     if (params.search) query.q = params.search;
+    if (params.sedeId) query.sede_id = params.sedeId;
+    if (params.dateFrom) query.date_from = params.dateFrom;
+    if (params.dateTo) query.date_to = params.dateTo;
     if (params.assigned && params.assigned !== 'all') query.assigned = params.assigned;
     if (params.sort && params.sort !== 'priority') query.sort = params.sort;
     if (params.column) {

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -110,6 +111,7 @@ export function StudyOrderSection({
     hideHeader = false,
     reviewTargets = null,
 }: StudyOrderSectionProps) {
+    const t = useTranslations('StudyOrdersPage.section');
     const selected = React.useMemo(() => new Set(selectedServiceIds), [selectedServiceIds]);
     const selectedCount = React.useMemo(
         () => section.services.filter((s) => selected.has(s.id)).length,
@@ -210,7 +212,7 @@ export function StudyOrderSection({
                                             </div>
                                             {service.duration_minutes ? (
                                                 <p className="mt-1 text-sm text-muted-foreground">
-                                                    {service.duration_minutes} min
+                                                    {t('minutes', { count: service.duration_minutes })}
                                                 </p>
                                             ) : null}
                                         </div>
@@ -250,7 +252,8 @@ export function StudyOrderSection({
                                                 value={itemNotes[service.id] ?? ''}
                                                 onChange={(e) => onItemNoteChange(service.id, e.target.value)}
                                                 disabled={disabled}
-                                                placeholder="Indicación (opcional)"
+                                                placeholder={t('itemNote')}
+                                                aria-label={`${t('itemNote')}: ${service.name}`}
                                                 className="h-9 text-sm"
                                             />
                                         </div>

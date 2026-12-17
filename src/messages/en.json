@@ -11869,7 +11869,7 @@
       "saveDraftShort": "Save",
       "submitShort": "Confirm",
       "submit": "Confirm order",
-      "selectedCount": "{count} studies selected",
+      "selectedCount": "{count, plural, one {# study selected} other {# studies selected}}",
       "textsSection": "Details",
       "referringDoctor": "Referring doctor",
       "doctorSearch": "Search doctor…",
@@ -11987,7 +11987,20 @@
       "replacesOrder": "This order replaces {number}: when you confirm it, {number} is cancelled and its appointments move to this one.",
       "showOriginals": "Show originals",
       "hideOriginals": "Hide originals",
-      "originals": "WhatsApp originals"
+      "originals": "WhatsApp originals",
+      "loadError": "The form could not be loaded.",
+      "loadErrorEdit": "The draft could not be loaded. Nothing was changed.",
+      "missing": {
+        "count": "{count, plural, one {# left} other {# left}}",
+        "countLong": "{count, plural, one {# item missing to confirm} other {# items missing to confirm}}",
+        "title": "Missing to confirm the order:",
+        "draftHint": "You can save the draft as is and complete it later.",
+        "none": "Nothing is missing to confirm the order.",
+        "legend": "Required to confirm. The draft can be saved with just the patient.",
+        "doctor": "Referring doctor, or mark that they are not in the system",
+        "patientUnfinished": "Finish registering the patient",
+        "doctorUnfinished": "Finish registering the doctor"
+      }
     },
     "itemsCountShort": "{count} studies",
     "rescheduleDialog": {
@@ -12584,6 +12597,19 @@
       "email": "Email",
       "portal": "Portal",
       "none": "Not recorded"
+    },
+    "studySearch": {
+      "label": "Search studies",
+      "placeholder": "Search for a study to add…",
+      "empty": "No study matches “{query}”.",
+      "chosen": "Selected",
+      "selected": "Selected studies",
+      "goTo": "Go to {name}",
+      "remove": "Remove {name}"
+    },
+    "section": {
+      "itemNote": "Instructions (optional)",
+      "minutes": "{count} min"
     }
   },
   "StudyOrderBooking": {
