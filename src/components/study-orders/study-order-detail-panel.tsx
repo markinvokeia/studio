@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Skeleton } from '@/components/ui/skeleton';
 import { VerticalTabStrip, type VerticalTab } from '@/components/ui/vertical-tab-strip';
 
+import { StudyOrderAppointmentDate } from './study-order-appointment-date';
 import { StudyOrderAppointmentsTab } from './study-order-appointments-tab';
 import { StudyOrderOverview } from './study-order-overview';
 import { isStudyOrderAssignable } from './study-order-assign-dialog';
@@ -58,6 +59,8 @@ export interface StudyOrderDetailPanelProps {
     onDelete?: (order: StudyOrder) => void;
     onAcknowledge?: (order: StudyOrder) => void;
     onSchedule?: (order: StudyOrder) => void;
+    /** Abrir la cita en la agenda. Solo lo pasa la bandeja: desde la propia cita no hace falta. */
+    onViewAppointment?: (order: StudyOrder, appointmentId: string) => void;
     /** Mover una cita existente de la orden a otra fecha y hora. */
     onReschedule?: (order: StudyOrder) => void;
     onCancel?: (order: StudyOrder) => void;
@@ -99,7 +102,7 @@ export interface StudyOrderDetailPanelProps {
 
 export function StudyOrderDetailPanel({
     orderId, scope, onClose, refreshKey = 0, onReviewChanged, readOnly = false,
-    onEdit, onSubmit, onDelete, onAcknowledge, onSchedule, onReschedule, onCancel, onMarkPending, onDeliver, onPrint, onAssign, closeOnDesktopOnly = false,
+    onEdit, onSubmit, onDelete, onAcknowledge, onSchedule, onViewAppointment, onReschedule, onCancel, onMarkPending, onDeliver, onPrint, onAssign, closeOnDesktopOnly = false,
     isExpanded = false, onToggleExpand, backLabel, frameless = false,
 }: StudyOrderDetailPanelProps) {
     /** Marco de la tarjeta: el de siempre, o ninguno si la contiene otro panel. */
@@ -363,6 +366,9 @@ export function StudyOrderDetailPanel({
         );
     }
 
+    /** La cita vigente de la orden: una sola por orden, salvo las que se cancelaron o a las que faltó. */
+    const currentAppointment = (order.appointments ?? []).find((a) => !['cancelled', 'deleted', 'no_show'].includes(a.status));
+
     return (
         <Card className={cn('flex h-full flex-col', frame)}>
             <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-3">
@@ -393,6 +399,13 @@ export function StudyOrderDetailPanel({
                             />
                         </p>
                         <StudyOrderStatusBadge status={order.status} />
+                        {currentAppointment && (
+                            <StudyOrderAppointmentDate
+                                order={{ appointment_start: currentAppointment.start_datetime, appointment_sede_name: currentAppointment.sede_name }}
+                                onOpen={onViewAppointment && (() => onViewAppointment(order, currentAppointment.id))}
+                                className="text-xs"
+                            />
+                        )}
                         <WhatsappSourceBadge source={order.source} />
                         {/* Quién la revisa: solo en la bandeja de la clínica, que es donde se asigna. */}
                         {STUDY_ORDERS_FEATURES.assign && scope === 'clinic' && order.assigned_to_name && (
@@ -543,6 +556,7 @@ export function StudyOrderDetailPanel({
                             scope={scope}
                             readOnly={readOnly}
                             onSchedule={onSchedule && (() => onSchedule(order))}
+                            onViewAppointment={onViewAppointment && ((id) => onViewAppointment(order, id))}
                         />
                     )}
 

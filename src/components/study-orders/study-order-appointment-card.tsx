@@ -3,11 +3,12 @@
 import * as React from 'react';
 import { format } from 'date-fns';
 import {
-    ChevronDown, Clock, MapPin, StickyNote, Stethoscope, User,
+    CalendarSearch, ChevronDown, Clock, MapPin, StickyNote, Stethoscope, User,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 import { getDateFnsLocale } from '@/lib/locale';
@@ -55,9 +56,11 @@ export interface StudyOrderAppointmentCardProps {
     appointment: StudyOrderAppointment;
     /** Cancelada o ausente: se atenúa para que no compita con las vigentes. */
     muted?: boolean;
+    /** Abre la cita en la agenda. Sin él no se ofrece. */
+    onView?: () => void;
 }
 
-export function StudyOrderAppointmentCard({ appointment, muted = false }: StudyOrderAppointmentCardProps) {
+export function StudyOrderAppointmentCard({ appointment, muted = false, onView }: StudyOrderAppointmentCardProps) {
     // Etiquetas propias en vez de las del módulo de citas: depender del árbol de claves de otro
     // módulo hace que renombrar allá rompa esto sin aviso.
     const t = useTranslations('StudyOrdersPage');
@@ -200,6 +203,13 @@ export function StudyOrderAppointmentCard({ appointment, muted = false }: StudyO
                     )}
                     {appointment.imported_from_google && <span>{t('appointmentCard.fromGoogle')}</span>}
                 </footer>
+
+                {onView && (
+                    <Button variant="outline" size="sm" className="h-8 gap-1.5" data-help-id="study-orders.btn.view-in-calendar" onClick={onView}>
+                        <CalendarSearch className="h-4 w-4" aria-hidden="true" />
+                        {t('appointmentCard.viewInCalendar')}
+                    </Button>
+                )}
             </div>
         </article>
     );

@@ -50,6 +50,8 @@ export interface StudyOrderSchedulingResult {
 interface StudyOrderSchedulingStore {
     context: StudyOrderSchedulingContext | null;
     finished: StudyOrderSchedulingResult | null;
+    /** Se llegó a la agenda a ver la cita de una orden: el aviso ofrece volver a ella. */
+    viewing: StudyOrderSchedulingResult | null;
     /** Arranca la operación: el aviso aparece y la cita que se cree se atará. */
     start: (context: StudyOrderSchedulingContext) => void;
     /** Termina la operación sin cita: el botón "Cancelar operación" del aviso. */
@@ -58,12 +60,15 @@ interface StudyOrderSchedulingStore {
     finish: () => void;
     /** Cierra el aviso de "listo". */
     dismissFinished: () => void;
+    showViewing: (viewing: StudyOrderSchedulingResult) => void;
+    dismissViewing: () => void;
 }
 
 export const useStudyOrderScheduling = create<StudyOrderSchedulingStore>((set) => ({
     context: null,
     finished: null,
-    start: (context) => set({ context, finished: null }),
+    viewing: null,
+    start: (context) => set({ context, finished: null, viewing: null }),
     clear: () => set({ context: null }),
     finish: () => set((state) => ({
         context: null,
@@ -72,4 +77,6 @@ export const useStudyOrderScheduling = create<StudyOrderSchedulingStore>((set) =
             : null,
     })),
     dismissFinished: () => set({ finished: null }),
+    showViewing: (viewing) => set({ viewing, finished: null }),
+    dismissViewing: () => set({ viewing: null }),
 }));

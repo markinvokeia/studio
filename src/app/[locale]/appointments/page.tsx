@@ -83,7 +83,7 @@ import { FutureAppointmentsConfirmDialog } from '@/components/appointments/futur
 import { useAsyncAction, useKeyedAsyncAction } from '@/hooks/use-async-action';
 import { useSlotAvailability } from '@/hooks/use-slot-availability';
 import { getSalesServices, getUsersServicesBatch, fetchServicesByIds } from '@/services/services';
-import { getStudyOrder, linkAppointmentToStudyOrder, logStudyOrderAppointmentUpdated, notifyStudyOrderAppointmentDropped, recomputeStudyOrderForAppointment } from '@/services/study-orders';
+import { fetchStudyOrder, getStudyOrder, linkAppointmentToStudyOrder, logStudyOrderAppointmentUpdated, notifyStudyOrderAppointmentDropped, recomputeStudyOrderForAppointment } from '@/services/study-orders';
 import { StudyOrderSchedulingBanner } from '@/components/study-orders/study-order-scheduling-banner';
 import { useStudyOrderScheduling } from '@/stores/study-order-scheduling-store';
 import { ColumnDef } from '@tanstack/react-table';
@@ -142,6 +142,14 @@ import { getClinicCurrency } from '@/stores/clinic-info-store';
 // If sessionRef is present, reads pre-loaded AI services from sessionStorage.
 
 
+/** Cita de una orden de estudio que hay que mostrar en la agenda. */
+interface OrderAppointmentLink {
+    orderId: string;
+    /** Sin él, la cita vigente de la orden. */
+    appointmentId: string | null;
+    returnTo: string | null;
+}
+
 interface NotifActCallbacks {
     onQuote: (patientId: string, patientName: string, items?: SessionPreloadedService[], notifId?: string) => void | Promise<void>;
     onSchedule: (
@@ -157,6 +165,7 @@ interface NotifActCallbacks {
         studyOrderId?: string,
     ) => void;
     onInvoice: (patientId: string, patientName: string, items?: SessionPreloadedService[], notifId?: string) => void | Promise<void>;
+    onViewOrderAppointment: (link: OrderAppointmentLink) => void;
 }
 
 interface InlineAppointmentDraftState {
@@ -259,15 +268,32 @@ function extractAppointmentId(response: unknown): string | undefined {
         || (result?.appointment_id != null ? String(result.appointment_id) : undefined);
 }
 
-function NotificationActDeepLink({ onQuote, onSchedule, onInvoice }: NotifActCallbacks) {
+function NotificationActDeepLink({ onQuote, onSchedule, onInvoice, onViewOrderAppointment }: NotifActCallbacks) {
     const searchParams = useSearchParams();
     // Keep callbacks in a ref so they don't need to be listed as deps.
-    const cbRef = React.useRef({ onQuote, onSchedule, onInvoice });
-    React.useEffect(() => { cbRef.current = { onQuote, onSchedule, onInvoice }; });
+    const cbRef = React.useRef({ onQuote, onSchedule, onInvoice, onViewOrderAppointment });
+    React.useEffect(() => { cbRef.current = { onQuote, onSchedule, onInvoice, onViewOrderAppointment }; });
 
     React.useEffect(() => {
         const act = searchParams.get('act');
         const patientId = searchParams.get('patientId');
+
+        // Desde una orden de estudio: ver su cita en la agenda.
+        const viewOrderId = act === 'view' ? searchParams.get('studyOrderId') : null;
+        if (viewOrderId) {
+            const returnTo = searchParams.get('returnTo');
+            try {
+                window.history.replaceState(null, '', window.location.pathname);
+            } catch { /* no-op */ }
+            cbRef.current.onViewOrderAppointment({
+                orderId: viewOrderId,
+                appointmentId: searchParams.get('appointmentId'),
+                // Viene en la URL: solo se acepta una ruta de la propia app.
+                returnTo: returnTo && /^\/(?![/\\])/.test(returnTo) ? returnTo : null,
+            });
+            return;
+        }
+
         if (!act || !patientId) return;
 
         const patientName = searchParams.get('patientName') ?? '';
@@ -2586,7 +2612,7 @@ export default function AppointmentsPage() {
      *  termine el scroll de centrado de `Calendar.tsx` — abrir el popover mientras ese
      *  scroll sigue en curso hace que su propio listener de scroll lo cierre al instante
      *  (ver appointment-quick-view.tsx). */
-    const openCustomQuickViewForResult = React.useCallback((appt: Appointment) => {
+    const openCustomQuickViewForResult = React.useCallback((appt: Appointment, maxWaitMs = 4000) => {
         pendingQuickViewCancelRef.current?.();
         let cancelled = false;
         let raf = 0;
@@ -2598,6 +2624,7 @@ export default function AppointmentsPage() {
             let lastTop = -1;
             let lastLeft = -1;
             let stableFrames = 0;
+            const foundAt = Date.now();
             const tick = () => {
                 if (cancelled) return;
                 const top = scroller?.scrollTop ?? 0;
@@ -2606,7 +2633,7 @@ export default function AppointmentsPage() {
                 lastTop = top;
                 lastLeft = left;
                 stableFrames = stable ? stableFrames + 1 : 0;
-                if (stableFrames > 6 || Date.now() - startedAt > 2000) {
+                if (stableFrames > 6 || Date.now() - foundAt > 2000) {
                     handleEventClick({ ...appt, kind: 'appointment' }, el.getBoundingClientRect());
                     return;
                 }
@@ -2619,7 +2646,7 @@ export default function AppointmentsPage() {
             if (cancelled) return;
             const el = document.querySelector<HTMLElement>(selector);
             if (el) { waitForScrollSettle(el); return; }
-            if (Date.now() - startedAt > 4000) return; // agenda oculta o fuera del rango cargado
+            if (Date.now() - startedAt > maxWaitMs) return; // agenda oculta o fuera del rango cargado
             raf = requestAnimationFrame(waitForCard);
         };
         raf = requestAnimationFrame(waitForCard);
@@ -2627,12 +2654,9 @@ export default function AppointmentsPage() {
         pendingQuickViewCancelRef.current = () => { cancelled = true; cancelAnimationFrame(raf); };
     }, [handleEventClick]);
 
-    const handleSelectSearchResult = React.useCallback((result: CalendarSearchResult) => {
-        const appt = searchResults.find((a) => a.id === result.id);
-        if (!appt) return;
-        setSelectedSearchId(result.id);
-
-        // La búsqueda es global, pero la grilla solo dibuja las citas de las agendas
+    /** Lleva la agenda a una cita (aunque hoy no esté a la vista), la resalta y abre su detalle. */
+    const goToAppointment = React.useCallback((appt: Appointment, maxWaitMs?: number) => {
+        // La cita puede venir de toda la clínica, pero la grilla solo dibuja las citas de las agendas
         // y los doctores visibles. Si la cita elegida cae fuera de ese filtro, se
         // suman su agenda y su doctor a lo visible (sin quitar nada) para que
         // aparezca en la grilla y se pueda resaltar. Cambiar `selectedCalendarIds`
@@ -2669,18 +2693,61 @@ export default function AppointmentsPage() {
 
         // Resalta su card en la grilla (scroll + halo). El nonce fuerza el re-halo.
         setFocusedEvent((prev) => ({ id: appt.id, nonce: (prev?.nonce ?? 0) + 1 }));
-        // En mobile el panel tapa casi toda la pantalla: se colapsa a un chip
-        // flotante para poder ver la cita marcada. En desktop se deja abierto.
-        if (isMobile) setSearchCollapsed(true);
         if (isCustomMode) {
             // Modo personalizado: detalle inline (ventana flotante anclada a la card),
             // no el panel lateral — igual que un clic directo sobre la card.
-            openCustomQuickViewForResult(appt);
+            openCustomQuickViewForResult(appt, maxWaitMs);
         } else {
             // Resto de vistas: el detalle siempre vive en el panel lateral.
             handleEventClick({ ...appt, kind: 'appointment' }, undefined, { forceSidePanel: true });
         }
-    }, [searchResults, handleEventClick, isCustomMode, isMobile, setCurrentView, setInlineDraft, openCustomQuickViewForResult]);
+    }, [handleEventClick, isCustomMode, isMobile, setCurrentView, setInlineDraft, openCustomQuickViewForResult]);
+
+    const handleSelectSearchResult = React.useCallback((result: CalendarSearchResult) => {
+        const appt = searchResults.find((a) => a.id === result.id);
+        if (!appt) return;
+        setSelectedSearchId(result.id);
+        // En mobile el panel tapa casi toda la pantalla: se colapsa a un chip
+        // flotante para poder ver la cita marcada. En desktop se deja abierto.
+        if (isMobile) setSearchCollapsed(true);
+        goToAppointment(appt);
+    }, [searchResults, isMobile, goToAppointment]);
+
+    // ── Ver la cita de una orden de estudio ──────────────────────────────────
+    // El enlace llega al montar, antes que las agendas: la cita se busca recién con ellas cargadas.
+    const [pendingOrderAppointment, setPendingOrderAppointment] = React.useState<OrderAppointmentLink | null>(null);
+    const openOrderAppointment = React.useCallback(async ({ orderId, appointmentId, returnTo }: OrderAppointmentLink) => {
+        try {
+            const order = await fetchStudyOrder(orderId);
+            useStudyOrderScheduling.getState().showViewing({
+                orderNumber: order.order_number, patientName: order.patient_name, returnTo,
+            });
+            const visible = (order.appointments ?? []).filter((a) => !['cancelled', 'deleted'].includes(a.status));
+            const target = appointmentId ? visible.find((a) => a.id === appointmentId) : visible.find((a) => a.status !== 'no_show') ?? visible[0];
+            const start = target ? parseISO(target.start_datetime.replace(/Z$/, '')) : null;
+            // Se lee la cita completa, como la trae la grilla: la de la orden es un resumen y el
+            // detalle que se abre permite editarla.
+            const rows = target && start && isValid(start)
+                ? await getAppointments(
+                    target.calendar_source_id ? [String(target.calendar_source_id)] : [],
+                    startOfDay(start), endOfDay(start), calendars, services, doctors, t, colorSourcesFor,
+                )
+                : [];
+            const appointment = rows.find((a) => a.id === target?.id);
+            if (!appointment) {
+                toast({ variant: 'destructive', title: tScheduling('viewNotFound', { order: order.order_number }) });
+                return;
+            }
+            goToAppointment(appointment, 15000);
+        } catch (error) {
+            toast({ variant: 'destructive', title: tScheduling('viewFailed'), description: describeError(error, tToasts('unexpectedError')) });
+        }
+    }, [calendars, services, doctors, t, colorSourcesFor, goToAppointment, toast, tScheduling, tToasts, describeError]);
+    React.useEffect(() => {
+        if (!pendingOrderAppointment || isDataLoading || calendars.length === 0) return;
+        setPendingOrderAppointment(null);
+        void openOrderAppointment(pendingOrderAppointment);
+    }, [pendingOrderAppointment, isDataLoading, calendars.length, openOrderAppointment]);
 
     // Keep the panel's quote/invoice section in sync when the selected appointment's
     // quote changes (inline change/associate/create a quote, or quick bill).
@@ -6977,6 +7044,7 @@ export default function AppointmentsPage() {
                     onQuote={handleNotifQuote}
                     onSchedule={handleNotifSchedule}
                     onInvoice={handleNotifInvoice}
+                    onViewOrderAppointment={setPendingOrderAppointment}
                 />
             </React.Suspense>
         </Card>

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowLeft, CircleCheck, ClipboardList, X } from 'lucide-react';
+import { ArrowLeft, CalendarSearch, CircleCheck, ClipboardList, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -21,9 +21,14 @@ import { useStudyOrderScheduling } from '@/stores/study-order-scheduling-store';
 export function StudyOrderSchedulingBanner() {
     const t = useTranslations('StudyOrdersPage.scheduling');
     const router = useRouter();
-    const { context, finished, clear, dismissFinished } = useStudyOrderScheduling();
-    // El "listo" es de esta visita a la agenda: al salir de ella (por el botón o por el menú) se va.
-    React.useEffect(() => () => useStudyOrderScheduling.getState().dismissFinished(), []);
+    const { context, finished, viewing, clear, dismissFinished, dismissViewing } = useStudyOrderScheduling();
+    // El "listo" y el "viendo la cita" son de esta visita a la agenda: al salir de ella (por el
+    // botón o por el menú) se van.
+    React.useEffect(() => () => {
+        const store = useStudyOrderScheduling.getState();
+        store.dismissFinished();
+        store.dismissViewing();
+    }, []);
 
     // La cita ya quedó atada: se confirma y se ofrece volver a las órdenes como estaban.
     if (!context && finished) {
@@ -56,6 +61,35 @@ export function StudyOrderSchedulingBanner() {
                     </Button>
                 )}
                 <Button variant="ghost" size="icon" onClick={dismissFinished} className="h-8 w-8 shrink-0" aria-label={t('dismiss')} title={t('dismiss')}>
+                    <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+            </div>
+        );
+    }
+
+    // Se vino a mirar la cita de una orden: se ofrece volver a ella como estaba.
+    if (!context && viewing) {
+        return (
+            <div
+                role="status"
+                className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/40 px-3 py-2"
+            >
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                    <CalendarSearch className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="min-w-[12rem] flex-1 text-sm">
+                    {t.rich('viewing', {
+                        order: () => <span className="font-mono font-semibold">{viewing.orderNumber}</span>,
+                        patient: () => <span className="font-medium">{viewing.patientName}</span>,
+                    })}
+                </p>
+                {viewing.returnTo && (
+                    <Button variant="outline" size="sm" onClick={() => router.push(viewing.returnTo!)} className="shrink-0">
+                        <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        {t('backToOrders')}
+                    </Button>
+                )}
+                <Button variant="ghost" size="icon" onClick={dismissViewing} className="h-8 w-8 shrink-0" aria-label={t('dismiss')} title={t('dismiss')}>
                     <X className="h-4 w-4" aria-hidden="true" />
                 </Button>
             </div>

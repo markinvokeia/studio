@@ -154,6 +154,8 @@ export interface StudyOrderBoardProps {
     capabilities: BoardCapabilities;
     selectedId?: string | null;
     onOpen: (order: StudyOrderListItem) => void;
+    /** Abrir la cita de la orden en la agenda (con permiso). */
+    onViewAppointment?: (order: StudyOrderListItem) => void;
     onMove: (order: StudyOrderListItem, move: BoardMove) => void;
     /** Abrir la asignación. Sin él no se ofrece. */
     onAssign?: (order: StudyOrderListItem) => void;
@@ -164,7 +166,7 @@ export interface StudyOrderBoardProps {
 
 export function StudyOrderBoard({
     scope, source, channel, search, sedeId, dateFrom, dateTo, assigned, sort, reloadKey, capabilities, selectedId,
-    onOpen, onMove, onAssign, onLoadingChange, className,
+    onOpen, onViewAppointment, onMove, onAssign, onLoadingChange, className,
 }: StudyOrderBoardProps) {
     const t = useTranslations('StudyOrdersPage');
     const [data, setData] = React.useState<BoardData | null>(null);
@@ -377,6 +379,7 @@ export function StudyOrderBoard({
                                         scope={scope}
                                         isSelected={order.id === selectedId}
                                         onOpen={onOpen}
+                                        onViewAppointment={onViewAppointment}
                                         onAssign={onAssign}
                                     />
                                 ))}
@@ -402,10 +405,11 @@ interface BoardCardProps {
     scope: StudyOrderScope;
     isSelected: boolean;
     onOpen: (order: StudyOrderListItem) => void;
+    onViewAppointment?: (order: StudyOrderListItem) => void;
     onAssign?: (order: StudyOrderListItem) => void;
 }
 
-function BoardCard({ order, scope, isSelected, onOpen, onAssign }: BoardCardProps) {
+function BoardCard({ order, scope, isSelected, onOpen, onViewAppointment, onAssign }: BoardCardProps) {
     const t = useTranslations('StudyOrdersPage.board');
     const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: order.id });
 
@@ -433,6 +437,7 @@ function BoardCard({ order, scope, isSelected, onOpen, onAssign }: BoardCardProp
                 className={cn(isSelected && 'ring-2 ring-primary')}
                 summary={<OrderSummaryPopover order={order} scope={scope} onOpen={onOpen} onAssign={onAssign} />}
                 onAssign={onAssign && isStudyOrderAssignable(order) ? () => onAssign(order) : undefined}
+                onViewAppointment={onViewAppointment && (() => onViewAppointment(order))}
             />
         </div>
     );
@@ -445,11 +450,13 @@ interface BoardCardBodyProps {
     summary?: React.ReactNode;
     /** Asignar quién la revisa (con permiso y si la orden lo admite). */
     onAssign?: () => void;
+    /** Abrir la cita en la agenda (con permiso). */
+    onViewAppointment?: () => void;
     className?: string;
 }
 
 /** Lo que se ve de una orden en el tablero; la usa la tarjeta y la copia que se arrastra. */
-function BoardCardBody({ order, scope, summary, onAssign, className }: BoardCardBodyProps) {
+function BoardCardBody({ order, scope, summary, onAssign, onViewAppointment, className }: BoardCardBodyProps) {
     const t = useTranslations('StudyOrdersPage');
     const reviewPending = Number(order.review_pending) || 0;
     const isOverdue = STUDY_ORDERS_FEATURES.overdue && order.is_overdue;
@@ -482,7 +489,7 @@ function BoardCardBody({ order, scope, summary, onAssign, className }: BoardCard
                 <span className="tabular-nums">{formatDisplayDate(order.submitted_at ?? order.created_at)}</span>
                 {/* Con cita, cuándo es dice más que el avance: los estudios van todos en esa cita. */}
                 {order.appointment_start ? (
-                    <StudyOrderAppointmentDate order={order} className="ml-auto" />
+                    <StudyOrderAppointmentDate order={order} onOpen={onViewAppointment} className="ml-auto" />
                 ) : order.items_total > 0 && (
                     <span className="tabular-nums">
                         · {t('board.progress', { scheduled: order.items_scheduled, total: order.items_total })}

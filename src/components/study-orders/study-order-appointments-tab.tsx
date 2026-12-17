@@ -32,6 +32,8 @@ export interface StudyOrderAppointmentsTabProps {
     readOnly?: boolean;
     /** Agendar los estudios que faltan (lo resuelve la bandeja). */
     onSchedule?: () => void;
+    /** Abrir una cita en la agenda (lo resuelve la bandeja; sin permiso de agenda no viene). */
+    onViewAppointment?: (appointmentId: string) => void;
 }
 
 /**
@@ -41,7 +43,7 @@ export interface StudyOrderAppointmentsTabProps {
  * estudios que todavía no tienen cita, con el atajo para agendarlos. Debajo, las citas agrupadas:
  * próximas (de la más cercana a la más lejana), atendidas y, plegadas, las canceladas o ausentes.
  */
-export function StudyOrderAppointmentsTab({ order, scope, readOnly = false, onSchedule }: StudyOrderAppointmentsTabProps) {
+export function StudyOrderAppointmentsTab({ order, scope, readOnly = false, onSchedule, onViewAppointment }: StudyOrderAppointmentsTabProps) {
     const t = useTranslations('StudyOrdersPage');
     const { hasPermission } = usePermissions();
 
@@ -109,8 +111,8 @@ export function StudyOrderAppointmentsTab({ order, scope, readOnly = false, onSc
                 <p className="py-6 text-center text-sm text-muted-foreground">{t('appointmentCard.none')}</p>
             )}
 
-            <Group title={t('appointmentsTab.upcoming')} appointments={groups.upcoming} />
-            <Group title={t('appointmentsTab.done')} appointments={groups.done} />
+            <Group title={t('appointmentsTab.upcoming')} appointments={groups.upcoming} onView={onViewAppointment} />
+            <Group title={t('appointmentsTab.done')} appointments={groups.done} onView={onViewAppointment} />
 
             {groups.closed.length > 0 && (
                 <Collapsible>
@@ -123,7 +125,13 @@ export function StudyOrderAppointmentsTab({ order, scope, readOnly = false, onSc
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-2 pt-2">
                         {groups.closed.map((appointment) => (
-                            <StudyOrderAppointmentCard key={appointment.id} appointment={appointment} muted />
+                            <StudyOrderAppointmentCard
+                                key={appointment.id}
+                                appointment={appointment}
+                                muted
+                                // Las canceladas no están en la agenda.
+                                onView={onViewAppointment && appointment.status === 'no_show' ? () => onViewAppointment(appointment.id) : undefined}
+                            />
                         ))}
                     </CollapsibleContent>
                 </Collapsible>
@@ -132,7 +140,7 @@ export function StudyOrderAppointmentsTab({ order, scope, readOnly = false, onSc
     );
 }
 
-function Group({ title, appointments }: { title: string; appointments: StudyOrderAppointment[] }) {
+function Group({ title, appointments, onView }: { title: string; appointments: StudyOrderAppointment[]; onView?: (appointmentId: string) => void }) {
     if (appointments.length === 0) return null;
     return (
         <section className="space-y-2">
@@ -141,7 +149,7 @@ function Group({ title, appointments }: { title: string; appointments: StudyOrde
                 <span className="text-xs tabular-nums text-muted-foreground">{appointments.length}</span>
             </div>
             {appointments.map((appointment) => (
-                <StudyOrderAppointmentCard key={appointment.id} appointment={appointment} />
+                <StudyOrderAppointmentCard key={appointment.id} appointment={appointment} onView={onView && (() => onView(appointment.id))} />
             ))}
         </section>
     );

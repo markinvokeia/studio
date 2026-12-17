@@ -12007,7 +12007,10 @@
       "orderField": "Orden de estudio",
       "orderPlaceholder": "Sin orden asociada",
       "noOrder": "Sin orden asociada",
-      "noOrdersForPatient": "Este paciente no tiene órdenes de estudio."
+      "noOrdersForPatient": "Este paciente no tiene órdenes de estudio.",
+      "viewing": "Estás viendo la cita de la orden <order></order> de <patient></patient>.",
+      "viewNotFound": "No se ha encontrado la cita de la orden {order} en la agenda",
+      "viewFailed": "No se ha podido abrir la cita de la orden"
     },
     "bookingLink": {
       "description": "Genera un enlace para que el paciente elija día y hora por su cuenta. Vale {days} días y sirve para una reserva.",
@@ -12117,7 +12120,8 @@
       "calendar": "Calendario",
       "summary": "Título",
       "services": "Estudios",
-      "notes": "Notas"
+      "notes": "Notas",
+      "viewInCalendar": "Ver en la agenda"
     },
     "patientTab": {
       "openRecord": "Ver ficha",

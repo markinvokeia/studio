@@ -37,7 +37,7 @@ import { referralLabel } from './study-order-referral-line';
 import { StudyOrderStatusBadge } from './study-order-status-badge';
 import { WhatsappSourceBadge } from './whatsapp-source-badge';
 
-import { STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
+import { BUSINESS_CONFIG_PERMISSIONS, STUDY_ORDERS_PERMISSIONS } from '@/constants/permissions';
 import { STUDY_ORDERS_FEATURES, STUDY_ORDER_CHANNEL_FILTERS, STUDY_ORDER_STATUSES } from '@/constants/study-order-status';
 import { useAuth } from '@/context/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -136,6 +136,8 @@ interface TableWithCardsProps {
     onEditOrder?: (order: StudyOrderListItem) => void;
     /** Asignar quién la revisa (con permiso). */
     onAssignOrder?: (order: StudyOrderListItem) => void;
+    /** Abrir la cita de la orden en la agenda (con permiso). */
+    onViewAppointment?: (order: StudyOrderListItem) => void;
     onRefresh: () => void;
     isRefreshing: boolean;
     isLoading: boolean;
@@ -299,7 +301,7 @@ function StudyOrdersTableWithCards({
     scope,
     orders, total, columns, selected, rowSelection, setRowSelection, onRowSelect,
     pagination, setPagination, columnFilters, setColumnFilters,
-    bucket, onBucketChange, originFilter, onCreate, onEditOrder, onAssignOrder, onRefresh, isRefreshing, isLoading, loadError, onClearFilters,
+    bucket, onBucketChange, originFilter, onCreate, onEditOrder, onAssignOrder, onViewAppointment, onRefresh, isRefreshing, isLoading, loadError, onClearFilters,
 }: TableWithCardsProps) {
     const t = useTranslations('StudyOrdersPage');
     const tCols = useTranslations('StudyOrdersPage.columns');
@@ -405,7 +407,7 @@ function StudyOrdersTableWithCards({
                     actions={
                         order.appointment_start || (order.status === 'draft' && onEditOrder) || (STUDY_ORDERS_FEATURES.assign && scope === 'clinic' && (order.assigned_to_name || onAssignOrder)) ? (
                             <>
-                                <StudyOrderAppointmentDate order={order} className="px-2 py-1 text-xs" />
+                                <StudyOrderAppointmentDate order={order} onOpen={onViewAppointment && (() => onViewAppointment(order))} className="px-2 py-1 text-xs" />
                                 {order.status === 'draft' && onEditOrder && (
                                     <button
                                         type="button"
@@ -468,6 +470,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
     // aunque el usuario tenga el permiso (un administrador, por ejemplo).
     const canAcknowledge = isClinic && hasPermission(STUDY_ORDERS_PERMISSIONS.ACKNOWLEDGE);
     const canSchedule = isClinic && hasPermission(STUDY_ORDERS_PERMISSIONS.SCHEDULE);
+    const canViewCalendar = hasPermission(BUSINESS_CONFIG_PERMISSIONS.APPOINTMENT_VIEW);
     const canDeliver = isClinic && hasPermission(STUDY_ORDERS_PERMISSIONS.DELIVER);
     // Anular: espeja la regla del backend. La clínica necesita el permiso; en
     // Mis Órdenes las órdenes son propias y el derivador puede anular las que
@@ -753,6 +756,17 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         return `${pathname}?${params.toString()}`;
     }, [bucket, origin, channel, assigned, sedeId, dateFrom, dateTo, isBoard, boardSearchInput, searchTerm, pathname]);
 
+    /**
+     * Va a la agenda, a la cita de la orden. Sin `appointmentId` (la lista no lo trae) la agenda
+     * busca la cita vigente de la orden.
+     */
+    const viewAppointment = React.useCallback((orderId: string, appointmentId?: string) => {
+        const params = new URLSearchParams({ act: 'view', studyOrderId: orderId, returnTo: buildReturnTo(orderId) });
+        if (appointmentId) params.set('appointmentId', appointmentId);
+        router.push(`/${locale}/appointments?${params.toString()}`);
+    }, [router, locale, buildReturnTo]);
+    const viewOrderAppointment = canViewCalendar ? (order: StudyOrderListItem) => viewAppointment(order.id) : undefined;
+
     const handleSchedule = React.useCallback(async (orderId: string) => {
         let order: StudyOrder;
         try {
@@ -976,6 +990,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         onCancel: canCancel ? setPendingCancel : undefined,
         onDeliver: canDeliver ? setPendingDeliver : undefined,
         onAssign: canAssign ? setAssigningOrder : undefined,
+        onViewAppointment: viewOrderAppointment,
     });
 
     const isMine = !isClinic;
@@ -1008,6 +1023,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
             onAcknowledge={(order) =>
                 void runMutation(() => acknowledgeStudyOrder(order.id), t('toast.acknowledgedTitle'))}
             onSchedule={(order) => void handleSchedule(order.id)}
+            onViewAppointment={canViewCalendar ? (order, appointmentId) => viewAppointment(order.id, appointmentId) : undefined}
             onReschedule={setReschedulingOrder}
             onPrint={(order) => void handlePrint(order.id)}
             onAssign={canAssign ? setAssigningOrder : undefined}
@@ -1095,6 +1111,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                         capabilities={boardCapabilities}
                                         selectedId={selected?.id}
                                         onOpen={openFromBoard}
+                                        onViewAppointment={viewOrderAppointment}
                                         onMove={handleBoardMove}
                                         onAssign={canAssign ? setAssigningOrder : undefined}
                                         onLoadingChange={setIsBoardLoading}
@@ -1110,6 +1127,7 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                                 rowSelection={rowSelection}
                                 setRowSelection={setRowSelection}
                                 onRowSelect={handleRowSelect}
+                                onViewAppointment={viewOrderAppointment}
                                 pagination={pagination}
                                 setPagination={setPagination}
                                 columnFilters={columnFilters}

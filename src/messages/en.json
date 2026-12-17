@@ -12007,7 +12007,10 @@
       "orderField": "Study order",
       "orderPlaceholder": "No linked order",
       "noOrder": "No linked order",
-      "noOrdersForPatient": "This patient has no study orders."
+      "noOrdersForPatient": "This patient has no study orders.",
+      "viewing": "You are viewing the appointment for order <order></order>, <patient></patient>.",
+      "viewNotFound": "The appointment for order {order} was not found in the calendar",
+      "viewFailed": "The order's appointment could not be opened"
     },
     "bookingLink": {
       "description": "Generate a link so the patient can pick a day and time themselves. Valid for {days} days, good for one booking.",
@@ -12117,7 +12120,8 @@
       "calendar": "Calendar",
       "summary": "Title",
       "services": "Studies",
-      "notes": "Notes"
+      "notes": "Notes",
+      "viewInCalendar": "View in calendar"
     },
     "patientTab": {
       "openRecord": "Open record",

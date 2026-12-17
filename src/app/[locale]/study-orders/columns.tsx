@@ -39,6 +39,8 @@ export interface StudyOrderColumnsProps {
     onDeliver?: (order: StudyOrderListItem) => void;
     /** Asignar quién la revisa. El padre ya resolvió el permiso; sin él no se ofrece. */
     onAssign?: (order: StudyOrderListItem) => void;
+    /** Abrir la cita de la orden en la agenda (con permiso). */
+    onViewAppointment?: (order: StudyOrderListItem) => void;
 }
 
 interface RowActionProps {
@@ -109,6 +111,7 @@ export const StudyOrderColumnsWrapper = ({
     onCancel,
     onDeliver,
     onAssign,
+    onViewAppointment,
 }: StudyOrderColumnsProps): ColumnDef<StudyOrderListItem>[] => {
     const t = useTranslations('StudyOrdersPage.columns');
     const tActions = useTranslations('StudyOrdersPage.actions');
@@ -216,7 +219,7 @@ export const StudyOrderColumnsWrapper = ({
                         itemsScheduled={row.original.items_scheduled}
                         itemsTotal={row.original.items_total}
                     />
-                    <div className="empty:hidden"><StudyOrderAppointmentDate order={row.original} /></div>
+                    <div className="empty:hidden"><StudyOrderAppointmentDate order={row.original} onOpen={onViewAppointment && (() => onViewAppointment(row.original))} /></div>
                     {/* Quién la revisa, debajo del estado: no justifica una columna propia. */}
                     {scope === 'clinic' && row.original.assigned_to_name && (
                         <div
