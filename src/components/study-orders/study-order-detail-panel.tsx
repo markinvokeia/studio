@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Activity, ArrowLeft, CalendarClock, CalendarDays, ChevronDown, FileText, FileUp, Inbox, Link2, ListChecks, Maximize2, MessageCircle, Pencil, Printer, Send, Stethoscope, Trash2, User, UserPlus, UserRound, UserRoundX, X, XCircle } from 'lucide-react';
+import { Activity, ArrowLeft, CalendarClock, CalendarDays, ChevronDown, FileText, FileUp, Inbox, Link2, ListChecks, Maximize2, MessageCircle, Pencil, Printer, Send, Stethoscope, Trash2, UserPlus, UserRound, UserRoundX, X, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
@@ -13,23 +13,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { VerticalTabStrip, type VerticalTab } from '@/components/ui/vertical-tab-strip';
 
 import { StudyOrderAppointmentsTab } from './study-order-appointments-tab';
-import { StudyOrderPatientTab } from './study-order-patient-tab';
+import { StudyOrderOverview } from './study-order-overview';
 import { isStudyOrderAssignable } from './study-order-assign-dialog';
 import { StudyOrderBookingLinkTab } from './study-order-booking-link-tab';
 import { StudyOrderChatter } from './study-order-chatter';
 import { StudyOrderLabReferral } from './study-order-lab-referral';
-import { StudyOrderImages } from './study-order-images';
-import { StudyOrderPeople } from './study-order-people';
 import { StudyOrderReferralLine } from './study-order-referral-line';
 import { countPendingBlocking } from './study-order-review-list';
 import { StudyOrderReviewTab } from './study-order-review-tab';
 import { StudyOrderSessionTab } from './study-order-session-tab';
 import { StudyOrderStatusBadge } from './study-order-status-badge';
 import { StudyOrderNextStep, StudyOrderStepper } from './study-order-stepper';
-import {
-    StudyOrderSummary, labelForDelivery, labelForModifier, labelForText,
-    type StudyOrderSummarySection,
-} from './study-order-summary';
 import { StudyOrderTimeline } from './study-order-timeline';
 import { StudyOrderWhatsappTab } from './study-order-whatsapp-tab';
 import { WhatsappSourceBadge } from './whatsapp-source-badge';
@@ -38,9 +32,11 @@ import { STUDY_ORDERS_PERMISSIONS, TIMELINE_PERMISSIONS } from '@/constants/perm
 import { STUDY_ORDERS_FEATURES, isStudyOrderCancellable, isStudyOrderOpen } from '@/constants/study-order-status';
 import { useStudyOrderChatterMode } from '@/hooks/use-study-order-chatter-source';
 import { usePermissions } from '@/hooks/usePermissions';
+import { getErrorMessage } from '@/lib/error-utils';
 import { cn, formatDateTime, formatDisplayDate } from '@/lib/utils';
-import type { StudyOrder, StudyOrderFormOptions, StudyOrderImage } from '@/lib/types';
-import { getStudyOrder, getStudyOrderFormOptions } from '@/services/study-orders';
+import type { StudyOrder } from '@/lib/types';
+import { fetchStudyOrder } from '@/services/study-orders';
+import { usePatientView } from '@/stores/patient-view-store';
 
 /**
  * Panel de detalle de una orden. La pestaña "Orden" es la vista precargada de
@@ -101,19 +97,6 @@ export interface StudyOrderDetailPanelProps {
     backLabel?: string;
 }
 
-/** Estable: las miniaturas se recargan si cambia la lista. */
-const NO_IMAGES: StudyOrderImage[] = [];
-
-function Field({ label, value }: { label: string; value?: React.ReactNode }) {
-    if (value === null || value === undefined || value === '') return null;
-    return (
-        <div className="space-y-0.5">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-sm">{value}</dd>
-        </div>
-    );
-}
-
 export function StudyOrderDetailPanel({
     orderId, scope, onClose, refreshKey = 0, onReviewChanged, readOnly = false,
     onEdit, onSubmit, onDelete, onAcknowledge, onSchedule, onReschedule, onCancel, onMarkPending, onDeliver, onPrint, onAssign, closeOnDesktopOnly = false,
@@ -128,6 +111,8 @@ export function StudyOrderDetailPanel({
 
     const [order, setOrder] = React.useState<StudyOrder | null>(null);
     const [isLoading, setIsLoading] = React.useState(true);
+    /** La última carga falló. Si había una orden a la vista, sigue ahí con un aviso. */
+    const [loadError, setLoadError] = React.useState<string | null>(null);
     /** Recarga pedida desde adentro del panel, sin depender del padre. */
     const [reloadKey, setReloadKey] = React.useState(0);
     /**
@@ -145,15 +130,33 @@ export function StudyOrderDetailPanel({
     React.useEffect(() => {
         let cancelled = false;
         if (loadedIdRef.current !== orderId) setIsLoading(true);
-        void getStudyOrder(orderId).then((result) => {
-            if (cancelled) return;
-            setOrder(result);
-            loadedIdRef.current = result ? orderId : null;
-            setIsLoading(false);
-        });
+        fetchStudyOrder(orderId)
+            .then((result) => {
+                if (cancelled) return;
+                setOrder(result);
+                setLoadError(null);
+                loadedIdRef.current = orderId;
+            })
+            .catch((error) => {
+                if (cancelled) return;
+                // Otra orden: no dejar la anterior como si fuera esta.
+                if (loadedIdRef.current !== orderId) setOrder(null);
+                setLoadError(getErrorMessage(error));
+            })
+            .finally(() => { if (!cancelled) setIsLoading(false); });
         // Evita que una respuesta lenta de la orden anterior pise a la actual.
         return () => { cancelled = true; };
     }, [orderId, refreshKey, reloadKey]);
+
+    // Se guardó al paciente desde su ficha: la orden muestra sus datos, así que se vuelve a pedir.
+    const updatedPatient = usePatientView((state) => state.lastUpdatedPatient);
+    const seenPatientRef = React.useRef(updatedPatient);
+    const orderPatientId = order?.patient_id;
+    React.useEffect(() => {
+        if (seenPatientRef.current === updatedPatient) return;
+        seenPatientRef.current = updatedPatient;
+        if (updatedPatient && String(updatedPatient.id) === String(orderPatientId)) setReloadKey((k) => k + 1);
+    }, [updatedPatient, orderPatientId]);
 
     const hasOriginals = STUDY_ORDERS_FEATURES.originals && !!order?.whatsapp && hasPermission(STUDY_ORDERS_PERMISSIONS.VIEW_ALL);
     const isImported = order?.whatsapp?.channel === 'import';
@@ -183,9 +186,6 @@ export function StudyOrderDetailPanel({
             // que es el desenlace de la orden que mandó. Registrar, en cambio,
             // está gateado por CLINICAL_SESSION_CREATE dentro de la pestaña.
             ...(STUDY_ORDERS_FEATURES.sessions ? [{ id: 'sessions', icon: Stethoscope, label: t('tabs.sessions') }] : []),
-            ...(scope === 'clinic'
-                ? [{ id: 'patient', icon: User, label: t('tabs.patient') }]
-                : []),
             ...(STUDY_ORDERS_FEATURES.bookingLink && !readOnly && hasPermission(STUDY_ORDERS_PERMISSIONS.SHARE_LINK)
                 ? [{ id: 'link', icon: Link2, label: t('tabs.link') }]
                 : []),
@@ -350,8 +350,15 @@ export function StudyOrderDetailPanel({
 
     if (!order) {
         return (
-            <Card className={cn('flex h-full flex-col items-center justify-center', frame)}>
-                <p className="text-sm text-muted-foreground">{t('noResults')}</p>
+            <Card className={cn('flex h-full flex-col items-center justify-center gap-3 p-6 text-center', frame)}>
+                <div role="alert" className="space-y-1 text-sm">
+                    <p className="font-medium text-destructive">{t('detail.loadError')}</p>
+                    {loadError && <p className="break-words text-muted-foreground">{loadError}</p>}
+                </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setReloadKey((k) => k + 1)}>{t('board.retry')}</Button>
+                    <Button variant="ghost" size="sm" onClick={onClose}>{t('detail.close')}</Button>
+                </div>
             </Card>
         );
     }
@@ -486,6 +493,13 @@ export function StudyOrderDetailPanel({
                 </div>
             </CardHeader>
 
+            {loadError && (
+                <div role="alert" className="mx-4 mb-2 flex items-center gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm">
+                    <span className="min-w-0 flex-1">{t('detail.reloadError')}</span>
+                    <Button variant="outline" size="sm" className="h-7 shrink-0" onClick={() => setReloadKey((k) => k + 1)}>{t('board.retry')}</Button>
+                </div>
+            )}
+
             <VerticalTabStrip tabs={tabs} activeTabId={activeTab} onTabClick={(tab) => setActiveTab(tab.id)} />
 
             {/* Revisión ocupa todo el cuerpo: lleva los originales al lado, con su propio scroll. */}
@@ -504,7 +518,7 @@ export function StudyOrderDetailPanel({
             {activeTab !== 'review' && (
                 <CardContent className="flex-1 space-y-4 overflow-y-auto pt-4">
                     {activeTab === 'order' && (
-                        <>
+                        <div className="space-y-3">
                             {STUDY_ORDERS_FEATURES.review && countPendingBlocking(order.review_items) > 0 && (
                                 <button
                                     type="button"
@@ -519,9 +533,8 @@ export function StudyOrderDetailPanel({
                             {scope === 'clinic' && order.status !== 'draft' && (
                                 <StudyOrderLabReferral orderId={order.id} refreshKey={refreshKey + reloadKey} readOnly={readOnly} />
                             )}
-                            <OrderTab order={order} />
-                            <StudyOrderImages orderId={order.id} images={order.images ?? NO_IMAGES} hasNoBack={order.has_no_back === true} />
-                        </>
+                            <StudyOrderOverview order={order} canOpenPatient={scope === 'clinic' && !readOnly} />
+                        </div>
                     )}
 
                     {activeTab === 'appointments' && (
@@ -544,8 +557,6 @@ export function StudyOrderDetailPanel({
                         />
                     )}
 
-                    {activeTab === 'patient' && <StudyOrderPatientTab order={order} readOnly={readOnly} />}
-
                     {activeTab === 'link' && (
                         <StudyOrderBookingLinkTab order={order} />
                     )}
@@ -566,98 +577,6 @@ export function StudyOrderDetailPanel({
                 </CardContent>
             )}
         </Card>
-    );
-}
-
-/**
- * La orden, con el mismo resumen que el derivador confirmó al enviarla.
- *
- * Comparte componente con el último paso del asistente a propósito: lo que se
- * revisa antes de mandar y lo que se lee después tiene que ser idéntico. Antes
- * esta pestaña maquetaba lo suyo y, además, mostraba los códigos crudos de las
- * secciones y los modificadores; el catálogo que los traduce es el mismo que
- * arma el formulario, así que se pide acá y se resuelven igual que allá.
- */
-function OrderTab({ order }: { order: StudyOrder }) {
-    const t = useTranslations('StudyOrdersPage');
-    const [options, setOptions] = React.useState<StudyOrderFormOptions | null>(null);
-
-    React.useEffect(() => {
-        let cancelled = false;
-        void getStudyOrderFormOptions().then((fetched) => {
-            if (!cancelled) setOptions(fetched);
-        });
-        return () => { cancelled = true; };
-    }, []);
-
-    /**
-     * Las líneas guardadas, agrupadas por sección. Se recorre el catálogo y no
-     * las líneas para respetar el orden del formulario; una sección cuyo código
-     * ya no exista en el catálogo se agrega igual al final, con su código por
-     * nombre, para que una orden vieja no pierda contenido en pantalla.
-     */
-    const sections = React.useMemo<StudyOrderSummarySection[]>(() => {
-        const itemsByCode = new Map<string, StudyOrder['items']>();
-        for (const item of order.items) {
-            const bucket = itemsByCode.get(item.section_code);
-            if (bucket) bucket.push(item);
-            else itemsByCode.set(item.section_code, [item]);
-        }
-
-        const toSummary = (code: string, name: string, color?: string | null): StudyOrderSummarySection => ({
-            code,
-            name,
-            color,
-            teeth: order.regions?.[code] ?? [],
-            items: (itemsByCode.get(code) ?? []).map((item) => ({
-                id: item.id,
-                name: item.service_name,
-                modifiers: Object.values(item.modifiers ?? {}).flat()
-                    .map((mod) => labelForModifier(options, mod)),
-                notes: item.notes,
-                isCancelled: item.is_cancelled,
-                isScheduled: item.is_scheduled,
-                isCompleted: item.is_completed,
-            })),
-        });
-
-        const known = options?.sections ?? [];
-        const knownCodes = new Set(known.map((s) => s.code));
-        const orphanCodes = [...itemsByCode.keys(), ...Object.keys(order.regions ?? {})]
-            .filter((code) => !knownCodes.has(code));
-
-        return [
-            ...known.map((section) => toSummary(section.code, section.name, section.color)),
-            ...Array.from(new Set(orphanCodes)).map((code) => toSummary(code, code)),
-        ];
-    }, [order, options]);
-
-    const texts = React.useMemo(
-        () => Object.entries(order.texts ?? {})
-            .filter(([, value]) => (value ?? '').trim())
-            .map(([code, value]) => ({ label: labelForText(options, code), value })),
-        [order.texts, options],
-    );
-
-    return (
-        <StudyOrderSummary
-            patientName={order.patient_name}
-            patientDocument={order.patient_document}
-            patientPhone={order.patient_phone}
-            patientEmail={order.patient_email}
-            deliveryLabels={(order.delivery_methods ?? []).map((code) => labelForDelivery(options, code))}
-            sections={sections}
-            texts={texts}
-            clinicalNotes={order.clinical_notes}
-            people={<StudyOrderPeople order={order} />}
-            emptyLabel={order.status === 'draft' ? t('form.noServicesYet') : undefined}
-            header={(
-                <dl className="grid grid-cols-2 gap-3">
-                    <Field label={t('form.preferredSede')} value={order.preferred_sede_name || '—'} />
-                    <Field label={t('channel.label')} value={t(`channel.${order.channel ?? 'none'}`)} />
-                </dl>
-            )}
-        />
     );
 }
 

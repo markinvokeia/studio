@@ -11826,7 +11826,6 @@
     "tabs": {
       "order": "Order",
       "appointments": "Appointments",
-      "patient": "Patient",
       "link": "Link",
       "activity": "Activity",
       "sessions": "Session",
@@ -11947,7 +11946,8 @@
       "close": "Close",
       "back": "Back",
       "backToList": "Back to the list",
-      "loadError": "The order could not be loaded."
+      "loadError": "The order could not be loaded.",
+      "reloadError": "The order could not be refreshed: there may be changes you are not seeing."
     },
     "toast": {
       "savedTitle": "Order saved",
@@ -12144,27 +12144,16 @@
       "notes": "Notes"
     },
     "patientTab": {
-      "contact": "Contact",
-      "personal": "Personal details",
-      "coverage": "Coverage and care",
       "openRecord": "Open record",
-      "document": "ID {value}",
-      "internalId": "No. {value}",
-      "sexMale": "Male",
-      "sexFemale": "Female",
+      "internalId": "Internal ID",
       "call": "Call",
       "sendEmail": "Send email",
       "whatsapp": "Open WhatsApp",
       "copy": "Copy",
-      "notLinked": "This order is not linked to a patient record yet. These are the details the referrer entered.",
       "inactive": "Inactive",
-      "birthday": "Date of birth",
       "years": "{age} years old",
-      "sex": "Sex",
       "alternativePhone": "Alternative phone",
-      "mutualSociety": "Health insurer",
-      "assignedDoctor": "Assigned doctor",
-      "address": "Address"
+      "mutualSociety": "Health insurer"
     },
     "sessionTab": {
       "title": "Clinical session",

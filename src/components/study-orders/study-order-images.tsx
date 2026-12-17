@@ -108,9 +108,10 @@ export function StudyOrderImages({ orderId, images, hasNoBack }: StudyOrderImage
     if (images.length === 0 && !showNoBack) return null;
 
     return (
-        <section className="rounded-lg border p-4">
-            <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">{t('title')}</p>
-            <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+        <section className="rounded-lg border p-3">
+            <h4 className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">{t('title')}</h4>
+            {/* Al costado de los estudios (panel ancho) van una debajo de la otra. */}
+            <div className="grid max-w-md grid-cols-2 gap-3 [@container(min-width:720px)]:grid-cols-1">
                 {images.map((image, index) => {
                     const file = files[index];
                     const label = t(image.side);
@@ -125,7 +126,7 @@ export function StudyOrderImages({ orderId, images, hasNoBack }: StudyOrderImage
                             >
                                 <Preview file={file} url={urls[file.id]} failed={failed.has(file.id)} />
                             </button>
-                            <figcaption className="text-sm">{label}</figcaption>
+                            <figcaption className="text-xs text-muted-foreground">{label}</figcaption>
                         </figure>
                     );
                 })}

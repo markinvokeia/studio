@@ -11826,7 +11826,6 @@
     "tabs": {
       "order": "Orden",
       "appointments": "Citas",
-      "patient": "Paciente",
       "link": "Link",
       "activity": "Actividad",
       "sessions": "Sesión",
@@ -11947,7 +11946,8 @@
       "close": "Cerrar",
       "back": "Volver",
       "backToList": "Volver a la lista",
-      "loadError": "No se ha podido cargar la orden."
+      "loadError": "No se ha podido cargar la orden.",
+      "reloadError": "No se ha podido actualizar la orden: puede haber cambios que no estás viendo."
     },
     "toast": {
       "savedTitle": "Orden guardada",
@@ -12144,27 +12144,16 @@
       "notes": "Notas"
     },
     "patientTab": {
-      "contact": "Contacto",
-      "personal": "Datos personales",
-      "coverage": "Cobertura y atención",
       "openRecord": "Ver ficha",
-      "document": "DNI {value}",
-      "internalId": "N.º {value}",
-      "sexMale": "Masculino",
-      "sexFemale": "Femenino",
+      "internalId": "ID interno",
       "call": "Llamar",
       "sendEmail": "Enviar correo",
       "whatsapp": "Abrir WhatsApp",
       "copy": "Copiar",
-      "notLinked": "Esta orden todavía no está vinculada a una ficha de paciente. Estos son los datos que cargó el derivador.",
       "inactive": "Inactivo",
-      "birthday": "Fecha de nacimiento",
       "years": "{age} años",
-      "sex": "Sexo",
       "alternativePhone": "Teléfono alternativo",
-      "mutualSociety": "Mutualista",
-      "assignedDoctor": "Doctor asignado",
-      "address": "Dirección"
+      "mutualSociety": "Mutualista"
     },
     "sessionTab": {
       "title": "Sesión clínica",

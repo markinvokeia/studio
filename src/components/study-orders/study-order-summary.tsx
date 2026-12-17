@@ -7,17 +7,16 @@ import { Badge } from '@/components/ui/badge';
 
 import { ToothGridPicker } from './tooth-grid-picker';
 
+import { cn } from '@/lib/utils';
 import type { StudyOrderFormOptions } from '@/lib/types';
 
 /**
- * El resumen de una orden: paciente, secciones con sus estudios, piezas y notas.
+ * El resumen de una orden en el último paso del asistente: paciente, secciones con sus estudios,
+ * piezas y notas.
  *
- * Vive aparte porque lo dibujan dos pantallas que tienen que verse igual: el
- * último paso del asistente, donde el derivador confirma lo que va a mandar, y
- * la pestaña "Orden" del detalle, donde después se lee lo que se mandó. Si cada
- * una lo maquetara por su cuenta, revisar antes de enviar y leer después
- * mostrarían cosas distintas, que es exactamente lo que no puede pasar en un
- * documento clínico.
+ * La pestaña "Orden" del detalle (`StudyOrderOverview`) acomoda lo mismo en menos lugar. Los
+ * estudios y las etiquetas salen de acá en las dos: revisar antes de enviar y leer después no
+ * pueden decir cosas distintas.
  *
  * Recibe todo ya resuelto —códigos convertidos a etiquetas, secciones con su
  * nombre y color— porque las dos fuentes son distintas: el asistente trabaja
@@ -56,17 +55,15 @@ export interface StudyOrderSummaryProps {
     /** Campos libres del formulario, ya con su etiqueta. */
     texts?: Array<{ label: string; value: string }>;
     clinicalNotes?: string | null;
-    /** Cabecera extra que el detalle mete arriba (doctor, sede sugerida). */
+    /** Datos extra debajo del paciente (sede, canal, doctor, imágenes). */
     header?: React.ReactNode;
-    /** Bloques de paciente y odontólogo del detalle: reemplazan a la línea del paciente. */
-    people?: React.ReactNode;
     /** Texto sin estudios. Por defecto pide elegir uno; un borrador de la clínica todavía no los necesita. */
     emptyLabel?: string;
 }
 
 export function StudyOrderSummary({
     patientName, patientDocument, patientPhone, patientEmail,
-    deliveryLabels, sections, texts = [], clinicalNotes, header, people, emptyLabel,
+    deliveryLabels, sections, texts = [], clinicalNotes, header, emptyLabel,
 }: StudyOrderSummaryProps) {
     const t = useTranslations('StudyOrdersPage');
 
@@ -75,28 +72,24 @@ export function StudyOrderSummary({
 
     return (
         <div className="space-y-5">
-            {people}
-            {(!people || deliveryLabels.length > 0 || header) && <div className="space-y-3 rounded-lg border p-4">
-                {!people && (
-                    <div>
-                        <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                            {t('form.patientSection')}
-                        </p>
-                        <p className="mt-1 font-medium">{patientName || '—'}</p>
-                        <p className="text-sm text-muted-foreground">{contact || '—'}</p>
-                    </div>
-                )}
+            <div className="space-y-3 rounded-lg border p-4">
+                <div>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                        {t('form.patientSection')}
+                    </p>
+                    <p className="mt-1 font-medium">{patientName || '—'}</p>
+                    <p className="text-sm text-muted-foreground">{contact || '—'}</p>
+                </div>
 
                 {deliveryLabels.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                        {deliveryLabels.map((label) => (
-                            <Badge key={label} variant="outline">{label}</Badge>
-                        ))}
+                    <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground">{t('form.deliverySection')}</p>
+                        <StudyOrderDeliveryBadges labels={deliveryLabels} />
                     </div>
                 )}
 
                 {header}
-            </div>}
+            </div>
 
             {withContent.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">
@@ -113,28 +106,7 @@ export function StudyOrderSummary({
                             <p className="text-sm font-semibold">{section.name}</p>
                         </div>
 
-                        <ul className="mt-2 space-y-1.5">
-                            {section.items.map((item) => (
-                                <li key={item.id} className="text-sm">
-                                    <span className={item.isCancelled ? 'line-through opacity-60' : undefined}>
-                                        {item.name}
-                                    </span>
-                                    {item.modifiers.length > 0 && (
-                                        <span className="ml-2 text-xs text-muted-foreground">
-                                            {item.modifiers.join(' · ')}
-                                        </span>
-                                    )}
-                                    {item.notes && (
-                                        <span className="ml-2 text-xs italic text-muted-foreground">{item.notes}</span>
-                                    )}
-                                    {item.isCompleted ? (
-                                        <Badge variant="success" className="ml-2 align-middle">{t('status.completed')}</Badge>
-                                    ) : item.isScheduled ? (
-                                        <Badge variant="default" className="ml-2 align-middle">{t('status.scheduled')}</Badge>
-                                    ) : null}
-                                </li>
-                            ))}
-                        </ul>
+                        <StudyOrderItemList items={section.items} className="mt-2" />
 
                         {section.teeth.length > 0 && (
                             <div className="mt-3">
@@ -174,6 +146,45 @@ export function StudyOrderSummary({
                     <p className="mt-1 whitespace-pre-wrap text-sm">{clinicalNotes}</p>
                 </div>
             )}
+        </div>
+    );
+}
+
+/** Los estudios de una sección, con sus opciones, su indicación y en qué están. */
+export function StudyOrderItemList({ items, className }: { items: StudyOrderSummaryItem[]; className?: string }) {
+    const t = useTranslations('StudyOrdersPage');
+    if (items.length === 0) return null;
+    return (
+        <ul className={cn('space-y-1.5', className)}>
+            {items.map((item) => (
+                <li key={item.id} className="text-sm">
+                    <span className={item.isCancelled ? 'line-through opacity-60' : undefined}>
+                        {item.name}
+                    </span>
+                    {item.modifiers.length > 0 && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                            {item.modifiers.join(' · ')}
+                        </span>
+                    )}
+                    {item.notes && (
+                        <span className="ml-2 text-xs italic text-muted-foreground">{item.notes}</span>
+                    )}
+                    {item.isCompleted ? (
+                        <Badge variant="success" className="ml-2 align-middle">{t('status.completed')}</Badge>
+                    ) : item.isScheduled ? (
+                        <Badge variant="default" className="ml-2 align-middle">{t('status.scheduled')}</Badge>
+                    ) : null}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** Los medios de envío elegidos. */
+export function StudyOrderDeliveryBadges({ labels }: { labels: string[] }) {
+    return (
+        <div className="flex flex-wrap gap-1.5">
+            {labels.map((label) => <Badge key={label} variant="outline">{label}</Badge>)}
         </div>
     );
 }
