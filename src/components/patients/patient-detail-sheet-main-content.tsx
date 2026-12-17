@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { PatientSubTabNav } from '@/components/patients/patient-subtab-nav'
 import { VerticalTabStrip } from '@/components/ui/vertical-tab-strip'
 import type { VerticalTab } from '@/components/ui/vertical-tab-strip'
+import { cn } from '@/lib/utils'
 
 export type PatientSheetMacroTab = 'info' | 'clinical' | 'financial' | 'study-orders'
 export type PatientSheetInfoSubTab = 'details' | 'dependents'
@@ -70,6 +71,8 @@ export function PatientDetailSheetMainContent({
     ]
   }, [showFinancial, infoContent, studyOrdersContent, t])
 
+  const isDetailsForm = activeTab === 'info' && (!dependentsLabel || activeInfoSubTab === 'details')
+
   return (
     <div className="flex flex-col flex-1 overflow-hidden min-h-0">
       <VerticalTabStrip
@@ -77,21 +80,29 @@ export function PatientDetailSheetMainContent({
         activeTabId={activeTab}
         onTabClick={(tab) => onActiveTabChange(tab.id as PatientSheetMacroTab)}
       />
-      <div className="flex-1 overflow-auto min-h-0 p-3">
-        {activeTab === 'info' && (dependentsLabel ? (
-          <>
-            <PatientSubTabNav
-              tabs={[
-                { id: 'details', label: t('tabs.details') },
-                { id: 'dependents', label: dependentsLabel },
-              ]}
-              activeTab={activeInfoSubTab}
-              onChange={(id) => onInfoSubTabChange(id as PatientSheetInfoSubTab)}
-            />
-            {activeInfoSubTab === 'details' && infoContent}
-            {activeInfoSubTab === 'dependents' && dependentsContent}
-          </>
-        ) : infoContent)}
+      <div
+        className={cn(
+          'flex-1 overflow-auto min-h-0 p-3',
+          // El formulario de "Detalles" trae su propio scroll y su footer fijo: llega hasta el borde de abajo.
+          isDetailsForm && 'pb-0',
+        )}
+      >
+        {activeTab === 'info' && (
+          // Con el alto limitado al del panel solo se desplazan los campos y "Guardar" queda siempre a la vista.
+          <div className={isDetailsForm ? 'flex h-full min-h-0 flex-col' : undefined}>
+            {dependentsLabel && (
+              <PatientSubTabNav
+                tabs={[
+                  { id: 'details', label: t('tabs.details') },
+                  { id: 'dependents', label: dependentsLabel },
+                ]}
+                activeTab={activeInfoSubTab}
+                onChange={(id) => onInfoSubTabChange(id as PatientSheetInfoSubTab)}
+              />
+            )}
+            {isDetailsForm ? <div className="min-h-0 flex-1">{infoContent}</div> : dependentsContent}
+          </div>
+        )}
 
         {activeTab === 'clinical' && (
           <>
