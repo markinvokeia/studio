@@ -22,6 +22,31 @@ const ZOOM_STEP = 0.25;
 
 const clampZoom = (value: number) => Math.max(MIN_ZOOM, Math.min(value, MAX_ZOOM));
 
+/** Un punto del área, medido desde su centro (que es también el centro de la imagen sin mover). */
+interface Point { x: number; y: number }
+
+interface View { zoom: number; position: Point }
+
+const INITIAL_VIEW: View = { zoom: 1, position: { x: 0, y: 0 } };
+const AREA_CENTER: Point = { x: 0, y: 0 };
+
+/**
+ * Cambia el zoom dejando quieto lo que está en `from` (o llevándolo a `to`, al pellizcar moviendo
+ * los dedos). La imagen escala desde su centro: si no se corrige el desplazamiento, lo que se
+ * estaba mirando se va de la vista en cada cambio de zoom.
+ */
+function zoomAround(view: View, zoom: number, from: Point, to: Point = from): View {
+  const next = clampZoom(zoom);
+  const ratio = next / view.zoom;
+  return {
+    zoom: next,
+    position: {
+      x: to.x - (from.x - view.position.x) * ratio,
+      y: to.y - (from.y - view.position.y) * ratio,
+    },
+  };
+}
+
 export type FileViewerKind = 'image' | 'pdf' | 'other';
 
 /** Qué puede mostrar el visor según el tipo MIME o, si no viene, la extensión. */
@@ -79,15 +104,16 @@ function padBox(box: NormalizedBox): NormalizedBox {
 
 export function ZoomPanImage({ src, alt = '', className, highlight = null, highlightKey, highlightContent }: ZoomPanImageProps) {
   const t = useTranslations('FileViewer');
-  const [zoom, setZoom] = React.useState(1);
-  const [position, setPosition] = React.useState({ x: 0, y: 0 });
+  // Zoom y desplazamiento cambian juntos: al hacer zoom hay que correr la imagen.
+  const [view, setView] = React.useState<View>(INITIAL_VIEW);
+  const { zoom, position } = view;
   const [isDragging, setIsDragging] = React.useState(false);
   // El arrastre en curso vive en refs: un pointermove que llega antes del re-render no se pierde.
   const draggingRef = React.useRef(false);
   const dragStart = React.useRef({ x: 0, y: 0 });
   /** Dedos apoyados (celular/tablet): con dos se hace zoom pellizcando en vez de arrastrar. */
   const pointers = React.useRef(new Map<number, { x: number; y: number }>());
-  const pinchStart = React.useRef<{ distance: number; zoom: number } | null>(null);
+  const pinchStart = React.useRef<{ distance: number; center: Point; view: View } | null>(null);
   const areaRef = React.useRef<HTMLDivElement>(null);
   const imgRef = React.useRef<HTMLImageElement>(null);
   /** Caja de la imagen sin transformar (dentro del área): el resaltado se dibuja sobre ella. */
@@ -109,11 +135,23 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
   }, []);
   const zone = React.useMemo(() => (highlight ? padBox(highlight) : null), [highlight]);
 
+  /** Ancho de la imagen sin zoom en la última medida: para acomodar el desplazamiento si cambia. */
+  const frameWidth = React.useRef<number | null>(null);
+
   const measure = React.useCallback(() => {
     const img = imgRef.current;
     const area = areaRef.current;
     if (area) setAreaSize({ width: area.clientWidth, height: area.clientHeight });
     if (!img || !img.offsetWidth) return;
+    // Si la imagen cambia de tamaño (ventana, panel), el desplazamiento cambia en la misma
+    // proporción: lo que estaba en el centro sigue en el centro.
+    const previous = frameWidth.current;
+    const width = img.offsetWidth;
+    frameWidth.current = width;
+    if (previous && previous !== width) {
+      const ratio = width / previous;
+      setView((v) => ({ ...v, position: { x: v.position.x * ratio, y: v.position.y * ratio } }));
+    }
     setFrame({ left: img.offsetLeft, top: img.offsetTop, width: img.offsetWidth, height: img.offsetHeight });
   }, []);
 
@@ -138,11 +176,17 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
     // quede en el centro del área.
     const dx = ((zone.left + zone.right) / 2000 - 0.5) * frame.width;
     const dy = ((zone.top + zone.bottom) / 2000 - 0.5) * frame.height;
-    setZoom(next);
-    setPosition({ x: -dx * next, y: -dy * next });
+    setView({ zoom: next, position: { x: -dx * next, y: -dy * next } });
     // `frame` no va: ajustar la ventana no tiene que volver a mover lo que la persona movió.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zone, highlightKey, frame !== null]);
+
+  /** Dónde cae un punto de la pantalla, desde el centro del área. */
+  const pointFromCenter = React.useCallback((clientX: number, clientY: number): Point => {
+    const rect = areaRef.current?.getBoundingClientRect();
+    if (!rect) return AREA_CENTER;
+    return { x: clientX - rect.left - rect.width / 2, y: clientY - rect.top - rect.height / 2 };
+  }, []);
 
   // La rueda se registra a mano y no con onWheel: React la agrega como listener
   // pasivo y ahí preventDefault() no hace nada, así que la rueda además movía la página.
@@ -154,16 +198,24 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
       if (contentRef.current?.contains(e.target as Node)) return;
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.1 : 0.9;
-      setZoom((prev) => clampZoom(prev * factor));
+      // Agranda lo que está bajo el cursor.
+      const cursor = pointFromCenter(e.clientX, e.clientY);
+      setView((v) => zoomAround(v, v.zoom * factor, cursor));
     };
     area.addEventListener('wheel', onWheel, { passive: false });
     return () => area.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [pointFromCenter]);
 
   // Eventos de puntero (mouse, lápiz o dedo): el arrastre también funciona en tablets.
   const pinchDistance = () => {
     const [a, b] = Array.from(pointers.current.values());
     return Math.hypot(a.x - b.x, a.y - b.y) || 1;
+  };
+
+  /** El punto medio entre los dos dedos. */
+  const pinchCenter = () => {
+    const [a, b] = Array.from(pointers.current.values());
+    return pointFromCenter((a.x + b.x) / 2, (a.y + b.y) / 2);
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -176,7 +228,7 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
     if (pointers.current.size === 2) {
       // Segundo dedo: deja de arrastrar y empieza el pellizco.
       draggingRef.current = false;
-      pinchStart.current = { distance: pinchDistance(), zoom };
+      pinchStart.current = { distance: pinchDistance(), center: pinchCenter(), view };
       return;
     }
     draggingRef.current = true;
@@ -187,11 +239,13 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinchStart.current && pointers.current.size === 2) {
-      setZoom(clampZoom(pinchStart.current.zoom * (pinchDistance() / pinchStart.current.distance)));
+      const start = pinchStart.current;
+      setView(zoomAround(start.view, start.view.zoom * (pinchDistance() / start.distance), start.center, pinchCenter()));
       return;
     }
     if (!draggingRef.current) return;
-    setPosition({ x: e.clientX - dragStart.current.x, y: e.clientY - dragStart.current.y });
+    const next = { x: e.clientX - dragStart.current.x, y: e.clientY - dragStart.current.y };
+    setView((v) => ({ ...v, position: next }));
   };
 
   const stopDragging = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -203,9 +257,10 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
     setIsDragging(false);
   };
 
-  const zoomIn = () => setZoom((prev) => clampZoom(prev + ZOOM_STEP));
-  const zoomOut = () => setZoom((prev) => clampZoom(prev - ZOOM_STEP));
-  const reset = () => { setZoom(1); setPosition({ x: 0, y: 0 }); };
+  // Los botones agrandan lo que está en el centro de la vista.
+  const zoomIn = () => setView((v) => zoomAround(v, v.zoom + ZOOM_STEP, AREA_CENTER));
+  const zoomOut = () => setView((v) => zoomAround(v, v.zoom - ZOOM_STEP, AREA_CENTER));
+  const reset = () => setView(INITIAL_VIEW);
 
   // Dónde queda la zona en pantalla. La imagen escala desde su centro y después se corre.
   let contentStyle: React.CSSProperties | null = null;
