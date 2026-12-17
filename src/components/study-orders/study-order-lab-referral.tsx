@@ -62,12 +62,12 @@ export function StudyOrderLabReferral({ orderId, refreshKey, readOnly }: { order
   } else if (referral?.request) {
     content = (
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
           <FlaskConical className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           {t('referred')}
           <span className="font-mono tabular-nums">{referral.request.request_number}</span>
           <LabRequestStatusBadge status={referral.request.status} />
-        </p>
+        </div>
         {canOpen && (
           <Button asChild size="sm" variant="outline" className="h-8" data-help-id="study-orders.btn.open-lab-request">
             <Link href={`/${locale}/lab-requests?request=${encodeURIComponent(referral.request.id)}`}>{t('open')}</Link>

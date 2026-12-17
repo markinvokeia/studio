@@ -61,7 +61,7 @@ export function LabDoctorSegment({ doctorId, disabled }: { doctorId: string; dis
 
   if (!canEdit) {
     if (!segment) return null;
-    return <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{t('label')} <LabSegmentBadge segment={segment} /></p>;
+    return <div className="flex items-center gap-1.5 text-xs text-muted-foreground">{t('label')} <LabSegmentBadge segment={segment} /></div>;
   }
   return (
     <div className="flex items-center gap-2">
