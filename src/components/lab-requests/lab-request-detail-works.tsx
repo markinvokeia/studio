@@ -8,25 +8,33 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
+import { daysUntilDue } from '@/components/lab-orders/lab-order-shared';
+import { LabWorkOrderDueDate } from '@/components/lab-work-orders/lab-work-order-detail-panel';
+import { LabField, LabFields, LabNote, LabSpecFields } from './lab-detail-fields';
 import { useLabMissingText } from './lab-request-shared';
 
 import { usePermissions } from '@/hooks/usePermissions';
-import { labSpecPairs } from '@/lib/lab-requests';
 import { cn, formatDisplayDate, formatUtcDateTime } from '@/lib/utils';
 
 import { LAB_WORK_ORDERS_PERMISSIONS } from '@/constants/permissions';
-import type { LabRequestItem, LabRequestMissing } from '@/lib/types';
+import type { LabRequestItem, LabRequestMissing, LabWorkOrder } from '@/lib/types';
 
 interface LabRequestWorksProps {
   items: LabRequestItem[];
+  /** Cancelada: sus trabajos ya no van a ser órdenes. */
+  isCancelled: boolean;
   missing: LabRequestMissing[];
   /** Lleva al campo del formulario; sin él (no se puede editar) lo que falta es solo texto. */
   onComplete?: (missing: LabRequestMissing) => void;
   onShowFiles: () => void;
 }
 
-/** Los trabajos de la solicitud, en tarjetas que se pliegan. Arranca abierto el primero. */
-export function LabRequestWorks({ items, missing, onComplete, onShowFiles }: LabRequestWorksProps) {
+/**
+ * Los trabajos de la solicitud, en tarjetas que se pliegan. Al asignarla a producción cada uno pasa a
+ * ser una orden de trabajo: es la misma tarjeta, que suma su número y quién la tiene. Arranca abierto
+ * el primero.
+ */
+export function LabRequestWorks({ items, isCancelled, missing, onComplete, onShowFiles }: LabRequestWorksProps) {
   const t = useTranslations('LabRequestsPage.detail');
   const [openIds, setOpenIds] = React.useState<ReadonlySet<string>>(() => new Set(items.slice(0, 1).map((i) => i.id)));
   const allOpen = items.every((i) => openIds.has(i.id));
@@ -37,15 +45,18 @@ export function LabRequestWorks({ items, missing, onComplete, onShowFiles }: Lab
   });
 
   return (
-    <div data-help-id="lab-requests.section.detail-items" className="space-y-2">
-      {items.length === 0 && <p className="py-4 text-sm text-muted-foreground">{t('noItems')}</p>}
-      {items.length > 1 && (
-        <div className="flex justify-end">
-          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setOpenIds(new Set(allOpen ? [] : items.map((i) => i.id)))}>
+    <section data-help-id="lab-requests.section.detail-items" className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        {!isCancelled && items.length > 0 && items.every((i) => !i.work_order) && (
+          <p className="text-xs text-muted-foreground">{t('workOrdersHint')}</p>
+        )}
+        {items.length > 1 && (
+          <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 shrink-0 text-xs" onClick={() => setOpenIds(new Set(allOpen ? [] : items.map((i) => i.id)))}>
             {t(allOpen ? 'collapseAll' : 'expandAll')}
           </Button>
-        </div>
-      )}
+        )}
+      </div>
+      {items.length === 0 && <p className="py-4 text-sm text-muted-foreground">{t('noItems')}</p>}
       {items.map((item, index) => (
         <WorkCard
           key={item.id}
@@ -58,11 +69,11 @@ export function LabRequestWorks({ items, missing, onComplete, onShowFiles }: Lab
           onShowFiles={onShowFiles}
         />
       ))}
-    </div>
+    </section>
   );
 }
 
-interface WorkCardProps extends Omit<LabRequestWorksProps, 'items'> {
+interface WorkCardProps extends Omit<LabRequestWorksProps, 'items' | 'isCancelled'> {
   item: LabRequestItem;
   index: number;
   open: boolean;
@@ -72,14 +83,8 @@ interface WorkCardProps extends Omit<LabRequestWorksProps, 'items'> {
 function WorkCard({ item, index, open, onToggle, missing, onComplete, onShowFiles }: WorkCardProps) {
   const t = useTranslations('LabRequestsPage.detail');
   const tPage = useTranslations('LabRequestsPage');
-  const locale = useLocale();
-  const { hasPermission } = usePermissions();
   const missingText = useLabMissingText();
   const contentId = React.useId();
-
-  const specs = labSpecPairs(item.specifications_text);
-  if (item.teeth.length > 0) specs.push({ label: tPage('item.teeth'), value: item.teeth.join(', ') });
-  const order = item.work_order;
 
   return (
     <article className="rounded-xl border bg-card text-sm">
@@ -109,7 +114,7 @@ function WorkCard({ item, index, open, onToggle, missing, onComplete, onShowFile
                   <span className="sr-only">{tPage('filesCount', { count: item.attachments.length })}</span>
                 </span>
               )}
-              {item.due_date && (
+              {item.due_date && !item.work_order && (
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <CalendarClock className="h-3 w-3" aria-hidden="true" />
                   {formatDisplayDate(item.due_date)}
@@ -121,34 +126,13 @@ function WorkCard({ item, index, open, onToggle, missing, onComplete, onShowFile
         </button>
       </h4>
 
-      {/* Ya asignada, lo primero es en qué orden quedó: se ve aunque esté plegada. */}
-      {order && (
-        <p data-help-id="lab-requests.section.work-order" className="mx-3 mb-3 flex flex-wrap items-baseline gap-x-2 rounded-lg bg-primary/5 px-3 py-2">
-          {hasPermission(LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU) ? (
-            <Link href={`/${locale}/lab-work-orders?order=${encodeURIComponent(order.id)}`} className="font-mono font-semibold text-primary hover:underline">{order.number}</Link>
-          ) : <span className="font-mono font-semibold">{order.number}</span>}
-          <span>{order.responsible_name}</span>
-          <span className="text-xs text-muted-foreground">{t('since', { date: formatUtcDateTime(order.assigned_at) })}</span>
-        </p>
-      )}
+      {item.work_order && <WorkOrderData order={item.work_order} dueDate={item.due_date} />}
 
       <div id={contentId} hidden={!open} className="space-y-3 border-t p-3">
-        {specs.length > 0 && (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 [@container_(min-width:40rem)]:grid-cols-3">
-            {specs.map((spec, i) => (
-              <div key={`${spec.label}-${i}`} className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{spec.label}</dt>
-                <dd className="break-words">{spec.value}</dd>
-              </div>
-            ))}
-          </dl>
+        {(item.specifications_text || item.teeth.length > 0) && (
+          <LabFields><LabSpecFields specifications={item.specifications_text} teeth={item.teeth} teethLabel={tPage('item.teeth')} /></LabFields>
         )}
-        {item.indications && (
-          <div className="rounded-lg bg-muted/40 px-3 py-2">
-            <p className="text-xs text-muted-foreground">{tPage('item.indications')}</p>
-            <p className="whitespace-pre-wrap break-words">{item.indications}</p>
-          </div>
-        )}
+        {item.indications && <LabNote label={tPage('item.indications')} text={item.indications} />}
         {missing.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-medium text-amber-800 dark:text-amber-300">{tPage('form.wizard.fieldMissing')}:</span>
@@ -186,5 +170,33 @@ function WorkCard({ item, index, open, onToggle, missing, onComplete, onShowFile
         )}
       </div>
     </article>
+  );
+}
+
+/** La orden en la que se convirtió el trabajo: se ve aunque la tarjeta esté plegada. */
+function WorkOrderData({ order, dueDate }: { order: LabWorkOrder; dueDate: string | null }) {
+  const t = useTranslations('LabWorkOrdersPage');
+  const locale = useLocale();
+  const { hasPermission } = usePermissions();
+  return (
+    <div data-help-id="lab-requests.section.work-order" className="mx-3 mb-3 space-y-2 rounded-lg bg-primary/5 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {hasPermission(LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU) ? (
+          <Link data-help-id="lab-requests.btn.work-order" href={`/${locale}/lab-work-orders?order=${encodeURIComponent(order.id)}`} className="rounded font-mono font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {order.number}
+          </Link>
+        ) : <span className="font-mono font-semibold">{order.number}</span>}
+        <Badge className="whitespace-nowrap">{t(`status.${order.status}`)}</Badge>
+      </div>
+      <LabFields>
+        <LabField label={t('detail.responsible')}>{order.responsible_name}</LabField>
+        <LabField label={t('detail.due')}><LabWorkOrderDueDate date={dueDate} isOverdue={!!dueDate && daysUntilDue(dueDate) < 0} /></LabField>
+        <LabField label={t('detail.assigned')}>
+          {order.assigned_by_name
+            ? t('detail.assignedBy', { date: formatUtcDateTime(order.assigned_at), name: order.assigned_by_name })
+            : formatUtcDateTime(order.assigned_at)}
+        </LabField>
+      </LabFields>
+    </div>
   );
 }

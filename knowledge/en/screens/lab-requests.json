@@ -48,7 +48,7 @@
     },
     "lab-requests.section.detail": {
       "label": "Request details",
-      "description": "Panel with who ordered it, for whom, its status and the nearest due date. Below: what is missing, the order details and three tabs: Works, Files and History."
+      "description": "Panel with who ordered it, for whom, its status and the nearest due date. Below, four tabs: Details, Work orders, Files and History."
     },
     "lab-requests.section.status": {
       "label": "Status and actions",
@@ -72,7 +72,7 @@
     },
     "lab-requests.section.detail-data": {
       "label": "Order details (detail panel)",
-      "description": "Branch, channel, Clínica Imagen order, agreement, dates, dentist contact and internal notes. Collapsed when the panel is narrow."
+      "description": "In the Details tab, below the progress: branch, channel, Clínica Imagen order, agreement, dates, dentist contact and internal notes."
     },
     "lab-requests.btn.study-order": {
       "label": "Clínica Imagen order",
@@ -86,9 +86,13 @@
       "label": "More actions",
       "description": "Reopen or cancel the request."
     },
-    "lab-requests.tab.items": {
-      "label": "Works tab",
-      "description": "The works ordered."
+    "lab-requests.tab.details": {
+      "label": "Details tab",
+      "description": "The progress and the order details; then what is missing for validation."
+    },
+    "lab-requests.tab.work-orders": {
+      "label": "Work orders tab",
+      "description": "The works ordered, with how many there are. When the request is assigned to production, each one becomes a work order and shows its link."
     },
     "lab-requests.tab.files": {
       "label": "Files tab",
@@ -108,7 +112,7 @@
     },
     "lab-requests.section.detail-items": {
       "label": "Request works",
-      "description": "Each work in a card that opens and closes: specifications, teeth, instructions, what is missing and the items to bill. Once assigned, it shows its work order."
+      "description": "Each work in a card that opens and closes: specifications, teeth, instructions, what is missing and the items to bill."
     },
     "lab-requests.btn.edit": {
       "label": "Edit",
@@ -148,7 +152,11 @@
     },
     "lab-requests.section.work-order": {
       "label": "Work order",
-      "description": "The work order number, its person in charge and since when."
+      "description": "On the card of an assigned work: work order number, status, person in charge, due date and when it was assigned."
+    },
+    "lab-requests.btn.work-order": {
+      "label": "Work order number",
+      "description": "Opens that order in “Work orders”."
     },
     "lab-requests.btn.cancel": {
       "label": "Cancel request",

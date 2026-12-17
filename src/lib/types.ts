@@ -5746,6 +5746,7 @@ export interface LabRequestLink {
 export interface LabWorkOrder {
   id: string;
   number: string;
+  status: 'assigned';
   responsible_id: string;
   responsible_name: string;
   /** ISO UTC. */

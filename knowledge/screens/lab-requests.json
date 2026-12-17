@@ -49,7 +49,7 @@
     },
     "lab-requests.section.detail": {
       "label": "Detalle de la solicitud",
-      "description": "Panel con quién pide, para quién, en qué estado está y la entrega más próxima. Abajo, lo que falta, los datos del pedido y tres pestañas: Trabajos, Archivos e Historial."
+      "description": "Panel con quién pide, para quién, en qué estado está y la entrega más próxima. Abajo, cuatro pestañas: Detalles, Órdenes de trabajo, Archivos e Historial."
     },
     "lab-requests.section.status": {
       "label": "Estado y acciones",
@@ -73,7 +73,7 @@
     },
     "lab-requests.section.detail-data": {
       "label": "Datos del pedido (detalle)",
-      "description": "Sede, canal, orden de Clínica Imagen, convenio, fechas, contacto del odontólogo y notas internas. En un panel angosto está plegado."
+      "description": "En la pestaña Detalles, debajo del avance: sede, canal, orden de Clínica Imagen, convenio, fechas, contacto del odontólogo y notas internas."
     },
     "lab-requests.btn.study-order": {
       "label": "Orden de Clínica Imagen",
@@ -87,9 +87,13 @@
       "label": "Más acciones",
       "description": "Reabrir o cancelar la solicitud."
     },
-    "lab-requests.tab.items": {
-      "label": "Pestaña Trabajos",
-      "description": "Los trabajos pedidos."
+    "lab-requests.tab.details": {
+      "label": "Pestaña Detalles",
+      "description": "El avance y los datos del pedido; después, lo que falta para validar."
+    },
+    "lab-requests.tab.work-orders": {
+      "label": "Pestaña Órdenes de trabajo",
+      "description": "Los trabajos pedidos, con cuántos hay. Al asignar la solicitud a producción, cada uno pasa a ser una orden de trabajo (OT) y muestra su enlace."
     },
     "lab-requests.tab.files": {
       "label": "Pestaña Archivos",
@@ -109,7 +113,7 @@
     },
     "lab-requests.section.detail-items": {
       "label": "Trabajos de la solicitud",
-      "description": "Cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, lo que falta y los artículos que se facturan. Si ya se asignó, muestra su orden de trabajo."
+      "description": "Cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, lo que falta y los artículos que se facturan."
     },
     "lab-requests.btn.edit": {
       "label": "Editar",
@@ -149,7 +153,11 @@
     },
     "lab-requests.section.work-order": {
       "label": "Orden de trabajo",
-      "description": "Número de la OT de ese trabajo, su responsable y desde cuándo."
+      "description": "En la tarjeta de un trabajo ya asignado: número de la OT, estado, responsable, entrega y cuándo se asignó."
+    },
+    "lab-requests.btn.work-order": {
+      "label": "Número de la orden de trabajo",
+      "description": "Abre esa orden en «Órdenes de trabajo»."
     },
     "lab-requests.btn.cancel": {
       "label": "Cancelar solicitud",

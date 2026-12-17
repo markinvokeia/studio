@@ -37,7 +37,19 @@
     },
     "lab-work-orders.section.detail": {
       "label": "Order detail",
-      "description": "Work, instructions, due date, person in charge, dentist, patient and link to the request."
+      "description": "At the top, always in view: number, patient, dentist, status and time left until the due date. Below: the details, the work and the files."
+    },
+    "lab-work-orders.section.data": {
+      "label": "Details",
+      "description": "Person in charge, due date, when and by whom it was assigned, request, Clínica Imagen order, receiving branch and sales notes."
+    },
+    "lab-work-orders.btn.request": {
+      "label": "Request",
+      "description": "Opens the request the order came from."
+    },
+    "lab-work-orders.section.work": {
+      "label": "Work",
+      "description": "What has to be produced: product, quantity, type, specifications, teeth and instructions."
     },
     "lab-work-orders.section.files": {
       "label": "Files and links",

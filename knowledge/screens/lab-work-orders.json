@@ -38,7 +38,19 @@
     },
     "lab-work-orders.section.detail": {
       "label": "Detalle de la orden",
-      "description": "Trabajo, indicaciones, entrega, responsable, odontólogo, paciente y enlace a la solicitud."
+      "description": "Arriba, siempre a la vista: número, paciente, odontólogo, estado y cuánto falta para la entrega. Abajo, los datos, el trabajo y los archivos."
+    },
+    "lab-work-orders.section.data": {
+      "label": "Datos",
+      "description": "Responsable, entrega, cuándo y quién la asignó, solicitud, orden de Clínica Imagen, sede que recibe y notas de Ventas."
+    },
+    "lab-work-orders.btn.request": {
+      "label": "Solicitud",
+      "description": "Abre la solicitud de la que salió la orden."
+    },
+    "lab-work-orders.section.work": {
+      "label": "Trabajo",
+      "description": "Qué hay que producir: producto, cantidad, tipo, especificaciones, piezas e indicaciones."
     },
     "lab-work-orders.section.files": {
       "label": "Archivos y links",

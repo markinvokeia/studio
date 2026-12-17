@@ -52,6 +52,7 @@ function toWorkOrder(raw: any): LabWorkOrder | null {
   return {
     id: String(raw.id),
     number: raw.number ?? '',
+    status: raw.status ?? 'assigned',
     responsible_id: raw.responsible_id ?? '',
     responsible_name: raw.responsible_name ?? '',
     assigned_at: toUtcIso(raw.assigned_at),

@@ -1,18 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { CalendarClock, ExternalLink, Layers, Maximize2, Minimize2, TriangleAlert, X } from 'lucide-react';
+import { CalendarClock, ExternalLink, Maximize2, Minimize2, TriangleAlert, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 import { daysUntilDue } from '@/components/lab-orders/lab-order-shared';
+import { LabField, LabFields, LabNote, LabSpecFields } from '@/components/lab-requests/lab-detail-fields';
 import { LabRequestFileList } from '@/components/lab-requests/lab-request-files';
 import { LabSegmentBadge } from '@/components/lab-requests/lab-request-shared';
 
@@ -25,7 +25,8 @@ import { fetchLabWorkOrder } from '@/services/lab-requests';
 import { LAB_REQUESTS_PERMISSIONS } from '@/constants/permissions';
 import type { LabWorkOrderDetail } from '@/lib/types';
 
-const SECTION_TITLE = 'text-xs font-semibold uppercase tracking-wide text-muted-foreground';
+const SECTION = 'min-w-0 space-y-3 rounded-xl border bg-card p-3';
+const SECTION_TITLE = 'text-sm font-semibold';
 
 /** Entrega de una orden de trabajo, en rojo si ya pasó. */
 export function LabWorkOrderDueDate({ date, isOverdue }: { date: string | null; isOverdue: boolean }) {
@@ -72,7 +73,10 @@ interface LabWorkOrderDetailPanelProps {
   frameless?: boolean;
 }
 
-/** Detalle de una orden de trabajo: lo que hace falta para producirla. Solo lectura. */
+/**
+ * Detalle de una orden de trabajo, con el mismo estilo que el de la solicitud: para quién es y en qué
+ * estado está, siempre a la vista; después los datos, el trabajo y sus archivos. Solo lectura.
+ */
 export function LabWorkOrderDetailPanel({ orderId, reloadKey, onClose, isExpanded, onToggleExpanded, frameless = false }: LabWorkOrderDetailPanelProps) {
   const t = useTranslations('LabWorkOrdersPage.detail');
   const tPage = useTranslations('LabWorkOrdersPage');
@@ -94,14 +98,27 @@ export function LabWorkOrderDetailPanel({ orderId, reloadKey, onClose, isExpande
   }, [orderId, reloadKey, retryKey]);
 
   return (
-    <Card className={cn('flex h-full flex-col border-0 shadow-none', frameless ? 'rounded-none' : 'lg:border lg:shadow-sm')}>
-      <CardHeader data-help-id="lab-work-orders.section.detail" className="flex-none space-y-0 p-4 pb-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="header-icon-circle flex-none"><Layers className="h-5 w-5" /></div>
-          <div className="min-w-0 flex-1">
-            <CardTitle className="truncate text-base lg:text-lg">{detail?.work_order_number ?? (loadError ? '—' : t('loading'))}</CardTitle>
-            <CardDescription className="truncate text-xs">{detail?.product_name ?? ' '}</CardDescription>
-          </div>
+    <Card className={cn('flex h-full flex-col border-0 shadow-none [container-type:inline-size]', frameless ? 'rounded-none' : 'lg:border lg:shadow-sm')}>
+      <header data-help-id="lab-work-orders.section.detail" className="flex flex-none items-start gap-2 border-b p-4 pb-3">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2 className="font-mono text-base font-semibold tabular-nums">{detail?.work_order_number ?? (loadError ? '—' : t('loading'))}</h2>
+          {detail && (
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <p className="min-w-0 break-words">
+                <span className="sr-only">{t('patient')}: </span>
+                <span className="font-medium">{detail.patient_name || tPage('noPatient')}</span>
+                {detail.patient_document && <span className="text-muted-foreground"> · {detail.patient_document}</span>}
+              </p>
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-muted-foreground">
+                <span className="sr-only">{t('doctor')}: </span>
+                {detail.doctor_name} <LabSegmentBadge segment={detail.customer_segment} />
+              </div>
+              <Badge className="whitespace-nowrap">{tPage(`status.${detail.status}`)}</Badge>
+              {detail.due_date && <LabWorkOrderDueNote date={detail.due_date} isOverdue={detail.is_overdue} />}
+            </div>
+          )}
+        </div>
+        <div className="flex flex-none items-center">
           <Button variant="ghost" size="icon" className="hidden h-8 w-8 text-muted-foreground lg:inline-flex" aria-label={isExpanded ? t('restore') : t('expand')} title={isExpanded ? t('restore') : t('expand')} onClick={onToggleExpanded}>
             {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </Button>
@@ -109,10 +126,9 @@ export function LabWorkOrderDetailPanel({ orderId, reloadKey, onClose, isExpande
             <X className="h-5 w-5" />
           </Button>
         </div>
-      </CardHeader>
-      <Separator />
+      </header>
 
-      <div className="relative min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+      <div className="relative min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         {loadError && (
           <Alert variant="destructive">
             <TriangleAlert className="h-4 w-4" />
@@ -124,85 +140,65 @@ export function LabWorkOrderDetailPanel({ orderId, reloadKey, onClose, isExpande
         )}
         {!detail && !loadError && (
           <div className="space-y-3">
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-40 w-full" />
           </div>
         )}
 
         {detail && (
           <>
-            <dl className="grid grid-cols-[8rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 rounded-xl border border-border bg-card p-3 text-sm">
-              <Row label={tPage('columns.status')}><Badge>{tPage(`status.${detail.status}`)}</Badge></Row>
-              <Row label={t('responsible')}>{detail.responsible_name}</Row>
-              <Row label={t('due')}><LabWorkOrderDueDate date={detail.due_date} isOverdue={detail.is_overdue} /></Row>
-              <Row label={t('assigned')}>
-                {detail.assigned_by_name
-                  ? t('assignedBy', { date: formatUtcDateTime(detail.assigned_at), name: detail.assigned_by_name })
-                  : formatUtcDateTime(detail.assigned_at)}
-              </Row>
-            </dl>
-
-            <section className="space-y-2">
-              <h3 className={SECTION_TITLE}>{t('sectionWork')}</h3>
-              <p className="font-semibold">{detail.product_name}</p>
-              <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-                <Row label={t('family')}>{detail.family_name}</Row>
-                <Row label={t('origin')}>{tRequests(`origin.${detail.origin}`)}</Row>
-                <Row label={t('quantity')}>{detail.quantity}</Row>
-                {detail.specifications_text && <Row label={t('specifications')}>{detail.specifications_text}</Row>}
-                {detail.teeth.length > 0 && <Row label={t('teeth')}>{detail.teeth.join(', ')}</Row>}
-              </dl>
-              {detail.indications && <Note label={t('indications')} text={detail.indications} />}
-            </section>
-
-            <section data-help-id="lab-work-orders.section.files" className="space-y-2">
-              <h3 className={SECTION_TITLE}>{t('sectionFiles')}</h3>
-              {detail.attachments.length === 0 && detail.external_links.length === 0 && <p className="text-sm text-muted-foreground">{tRequests('files.empty')}</p>}
-              <LabRequestFileList requestId={detail.request_id} attachments={detail.attachments} canEdit={false} onChanged={() => undefined} />
-              {detail.external_links.map((link, i) => (
-                <a key={`${link.url}-${i}`} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-primary hover:underline">
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{link.label || link.url}</span>
-                </a>
-              ))}
-            </section>
-
-            <section className="space-y-2">
+            <section data-help-id="lab-work-orders.section.data" className={SECTION}>
               <h3 className={SECTION_TITLE}>{t('sectionData')}</h3>
-              <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-                <Row label={t('request')}>
+              <LabFields>
+                <LabField label={t('responsible')}>{detail.responsible_name}</LabField>
+                <LabField label={t('due')}><LabWorkOrderDueDate date={detail.due_date} isOverdue={detail.is_overdue} /></LabField>
+                <LabField label={t('assigned')}>
+                  {detail.assigned_by_name
+                    ? t('assignedBy', { date: formatUtcDateTime(detail.assigned_at), name: detail.assigned_by_name })
+                    : formatUtcDateTime(detail.assigned_at)}
+                </LabField>
+                <LabField label={t('request')}>
                   {hasPermission(LAB_REQUESTS_PERMISSIONS.VIEW_MENU)
-                    ? <Link href={`/${locale}/lab-requests?request=${encodeURIComponent(detail.request_id)}`} className="text-primary hover:underline">{detail.request_number}</Link>
+                    ? <Link data-help-id="lab-work-orders.btn.request" href={`/${locale}/lab-requests?request=${encodeURIComponent(detail.request_id)}`} className="text-primary hover:underline">{detail.request_number}</Link>
                     : detail.request_number}
-                </Row>
-                {detail.study_order_number && <Row label={t('studyOrder')}>{detail.study_order_number}</Row>}
-                <Row label={t('doctor')}><span className="flex flex-wrap items-center gap-1.5">{detail.doctor_name} <LabSegmentBadge segment={detail.customer_segment} /></span></Row>
-                <Row label={t('patient')}>{detail.patient_name || '—'}{detail.patient_document && <span className="text-muted-foreground"> · {detail.patient_document}</span>}</Row>
-                <Row label={t('sede')}>{detail.received_at_lab ? tRequests('laboratory') : detail.sede_name || '—'}</Row>
-              </dl>
-              {detail.internal_notes && <Note label={t('notes')} text={detail.internal_notes} />}
+                </LabField>
+                {detail.study_order_number && <LabField label={t('studyOrder')}>{detail.study_order_number}</LabField>}
+                <LabField label={t('sede')}>{detail.received_at_lab ? tRequests('laboratory') : detail.sede_name || '—'}</LabField>
+              </LabFields>
+              {detail.internal_notes && <LabNote label={t('notes')} text={detail.internal_notes} />}
             </section>
+
+            {/* Con ancho de sobra, los archivos van al lado del trabajo. */}
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 [@container_(min-width:56rem)]:grid-cols-[minmax(0,1fr)_20rem]">
+              <section data-help-id="lab-work-orders.section.work" className={SECTION}>
+                <div>
+                  <h3 className={SECTION_TITLE}>{t('sectionWork')}</h3>
+                  <p className="mt-1 break-words text-base font-semibold">{detail.product_name}</p>
+                </div>
+                <LabFields>
+                  <LabField label={t('quantity')}>{detail.quantity}</LabField>
+                  <LabField label={t('origin')}>{tRequests(`origin.${detail.origin}`)}</LabField>
+                  <LabField label={t('family')}>{detail.family_name}</LabField>
+                  <LabSpecFields specifications={detail.specifications_text} teeth={detail.teeth} teethLabel={t('teeth')} />
+                </LabFields>
+                {detail.indications && <LabNote label={t('indications')} text={detail.indications} />}
+              </section>
+
+              <section data-help-id="lab-work-orders.section.files" className={SECTION}>
+                <h3 className={SECTION_TITLE}>{t('sectionFiles')}</h3>
+                {detail.attachments.length === 0 && detail.external_links.length === 0 && <p className="text-sm text-muted-foreground">{tRequests('files.empty')}</p>}
+                <LabRequestFileList requestId={detail.request_id} attachments={detail.attachments} canEdit={false} onChanged={() => undefined} />
+                {detail.external_links.map((link, i) => (
+                  <a key={`${link.url}-${i}`} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm text-primary hover:underline">
+                    <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{link.label || link.url}</span>
+                  </a>
+                ))}
+              </section>
+            </div>
           </>
         )}
       </div>
     </Card>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </>
-  );
-}
-
-function Note({ label, text }: { label: string; text: string }) {
-  return (
-    <div className="rounded-lg bg-muted/40 px-3 py-2 text-sm">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="whitespace-pre-wrap break-words">{text}</p>
-    </div>
   );
 }

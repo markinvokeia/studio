@@ -1,5 +1,5 @@
 {
- "version": "201b586b4c234a81",
+ "version": "dd10145a6ee4d30a",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -9550,6 +9550,13 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
+     "description": "Abre esa orden en «Órdenes de trabajo».",
+     "id": "lab-requests.btn.work-order",
+     "kind": "btn",
+     "label": "Número de la orden de trabajo",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "description": "A qué trabajo van los archivos que se suben, o a todo el pedido.",
      "id": "lab-requests.field.file-destination",
      "kind": "field",
@@ -9627,21 +9634,21 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Panel con quién pide, para quién, en qué estado está y la entrega más próxima. Abajo, lo que falta, los datos del pedido y tres pestañas: Trabajos, Archivos e Historial.",
+     "description": "Panel con quién pide, para quién, en qué estado está y la entrega más próxima. Abajo, cuatro pestañas: Detalles, Órdenes de trabajo, Archivos e Historial.",
      "id": "lab-requests.section.detail",
      "kind": "section",
      "label": "Detalle de la solicitud",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Sede, canal, orden de Clínica Imagen, convenio, fechas, contacto del odontólogo y notas internas. En un panel angosto está plegado.",
+     "description": "En la pestaña Detalles, debajo del avance: sede, canal, orden de Clínica Imagen, convenio, fechas, contacto del odontólogo y notas internas.",
      "id": "lab-requests.section.detail-data",
      "kind": "section",
      "label": "Datos del pedido (detalle)",
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, lo que falta y los artículos que se facturan. Si ya se asignó, muestra su orden de trabajo.",
+     "description": "Cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, lo que falta y los artículos que se facturan.",
      "id": "lab-requests.section.detail-items",
      "kind": "section",
      "label": "Trabajos de la solicitud",
@@ -9711,7 +9718,7 @@
      "source": "src/components/lab-requests/lab-request-wizard.tsx"
     },
     {
-     "description": "Número de la OT de ese trabajo, su responsable y desde cuándo.",
+     "description": "En la tarjeta de un trabajo ya asignado: número de la OT, estado, responsable, entrega y cuándo se asignó.",
      "id": "lab-requests.section.work-order",
      "kind": "section",
      "label": "Orden de trabajo",
@@ -9739,6 +9746,13 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
+     "description": "El avance y los datos del pedido; después, lo que falta para validar.",
+     "id": "lab-requests.tab.details",
+     "kind": "tab",
+     "label": "Pestaña Detalles",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
      "description": "Todos los archivos y links, agrupados por trabajo. Las fotos y los PDF se ven al tocar su nombre; el resto se descarga.",
      "id": "lab-requests.tab.files",
      "kind": "tab",
@@ -9753,10 +9767,10 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Los trabajos pedidos.",
-     "id": "lab-requests.tab.items",
+     "description": "Los trabajos pedidos, con cuántos hay. Al asignar la solicitud a producción, cada uno pasa a ser una orden de trabajo (OT) y muestra su enlace.",
+     "id": "lab-requests.tab.work-orders",
      "kind": "tab",
-     "label": "Pestaña Trabajos",
+     "label": "Pestaña Órdenes de trabajo",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     }
    ],
@@ -9794,6 +9808,13 @@
      "kind": "btn",
      "label": "Refrescar",
      "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Abre la solicitud de la que salió la orden.",
+     "id": "lab-work-orders.btn.request",
+     "kind": "btn",
+     "label": "Solicitud",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
     },
     {
      "description": "Deja las órdenes con la entrega vencida; el número dice cuántas hay.",
@@ -9845,7 +9866,14 @@
      "source": "src/components/lab-work-orders/lab-work-order-board.tsx"
     },
     {
-     "description": "Trabajo, indicaciones, entrega, responsable, odontólogo, paciente y enlace a la solicitud.",
+     "description": "Responsable, entrega, cuándo y quién la asignó, solicitud, orden de Clínica Imagen, sede que recibe y notas de Ventas.",
+     "id": "lab-work-orders.section.data",
+     "kind": "section",
+     "label": "Datos",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
+    },
+    {
+     "description": "Arriba, siempre a la vista: número, paciente, odontólogo, estado y cuánto falta para la entrega. Abajo, los datos, el trabajo y los archivos.",
      "id": "lab-work-orders.section.detail",
      "kind": "section",
      "label": "Detalle de la orden",
@@ -9864,6 +9892,13 @@
      "kind": "section",
      "label": "Filtros",
      "source": "knowledge/screens/lab-work-orders.json"
+    },
+    {
+     "description": "Qué hay que producir: producto, cantidad, tipo, especificaciones, piezas e indicaciones.",
+     "id": "lab-work-orders.section.work",
+     "kind": "section",
+     "label": "Trabajo",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
     }
    ],
    "id": "lab-work-orders",

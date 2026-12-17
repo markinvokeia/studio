@@ -1,5 +1,5 @@
 {
- "version": "2015ee9141ff4bbf",
+ "version": "92a91685f7f4c33a",
  "locale": "en",
  "journey": [
   {
@@ -9455,6 +9455,13 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
+     "description": "Opens that order in “Work orders”.",
+     "id": "lab-requests.btn.work-order",
+     "kind": "btn",
+     "label": "Work order number",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "description": "Which work the uploaded files go to, or the whole order.",
      "id": "lab-requests.field.file-destination",
      "kind": "field",
@@ -9532,21 +9539,21 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Panel with who ordered it, for whom, its status and the nearest due date. Below: what is missing, the order details and three tabs: Works, Files and History.",
+     "description": "Panel with who ordered it, for whom, its status and the nearest due date. Below, four tabs: Details, Work orders, Files and History.",
      "id": "lab-requests.section.detail",
      "kind": "section",
      "label": "Request details",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Branch, channel, Clínica Imagen order, agreement, dates, dentist contact and internal notes. Collapsed when the panel is narrow.",
+     "description": "In the Details tab, below the progress: branch, channel, Clínica Imagen order, agreement, dates, dentist contact and internal notes.",
      "id": "lab-requests.section.detail-data",
      "kind": "section",
      "label": "Order details (detail panel)",
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Each work in a card that opens and closes: specifications, teeth, instructions, what is missing and the items to bill. Once assigned, it shows its work order.",
+     "description": "Each work in a card that opens and closes: specifications, teeth, instructions, what is missing and the items to bill.",
      "id": "lab-requests.section.detail-items",
      "kind": "section",
      "label": "Request works",
@@ -9616,7 +9623,7 @@
      "source": "src/components/lab-requests/lab-request-wizard.tsx"
     },
     {
-     "description": "The work order number, its person in charge and since when.",
+     "description": "On the card of an assigned work: work order number, status, person in charge, due date and when it was assigned.",
      "id": "lab-requests.section.work-order",
      "kind": "section",
      "label": "Work order",
@@ -9644,6 +9651,13 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
+     "description": "The progress and the order details; then what is missing for validation.",
+     "id": "lab-requests.tab.details",
+     "kind": "tab",
+     "label": "Details tab",
+     "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
      "description": "All files and links, grouped by work. Photos and PDFs open when you click their name; the rest are downloaded.",
      "id": "lab-requests.tab.files",
      "kind": "tab",
@@ -9658,10 +9672,10 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "The works ordered.",
-     "id": "lab-requests.tab.items",
+     "description": "The works ordered, with how many there are. When the request is assigned to production, each one becomes a work order and shows its link.",
+     "id": "lab-requests.tab.work-orders",
      "kind": "tab",
-     "label": "Works tab",
+     "label": "Work orders tab",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     }
    ],
@@ -9699,6 +9713,13 @@
      "kind": "btn",
      "label": "Refresh",
      "source": "src/app/[locale]/lab-work-orders/page.tsx"
+    },
+    {
+     "description": "Opens the request the order came from.",
+     "id": "lab-work-orders.btn.request",
+     "kind": "btn",
+     "label": "Request",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
     },
     {
      "description": "Shows only orders past their due date; the number says how many there are.",
@@ -9750,7 +9771,14 @@
      "source": "src/components/lab-work-orders/lab-work-order-board.tsx"
     },
     {
-     "description": "Work, instructions, due date, person in charge, dentist, patient and link to the request.",
+     "description": "Person in charge, due date, when and by whom it was assigned, request, Clínica Imagen order, receiving branch and sales notes.",
+     "id": "lab-work-orders.section.data",
+     "kind": "section",
+     "label": "Details",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
+    },
+    {
+     "description": "At the top, always in view: number, patient, dentist, status and time left until the due date. Below: the details, the work and the files.",
      "id": "lab-work-orders.section.detail",
      "kind": "section",
      "label": "Order detail",
@@ -9769,6 +9797,13 @@
      "kind": "section",
      "label": "Filters",
      "source": "knowledge/screens/lab-work-orders.json"
+    },
+    {
+     "description": "What has to be produced: product, quantity, type, specifications, teeth and instructions.",
+     "id": "lab-work-orders.section.work",
+     "kind": "section",
+     "label": "Work",
+     "source": "src/components/lab-work-orders/lab-work-order-detail-panel.tsx"
     }
    ],
    "id": "lab-work-orders",

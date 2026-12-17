@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { differenceInCalendarDays } from 'date-fns';
-import { Activity, CalendarClock, CircleCheck, ClipboardList, Factory, Inbox, Maximize2, MessageCircleQuestion, Minimize2, MoreHorizontal, Paperclip, Pencil, RotateCcw, TriangleAlert, X, XCircle } from 'lucide-react';
+import { Activity, CalendarClock, CircleCheck, ClipboardList, Factory, Inbox, Layers, Maximize2, MessageCircleQuestion, Minimize2, MoreHorizontal, Paperclip, Pencil, RotateCcw, TriangleAlert, X, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -51,8 +51,8 @@ export interface LabRequestDetailPanelProps {
 
 /**
  * Detalle de una solicitud, con las pestañas y la línea de etapas de las órdenes de estudio. La
- * cabecera (quién, en qué estado, para cuándo) y las acciones quedan siempre a la vista. Con ancho
- * de sobra los datos del pedido pasan a una columna propia: se mide el panel, no la ventana.
+ * cabecera (quién, en qué estado, para cuándo) y las acciones quedan siempre a la vista. En Detalles,
+ * el avance y los datos van primero. Las columnas dependen del ancho del panel, no de la ventana.
  */
 export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, onChanged, isExpanded, onToggleExpanded, frameless = false }: LabRequestDetailPanelProps) {
   const t = useTranslations('LabRequestsPage.detail');
@@ -130,9 +130,15 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
   const fileCount = detail ? detail.attachments.length + detail.external_links.length + detail.items.reduce((n, i) => n + i.attachments.length, 0) : 0;
 
   const itemCount = detail?.items.length;
-  const [tab, setTab] = React.useState('items');
+  const [tab, setTab] = React.useState('details');
   const tabs = React.useMemo<VerticalTab[]>(() => [
-    { id: 'items', icon: ClipboardList, label: itemCount === undefined ? t('sectionItems') : `${t('sectionItems')} (${itemCount})` },
+    { id: 'details', icon: ClipboardList, label: t('tabDetails') },
+    {
+      id: 'work-orders',
+      icon: Layers,
+      label: itemCount === undefined ? t('tabWorkOrders') : `${t('tabWorkOrders')} (${itemCount})`,
+      shortLabel: itemCount === undefined ? t('tabWorkOrdersShort') : `${t('tabWorkOrdersShort')} (${itemCount})`,
+    },
     { id: 'files', icon: Paperclip, label: itemCount === undefined ? t('tabFiles') : `${t('tabFiles')} (${fileCount})` },
     { id: 'history', icon: Activity, label: t('sectionHistory') },
   ], [t, itemCount, fileCount]);
@@ -232,31 +238,31 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
 
         {/* Montadas siempre: no se pierde qué trabajos estaban abiertos ni se deja de ver una subida en curso. */}
         {detail && (
-          <div className={cn('space-y-4', tab !== 'items' && 'hidden')}>
+          <div className={cn('space-y-4', tab !== 'details' && 'hidden')}>
             <Progress detail={detail} />
-            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 [@container_(min-width:56rem)]:grid-cols-[minmax(0,1fr)_19rem] [@container_(min-width:56rem)]:gap-x-6">
-              {(isClarification || hasMissing) && (
-                <section data-help-id="lab-requests.section.pending" className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 [@container_(min-width:56rem)]:col-span-2">
-                  {isClarification && (
-                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                      <div className="min-w-[12rem] flex-1 text-sm">
-                        <p>
-                          <span className="font-medium">{detail.clarification_reason ? tPage(`reason.${detail.clarification_reason}`) : tPage('status.clarification')}</span>
-                          {detail.clarification_since && <span className="text-muted-foreground"> · {t('since', { date: formatUtcDateTime(detail.clarification_since) })}</span>}
-                        </p>
-                        {detail.clarification_note && <p className="whitespace-pre-wrap break-words text-muted-foreground">{detail.clarification_note}</p>}
-                      </div>
-                      <LabDoctorContact phone={detail.doctor.phone} email={detail.doctor.email} />
+            <LabRequestData detail={detail} />
+            {(isClarification || hasMissing) && (
+              <section data-help-id="lab-requests.section.pending" className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+                {isClarification && (
+                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                    <div className="min-w-[12rem] flex-1 text-sm">
+                      <p>
+                        <span className="font-medium">{detail.clarification_reason ? tPage(`reason.${detail.clarification_reason}`) : tPage('status.clarification')}</span>
+                        {detail.clarification_since && <span className="text-muted-foreground"> · {t('since', { date: formatUtcDateTime(detail.clarification_since) })}</span>}
+                      </p>
+                      {detail.clarification_note && <p className="whitespace-pre-wrap break-words text-muted-foreground">{detail.clarification_note}</p>}
                     </div>
-                  )}
-                  {hasMissing && <MissingChips missing={detail.missing} items={detail.items} onComplete={complete} />}
-                </section>
-              )}
-
-              <LabRequestData detail={detail} className="[@container_(min-width:56rem)]:order-last" />
-
-              <LabRequestWorks items={detail.items} missing={hasMissing ? detail.missing : []} onComplete={complete} onShowFiles={() => setTab('files')} />
-            </div>
+                    <LabDoctorContact phone={detail.doctor.phone} email={detail.doctor.email} />
+                  </div>
+                )}
+                {hasMissing && <MissingChips missing={detail.missing} items={detail.items} onComplete={complete} />}
+              </section>
+            )}
+          </div>
+        )}
+        {detail && (
+          <div className={cn(tab !== 'work-orders' && 'hidden')}>
+            <LabRequestWorks items={detail.items} isCancelled={detail.status === 'cancelled'} missing={hasMissing ? detail.missing : []} onComplete={complete} onShowFiles={() => setTab('files')} />
           </div>
         )}
         {detail && (
@@ -313,7 +319,8 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
           open={assignOpen}
           onOpenChange={setAssignOpen}
           request={detail}
-          onAssigned={apply}
+          // Los trabajos acaban de pasar a ser órdenes: se muestran.
+          onAssigned={(next) => { apply(next); setTab('work-orders'); }}
           onMissing={(missing) => setDetail((prev) => (prev ? { ...prev, missing } : prev))}
           onStale={() => { reload(); onChanged(); }}
         />
