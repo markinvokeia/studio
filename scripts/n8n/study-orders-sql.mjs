@@ -150,6 +150,10 @@ const BUCKET_FILTER = `
              -- Confirmadas que nadie de la clínica tomó todavía.
              WHEN 'new'       THEN b.board_status = 'confirmed' AND b.acknowledged_at IS NULL
              WHEN 'pending'   THEN b.board_status IN ('confirmed', 'pending_scheduling')
+             -- En curso: todo lo que todavía pide trabajo.
+             WHEN 'active'    THEN b.board_status NOT IN ('delivered', 'cancelled')
+             -- Por agendar: sin cita. En agenda pendiente puede haber una cita programada sin confirmar.
+             WHEN 'to_schedule' THEN b.board_status IN ('confirmed', 'pending_scheduling') AND cita.start_datetime IS NULL
              WHEN 'overdue'   THEN (b.has_past_due_appointment
                                     OR (b.board_status IN ('confirmed', 'pending_scheduling')
                                         AND b.hours_since_submitted > a.sla_hours))
@@ -186,13 +190,25 @@ base AS (
              WHERE i.study_order_id = b.id AND i.is_cancelled = false) AS items_summary,
            -- Puntos que el agente de WhatsApp no tuvo claros y nadie revisó todavía.
            (SELECT count(*) FROM jsonb_array_elements(coalesce(so.review_items, '[]'::jsonb)) r
-             WHERE r ->> 'status' = 'pending') AS review_pending
+             WHERE r ->> 'status' = 'pending') AS review_pending,
+           cita.start_datetime AS appointment_start,
+           cita.sede_name      AS appointment_sede_name
       FROM public.v_study_orders_board b
       CROSS JOIN args a
       LEFT JOIN public.users d  ON d.id  = b.doctor_id
       LEFT JOIN public.study_orders so ON so.id = b.id
       LEFT JOIN public.sedes se ON se.id = b.preferred_sede_id
       LEFT JOIN public.users asg ON asg.id = so.assigned_to
+      -- La cita de la orden (es una sola): la misma que usa la vista para dar por agendados los estudios.
+      LEFT JOIN LATERAL (
+          SELECT ap.start_datetime, aps.name AS sede_name
+            FROM public.appointments ap
+            LEFT JOIN public.calendar_sources apc ON apc.id = ap.calendar_source_id
+            LEFT JOIN public.sedes aps ON aps.id = apc.sede_id
+           WHERE ap.study_order_id = b.id
+             AND ap.status::text NOT IN ('cancelled', 'canceled', 'deleted', 'no_show')
+           ORDER BY ap.id DESC
+           LIMIT 1) cita ON true
      WHERE
        -- Autorización: sólo con VIEW_ALL se ve la bandeja completa. Pedir
        -- scope=clinic sin el permiso devuelve igual las órdenes propias.
@@ -241,7 +257,8 @@ const inboxRowColumns = (t) => `${t}.id::text, ${t}.order_number, ${t}.doctor_id
                         ${t}.preferred_sede_id::text, ${t}.preferred_sede_name,
                         ${t}.submitted_at, ${t}.acknowledged_at, ${t}.completed_at, ${t}.created_at,
                         ${t}.review_pending,
-                        ${t}.assigned_to::text, ${t}.assigned_to_name, ${t}.assigned_at`;
+                        ${t}.assigned_to::text, ${t}.assigned_to_name, ${t}.assigned_at,
+                        ${t}.appointment_start, ${t}.appointment_sede_name`;
 
 /**
  * "Ordenar por" de la bandeja, el mismo en la lista y en el tablero. priority: primero las
@@ -322,10 +339,12 @@ ranked AS (
 SELECT coalesce(json_agg(json_build_object(
            'status', c.status,
            'total',  c.total,
+           'without_appointment', c.without_appointment,
            'items',  c.items) ORDER BY c.ord), '[]'::json) AS columns
   FROM (
     SELECT s.status, s.ord,
            (SELECT count(*) FROM base b WHERE b.board_status = s.status) AS total,
+           (SELECT count(*) FROM base b WHERE b.board_status = s.status AND b.appointment_start IS NULL) AS without_appointment,
            coalesce((
              SELECT json_agg(row_to_json(x) ORDER BY x.rn)
                FROM (SELECT r.rn, ${inboxRowColumns('r')}
