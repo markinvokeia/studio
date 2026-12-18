@@ -10,7 +10,7 @@ import {
 
 import { useLiveDictation } from '@/hooks/use-live-dictation';
 import { isAbortError } from '@/services/api';
-import { findSpokenDoctor, findSpokenPatient } from '@/services/voice-people-search';
+import { searchSpokenPerson } from '@/services/voice-people-search';
 import { normalizeSpeech, parseChoice, parseYesNo } from '@/lib/voice/parse';
 import { pickByName } from '@/lib/voice/person-name-match';
 import { askStudyOrderAgent, type StudyOrderAiState, type StudyOrderReviewCommand } from '@/lib/voice/study-order-ai';
@@ -260,7 +260,7 @@ export function useStudyOrderDictation({ enabled, catalog, state, onChange, onRe
         return true;
     };
 
-    const search = async (person: SpokenPerson, isRetry = false) => {
+    const search = async (person: SpokenPerson) => {
         const { role } = person;
         const said = person.document || person.phone || person.names[0];
         searchesRef.current[role]?.abort();
@@ -269,27 +269,10 @@ export function useStudyOrderDictation({ enabled, catalog, state, onChange, onRe
         setSearching((prev) => ({ ...prev, [role]: said }));
         const choiceOf = (edit: DictationEdit, label: string, detail?: string): DictationChoice => ({ label, detail, edits: [edit] });
         try {
-            let choices: DictationChoice[];
-            let exact: DictationChoice[];
-            if (role === 'patient') {
-                const found = await findSpokenPatient(person, controller.signal);
-                const toChoice = (patient: (typeof found.people)[number]) => choiceOf({ kind: 'patient', patient }, patient.name, patient.document || patient.phone);
-                choices = found.people.map(toChoice);
-                // Por nombre siempre se pregunta: hay muchos homónimos. La cédula es de uno solo.
-                exact = person.document ? found.exact.map(toChoice) : [];
-            } else {
-                const found = await findSpokenDoctor(person, controller.signal);
-                const toChoice = (doctor: (typeof found.people)[number]) => choiceOf({ kind: 'doctor', doctor: { id: doctor.id, name: doctor.name } }, doctor.name, doctor.detail);
-                choices = found.people.map(toChoice);
-                // Nombre y apellido que suenan igual y no hay otro así.
-                exact = said.includes(' ') ? found.exact.map(toChoice) : [];
-            }
+            const found = await searchSpokenPerson(person, controller.signal);
             if (controller.signal.aborted) return;
-            // Con cédula y nombre, si la cédula no está puede haberse oído mal: queda el nombre.
-            if (choices.length === 0 && person.document && person.names.length > 0 && !isRetry) {
-                await search({ ...person, document: '', phone: '' }, true);
-                return;
-            }
+            const choices = found.candidates.map((c) => choiceOf(c.edit, c.label, c.detail));
+            const exact = found.exact.map((c) => choiceOf(c.edit, c.label, c.detail));
             if (exact.length === 1) {
                 setFeedback({ heard: said, changes: apply(exact[0].edits), leftover: '', note: null, subject: '' });
                 return;

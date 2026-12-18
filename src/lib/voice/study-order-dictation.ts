@@ -1,9 +1,20 @@
+import {
+  BASE_FILLERS, contentWords, findSpans, isPersonField, isPersonWord, ON_WORDS, scanTeeth, soundKey, soundSimilarity,
+  STOP_PHRASE, STOPWORDS, takePeople, parseTextField, textFieldEntry, tokenize, TOOTH_WORDS, UNDO_PHRASE, vocabularyAdder,
+  type PersonEdit, type TextFieldEntry, type Span, type SpokenPerson, type Token, type VocabularyEntry,
+} from '@/lib/voice/dictation-core';
 import { normalizeSpeech, parseSpokenDate } from '@/lib/voice/parse';
 import {
   CHANNEL_SPOKEN, DELIVERY_SPOKEN, NOTES_SPOKEN, OPTION_SPOKEN, SECTION_SPOKEN, SERVICE_SPOKEN, TEXT_SPOKEN,
 } from '@/lib/voice/study-order-spoken-names';
 
 import type { StudyOrderChannel, StudyOrderFormOptions, StudyOrderOption } from '@/lib/types';
+
+export {
+  isPersonField, PERSON_FIELDS, soundKey, soundSimilarity, teethBetween,
+  type DictationPatient, type PersonRole, type SpokenPerson,
+} from '@/lib/voice/dictation-core';
+
 
 /**
  * Dictado de una orden de estudio: una frase dicha → los cambios del formulario que pide. Sin IA y
@@ -25,24 +36,9 @@ export type DictationEdit =
   | { kind: 'delivery'; code: string; on: boolean }
   | { kind: 'channel'; channel: StudyOrderChannel }
   | { kind: 'sede'; sedeId: string }
-  /** Elegido en la búsqueda. Null: quitarlo de la orden. */
-  | { kind: 'patient'; patient: DictationPatient | null }
-  | { kind: 'doctor'; doctor: { id: string; name: string } | null }
   | { kind: 'withoutDoctor' }
-  /** No está en la clínica: abre el alta con lo dicho. */
-  | { kind: 'register'; role: PersonRole; name: string; document: string; phone: string };
+  | PersonEdit;
 
-export type PersonRole = 'patient' | 'doctor';
-export interface DictationPatient { id: string; name: string; document: string; phone: string; email: string }
-
-/** A quién se nombró. Lo busca la pantalla: el dictado no conoce a las personas. */
-export interface SpokenPerson {
-  role: PersonRole;
-  /** Lo dicho y las otras versiones que propuso el navegador. */
-  names: string[];
-  document: string;
-  phone: string;
-}
 
 export interface DictationChoice {
   /** Nombre del catálogo, o `null` si lo arma la pantalla a partir de `edits` (piezas, confirmar). */
@@ -78,9 +74,6 @@ export interface DictationContext {
 export const EMPTY_DICTATION_CONTEXT: DictationContext = { section: null, explicit: false, serviceId: null, awaitingText: null };
 /** `awaitingText` de la aclaración de la orden, que no es una opción del catálogo. */
 export const NOTES_FIELD = '__notes__';
-/** `awaitingText` tras decir solo "paciente", "cédula" o "doctor": la palabra que le falta a la próxima frase. */
-export const PERSON_FIELDS = ['paciente', 'cedula', 'doctor'] as const;
-export const isPersonField = (field: string | null): field is (typeof PERSON_FIELDS)[number] => PERSON_FIELDS.some((f) => f === field);
 
 export interface DictationResult {
   command: 'undo' | 'stop' | 'save' | null;
@@ -103,83 +96,16 @@ export interface DictationCurrent {
   teeth: Record<string, string[]>;
 }
 
-// ── Cómo suena ───────────────────────────────────────────────────────────────
-
-/** Escribe igual lo que en español suena igual, sin espacios: "MC namara" y "McNamara" quedan iguales. */
-export function soundKey(text: string): string {
-  return text
-    .normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-    .replace(/[^a-z0-9]/g, '')
-    .replace(/ck|qu|k|c(?=[^eih]|$)/g, 'k')
-    .replace(/c(?=[ei])|z/g, 's')
-    .replace(/g(?=[ei])/g, 'j')
-    .replace(/ph/g, 'f')
-    .replace(/w/g, 'u')
-    .replace(/v/g, 'b')
-    .replace(/ll|y/g, 'i')
-    .replace(/h/g, '')
-    .replace(/([a-z])\1+/g, '$1');
-}
-
-function distance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const current = [i];
-    for (let j = 1; j <= b.length; j++) {
-      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-    previous = current;
-  }
-  return previous[b.length];
-}
-
-/** De 0 a 1, entre dos claves de `soundKey`. */
-export const soundSimilarity = (a: string, b: string) => (a === b ? 1 : 1 - distance(a, b) / Math.max(a.length, b.length, 1));
-
-/** Parecido mínimo: los nombres cortos tienen que sonar igual (ATM, VTO, DAM). */
-const minScore = (length: number) => (length <= 4 ? 1 : length <= 6 ? 0.83 : 0.8);
-
 // ── Vocabulario ──────────────────────────────────────────────────────────────
 
-/** Palabras que no cambian lo que se pide: no cuentan al comparar nombres. */
-const STOPWORDS = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'lo', 'al', 'a', 'en', 'con', 'y', 'e', 'o', 'u', 'por', 'para', 'que', 'se', 'le']);
 /** Relleno: no cuenta como "no entendido" ni como charla. */
 const FILLERS = new Set([
-  'bueno', 'este', 'esta', 'eh', 'em', 'mm', 'ah', 'ahi', 'aca', 'ver', 'dale', 'ok', 'listo', 'si', 'no', 'tambien', 'ademas', 'favor',
-  'un', 'una', 'uno', 'unas', 'unos', 'quiero', 'quiere', 'necesita', 'necesito', 'pide', 'piden', 'hacer', 'hacerle', 'tiene', 'orden',
-  'estudio', 'estudios', 'radiografia', 'radiografias', 'placa', 'placas', 'pieza', 'piezas', 'diente', 'dientes', 'muela', 'muelas',
-  'region', 'zona', 'borde', 'border', 'numero', 'solo', 'solamente', 'milimetro', 'milimetros', 'luego', 'despues', 'entonces', 'perdon',
+  ...BASE_FILLERS,
+  'orden', 'estudio', 'estudios', 'radiografia', 'radiografias', 'placa', 'placas', 'region', 'zona', 'borde', 'border',
 ]);
-const TOOTH_WORDS = new Set(['pieza', 'piezas', 'diente', 'dientes', 'muela', 'muelas']);
-const PATIENT_WORDS = new Set(['paciente', 'apellido', 'nombre']);
-const DOCTOR_WORDS = new Set(['doctor', 'doctora', 'dr', 'dra', 'odontologo', 'odontologa', 'derivante']);
-const DOCUMENT_WORDS = new Set(['cedula', 'documento', 'ci']);
-const PHONE_WORDS = new Set(['telefono', 'celular']);
-const isPersonWord = (word: string) => PATIENT_WORDS.has(word) || DOCTOR_WORDS.has(word) || DOCUMENT_WORDS.has(word) || PHONE_WORDS.has(word);
-/** Entre la palabra y el nombre: "la paciente se llama…", "el nombre del paciente es…". */
-const NAME_LINKS = new Set(['es', 'son', 'era', 'seria', 'se', 'llama', 'de', 'del', 'por']);
-/** Lo que sigue no es un nombre: "el paciente tiene dolor", "la doctora la atiende". */
-const NOT_NAMES = new Set([
-  'la', 'lo', 'le', 'les', 'nos', 'me', 'te', 'se', 'que', 'ya', 'y', 'o', 'a', 'al', 'en', 'el', 'con', 'por', 'para', 'sin', 'su', 'sus', 'mi',
-  'tiene', 'tenia', 'viene', 'vino', 'esta', 'estaba', 'fue', 'va', 'quiere', 'necesita', 'dice', 'dijo', 'pide', 'pidio', 'puede', 'trae', 'trajo',
-  'llamo', 'llega', 'llego', 'sale', 'paga', 'sigue', 'manda', 'mando', 'indica', 'indico', 'solicita', 'solicito', 'atiende', 'sabe', 'hace', 'hizo',
-  'nuevo', 'nueva', 'hoy', 'ayer', 'manana', 'ahora', 'aca', 'ahi', 'todavia', 'cuando', 'donde', 'como', 'muy', 'mas', 'tal', 'particular', 'anterior',
-  'identidad', 'numero',
-]);
-const OFF_WORDS = new Set(['saca', 'sacale', 'sacar', 'saque', 'sacame', 'quita', 'quitale', 'quitar', 'quite', 'borra', 'borrar', 'borrale', 'elimina', 'eliminar']);
-const ON_WORDS = new Set([
-  'es', 'son', 'era', 'eran', 'sino', 'agrega', 'agregale', 'agregar', 'agregue', 'pone', 'pon', 'ponle', 'ponele', 'poner',
-  'suma', 'sumale', 'anade', 'anadele', 'anadir', 'marcale', 'mejor', 'va', 'van', 'lleva',
-]);
-/** "No" seguido de una de estas niega lo que viene: "no es el 36". */
-const NEGATED = new Set(['es', 'era', 'son', 'eran', 'va', 'van', 'lleva', 'quiero', 'quiere']);
-/** "Cambia Ricketts por McNamara". */
-const SWAP_WORDS = new Set(['cambia', 'cambiar', 'cambiale', 'cambie', 'reemplaza', 'reemplazar']);
 const DELIVERY_CUES = new Set(['entrega', 'entregar', 'entregan', 'entregamos', 'entregado', 'envio', 'envia', 'enviar', 'envian', 'manda', 'mandar', 'mandan', 'mandamos', 'retira']);
 const CHANNEL_CUES = new Set(['canal', 'llego', 'vino', 'origen', 'pedido', 'entro']);
 const SEDE_CUES = new Set(['sede', 'sucursal', 'local']);
-
-const contentWords = (normalized: string) => normalized.replace(/\//g, ' ').split(' ').filter((w) => w && !STOPWORDS.has(w));
 
 type Meaning =
   | { kind: 'service'; serviceId: string; section: string }
@@ -194,18 +120,12 @@ type Meaning =
 const ofKind = <K extends Meaning['kind']>(meanings: Meaning[], kind: K) =>
   meanings.filter((m): m is Extract<Meaning, { kind: K }> => m.kind === kind);
 
-interface Entry {
-  key: string;
-  words: number;
-  meaning: Meaning;
-  /** Suena a una palabra común ("stranger" → Steiner): se pregunta antes de agregarlo. */
-  ask: boolean;
-}
+type Entry = VocabularyEntry<Meaning>;
 
 /** Secciones cuyos estudios llevan el apellido de una persona (Steiner, Roth…): no cortan un nombre. */
 const SURNAME_SECTIONS = new Set(['CEFALO']);
 
-interface TextEntry { key: string; words: number; code: string; isDate: boolean }
+type TextEntry = TextFieldEntry;
 
 export interface DictationIndex {
   entries: Entry[];
@@ -248,15 +168,7 @@ export interface DictationCatalog {
 
 export function buildDictationIndex({ options, sedes, channels }: DictationCatalog): DictationIndex {
   const entries: Entry[] = [];
-  const seen = new Set<string>();
-  const add = (spoken: string, meaning: Meaning, ask = false) => {
-    const words = contentWords(normalizeSpeech(spoken));
-    const key = soundKey(words.join(''));
-    const id = `${key}|${JSON.stringify(meaning)}`;
-    if (!key || seen.has(id)) return;
-    seen.add(id);
-    entries.push({ key, words: words.length, meaning, ask });
-  };
+  const add = vocabularyAdder(entries, normalizeSpeech);
 
   const serviceNames = new Map<string, string>();
   const serviceSection = new Map<string, string>();
@@ -318,10 +230,7 @@ export function buildDictationIndex({ options, sedes, channels }: DictationCatal
   }
 
   const texts: TextEntry[] = [];
-  const addText = (spoken: string, code: string, isDate: boolean) => {
-    const words = contentWords(normalizeSpeech(spoken));
-    texts.push({ key: soundKey(words.join('')), words: words.length, code, isDate });
-  };
+  const addText = (spoken: string, code: string, isDate: boolean) => texts.push(textFieldEntry(spoken, code, isDate, normalizeSpeech));
   for (const option of options.texts) {
     optionLabels.set(option.code, option.label);
     // Sin sección no tiene un campo en la pantalla.
@@ -341,199 +250,9 @@ export function buildDictationIndex({ options, sedes, channels }: DictationCatal
   };
 }
 
-// ── Piezas (FDI) ─────────────────────────────────────────────────────────────
-
-const ARCHES = [
-  [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28],
-  [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38],
-  [55, 54, 53, 52, 51, 61, 62, 63, 64, 65],
-  [85, 84, 83, 82, 81, 71, 72, 73, 74, 75],
-].map((arch) => arch.map(String));
-const ALL_TEETH = new Set(ARCHES.flat());
-
-/** De una pieza a otra siguiendo la arcada; null si están en arcadas distintas. */
-export function teethBetween(from: string, to: string): string[] | null {
-  const arch = ARCHES.find((a) => a.includes(from) && a.includes(to));
-  if (!arch) return null;
-  const [start, end] = [arch.indexOf(from), arch.indexOf(to)].sort((a, b) => a - b);
-  return arch.slice(start, end + 1);
-}
-
 // ── Interpretar una frase ────────────────────────────────────────────────────
 
-interface Token {
-  text: string;
-  /** Palabra que pasa de agregar a quitar, o al revés: separa nombres. */
-  isSwitch: boolean;
-  on: boolean;
-  used: boolean;
-}
-
-interface Span { from: number; to: number; meanings: Meaning[]; ask: boolean; on: boolean }
-
-function tokenize(normalized: string): Token[] {
-  const words = normalized.split(' ').filter(Boolean);
-  let on = true;
-  let swapping = false;
-  return words.map((word, i) => {
-    let isSwitch = true;
-    if (word === 'no' && NEGATED.has(words[i + 1])) on = false;
-    else if (words[i - 1] === 'no' && NEGATED.has(word)) on = false;
-    else if (OFF_WORDS.has(word)) on = false;
-    else if (SWAP_WORDS.has(word)) { on = false; swapping = true; }
-    else if (swapping && word === 'por') { on = true; swapping = false; }
-    else if (ON_WORDS.has(word)) on = true;
-    else isSwitch = false;
-    return { text: word, isSwitch, on, used: false };
-  });
-}
-
-/** Los nombres del vocabulario dentro de la frase: gana el más largo y parecido, sin superponerse. */
-function findSpans(tokens: Token[], entries: Entry[]): Span[] {
-  const content = tokens.map((token, i) => ({ token, i })).filter(({ token }) => token.isSwitch || !STOPWORDS.has(token.text));
-  const maxWords = entries.reduce((max, e) => Math.max(max, e.words), 0) + 2;
-  const candidates: { from: number; to: number; best: number; hits: { entry: Entry; value: number }[] }[] = [];
-  for (let start = 0; start < content.length; start++) {
-    if (content[start].token.used) continue;
-    let text = '';
-    for (let size = 1; size <= maxWords && start + size <= content.length; size++) {
-      const { token, i: to } = content[start + size - 1];
-      if (token.isSwitch || token.used) break;
-      text += token.text;
-      const key = soundKey(text);
-      const digits = key.replace(/\D/g, '');
-      const hits: { entry: Entry; value: number }[] = [];
-      for (const entry of entries) {
-        if (!key || Math.abs(size - entry.words) > 2) continue;
-        const longest = Math.max(key.length, entry.key.length);
-        if (Math.abs(key.length - entry.key.length) > longest * 0.2) continue;
-        // Los números no se parecen entre sí: "2 oclusales" no es "3 oclusales".
-        if (digits !== entry.key.replace(/\D/g, '')) continue;
-        const score = soundSimilarity(key, entry.key);
-        if (score < minScore(entry.key.length)) continue;
-        // Cuánto explica de la frase, castigando lo que no coincide.
-        hits.push({ entry, value: longest * (score - (1 - score) * 3) });
-      }
-      if (hits.length > 0) candidates.push({ from: content[start].i, to, best: Math.max(...hits.map((hit) => hit.value)), hits });
-    }
-  }
-  const spans: Span[] = [];
-  for (const { from, to, best, hits } of candidates.sort((a, b) => b.best - a.best)) {
-    if (tokens.slice(from, to + 1).some((token) => token.used)) continue;
-    const top = hits.filter((hit) => hit.value >= best - 0.01);
-    for (let i = from; i <= to; i++) tokens[i].used = true;
-    spans.push({ from, to, meanings: top.map((hit) => hit.entry.meaning), ask: top.every((hit) => hit.entry.ask), on: tokens[from].on });
-  }
-  return spans.sort((a, b) => a.from - b.from);
-}
-
-/**
- * El paciente y el doctor nombrados en la frase. Marca esas palabras como usadas, para que un
- * apellido no se tome por un estudio ni la cédula por piezas. El nombre termina donde empieza un
- * estudio u otra cosa conocida: "doctora Yanina Betancourt panorámica".
- */
-function takePeople(tokens: Token[], isStudy: (text: string) => boolean): { people: SpokenPerson[]; removed: PersonRole[]; withoutDoctor: boolean; asked: string | null } {
-  const found = new Map<PersonRole, { names: string[]; document: string; phone: string }>();
-  const removed: PersonRole[] = [];
-  let withoutDoctor = false;
-  const personOf = (role: PersonRole) => {
-    const person = found.get(role) ?? { names: [], document: '', phone: '' };
-    found.set(role, person);
-    return person;
-  };
-  const markUsed = (from: number, to: number) => { for (let i = from; i < to; i++) tokens[i].used = true; };
-
-  for (let i = 0; i < tokens.length; i++) {
-    const word = tokens[i].text;
-    if (tokens[i].used || !isPersonWord(word)) continue;
-    const role: PersonRole = DOCTOR_WORDS.has(word) ? 'doctor' : 'patient';
-    if (role === 'doctor' && tokens[i - 1]?.text === 'sin') { markUsed(i - 1, i + 1); withoutDoctor = true; continue; }
-
-    // ── Un número: cédula o teléfono ──
-    let at = i + 1;
-    while (at < tokens.length && (NAME_LINKS.has(tokens[at].text) || ['identidad', 'numero', 'la', 'el'].includes(tokens[at].text))) at++;
-    let end = at;
-    let digits = '';
-    while (end < tokens.length && (/^\d+$/.test(tokens[end].text) || (digits && tokens[end].text === 'guion'))) {
-      digits += tokens[end].text.replace(/\D/g, '');
-      end++;
-    }
-    if (role === 'patient' && (PHONE_WORDS.has(word) ? digits.length >= 8 : digits.length >= 6 && digits.length <= 9)) {
-      if (PHONE_WORDS.has(word)) personOf('patient').phone = digits;
-      else personOf('patient').document = digits;
-      markUsed(i, end);
-      continue;
-    }
-    if (DOCUMENT_WORDS.has(word) || PHONE_WORDS.has(word)) continue;
-
-    // ── Un nombre ──
-    let start = i + 1;
-    while (start < tokens.length && (NAME_LINKS.has(tokens[start].text) || isPersonWord(tokens[start].text))) start++;
-    const name: string[] = [];
-    let stop = start;
-    for (; stop < tokens.length && name.length < 7; stop++) {
-      const { text, isSwitch } = tokens[stop];
-      const next = tokens[stop + 1]?.text;
-      // "Dos Santos" llega como "2 santos".
-      if (text === '2' && next && /^[a-z]/.test(next)) { name.push('dos'); continue; }
-      if (['de', 'del', 'la', 'las', 'los'].includes(text) && (text.startsWith('de') || name.length > 0)) { name.push(text); continue; }
-      if (isSwitch || NOT_NAMES.has(text) || FILLERS.has(text) || isPersonWord(text) || !/^[a-z]+$/.test(text)
-        || DELIVERY_CUES.has(text) || CHANNEL_CUES.has(text) || SEDE_CUES.has(text)) break;
-      if (isStudy(text) || (next && isStudy(text + next))) break;
-      name.push(text);
-    }
-    while (name.length > 0 && ['de', 'del', 'la', 'las', 'los', 'dos'].includes(name[name.length - 1])) { name.pop(); stop--; }
-    if (name.length === 0) {
-      // "Sacá el doctor".
-      if (tokens.some((t, j) => j < i && OFF_WORDS.has(t.text)) && !tokens[i].on) { tokens[i].used = true; removed.push(role); }
-      continue;
-    }
-    markUsed(i, stop);
-    // "No es el doctor Pérez, es el doctor Gómez": el negado se saltea.
-    if (tokens[start].on) personOf(role).names.push(name.join(' '));
-    i = stop - 1;
-  }
-
-  const spoken = tokens.filter((t) => !STOPWORDS.has(t.text) && !t.isSwitch).map((t) => t.text);
-  const only = spoken.length === 1 && isPersonWord(spoken[0]) ? spoken[0] : null;
-  return {
-    people: [...found].map(([role, { names, document, phone }]) => ({ role, names: names.length > 0 ? [names.join(' ')] : [], document, phone })),
-    removed: removed.filter((role) => !found.has(role)),
-    withoutDoctor,
-    asked: !only || found.size > 0 || removed.length > 0 || withoutDoctor || PHONE_WORDS.has(only) ? null
-      : DOCTOR_WORDS.has(only) ? 'doctor' : DOCUMENT_WORDS.has(only) ? 'cedula' : 'paciente',
-  };
-}
-
-const UNDO = /^(deshacer|deshace|deshaz|deshacelo|deshazlo|(volver|volve|vuelve) atras|(borra|saca|quita) (eso|lo ultimo|el ultimo|la ultima))$/;
-const STOP = /^(parar|para|detener|detene|deten|terminar|termina|apagar|apaga|fin)( el| del)? (dictado|microfono)$/;
 const SAVE = /^(guarda|guardar|guardalo|guardala|confirma|confirmar)( la| el)?( orden| borrador)?$/;
-
-/** "Aclaración, traer estudios previos" → el campo y lo que sigue, tal como se dijo. */
-function parseTextField(text: string, index: DictationIndex): { entry: TextEntry; value: string } | null {
-  const raw = text.trim().split(/\s+/);
-  const words = raw.map((word) => normalizeSpeech(word));
-  let start = 0;
-  while (start < words.length && (STOPWORDS.has(words[start]) || FILLERS.has(words[start]) || ON_WORDS.has(words[start]))) start++;
-  let best: { entry: TextEntry; end: number } | null = null;
-  let said = '';
-  let count = 0;
-  for (let i = start; i < words.length && count < 7; i++) {
-    if (!words[i] || STOPWORDS.has(words[i])) continue;
-    said += words[i];
-    count++;
-    const key = soundKey(said);
-    for (const entry of index.texts) {
-      if (count !== entry.words) continue;
-      const score = soundSimilarity(key, entry.key);
-      if (score >= 0.85 && (!best || entry.words > best.entry.words)) best = { entry, end: i + 1 };
-    }
-  }
-  if (!best) return null;
-  // "La marca del implante es Straumann": el "es" no es parte del dato.
-  const from = words[best.end] === 'es' ? best.end + 1 : best.end;
-  return { entry: best.entry, value: raw.slice(from).join(' ').replace(/^[\s:,.-]+/, '').trim() };
-}
 
 export function parseStudyOrderPhrase(text: string, index: DictationIndex, current: DictationCurrent, context: DictationContext): DictationResult {
   const normalized = normalizeSpeech(text);
@@ -542,8 +261,8 @@ export function parseStudyOrderPhrase(text: string, index: DictationIndex, curre
   };
   if (!normalized) return { ...result, context };
 
-  if (UNDO.test(normalized)) return { ...result, command: 'undo' };
-  if (STOP.test(normalized)) return { ...result, command: 'stop' };
+  if (UNDO_PHRASE.test(normalized)) return { ...result, command: 'undo' };
+  if (STOP_PHRASE.test(normalized)) return { ...result, command: 'stop' };
   if (SAVE.test(normalized)) return { ...result, command: 'save' };
 
   // ── Campos de texto ──
@@ -553,7 +272,7 @@ export function parseStudyOrderPhrase(text: string, index: DictationIndex, curre
     if (written) result.edits.push({ kind: 'text', code, value: written });
     else result.leftover = text.trim();
   };
-  const field = parseTextField(text, index);
+  const field = parseTextField(text, index.texts, FILLERS, normalizeSpeech);
   if (field) {
     if (field.value) writeText(field.entry.code, field.value, field.entry.isDate);
     else result.context.awaitingText = field.entry.code;
@@ -574,8 +293,13 @@ export function parseStudyOrderPhrase(text: string, index: DictationIndex, curre
   }
 
   const tokens = tokenize(normalized);
+  const isStudy = (word: string) => index.studyKeys.has(soundKey(word));
   const has = (words: Set<string>) => tokens.some((token) => words.has(token.text));
-  const { people, removed, withoutDoctor, asked } = takePeople(tokens, (word) => index.studyKeys.has(soundKey(word)));
+  const { people, removed, withoutDoctor, asked } = takePeople(tokens, {
+    fillers: FILLERS,
+    isBoundary: (word, next) => DELIVERY_CUES.has(word) || CHANNEL_CUES.has(word) || SEDE_CUES.has(word)
+      || isStudy(word) || (!!next && isStudy(word + next)),
+  });
   result.people = people;
   if (asked) { result.context.awaitingText = asked; return result; }
   // Nombrado sin decir quién es: los números de la frase no son piezas ("cédula 12…", "tiene 36 años").
@@ -590,7 +314,7 @@ export function parseStudyOrderPhrase(text: string, index: DictationIndex, curre
   };
 
   const spans = findSpans(tokens, index.entries);
-  const heardOf = (span: Span) => tokens.slice(span.from, span.to + 1).map((t) => t.text).join(' ');
+  const heardOf = (span: Span<Meaning>) => tokens.slice(span.from, span.to + 1).map((t) => t.text).join(' ');
   const contentCount = (list: Token[]) => list.filter((t) => !t.isSwitch && !STOPWORDS.has(t.text) && !FILLERS.has(t.text)).length;
 
   // ── Primera pasada: en qué sección se está en cada parte de la frase ──
@@ -778,37 +502,7 @@ export function parseStudyOrderPhrase(text: string, index: DictationIndex, curre
       }
     };
 
-    for (let i = 0; i < tokens.length; i++) {
-      const token = tokens[i];
-      if (token.used) continue;
-      const isArticle = ['el', 'la', 'las', 'los'].includes(tokens[i - 1]?.text);
-      const before = tokens[isArticle ? i - 2 : i - 1]?.text;
-      const on = before === 'no' ? false : token.on;
-      const isOnly = before === 'solo' || before === 'solamente';
-      const next = tokens[i + 1];
-      // "Pieza 3 6": dígito por dígito.
-      if (hasToothWord && next && !next.used && /^\d$/.test(token.text) && /^\d$/.test(next.text) && ALL_TEETH.has(token.text + next.text)) {
-        token.used = next.used = true;
-        addTeeth(i, on, [[token.text + next.text]], `${token.text}${next.text}`, isOnly);
-        continue;
-      }
-      if (ALL_TEETH.has(token.text)) {
-        token.used = true;
-        const link = next && ['a', 'al', 'hasta'].includes(next.text) ? (['el', 'la'].includes(tokens[i + 2]?.text) ? 3 : 2) : 0;
-        const end = link ? tokens[i + link] : undefined;
-        const range = end && !end.used && ALL_TEETH.has(end.text) ? teethBetween(token.text, end.text) : null;
-        if (end && range) end.used = true;
-        addTeeth(i, on, [range ?? [token.text]], end && range ? `${token.text} ${next.text} ${end.text}` : token.text, isOnly);
-        continue;
-      }
-      // "1417", "3637": el navegador pega los números.
-      const glued = /^(\d\d){2,}$/.test(token.text) ? token.text.match(/\d\d/g) ?? [] : [];
-      if (glued.length > 0 && glued.every((tooth) => ALL_TEETH.has(tooth))) {
-        token.used = true;
-        const range = glued.length === 2 ? teethBetween(glued[0], glued[1]) : null;
-        addTeeth(i, on, range && range.length > 2 ? [range, glued] : [glued], token.text, isOnly);
-      }
-    }
+    scanTeeth(tokens, hasToothWord, ({ at, on, variants, heard, isOnly }) => addTeeth(at, on, variants, heard, isOnly));
   }
 
   // ── Lo que quedó sin entender ──

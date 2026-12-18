@@ -54,6 +54,8 @@ export interface LabRequestItemEditorProps {
   /** Campos sin completar que ya hay que marcar. */
   missingFields: ReadonlySet<string>;
   disabled?: boolean;
+  /** El dictado usa el micrófono: los campos no ofrecen el suyo (el navegador permite uno). */
+  isDictating?: boolean;
 }
 
 /**
@@ -61,7 +63,7 @@ export interface LabRequestItemEditorProps {
  * cascada, piezas, indicaciones); al lado, archivos, entrega y artículos.
  */
 export function LabRequestItemEditor({
-  index, item, catalog, agreementCode, receivedAt, files, existingFiles, onFilesChange, fileSource, missingFields, disabled,
+  index, item, catalog, agreementCode, receivedAt, files, existingFiles, onFilesChange, fileSource, missingFields, disabled, isDictating,
 }: LabRequestItemEditorProps) {
   const t = useTranslations('LabRequestsPage.item');
   const tOrigin = useTranslations('LabRequestsPage.origin');
@@ -130,7 +132,7 @@ export function LabRequestItemEditor({
             control={form.control}
             name={`${path}.origin`}
             render={({ field }) => (
-              <FormItem className="mb-0 px-0">
+              <FormItem data-lab-field="origin" className="mb-0 px-0">
                 <FormLabel>{t('origin')}</FormLabel>
                 <Select value={field.value} onValueChange={(v) => { if (v) field.onChange(v); }} disabled={disabled}>
                   <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
@@ -145,7 +147,7 @@ export function LabRequestItemEditor({
             control={form.control}
             name={`${path}.quantity`}
             render={({ field }) => (
-              <FormItem className="mb-0 px-0">
+              <FormItem data-lab-field="quantity" className="mb-0 px-0">
                 <FormLabel>{t('quantity')}</FormLabel>
                 <FormControl>
                   <Input
@@ -200,7 +202,7 @@ export function LabRequestItemEditor({
               render={({ field }) => (
                 <FormItem data-lab-field="indications" className="mb-0 px-0">
                   <FormLabel>{t('indications')}<LabRequiredMark missing={missingFields.has('indications')} /></FormLabel>
-                  <FormControl><Textarea rows={3} placeholder={t('indicationsPlaceholder')} disabled={disabled} {...field} /></FormControl>
+                  <FormControl><Textarea rows={3} placeholder={t('indicationsPlaceholder')} disabled={disabled} disableSpeechInput={isDictating} {...field} /></FormControl>
                 </FormItem>
               )}
             />
@@ -234,7 +236,7 @@ export function LabRequestItemEditor({
             <LabRequestFilePicker helpId="lab-requests.btn.add-item-file" files={files} existing={existingFiles} onChange={onFilesChange} disabled={disabled} />
           </div>
 
-          <div className="space-y-1.5">
+          <div data-lab-field="due_date" className="space-y-1.5">
             <Label>{t('dueDate')}</Label>
             <DatePickerInput value={item.due_date} onChange={(v) => form.setValue(`${path}.due_date`, v ?? '', { shouldDirty: true })} disabled={disabled} />
             <p className="text-xs text-muted-foreground">

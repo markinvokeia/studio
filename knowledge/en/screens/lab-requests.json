@@ -198,6 +198,14 @@
       "label": "What is missing",
       "description": "In Review: what is missing to validate, grouped by Order and by work. Click an item to go to that field."
     },
+    "lab-requests.btn.dictate": {
+      "label": "Dictate",
+      "description": "Fills in the request by voice: product, specifications, teeth, quantity, instructions, due date and the order details (dentist, patient, branch, channel, agreement). It also moves between steps and works (“siguiente”, “trabajo 2”, “¿qué falta?”). Whatever it does not understand goes to the assistant, which suggests the change for you to confirm. One click starts listening and another stops it; saving is still done by hand."
+    },
+    "lab-requests.section.dictation": {
+      "label": "Dictation bar",
+      "description": "Shows what was understood from each phrase and what changed, lets you undo the last change and asks when something is unclear (which teeth, which patient, whether to change the product or add a work)."
+    },
     "lab-requests.btn.save": {
       "label": "Save and exit",
       "description": "Saves the request even if incomplete, from any step, and closes the form."

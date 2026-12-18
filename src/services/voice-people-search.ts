@@ -3,7 +3,7 @@ import { nameSearchRounds, rankByName } from '@/lib/voice/person-name-match';
 import { api, REQUEST_TIMEOUT_MS } from '@/services/api';
 import { normalizeDoctorOptions, type DoctorOption } from '@/services/doctors';
 
-import type { DictationPatient, SpokenPerson } from '@/lib/voice/study-order-dictation';
+import type { DictationPatient, PersonEdit, SpokenPerson } from '@/lib/voice/dictation-core';
 
 /**
  * Buscar al paciente o al doctor dictado, con los mismos endpoints que sus selectores. Los nombres
@@ -54,4 +54,38 @@ export async function findSpokenDoctor({ names }: SpokenPerson, signal: AbortSig
   return byName(names, true, async (search) => normalizeDoctorOptions(
     await api.get(API_ROUTES.USERS_DOCTORS, { search, include_referrers: 'true' }, undefined, { signal, timeoutMs: REQUEST_TIMEOUT_MS.mutation }),
   ));
+}
+
+/** Una persona encontrada, como opción del dictado. */
+export interface PersonCandidate {
+  edit: PersonEdit;
+  label: string;
+  detail?: string;
+}
+
+/**
+ * Busca al paciente o al doctor dictado y lo devuelve como opciones para elegir. `exact` son los que
+ * se eligen sin preguntar: la cédula exacta, o un doctor con nombre y apellido que suenan igual y no
+ * hay otro así (por nombre, un paciente siempre se pregunta: hay muchos homónimos). Con cédula y
+ * nombre, si la cédula no está puede haberse oído mal: se busca por el nombre.
+ */
+export async function searchSpokenPerson(person: SpokenPerson, signal: AbortSignal): Promise<{ candidates: PersonCandidate[]; exact: PersonCandidate[] }> {
+  const said = person.document || person.phone || person.names[0] || '';
+  let candidates: PersonCandidate[];
+  let exact: PersonCandidate[];
+  if (person.role === 'patient') {
+    const found = await findSpokenPatient(person, signal);
+    const toCandidate = (patient: DictationPatient): PersonCandidate => ({ edit: { kind: 'patient', patient }, label: patient.name, detail: patient.document || patient.phone });
+    candidates = found.people.map(toCandidate);
+    exact = person.document ? found.exact.map(toCandidate) : [];
+  } else {
+    const found = await findSpokenDoctor(person, signal);
+    const toCandidate = (doctor: DoctorOption): PersonCandidate => ({ edit: { kind: 'doctor', doctor: { id: doctor.id, name: doctor.name } }, label: doctor.name, detail: doctor.detail });
+    candidates = found.people.map(toCandidate);
+    exact = said.includes(' ') ? found.exact.map(toCandidate) : [];
+  }
+  if (candidates.length === 0 && person.document && person.names.length > 0 && !signal.aborted) {
+    return searchSpokenPerson({ ...person, document: '', phone: '' }, signal);
+  }
+  return { candidates, exact };
 }

@@ -1,5 +1,5 @@
 import { normalizeSpeech } from '@/lib/voice/parse';
-import { soundKey, soundSimilarity } from '@/lib/voice/study-order-dictation';
+import { soundKey, soundSimilarity } from '@/lib/voice/dictation-core';
 
 /**
  * Buscar a una persona por el nombre dicho. El navegador escribe los apellidos como le suenan

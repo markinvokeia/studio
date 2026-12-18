@@ -1,5 +1,5 @@
 {
- "version": "03107ce2bf184c04",
+ "version": "262be881455ac943",
  "locale": "en",
  "journey": [
   {
@@ -9235,6 +9235,13 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
+     "description": "Fills in the request by voice: product, specifications, teeth, quantity, instructions, due date and the order details (dentist, patient, branch, channel, agreement). It also moves between steps and works (“siguiente”, “trabajo 2”, “¿qué falta?”). Whatever it does not understand goes to the assistant, which suggests the change for you to confirm. One click starts listening and another stops it; saving is still done by hand.",
+     "id": "lab-requests.btn.dictate",
+     "kind": "btn",
+     "label": "Dictate",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "description": "Opens the form. Only in Pipeline, Received or Awaiting clarification.",
      "id": "lab-requests.btn.edit",
      "kind": "btn",
@@ -9440,6 +9447,13 @@
      "id": "lab-requests.section.detail-items",
      "kind": "section",
      "label": "Request works",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Shows what was understood from each phrase and what changed, lets you undo the last change and asks when something is unclear (which teeth, which patient, whether to change the product or add a work).",
+     "id": "lab-requests.section.dictation",
+     "kind": "section",
+     "label": "Dictation bar",
      "source": "knowledge/screens/lab-requests.json"
     },
     {

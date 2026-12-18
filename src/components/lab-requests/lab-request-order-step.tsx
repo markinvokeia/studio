@@ -47,12 +47,14 @@ export interface LabRequestOrderStepProps {
   /** Campos sin completar que ya hay que marcar. */
   missingFields: ReadonlySet<string>;
   disabled?: boolean;
+  /** El dictado usa el micrófono: los campos no ofrecen el suyo (el navegador permite uno). */
+  isDictating?: boolean;
 }
 
 /** Paso Pedido: quién pide y para quién, cómo llegó, y lo que vale para todos los trabajos. */
 export function LabRequestOrderStep({
   referral, agreements, orders, linkedOrder, files, existingFiles, onFilesChange, onPickDoctor, onPickPatient,
-  onCreateDoctor, onCreatePatient, missingFields, disabled,
+  onCreateDoctor, onCreatePatient, missingFields, disabled, isDictating,
 }: LabRequestOrderStepProps) {
   const t = useTranslations('LabRequestsPage.form');
   const tWizard = useTranslations('LabRequestsPage.form.wizard');
@@ -203,7 +205,7 @@ export function LabRequestOrderStep({
               control={form.control}
               name="required_date"
               render={({ field }) => (
-                <FormItem className="mb-0 px-0">
+                <FormItem data-lab-field="required_date" className="mb-0 px-0">
                   <FormLabel>{t('requiredDate')}</FormLabel>
                   <FormControl><DatePickerInput value={field.value} onChange={(v) => field.onChange(v ?? '')} disabled={disabled} /></FormControl>
                   <FormDescription className="text-xs">{t('requiredDateHint')}</FormDescription>
@@ -214,7 +216,7 @@ export function LabRequestOrderStep({
               control={form.control}
               name="agreement_id"
               render={({ field }) => (
-                <FormItem className="mb-0 px-0">
+                <FormItem data-lab-field="agreement" className="mb-0 px-0">
                   <FormLabel>{t('agreement')}</FormLabel>
                   <Select value={field.value || NONE} onValueChange={(v) => { if (v) field.onChange(v === NONE ? '' : v); }} disabled={disabled || !agreements}>
                     <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
@@ -303,9 +305,9 @@ export function LabRequestOrderStep({
           control={form.control}
           name="internal_notes"
           render={({ field }) => (
-            <FormItem className="mb-0 px-0">
+            <FormItem data-lab-field="notes" className="mb-0 px-0">
               <FormLabel>{t('notes')}</FormLabel>
-              <FormControl><Textarea rows={3} {...field} disabled={disabled} /></FormControl>
+              <FormControl><Textarea rows={3} {...field} disabled={disabled} disableSpeechInput={isDictating} /></FormControl>
               <FormDescription className="text-xs">{t('notesHint')}</FormDescription>
             </FormItem>
           )}

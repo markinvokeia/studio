@@ -199,6 +199,14 @@
       "label": "Qué falta",
       "description": "En Revisar: lo que falta para poder validar, agrupado por Pedido y por trabajo. Al tocar un dato, lleva a ese campo."
     },
+    "lab-requests.btn.dictate": {
+      "label": "Dictar",
+      "description": "Completa la solicitud hablando: producto, especificaciones, piezas, cantidad, indicaciones, entrega y los datos del pedido (odontólogo, paciente, sede, canal, convenio). También manda moverse entre pasos y trabajos («siguiente», «trabajo 2», «¿qué falta?»). Lo que no entiende se lo consulta al asistente, que propone el cambio para confirmar. Un clic empieza a escuchar y otro lo detiene; guardar sigue siendo a mano."
+    },
+    "lab-requests.section.dictation": {
+      "label": "Barra del dictado",
+      "description": "Muestra lo que se entendió de cada frase y qué cambió, permite deshacer lo último y hace preguntas cuando algo es dudoso (qué piezas, qué paciente, si cambiar el producto o agregar un trabajo)."
+    },
     "lab-requests.btn.save": {
       "label": "Guardar y salir",
       "description": "Guarda la solicitud aunque esté incompleta, desde cualquier paso, y cierra el formulario."

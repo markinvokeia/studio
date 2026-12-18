@@ -1,5 +1,5 @@
 {
- "version": "6b48ec97eafe6d22",
+ "version": "f583d32b181ae248",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -9328,6 +9328,13 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
+     "description": "Completa la solicitud hablando: producto, especificaciones, piezas, cantidad, indicaciones, entrega y los datos del pedido (odontólogo, paciente, sede, canal, convenio). También manda moverse entre pasos y trabajos («siguiente», «trabajo 2», «¿qué falta?»). Lo que no entiende se lo consulta al asistente, que propone el cambio para confirmar. Un clic empieza a escuchar y otro lo detiene; guardar sigue siendo a mano.",
+     "id": "lab-requests.btn.dictate",
+     "kind": "btn",
+     "label": "Dictar",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
      "description": "Abre el formulario. Solo en Pipeline, Recibida o En espera de aclaración.",
      "id": "lab-requests.btn.edit",
      "kind": "btn",
@@ -9533,6 +9540,13 @@
      "id": "lab-requests.section.detail-items",
      "kind": "section",
      "label": "Trabajos de la solicitud",
+     "source": "knowledge/screens/lab-requests.json"
+    },
+    {
+     "description": "Muestra lo que se entendió de cada frase y qué cambió, permite deshacer lo último y hace preguntas cuando algo es dudoso (qué piezas, qué paciente, si cambiar el producto o agregar un trabajo).",
+     "id": "lab-requests.section.dictation",
+     "kind": "section",
+     "label": "Barra del dictado",
      "source": "knowledge/screens/lab-requests.json"
     },
     {

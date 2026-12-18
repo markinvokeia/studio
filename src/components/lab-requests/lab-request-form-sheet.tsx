@@ -15,10 +15,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 import { DoctorCreateDialog } from '@/components/config/doctor-create-dialog';
 import { PatientCreateDialog } from '@/components/patients/patient-create-dialog';
+import { DictationBar, DictationButton } from '@/components/voice/dictation-bar';
 
 import { LabRequestItemEditor } from './lab-request-item-editor';
 import { LabRequestOrderStep } from './lab-request-order-step';
 import { LabRequestReviewStep } from './lab-request-review-step';
+import { useLabMissingText } from './lab-request-shared';
 import {
   emptyLabItem, labRequestFormValues, labRequestPayload, labRequestSchema, type LabRequestFormValues,
 } from './lab-request-schema';
@@ -26,6 +28,7 @@ import {
   itemStepKey, LAB_STEPS, labFieldOfMissing, LabItemTabs, labStepOf, labStepOfMissing, LabStepper,
   type LabItemTab, type LabStep, type LabStepKey, type LabStepStatus, type LabFormTarget,
 } from './lab-request-wizard';
+import { useLabRequestDictation } from './use-lab-request-dictation';
 
 import { useAuth } from '@/context/AuthContext';
 import { useAsyncAction } from '@/hooks/use-async-action';
@@ -47,6 +50,9 @@ import type { LabCatalog, LabFileKind, LabRequestDetail, LabRequestMissing, LabS
 const GENERAL = 'request';
 
 type PendingFiles = Record<string, File[]>;
+
+const DICTATION_NAMESPACE = 'LabRequestsPage.dictation';
+const DICTATION_EXAMPLES = ['product', 'specs', 'teeth', 'values', 'texts', 'items', 'order', 'people', 'navigate', 'undo'] as const;
 
 export interface LabRequestFormSheetProps {
   open: boolean;
@@ -415,6 +421,53 @@ function LabRequestForm({ onOpenChange, request, referral, target, onSaved }: La
   );
   const busy = save.isPending;
 
+  // --- Dictado ----------------------------------------------------------------
+  const missingText = useLabMissingText();
+  const dictationCatalog = React.useMemo(() => (catalog ? { catalog, sedes } : null), [catalog, sedes]);
+  /** Lleva la vista al campo que cambió el dictado, sin perder el paso si ya se está ahí. */
+  const revealField = (field: string | undefined) => {
+    if (!field) return;
+    requestAnimationFrame(() => contentRef.current?.querySelector<HTMLElement>(`[data-lab-field="${CSS.escape(field)}"]`)?.scrollIntoView({ block: 'nearest' }));
+  };
+  const dictation = useLabRequestDictation({
+    enabled: !busy,
+    catalog: dictationCatalog,
+    getValues: () => form.getValues(),
+    setValues: (next) => {
+      const now = form.getValues();
+      (Object.keys(next) as (keyof LabRequestFormValues)[]).forEach((key) => {
+        if (JSON.stringify(now[key]) !== JSON.stringify(next[key])) form.setValue(key, next[key], { shouldDirty: true });
+      });
+    },
+    agreementCode,
+    activeItemId: currentItemIndex >= 0 ? itemIds[currentItemIndex] : null,
+    onNavigate: (to) => {
+      if (to.step !== current) goTo(to.step, to.field);
+      else revealField(to.field);
+    },
+    onCommand: (command) => {
+      switch (command.kind) {
+        case 'next': if (!nextStep) return false; goTo(nextStep); return true;
+        case 'previous': if (!prevStep) return false; goTo(prevStep); return true;
+        case 'step': if (command.step === currentStep) return true; goToStep(command.step); return true;
+        case 'item': {
+          const id = form.getValues('items')[command.number - 1]?.id;
+          if (!id) return false;
+          goTo(itemStepKey(id));
+          return true;
+        }
+      }
+    },
+    describeMissing: () => {
+      const shown = missing.slice(0, 4).map((m) => missingText(m, true));
+      return missing.length > shown.length ? `${shown.join(' · ')} ${tWizard('andMore', { count: missing.length - shown.length })}` : shown.join(' · ');
+    },
+    fixedPeople: { doctor: !!referral?.order.doctor_id, patient: !!referral?.order.patient_id },
+    keepStudyOrder: !!referral,
+    canRegister: { patient: canCreatePatient, doctor: canCreateDoctor },
+    onRegister: (role, name) => (role === 'patient' ? setCreatePatient({ open: true, name }) : setCreateDoctor({ open: true, name })),
+  });
+
   const submit = (validate: boolean) => {
     setValidating(validate);
     setAttempted(true);
@@ -468,8 +521,10 @@ function LabRequestForm({ onOpenChange, request, referral, target, onSaved }: La
             <SheetDescription className="truncate text-sm text-muted-foreground">{context || t('description')}</SheetDescription>
           </div>
           <LabStepper variant="inline" steps={steps} current={currentStep} onSelect={goToStep} className="hidden [@container_(min-width:64rem)]:flex" />
+          <DictationButton dictation={dictation} namespace={DICTATION_NAMESPACE} helpId="lab-requests.btn.dictate" disabled={busy || !catalog} />
         </div>
         <LabStepper variant="bar" steps={steps} current={currentStep} onSelect={goToStep} className="[@container_(min-width:64rem)]:hidden" />
+        <DictationBar dictation={dictation} namespace={DICTATION_NAMESPACE} examples={DICTATION_EXAMPLES} testId="lab-request-dictation" helpId="lab-requests.section.dictation" />
 
         {catalogError && (
           <Alert variant="destructive" className="m-4 w-auto">
@@ -521,6 +576,7 @@ function LabRequestForm({ onOpenChange, request, referral, target, onSaved }: La
                     onCreatePatient={canCreatePatient ? (name) => setCreatePatient({ open: true, name }) : undefined}
                     missingFields={missingFields}
                     disabled={busy}
+                    isDictating={dictation.isListening}
                   />
                 )}
 
@@ -539,6 +595,7 @@ function LabRequestForm({ onOpenChange, request, referral, target, onSaved }: La
                     fileSource={(kind) => fileSource(itemIds[currentItemIndex], kind)}
                     missingFields={missingFields}
                     disabled={busy}
+                    isDictating={dictation.isListening}
                   />
                 )}
 

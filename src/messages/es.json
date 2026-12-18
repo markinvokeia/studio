@@ -15543,7 +15543,8 @@
         "requiredLegend": "Necesario para validar",
         "nextItem": "trabajo",
         "fromOrder": "Viene de la orden {number}",
-        "standardDate": "Plazo estándar"
+        "standardDate": "Plazo estándar",
+        "andMore": "y {count, plural, one {# más} other {# más}}"
       }
     },
     "detail": {
@@ -15665,7 +15666,128 @@
     "doctorNoRecord": "sin ficha",
     "scanAt": "Cita en la clínica: {date}",
     "scanUnscheduled": "Sin cita en la clínica todavía",
-    "studyOrderCancelled": "La clínica anuló la orden"
+    "studyOrderCancelled": "La clínica anuló la orden",
+    "dictation": {
+      "start": "Dictar",
+      "stop": "Detener",
+      "startHint": "Completar la solicitud hablando",
+      "unsupported": "Este navegador no permite dictar. Usá Chrome o Edge.",
+      "listening": "Escuchando…",
+      "stopped": "Dictado detenido",
+      "hint": "Decí un producto, una especificación, piezas o un dato del pedido.",
+      "undo": "Deshacer",
+      "close": "Cerrar",
+      "notUnderstood": "No entendí «{text}».",
+      "leftover": "Sin entender: «{text}»",
+      "outcome": {
+        "added": "Agregado",
+        "removed": "Quitado",
+        "set": "Cambiado",
+        "same": "ya estaba",
+        "absent": "no estaba"
+      },
+      "note": {
+        "save": "La solicitud se guarda con el botón.",
+        "undone": "Deshecho.",
+        "nothingToUndo": "No hay nada para deshacer.",
+        "awaitingText": "Te escucho: decí «{name}».",
+        "searchFailed": "No se pudo buscar «{name}». Decilo de nuevo.",
+        "noItem": "¿De qué trabajo? Decí «trabajo 1», «trabajo 2»…",
+        "noProduct": "Primero decí el producto de este trabajo.",
+        "notApplicable": "Este producto no lleva: {name}.",
+        "teethNotAllowed": "Este producto no lleva piezas.",
+        "bareFamily": "{name}: decí qué producto.",
+        "fixedPerson": "El doctor y el paciente vienen de la orden de estudio: no se cambian acá.",
+        "missing": "Falta: {name}",
+        "complete": "No falta nada para validar.",
+        "navigated": "«{name}»",
+        "noStep": "No hay a dónde ir con «{name}».",
+        "thinking": "No lo entendí del todo: consultando al asistente…",
+        "agentProposal": "El asistente propone un cambio: confirmalo abajo.",
+        "agentFailed": "No se pudo consultar al asistente. Decilo de otra forma.",
+        "agentNothing": "No entendí. Probá decirlo de otra forma."
+      },
+      "question": {
+        "label": "Pregunta del dictado",
+        "which": "«{heard}»: ¿cuál?",
+        "confirm": "¿Quisiste decir {name}?",
+        "teethRange": "«{heard}»: ¿qué piezas son?",
+        "productUse": "«{heard}»: este trabajo ya tiene producto. ¿Qué hago?",
+        "removeItem": "¿{name}?",
+        "yes": "Sí",
+        "no": "No",
+        "none": "Descartar",
+        "patient": "«{heard}»: ¿qué paciente es?",
+        "doctor": "«{heard}»: ¿qué odontólogo es?",
+        "patientMissing": "No encontré al paciente «{heard}».",
+        "doctorMissing": "No encontré al odontólogo «{heard}».",
+        "more": {
+          "patient": "Hay más: decí la cédula para encontrarlo.",
+          "doctor": "Hay más: decí nombre y apellido."
+        },
+        "pending": "{count, plural, one {# pregunta más} other {# preguntas más}}",
+        "pendingHint": "Las preguntas quedan pendientes: contestalas cuando quieras, o se resuelven solas con lo que dictes después."
+      },
+      "error": {
+        "not-allowed": "El navegador no tiene permiso para usar el micrófono. Habilitalo en el candado de la barra de direcciones.",
+        "unavailable": "No se pudo usar el micrófono. Revisá que esté conectado."
+      },
+      "examples": {
+        "title": "Qué se puede decir",
+        "product": "«Corona de zirconio», «nuevo trabajo: contención superior»",
+        "specs": "«Sobre implante Straumann», «maxilar inferior», «refuerzo metálico sí»",
+        "teeth": "«En la 36 y 37», «del 14 al 16», «solo la 21»",
+        "values": "«Grosor 0,75», «avance 5 milímetros», «cantidad 2», «es una repetición»",
+        "texts": "«Color A2», «indicaciones: …», «entrega el viernes»",
+        "items": "«Trabajo 2», «duplicar trabajo», «quitar este trabajo», «cambiá a carilla»",
+        "order": "«Llegó por WhatsApp», «recibido en el laboratorio», «convenio …», «fecha requerida el lunes», «notas: …»",
+        "people": "«Doctora Ana Pérez», «paciente cédula 1 2 3…»",
+        "navigate": "«Siguiente», «anterior», «ir al pedido», «ir a revisar», «¿qué falta?»",
+        "undo": "«Deshacer», «parar dictado»",
+        "manual": "Guardar, validar, adjuntar archivos y registrar a alguien nuevo se hacen a mano."
+      },
+      "searching": "Buscando «{name}»…",
+      "register": {
+        "patient": "Registrar paciente",
+        "doctor": "Registrar odontólogo"
+      },
+      "useWithoutRecord": "Usar sin ficha",
+      "awaiting": {
+        "paciente": "nombre o cédula del paciente",
+        "cedula": "cédula del paciente",
+        "doctor": "nombre del odontólogo"
+      },
+      "field": {
+        "indications": "las indicaciones",
+        "notes": "las notas internas",
+        "requiredDate": "la fecha requerida",
+        "dueDate": "la fecha de entrega"
+      },
+      "addItem": "Trabajo nuevo",
+      "addItemWith": "Trabajo nuevo: {name}",
+      "removeItem": "Trabajo {number} quitado",
+      "removeItemNamed": "Quitar el trabajo {number} ({name})",
+      "duplicateItem": "Trabajo duplicado",
+      "noProduct": "sin producto",
+      "productReplace": "Cambiarlo a {name}",
+      "productAdd": "Agregar trabajo: {name}",
+      "teeth": "{count, plural, one {Pieza {teeth}} other {Piezas {teeth}}}",
+      "range": "Del {from} al {to}",
+      "onlyThese": "Solo {teeth}",
+      "quantity": "Cantidad: {value}",
+      "origin": "Origen: {name}",
+      "indications": "Indicaciones",
+      "dueDate": "Entrega: {date}",
+      "requiredDate": "Fecha requerida: {date}",
+      "sede": "Sede: {name}",
+      "channel": "Canal: {name}",
+      "agreement": "Convenio: {name}",
+      "noAgreement": "Sin convenio",
+      "notes": "Notas internas",
+      "patient": "Paciente: {name}",
+      "patientFree": "Paciente sin ficha: {name}",
+      "doctor": "Odontólogo: {name}"
+    }
   },
   "LabWorkOrdersPage": {
     "title": "Órdenes de trabajo",

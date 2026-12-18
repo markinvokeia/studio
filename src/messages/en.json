@@ -15543,7 +15543,8 @@
         "requiredLegend": "Needed to validate",
         "nextItem": "work",
         "fromOrder": "From order {number}",
-        "standardDate": "Standard turnaround"
+        "standardDate": "Standard turnaround",
+        "andMore": "and {count} more"
       }
     },
     "detail": {
@@ -15665,7 +15666,128 @@
     "doctorNoRecord": "no record",
     "scanAt": "Clinic appointment: {date}",
     "scanUnscheduled": "No clinic appointment yet",
-    "studyOrderCancelled": "The clinic cancelled the order"
+    "studyOrderCancelled": "The clinic cancelled the order",
+    "dictation": {
+      "start": "Dictate",
+      "stop": "Stop",
+      "startHint": "Fill in the request by speaking",
+      "unsupported": "This browser can't take dictation. Use Chrome or Edge.",
+      "listening": "Listening…",
+      "stopped": "Dictation stopped",
+      "hint": "Say a product, a specification, teeth or an order detail (in Spanish).",
+      "undo": "Undo",
+      "close": "Close",
+      "notUnderstood": "I didn't understand “{text}”.",
+      "leftover": "Not understood: “{text}”",
+      "outcome": {
+        "added": "Added",
+        "removed": "Removed",
+        "set": "Changed",
+        "same": "already set",
+        "absent": "wasn't there"
+      },
+      "note": {
+        "save": "Save the request with the button.",
+        "undone": "Undone.",
+        "nothingToUndo": "Nothing to undo.",
+        "awaitingText": "Listening: say {name}.",
+        "searchFailed": "Couldn't search for “{name}”. Say it again.",
+        "noItem": "Which work? Say “trabajo 1”, “trabajo 2”…",
+        "noProduct": "Say this work's product first.",
+        "notApplicable": "This product doesn't take: {name}.",
+        "teethNotAllowed": "This product doesn't take teeth.",
+        "bareFamily": "{name}: say which product.",
+        "fixedPerson": "The dentist and the patient come from the study order: they can't be changed here.",
+        "missing": "Missing: {name}",
+        "complete": "Nothing is missing to validate.",
+        "navigated": "“{name}”",
+        "noStep": "Nowhere to go with “{name}”.",
+        "thinking": "I didn't fully get that: asking the assistant…",
+        "agentProposal": "The assistant suggests a change: confirm it below.",
+        "agentFailed": "Couldn't reach the assistant. Try saying it another way.",
+        "agentNothing": "I didn't understand. Try saying it another way."
+      },
+      "question": {
+        "label": "Dictation question",
+        "which": "“{heard}”: which one?",
+        "confirm": "Did you mean {name}?",
+        "teethRange": "“{heard}”: which teeth?",
+        "productUse": "“{heard}”: this work already has a product. What should I do?",
+        "removeItem": "{name}?",
+        "yes": "Yes",
+        "no": "No",
+        "none": "Dismiss",
+        "patient": "“{heard}”: which patient?",
+        "doctor": "“{heard}”: which dentist?",
+        "patientMissing": "Couldn't find patient “{heard}”.",
+        "doctorMissing": "Couldn't find dentist “{heard}”.",
+        "more": {
+          "patient": "There are more: say the ID number to find them.",
+          "doctor": "There are more: say first and last name."
+        },
+        "pending": "{count, plural, one {# more question} other {# more questions}}",
+        "pendingHint": "Questions stay pending: answer them whenever you like, or they settle themselves with what you dictate next."
+      },
+      "error": {
+        "not-allowed": "The browser isn't allowed to use the microphone. Enable it from the lock icon in the address bar.",
+        "unavailable": "Couldn't use the microphone. Check that it's connected."
+      },
+      "examples": {
+        "title": "What you can say (in Spanish)",
+        "product": "“Corona de zirconio”, “nuevo trabajo: contención superior”",
+        "specs": "“Sobre implante Straumann”, “maxilar inferior”, “refuerzo metálico sí”",
+        "teeth": "“En la 36 y 37”, “del 14 al 16”, “solo la 21”",
+        "values": "“Grosor 0,75”, “avance 5 milímetros”, “cantidad 2”, “es una repetición”",
+        "texts": "“Color A2”, “indicaciones: …”, “entrega el viernes”",
+        "items": "“Trabajo 2”, “duplicar trabajo”, “quitar este trabajo”, “cambiá a carilla”",
+        "order": "“Llegó por WhatsApp”, “recibido en el laboratorio”, “convenio …”, “fecha requerida el lunes”, “notas: …”",
+        "people": "“Doctora Ana Pérez”, “paciente cédula 1 2 3…”",
+        "navigate": "“Siguiente”, “anterior”, “ir al pedido”, “ir a revisar”, “¿qué falta?”",
+        "undo": "“Deshacer”, “parar dictado”",
+        "manual": "Saving, validating, attaching files and registering someone new are done by hand."
+      },
+      "searching": "Searching for “{name}”…",
+      "register": {
+        "patient": "Register patient",
+        "doctor": "Register dentist"
+      },
+      "useWithoutRecord": "Use without a record",
+      "awaiting": {
+        "paciente": "the patient's name or ID number",
+        "cedula": "the patient's ID number",
+        "doctor": "the dentist's name"
+      },
+      "field": {
+        "indications": "the instructions",
+        "notes": "the internal notes",
+        "requiredDate": "the required date",
+        "dueDate": "the due date"
+      },
+      "addItem": "New work",
+      "addItemWith": "New work: {name}",
+      "removeItem": "Work {number} removed",
+      "removeItemNamed": "Remove work {number} ({name})",
+      "duplicateItem": "Work duplicated",
+      "noProduct": "no product",
+      "productReplace": "Change it to {name}",
+      "productAdd": "Add work: {name}",
+      "teeth": "{count, plural, one {Tooth {teeth}} other {Teeth {teeth}}}",
+      "range": "From {from} to {to}",
+      "onlyThese": "Only {teeth}",
+      "quantity": "Quantity: {value}",
+      "origin": "Origin: {name}",
+      "indications": "Instructions",
+      "dueDate": "Due: {date}",
+      "requiredDate": "Required date: {date}",
+      "sede": "Branch: {name}",
+      "channel": "Channel: {name}",
+      "agreement": "Agreement: {name}",
+      "noAgreement": "No agreement",
+      "notes": "Internal notes",
+      "patient": "Patient: {name}",
+      "patientFree": "Patient without a record: {name}",
+      "doctor": "Dentist: {name}"
+    }
   },
   "LabWorkOrdersPage": {
     "title": "Work orders",
