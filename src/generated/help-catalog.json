@@ -1,5 +1,5 @@
 {
- "version": "f583d32b181ae248",
+ "version": "5729cd51433a63e2",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -9536,7 +9536,7 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, lo que falta y los artículos que se facturan.",
+     "description": "En Detalles, cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, cuántos datos le faltan y los artículos que se facturan. Si ya es una OT, muestra su número.",
      "id": "lab-requests.section.detail-items",
      "kind": "section",
      "label": "Trabajos de la solicitud",
@@ -9564,7 +9564,7 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Un trabajo de la solicitud: producto, especificaciones, piezas e indicaciones; al lado, archivos, fecha de entrega y artículos. Se duplica o se quita con los botones de la derecha de las pestañas.",
+     "description": "Un trabajo de la solicitud, de arriba abajo: producto, especificaciones, piezas, indicaciones, archivos, fecha de entrega y artículos. Se duplica o se quita con los botones de la derecha de las pestañas.",
      "id": "lab-requests.section.item",
      "kind": "section",
      "label": "Trabajo",
@@ -9613,7 +9613,7 @@
      "source": "src/components/lab-requests/lab-request-wizard.tsx"
     },
     {
-     "description": "En la tarjeta de un trabajo ya asignado: número de la OT, estado, responsable, entrega y cuándo se asignó.",
+     "description": "En la pestaña Órdenes de trabajo: número de la OT, estado, responsable, entrega y cuándo se asignó.",
      "id": "lab-requests.section.work-order",
      "kind": "section",
      "label": "Orden de trabajo",
@@ -9641,7 +9641,7 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "El avance y los datos del pedido; después, lo que falta para validar.",
+     "description": "El avance y los datos del pedido, lo que falta para validar y los trabajos pedidos.",
      "id": "lab-requests.tab.details",
      "kind": "tab",
      "label": "Pestaña Detalles",
@@ -9662,7 +9662,7 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "Los trabajos pedidos, con cuántos hay. Al asignar la solicitud a producción, cada uno pasa a ser una orden de trabajo (OT) y muestra su enlace.",
+     "description": "Aparece cuando la solicitud ya se asignó a producción: la orden de trabajo (OT) de cada trabajo, con su enlace.",
      "id": "lab-requests.tab.work-orders",
      "kind": "tab",
      "label": "Pestaña Órdenes de trabajo",

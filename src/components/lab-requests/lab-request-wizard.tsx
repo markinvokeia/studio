@@ -37,9 +37,6 @@ export interface LabItemTab extends LabStepStatus {
   label: string;
 }
 
-/** Dos columnas según el ancho del panel (se puede achicar), no de la ventana. */
-export const LAB_TWO_COLUMNS = '[@container_(min-width:56rem)]:grid-cols-[minmax(0,1fr)_20rem]';
-
 export const itemStepKey = (itemId: string): LabStepKey => `item:${itemId}`;
 
 export const labStepOf = (key: LabStepKey): LabStep => (key === 'order' || key === 'review' ? key : 'items');

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CircleAlert, CircleCheck, LocateFixed, TriangleAlert } from 'lucide-react';
+import { CircleAlert, LocateFixed, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { hasSource } from './review-locate';
@@ -47,18 +47,8 @@ export function StudyOrderIssueList({ items, groupOf, onSelect, activeId = null,
     const warnings = sorted.length - errors;
     const isRail = variant === 'rail';
 
-    if (sorted.length === 0) {
-        if (isRail) return null;
-        return (
-            <div className={cn('space-y-3', className)}>
-                <p className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm" data-help-id="study-orders.issues.none">
-                    <CircleCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                    {t('none')}
-                </p>
-                {footer}
-            </div>
-        );
-    }
+    // Sin problemas no se muestra nada: el formulario ya dice en un solo aviso que todo está resuelto.
+    if (sorted.length === 0) return isRail || !footer ? null : <div className={className}>{footer}</div>;
 
     return (
         <section

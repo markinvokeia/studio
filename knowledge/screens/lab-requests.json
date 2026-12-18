@@ -89,11 +89,11 @@
     },
     "lab-requests.tab.details": {
       "label": "Pestaña Detalles",
-      "description": "El avance y los datos del pedido; después, lo que falta para validar."
+      "description": "El avance y los datos del pedido, lo que falta para validar y los trabajos pedidos."
     },
     "lab-requests.tab.work-orders": {
       "label": "Pestaña Órdenes de trabajo",
-      "description": "Los trabajos pedidos, con cuántos hay. Al asignar la solicitud a producción, cada uno pasa a ser una orden de trabajo (OT) y muestra su enlace."
+      "description": "Aparece cuando la solicitud ya se asignó a producción: la orden de trabajo (OT) de cada trabajo, con su enlace."
     },
     "lab-requests.tab.files": {
       "label": "Pestaña Archivos",
@@ -113,7 +113,7 @@
     },
     "lab-requests.section.detail-items": {
       "label": "Trabajos de la solicitud",
-      "description": "Cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, lo que falta y los artículos que se facturan."
+      "description": "En Detalles, cada trabajo en una tarjeta que se abre y se cierra: especificaciones, piezas, indicaciones, cuántos datos le faltan y los artículos que se facturan. Si ya es una OT, muestra su número."
     },
     "lab-requests.btn.edit": {
       "label": "Editar",
@@ -153,7 +153,7 @@
     },
     "lab-requests.section.work-order": {
       "label": "Orden de trabajo",
-      "description": "En la tarjeta de un trabajo ya asignado: número de la OT, estado, responsable, entrega y cuándo se asignó."
+      "description": "En la pestaña Órdenes de trabajo: número de la OT, estado, responsable, entrega y cuándo se asignó."
     },
     "lab-requests.btn.work-order": {
       "label": "Número de la orden de trabajo",
@@ -169,7 +169,7 @@
     },
     "lab-requests.section.item": {
       "label": "Trabajo",
-      "description": "Un trabajo de la solicitud: producto, especificaciones, piezas e indicaciones; al lado, archivos, fecha de entrega y artículos. Se duplica o se quita con los botones de la derecha de las pestañas."
+      "description": "Un trabajo de la solicitud, de arriba abajo: producto, especificaciones, piezas, indicaciones, archivos, fecha de entrega y artículos. Se duplica o se quita con los botones de la derecha de las pestañas."
     },
     "lab-requests.field.product": {
       "label": "Producto",

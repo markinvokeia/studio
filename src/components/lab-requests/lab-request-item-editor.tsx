@@ -20,7 +20,7 @@ import { ToothGridPicker } from '@/components/study-orders/tooth-grid-picker';
 
 import { LabRequestFilePicker } from './lab-request-files';
 import type { LabRequestFormItem, LabRequestFormValues } from './lab-request-schema';
-import { LAB_TWO_COLUMNS, LabRequiredMark } from './lab-request-wizard';
+import { LabRequiredMark } from './lab-request-wizard';
 
 import { useDebounce } from '@/hooks/use-debounce';
 import { getErrorMessage } from '@/lib/error-utils';
@@ -59,8 +59,9 @@ export interface LabRequestItemEditorProps {
 }
 
 /**
- * Un trabajo de la solicitud. A la izquierda lo que se pide (producto, especificaciones en
- * cascada, piezas, indicaciones); al lado, archivos, entrega y artículos.
+ * Un trabajo de la solicitud, en una sola columna y en el orden en que se completa: lo que se pide
+ * (producto, especificaciones en cascada, piezas, indicaciones), sus archivos y, al final, la entrega
+ * y con qué se factura.
  */
 export function LabRequestItemEditor({
   index, item, catalog, agreementCode, receivedAt, files, existingFiles, onFilesChange, fileSource, missingFields, disabled, isDictating,
@@ -107,154 +108,148 @@ export function LabRequestItemEditor({
   const title = product?.name ?? (item.product_name || t('noProduct'));
 
   return (
-    <section
-      data-help-id="lab-requests.section.item"
-      className={cn(
-        'grid gap-x-8 gap-y-6',
-        // El odontograma entero necesita más ancho: con piezas, las dos columnas aparecen después.
-        product && (product.allows_teeth ? '[@container_(min-width:74rem)]:grid-cols-[minmax(0,1fr)_20rem]' : LAB_TWO_COLUMNS),
-      )}
-    >
-      <div className="min-w-0 space-y-5">
-        <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-4 [@container_(min-width:36rem)]:grid-cols-[minmax(0,1fr)_10rem_6rem]">
-          <FormField
-            control={form.control}
-            name={`${path}.product_id`}
-            render={({ fieldState }) => (
-              <FormItem data-lab-field="product" className="col-span-2 mb-0 px-0 [@container_(min-width:36rem)]:col-span-1">
-                <FormLabel>{t('product')}<LabRequiredMark missing={missingFields.has('product')} /></FormLabel>
-                <ProductPicker catalog={catalog} value={item.product_id} label={title} invalid={!!fieldState.error} onPick={pickProduct} disabled={disabled} />
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name={`${path}.origin`}
-            render={({ field }) => (
-              <FormItem data-lab-field="origin" className="mb-0 px-0">
-                <FormLabel>{t('origin')}</FormLabel>
-                <Select value={field.value} onValueChange={(v) => { if (v) field.onChange(v); }} disabled={disabled}>
-                  <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                  <SelectContent>
-                    {(['new', 'repeat', 'reprint'] as const).map((o) => <SelectItem key={o} value={o}>{tOrigin(o)}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name={`${path}.quantity`}
-            render={({ field }) => (
-              <FormItem data-lab-field="quantity" className="mb-0 px-0">
-                <FormLabel>{t('quantity')}</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={500}
-                    value={Number.isNaN(field.value) ? '' : field.value}
-                    onChange={(e) => field.onChange(e.target.valueAsNumber)}
-                    onBlur={field.onBlur}
-                    disabled={disabled}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          {product?.description && <p className="col-span-full -mt-2 text-xs text-muted-foreground">{product.description}</p>}
-        </div>
-
-        {!product && <p className="text-sm text-muted-foreground">{t(item.product_id != null ? 'inactive' : 'pickProductFirst')}</p>}
-
-        {product && (
-          <>
-            {fields.length > 0 && (
-              <div data-help-id="lab-requests.section.specifications" className="grid gap-4 [@container_(min-width:36rem)]:grid-cols-2">
-                {fields.map((f) => (
-                  <SpecControl
-                    key={f.attribute.code}
-                    field={f}
-                    value={(item.specifications as LabSpecifications)[f.attribute.code]}
-                    missing={missingFields.has(`spec:${f.attribute.label}`)}
-                    disabled={disabled}
-                    onChange={(value) => {
-                      const { [f.attribute.code]: _old, ...rest } = item.specifications as LabSpecifications;
-                      setSpecs(isSpecEmpty(value) ? rest : { ...rest, [f.attribute.code]: value as LabSpecValue });
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-
-            {product.allows_teeth && (
-              <div data-lab-field="teeth" className="space-y-1.5">
-                <Label>{t('teeth')}{product.teeth_required && <LabRequiredMark missing={missingFields.has('teeth')} />}</Label>
-                <ToothGridPicker value={item.teeth} onChange={(teeth) => form.setValue(`${path}.teeth`, teeth, { shouldDirty: true })} disabled={disabled} />
-              </div>
-            )}
-
-            <FormField
-              control={form.control}
-              name={`${path}.indications`}
-              render={({ field }) => (
-                <FormItem data-lab-field="indications" className="mb-0 px-0">
-                  <FormLabel>{t('indications')}<LabRequiredMark missing={missingFields.has('indications')} /></FormLabel>
-                  <FormControl><Textarea rows={3} placeholder={t('indicationsPlaceholder')} disabled={disabled} disableSpeechInput={isDictating} {...field} /></FormControl>
-                </FormItem>
-              )}
-            />
-          </>
-        )}
+    <section data-help-id="lab-requests.section.item" className="min-w-0 space-y-5">
+      <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-4 [@container_(min-width:36rem)]:grid-cols-[minmax(0,1fr)_10rem_6rem]">
+        <FormField
+          control={form.control}
+          name={`${path}.product_id`}
+          render={({ fieldState }) => (
+            <FormItem data-lab-field="product" className="col-span-2 mb-0 px-0 [@container_(min-width:36rem)]:col-span-1">
+              <FormLabel>{t('product')}<LabRequiredMark missing={missingFields.has('product')} /></FormLabel>
+              <ProductPicker catalog={catalog} value={item.product_id} label={title} invalid={!!fieldState.error} onPick={pickProduct} disabled={disabled} />
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name={`${path}.origin`}
+          render={({ field }) => (
+            <FormItem data-lab-field="origin" className="mb-0 px-0">
+              <FormLabel>{t('origin')}</FormLabel>
+              <Select value={field.value} onValueChange={(v) => { if (v) field.onChange(v); }} disabled={disabled}>
+                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                <SelectContent>
+                  {(['new', 'repeat', 'reprint'] as const).map((o) => <SelectItem key={o} value={o}>{tOrigin(o)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name={`${path}.quantity`}
+          render={({ field }) => (
+            <FormItem data-lab-field="quantity" className="mb-0 px-0">
+              <FormLabel>{t('quantity')}</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={Number.isNaN(field.value) ? '' : field.value}
+                  onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                  onBlur={field.onBlur}
+                  disabled={disabled}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        {product?.description && <p className="col-span-full -mt-2 text-xs text-muted-foreground">{product.description}</p>}
       </div>
 
+      {!product && <p className="text-sm text-muted-foreground">{t(item.product_id != null ? 'inactive' : 'pickProductFirst')}</p>}
+
       {product && (
-        <div className="grid min-w-0 content-start gap-5 self-start rounded-xl border bg-muted/20 p-4">
-          <div data-lab-field="files" className="min-w-0 space-y-2">
-            <Label>{t('files')}</Label>
-            {product.file_requirements.length > 0 && (
-              <ul className="space-y-1">
-                {product.file_requirements.map((r) => {
-                  const source = fileSource(r.kind);
-                  const pending = !source && missingFields.has(`file:${r.kind}`);
-                  return (
-                    <li key={r.kind} className="flex items-center gap-2 text-sm">
-                      {source
-                        ? <Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                        : <Circle className={cn('h-4 w-4 shrink-0', pending ? 'text-amber-600' : 'text-muted-foreground/50')} aria-hidden="true" />}
-                      <span className="min-w-0 flex-1">{r.label || tKind(r.kind)}</span>
-                      <span className={cn('shrink-0 text-xs', pending ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
-                        {source ? t(`fileSource.${source}`) : t(r.required ? 'required' : 'optional')}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+        <>
+          {fields.length > 0 && (
+            <div data-help-id="lab-requests.section.specifications" className="grid gap-4 [@container_(min-width:36rem)]:grid-cols-2">
+              {fields.map((f) => (
+                <SpecControl
+                  key={f.attribute.code}
+                  field={f}
+                  value={(item.specifications as LabSpecifications)[f.attribute.code]}
+                  missing={missingFields.has(`spec:${f.attribute.label}`)}
+                  disabled={disabled}
+                  onChange={(value) => {
+                    const { [f.attribute.code]: _old, ...rest } = item.specifications as LabSpecifications;
+                    setSpecs(isSpecEmpty(value) ? rest : { ...rest, [f.attribute.code]: value as LabSpecValue });
+                  }}
+                />
+              ))}
+            </div>
+          )}
+
+          {product.allows_teeth && (
+            <div data-lab-field="teeth" className="space-y-1.5">
+              <Label>{t('teeth')}{product.teeth_required && <LabRequiredMark missing={missingFields.has('teeth')} />}</Label>
+              <ToothGridPicker value={item.teeth} onChange={(teeth) => form.setValue(`${path}.teeth`, teeth, { shouldDirty: true })} disabled={disabled} />
+            </div>
+          )}
+
+          <FormField
+            control={form.control}
+            name={`${path}.indications`}
+            render={({ field }) => (
+              <FormItem data-lab-field="indications" className="mb-0 px-0">
+                <FormLabel>{t('indications')}<LabRequiredMark missing={missingFields.has('indications')} /></FormLabel>
+                <FormControl><Textarea rows={3} placeholder={t('indicationsPlaceholder')} disabled={disabled} disableSpeechInput={isDictating} {...field} /></FormControl>
+              </FormItem>
             )}
+          />
+
+          <div data-lab-field="files" className="min-w-0 space-y-2 border-t pt-5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <Label>{t('files')}</Label>
+              {product.file_requirements.map((r) => {
+                const source = fileSource(r.kind);
+                const pending = !source && missingFields.has(`file:${r.kind}`);
+                return (
+                  <span
+                    key={r.kind}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs',
+                      source ? 'border-emerald-500/40 bg-emerald-500/10'
+                        : pending ? 'border-amber-500/50 bg-amber-500/10' : 'border-border',
+                    )}
+                  >
+                    {source
+                      ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                      : <Circle className={cn('h-3.5 w-3.5 shrink-0', pending ? 'text-amber-600' : 'text-muted-foreground/50')} aria-hidden="true" />}
+                    <span className="font-medium">{r.label || tKind(r.kind)}</span>
+                    <span className={cn(pending ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+                      · {source ? t(`fileSource.${source}`) : t(r.required ? 'required' : 'optional')}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
             <LabRequestFilePicker helpId="lab-requests.btn.add-item-file" files={files} existing={existingFiles} onChange={onFilesChange} disabled={disabled} />
           </div>
 
-          <div data-lab-field="due_date" className="space-y-1.5">
-            <Label>{t('dueDate')}</Label>
-            <DatePickerInput value={item.due_date} onChange={(v) => form.setValue(`${path}.due_date`, v ?? '', { shouldDirty: true })} disabled={disabled} />
-            <p className="text-xs text-muted-foreground">
-              {item.due_date ? t('dueManual')
-                : automaticDue ? t(requiredDate ? 'dueRequired' : 'dueStandard', { date: formatDisplayDate(automaticDue) })
-                  : t('dueNone')}
-            </p>
-          </div>
+          <div className="grid gap-x-6 gap-y-5 border-t pt-5 [@container_(min-width:36rem)]:grid-cols-2">
+            <div data-lab-field="due_date" className="space-y-1.5">
+              <Label>{t('dueDate')}</Label>
+              <DatePickerInput value={item.due_date} onChange={(v) => form.setValue(`${path}.due_date`, v ?? '', { shouldDirty: true })} disabled={disabled} />
+              <p className="text-xs text-muted-foreground">
+                {item.due_date ? t('dueManual')
+                  : automaticDue ? t(requiredDate ? 'dueRequired' : 'dueStandard', { date: formatDisplayDate(automaticDue) })
+                    : t('dueNone')}
+              </p>
+            </div>
 
-          <ArticlesEditor
-            key={product.id}
-            productId={product.id}
-            line={line}
-            value={item.articles}
-            onChange={(articles) => form.setValue(`${path}.articles`, articles, { shouldDirty: true })}
-            disabled={disabled}
-          />
-        </div>
+            <ArticlesEditor
+              key={product.id}
+              productId={product.id}
+              line={line}
+              value={item.articles}
+              onChange={(articles) => form.setValue(`${path}.articles`, articles, { shouldDirty: true })}
+              disabled={disabled}
+            />
+          </div>
+        </>
       )}
     </section>
   );

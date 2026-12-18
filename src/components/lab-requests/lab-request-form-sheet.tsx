@@ -555,7 +555,7 @@ function LabRequestForm({ onOpenChange, request, referral, target, onSaved }: La
 
             {/* relative: los controles ocultos (absolute) no deben agrandar el panel de afuera. */}
             <div ref={contentRef} className="relative min-h-0 flex-1 overflow-y-auto [&_input:not(.sr-only)]:h-10">
-              <div className="mx-auto max-w-7xl p-4 sm:p-6">
+              <div className="mx-auto max-w-4xl p-4 sm:p-6">
                 <h2 ref={headingRef} tabIndex={-1} className="sr-only">
                   {tWizard('stepOf', { current: LAB_STEPS.indexOf(currentStep) + 1, total: LAB_STEPS.length })}
                   {': '}{currentItemIndex >= 0 ? itemTabs[currentItemIndex].label : tWizard(`step.${currentStep}`)}

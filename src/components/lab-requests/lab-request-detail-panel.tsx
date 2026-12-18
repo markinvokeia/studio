@@ -18,7 +18,7 @@ import { LabRequestAssignDialog } from './lab-request-assign-dialog';
 import { LabDoctorContact, LabRequestData } from './lab-request-detail-data';
 import { LabRequestFilesTab } from './lab-request-detail-files';
 import { LabRequestHistory } from './lab-request-detail-history';
-import { LabRequestWorks } from './lab-request-detail-works';
+import { LabRequestWorkOrders, LabRequestWorks } from './lab-request-detail-works';
 import { LabDoctorName, LabRequestStatusBadge, LabSegmentBadge, LabStudyOrderNote, useLabMissingText } from './lab-request-shared';
 import { LabRequestCancelDialog, LabRequestClarifyDialog } from './lab-request-status-dialogs';
 import { labFieldOfMissing, labStepOfMissing, type LabFormTarget } from './lab-request-wizard';
@@ -129,19 +129,21 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
   const isOverdue = !!dueDate && detail?.status !== 'cancelled' && daysUntilDue(dueDate) < 0;
   const fileCount = detail ? detail.attachments.length + detail.external_links.length + detail.items.reduce((n, i) => n + i.attachments.length, 0) : 0;
 
-  const itemCount = detail?.items.length;
-  const [tab, setTab] = React.useState('details');
+  // Los trabajos son parte de Detalles; la pestaña de órdenes aparece cuando ya hay alguna asignada.
+  const workOrderCount = detail ? detail.items.filter((i) => i.work_order).length : 0;
+  const [selectedTab, setTab] = React.useState('details');
+  const tab = selectedTab === 'work-orders' && workOrderCount === 0 ? 'details' : selectedTab;
   const tabs = React.useMemo<VerticalTab[]>(() => [
     { id: 'details', icon: ClipboardList, label: t('tabDetails') },
-    {
+    ...(workOrderCount > 0 ? [{
       id: 'work-orders',
       icon: Layers,
-      label: itemCount === undefined ? t('tabWorkOrders') : `${t('tabWorkOrders')} (${itemCount})`,
-      shortLabel: itemCount === undefined ? t('tabWorkOrdersShort') : `${t('tabWorkOrdersShort')} (${itemCount})`,
-    },
-    { id: 'files', icon: Paperclip, label: itemCount === undefined ? t('tabFiles') : `${t('tabFiles')} (${fileCount})` },
+      label: `${t('tabWorkOrders')} (${workOrderCount})`,
+      shortLabel: `${t('tabWorkOrdersShort')} (${workOrderCount})`,
+    }] : []),
+    { id: 'files', icon: Paperclip, label: detail ? `${t('tabFiles')} (${fileCount})` : t('tabFiles') },
     { id: 'history', icon: Activity, label: t('sectionHistory') },
-  ], [t, itemCount, fileCount]);
+  ], [t, workOrderCount, fileCount, detail]);
 
   const complete = canEdit && detail
     ? (missing: LabRequestMissing) => onEdit(detail, { step: labStepOfMissing(missing, detail.items.map((i) => i.id)), field: labFieldOfMissing(missing) })
@@ -258,13 +260,10 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
                 {hasMissing && <MissingChips missing={detail.missing} items={detail.items} onComplete={complete} />}
               </section>
             )}
+            <LabRequestWorks items={detail.items} missing={hasMissing ? detail.missing : []} onShowFiles={() => setTab('files')} />
           </div>
         )}
-        {detail && (
-          <div className={cn(tab !== 'work-orders' && 'hidden')}>
-            <LabRequestWorks items={detail.items} isCancelled={detail.status === 'cancelled'} missing={hasMissing ? detail.missing : []} onComplete={complete} onShowFiles={() => setTab('files')} />
-          </div>
-        )}
+        {detail && tab === 'work-orders' && <LabRequestWorkOrders items={detail.items} />}
         {detail && (
           <div className={cn(tab !== 'files' && 'hidden')}>
             <LabRequestFilesTab detail={detail} canEdit={canEdit} onChanged={apply} />

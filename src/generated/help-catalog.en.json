@@ -1,5 +1,5 @@
 {
- "version": "262be881455ac943",
+ "version": "9c1103b42edbd601",
  "locale": "en",
  "journey": [
   {
@@ -9443,7 +9443,7 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "Each work in a card that opens and closes: specifications, teeth, instructions, what is missing and the items to bill.",
+     "description": "In Details, each work in a card that opens and closes: specifications, teeth, instructions, how many details it is missing and the items to bill. If it is already a work order, it shows its number.",
      "id": "lab-requests.section.detail-items",
      "kind": "section",
      "label": "Request works",
@@ -9471,7 +9471,7 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "One work of the request: product, specifications, teeth and instructions; next to it, files, due date and articles. Duplicate or remove it with the buttons to the right of the tabs.",
+     "description": "One work of the request, top to bottom: product, specifications, teeth, instructions, files, due date and articles. Duplicate or remove it with the buttons to the right of the tabs.",
      "id": "lab-requests.section.item",
      "kind": "section",
      "label": "Work",
@@ -9520,7 +9520,7 @@
      "source": "src/components/lab-requests/lab-request-wizard.tsx"
     },
     {
-     "description": "On the card of an assigned work: work order number, status, person in charge, due date and when it was assigned.",
+     "description": "In the Work orders tab: work order number, status, person in charge, due date and when it was assigned.",
      "id": "lab-requests.section.work-order",
      "kind": "section",
      "label": "Work order",
@@ -9548,7 +9548,7 @@
      "source": "knowledge/screens/lab-requests.json"
     },
     {
-     "description": "The progress and the order details; then what is missing for validation.",
+     "description": "The progress and the order details, what is missing for validation and the works ordered.",
      "id": "lab-requests.tab.details",
      "kind": "tab",
      "label": "Details tab",
@@ -9569,7 +9569,7 @@
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
     },
     {
-     "description": "The works ordered, with how many there are. When the request is assigned to production, each one becomes a work order and shows its link.",
+     "description": "Shows up once the request is assigned to production: the work order of each work, with its link.",
      "id": "lab-requests.tab.work-orders",
      "kind": "tab",
      "label": "Work orders tab",

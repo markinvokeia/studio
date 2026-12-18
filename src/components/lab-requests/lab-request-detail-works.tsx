@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { daysUntilDue } from '@/components/lab-orders/lab-order-shared';
 import { LabWorkOrderDueDate } from '@/components/lab-work-orders/lab-work-order-detail-panel';
 import { LabField, LabFields, LabNote, LabSpecFields } from './lab-detail-fields';
-import { useLabMissingText } from './lab-request-shared';
 
 import { usePermissions } from '@/hooks/usePermissions';
 import { cn, formatDisplayDate, formatUtcDateTime } from '@/lib/utils';
@@ -21,20 +20,17 @@ import type { LabRequestItem, LabRequestMissing, LabWorkOrder } from '@/lib/type
 
 interface LabRequestWorksProps {
   items: LabRequestItem[];
-  /** Cancelada: sus trabajos ya no van a ser órdenes. */
-  isCancelled: boolean;
+  /** Lo que falta para validar: cada tarjeta cuenta lo suyo (la lista para completarlo está arriba). */
   missing: LabRequestMissing[];
-  /** Lleva al campo del formulario; sin él (no se puede editar) lo que falta es solo texto. */
-  onComplete?: (missing: LabRequestMissing) => void;
   onShowFiles: () => void;
 }
 
 /**
- * Los trabajos de la solicitud, en tarjetas que se pliegan. Al asignarla a producción cada uno pasa a
- * ser una orden de trabajo: es la misma tarjeta, que suma su número y quién la tiene. Arranca abierto
- * el primero.
+ * Los trabajos de la solicitud, en tarjetas que se pliegan: parte de Detalles. Arranca abierto el
+ * primero. Los que ya son órdenes de trabajo muestran su número; los datos de la orden están en su
+ * pestaña.
  */
-export function LabRequestWorks({ items, isCancelled, missing, onComplete, onShowFiles }: LabRequestWorksProps) {
+export function LabRequestWorks({ items, missing, onShowFiles }: LabRequestWorksProps) {
   const t = useTranslations('LabRequestsPage.detail');
   const [openIds, setOpenIds] = React.useState<ReadonlySet<string>>(() => new Set(items.slice(0, 1).map((i) => i.id)));
   const allOpen = items.every((i) => openIds.has(i.id));
@@ -46,10 +42,8 @@ export function LabRequestWorks({ items, isCancelled, missing, onComplete, onSho
 
   return (
     <section data-help-id="lab-requests.section.detail-items" className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        {!isCancelled && items.length > 0 && items.every((i) => !i.work_order) && (
-          <p className="text-xs text-muted-foreground">{t('workOrdersHint')}</p>
-        )}
+      <div className="flex min-h-7 items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{t('works', { count: items.length })}</h3>
         {items.length > 1 && (
           <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 shrink-0 text-xs" onClick={() => setOpenIds(new Set(allOpen ? [] : items.map((i) => i.id)))}>
             {t(allOpen ? 'collapseAll' : 'expandAll')}
@@ -65,7 +59,6 @@ export function LabRequestWorks({ items, isCancelled, missing, onComplete, onSho
           open={openIds.has(item.id)}
           onToggle={() => toggle(item.id)}
           missing={missing.filter((m) => m.item_id === item.id)}
-          onComplete={onComplete}
           onShowFiles={onShowFiles}
         />
       ))}
@@ -73,17 +66,16 @@ export function LabRequestWorks({ items, isCancelled, missing, onComplete, onSho
   );
 }
 
-interface WorkCardProps extends Omit<LabRequestWorksProps, 'items' | 'isCancelled'> {
+interface WorkCardProps extends Omit<LabRequestWorksProps, 'items'> {
   item: LabRequestItem;
   index: number;
   open: boolean;
   onToggle: () => void;
 }
 
-function WorkCard({ item, index, open, onToggle, missing, onComplete, onShowFiles }: WorkCardProps) {
+function WorkCard({ item, index, open, onToggle, missing, onShowFiles }: WorkCardProps) {
   const t = useTranslations('LabRequestsPage.detail');
   const tPage = useTranslations('LabRequestsPage');
-  const missingText = useLabMissingText();
   const contentId = React.useId();
 
   return (
@@ -114,7 +106,8 @@ function WorkCard({ item, index, open, onToggle, missing, onComplete, onShowFile
                   <span className="sr-only">{tPage('filesCount', { count: item.attachments.length })}</span>
                 </span>
               )}
-              {item.due_date && !item.work_order && (
+              {item.work_order && <span className="font-mono font-medium text-foreground">{item.work_order.number}</span>}
+              {item.due_date && (
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <CalendarClock className="h-3 w-3" aria-hidden="true" />
                   {formatDisplayDate(item.due_date)}
@@ -126,28 +119,11 @@ function WorkCard({ item, index, open, onToggle, missing, onComplete, onShowFile
         </button>
       </h4>
 
-      {item.work_order && <WorkOrderData order={item.work_order} dueDate={item.due_date} />}
-
       <div id={contentId} hidden={!open} className="space-y-3 border-t p-3">
         {(item.specifications_text || item.teeth.length > 0) && (
           <LabFields><LabSpecFields specifications={item.specifications_text} teeth={item.teeth} teethLabel={tPage('item.teeth')} /></LabFields>
         )}
         {item.indications && <LabNote label={tPage('item.indications')} text={item.indications} />}
-        {missing.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-medium text-amber-800 dark:text-amber-300">{tPage('form.wizard.fieldMissing')}:</span>
-            {missing.map((m, i) => (onComplete ? (
-              <button
-                key={`${m.code}-${i}`}
-                type="button"
-                onClick={() => onComplete(m)}
-                className="min-h-7 rounded-md border border-amber-500/40 px-2 text-left text-xs transition-colors hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {missingText(m, false)}
-              </button>
-            ) : <span key={`${m.code}-${i}`} className="text-xs">{missingText(m, false)}</span>))}
-          </div>
-        )}
         {(item.articles.length > 0 || item.attachments.length > 0) && (
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             {item.articles.length > 0 && (
@@ -173,13 +149,34 @@ function WorkCard({ item, index, open, onToggle, missing, onComplete, onShowFile
   );
 }
 
-/** La orden en la que se convirtió el trabajo: se ve aunque la tarjeta esté plegada. */
+/**
+ * Las órdenes de trabajo en las que se convirtieron los trabajos al asignar la solicitud a producción.
+ * Solo los trabajos que ya tienen una.
+ */
+export function LabRequestWorkOrders({ items }: { items: LabRequestItem[] }) {
+  return (
+    <section data-help-id="lab-requests.section.work-orders" className="space-y-2">
+      {items.map((item, index) => item.work_order && (
+        <article key={item.id} className="rounded-xl border bg-card p-3 text-sm">
+          <h4 className="mb-2 flex flex-wrap items-center gap-2 font-semibold">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{index + 1}</span>
+            {item.product_name}
+            {item.quantity > 1 && <Badge variant="secondary">×{item.quantity}</Badge>}
+          </h4>
+          <WorkOrderData order={item.work_order} dueDate={item.due_date} />
+        </article>
+      ))}
+    </section>
+  );
+}
+
+/** La orden en la que se convirtió el trabajo. */
 function WorkOrderData({ order, dueDate }: { order: LabWorkOrder; dueDate: string | null }) {
   const t = useTranslations('LabWorkOrdersPage');
   const locale = useLocale();
   const { hasPermission } = usePermissions();
   return (
-    <div data-help-id="lab-requests.section.work-order" className="mx-3 mb-3 space-y-2 rounded-lg bg-primary/5 px-3 py-2">
+    <div data-help-id="lab-requests.section.work-order" className="space-y-2 rounded-lg bg-primary/5 px-3 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {hasPermission(LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU) ? (
           <Link data-help-id="lab-requests.btn.work-order" href={`/${locale}/lab-work-orders?order=${encodeURIComponent(order.id)}`} className="rounded font-mono font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

@@ -2771,8 +2771,8 @@ export function StudyOrderWizard({
                                                         <p className="mt-2 text-xs text-muted-foreground">{t('wizard.missing.draftHint')}</p>
                                                     )}
                                                 </div>
-                                            ) : (
-                                                <p className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm">
+                                            ) : issueItems.length === 0 && (
+                                                <p className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm" data-help-id="study-orders.wizard.all-resolved">
                                                     <CircleCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                                                     {t('wizard.missing.none')}
                                                 </p>
