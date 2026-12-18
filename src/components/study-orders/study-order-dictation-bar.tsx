@@ -60,7 +60,7 @@ function ChangeChip({ change, label }: { change: DictationChange; label: string 
     );
 }
 
-const EXAMPLES = ['patient', 'doctor', 'study', 'teeth', 'option', 'fix', 'delivery', 'sede', 'notes', 'undo'] as const;
+const EXAMPLES = ['patient', 'doctor', 'study', 'teeth', 'option', 'fix', 'delivery', 'sede', 'notes', 'review', 'undo'] as const;
 
 /**
  * Lo que va entendiendo el dictado, bajo la cabecera de la orden: lo que se está diciendo, qué cambió
@@ -113,7 +113,12 @@ export function StudyOrderDictationBar({ dictation }: { dictation: StudyOrderDic
                                     ))}
                                 </ul>
                             )}
-                            {note && <span className="text-muted-foreground">{note}</span>}
+                            {note && (
+                                <span className={cn('inline-flex items-center gap-1.5', feedback?.note === 'agentProposal' ? 'font-medium text-foreground' : 'text-muted-foreground')}>
+                                    {dictation.isThinking && feedback?.note === 'thinking' && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                                    {note}
+                                </span>
+                            )}
                             {isNotUnderstood ? (
                                 <span className="break-words text-muted-foreground">{t('notUnderstood', { text: feedback.heard })}</span>
                             ) : feedback && feedback.changes.length > 0 && feedback.leftover && (
@@ -157,6 +162,14 @@ export function StudyOrderDictationBar({ dictation }: { dictation: StudyOrderDic
                             : t(`question.${question.kind}`, { heard: question.heard })}
                         {question.hasMore && <span className="ml-1 font-normal text-muted-foreground">{t(`question.more.${question.kind === 'doctor' ? 'doctor' : 'patient'}`)}</span>}
                     </p>
+                    {dictation.pendingQuestions > 1 && (
+                        <span
+                            className="order-last ml-auto rounded-full border border-amber-500/40 px-2 py-0.5 text-[11px] font-medium tabular-nums text-amber-700 dark:text-amber-400"
+                            title={t('question.pendingHint')}
+                        >
+                            {t('question.pending', { count: dictation.pendingQuestions - 1 })}
+                        </span>
+                    )}
                     {question.choices.map((choice, i) => (
                         <Button
                             key={i}

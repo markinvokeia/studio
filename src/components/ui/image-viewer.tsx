@@ -78,6 +78,12 @@ interface ZoomPanImageProps {
    * aunque la imagen tenga zoom. Se puede tocar sin arrastrar la imagen.
    */
   highlightContent?: React.ReactNode;
+  /**
+   * `side`: los controles de zoom van en una columna angosta a la derecha (con `sideContent` debajo,
+   * p. ej. las miniaturas de otros archivos), para que la imagen use todo el alto. Por defecto, abajo.
+   */
+  controls?: 'bottom' | 'side';
+  sideContent?: React.ReactNode;
 }
 
 /** Ancho de lo que va pegado a la zona, y lo que se deja libre alrededor dentro del área. */
@@ -102,7 +108,7 @@ function padBox(box: NormalizedBox): NormalizedBox {
   return { top, left, bottom, right };
 }
 
-export function ZoomPanImage({ src, alt = '', className, highlight = null, highlightKey, highlightContent }: ZoomPanImageProps) {
+export function ZoomPanImage({ src, alt = '', className, highlight = null, highlightKey, highlightContent, controls = 'bottom', sideContent }: ZoomPanImageProps) {
   const t = useTranslations('FileViewer');
   // Zoom y desplazamiento cambian juntos: al hacer zoom hay que correr la imagen.
   const [view, setView] = React.useState<View>(INITIAL_VIEW);
@@ -165,10 +171,20 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
     return () => observer.disconnect();
   }, [measure]);
 
-  // Ir a la zona: zoom para que ocupe más o menos la mitad del área, y centrada.
+  /**
+   * La persona movió la vista (arrastre, rueda, pellizco o botones) desde que se pidió la zona: a
+   * partir de ahí un cambio de tamaño (la imagen terminó de cargar, se movió el separador) ya no la
+   * vuelve a centrar. Pedir otra zona lo reinicia.
+   */
+  const userMovedRef = React.useRef(false);
+  React.useEffect(() => { userMovedRef.current = false; }, [zone, highlightKey]);
+
+  // Ir a la zona: zoom para que ocupe más o menos la mitad del área, y centrada. Se repite si
+  // cambia el tamaño de la imagen mientras nadie la movió: medida antes de terminar de cargar o con
+  // el panel todavía acomodándose, la zona quedaba corrida.
   React.useEffect(() => {
     const area = areaRef.current;
-    if (!zone || !frame || !area) return;
+    if (!zone || !frame || !area || userMovedRef.current) return;
     const boxW = ((zone.right - zone.left) / 1000) * frame.width;
     const boxH = ((zone.bottom - zone.top) / 1000) * frame.height;
     const next = Math.max(1, Math.min(6, (area.clientWidth * 0.55) / boxW, (area.clientHeight * 0.55) / boxH));
@@ -177,9 +193,9 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
     const dx = ((zone.left + zone.right) / 2000 - 0.5) * frame.width;
     const dy = ((zone.top + zone.bottom) / 2000 - 0.5) * frame.height;
     setView({ zoom: next, position: { x: -dx * next, y: -dy * next } });
-    // `frame` no va: ajustar la ventana no tiene que volver a mover lo que la persona movió.
+    // `frame` entero no va: basta con su tamaño (y `userMovedRef` evita pisar lo que se movió a mano).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zone, highlightKey, frame !== null]);
+  }, [zone, highlightKey, frame?.width, frame?.height, areaSize?.width, areaSize?.height]);
 
   /** Dónde cae un punto de la pantalla, desde el centro del área. */
   const pointFromCenter = React.useCallback((clientX: number, clientY: number): Point => {
@@ -197,6 +213,7 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
       // Sobre lo pegado a la zona la rueda lo desplaza a él (si es alto), no hace zoom.
       if (contentRef.current?.contains(e.target as Node)) return;
       e.preventDefault();
+      userMovedRef.current = true;
       const factor = e.deltaY < 0 ? 1.1 : 0.9;
       // Agranda lo que está bajo el cursor.
       const cursor = pointFromCenter(e.clientX, e.clientY);
@@ -240,10 +257,12 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
     if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinchStart.current && pointers.current.size === 2) {
       const start = pinchStart.current;
+      userMovedRef.current = true;
       setView(zoomAround(start.view, start.view.zoom * (pinchDistance() / start.distance), start.center, pinchCenter()));
       return;
     }
     if (!draggingRef.current) return;
+    userMovedRef.current = true;
     const next = { x: e.clientX - dragStart.current.x, y: e.clientY - dragStart.current.y };
     setView((v) => ({ ...v, position: next }));
   };
@@ -258,9 +277,9 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
   };
 
   // Los botones agrandan lo que está en el centro de la vista.
-  const zoomIn = () => setView((v) => zoomAround(v, v.zoom + ZOOM_STEP, AREA_CENTER));
-  const zoomOut = () => setView((v) => zoomAround(v, v.zoom - ZOOM_STEP, AREA_CENTER));
-  const reset = () => setView(INITIAL_VIEW);
+  const zoomIn = () => { userMovedRef.current = true; setView((v) => zoomAround(v, v.zoom + ZOOM_STEP, AREA_CENTER)); };
+  const zoomOut = () => { userMovedRef.current = true; setView((v) => zoomAround(v, v.zoom - ZOOM_STEP, AREA_CENTER)); };
+  const reset = () => { userMovedRef.current = true; setView(INITIAL_VIEW); };
 
   // Dónde queda la zona en pantalla. La imagen escala desde su centro y después se corre.
   let contentStyle: React.CSSProperties | null = null;
@@ -290,7 +309,7 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
   }
 
   return (
-    <div className={cn('flex flex-col h-full w-full min-h-0', className)}>
+    <div className={cn('flex h-full w-full min-h-0', controls === 'side' ? 'flex-row' : 'flex-col', className)}>
       {/* Pan/zoom area */}
       <div
         ref={areaRef}
@@ -358,12 +377,17 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
       </div>
 
       {/* Controls bar */}
-      <div className="shrink-0 flex items-center justify-center gap-2 py-2 border-t bg-background">
+      <div
+        className={cn(
+          'shrink-0 flex items-center gap-2 bg-background',
+          controls === 'side' ? 'w-16 flex-col overflow-y-auto border-l px-1.5 py-2' : 'justify-center py-2 border-t',
+        )}
+      >
         <Button variant="outline" size="icon" className="h-7 w-7" onClick={zoomOut} disabled={zoom <= MIN_ZOOM}
           title={t('zoomOut')} aria-label={t('zoomOut')}>
           <ZoomOut className="h-3.5 w-3.5" />
         </Button>
-        <span className="text-xs font-medium w-12 text-center tabular-nums select-none" aria-live="polite">
+        <span className={cn('text-xs font-medium text-center tabular-nums select-none', controls === 'side' ? 'order-first w-full' : 'w-12')} aria-live="polite">
           {(zoom * 100).toFixed(0)}%
         </span>
         <Button variant="outline" size="icon" className="h-7 w-7" onClick={zoomIn} disabled={zoom >= MAX_ZOOM}
@@ -374,6 +398,7 @@ export function ZoomPanImage({ src, alt = '', className, highlight = null, highl
           title={t('reset')} aria-label={t('reset')}>
           <RotateCcw className="h-3.5 w-3.5" />
         </Button>
+        {controls === 'side' && sideContent}
       </div>
     </div>
   );

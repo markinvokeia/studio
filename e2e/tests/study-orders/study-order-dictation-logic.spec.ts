@@ -6,6 +6,7 @@ import {
 } from '@/lib/voice/study-order-dictation';
 
 import { nameSearchRounds, pickByName, rankByName } from '@/lib/voice/person-name-match';
+import { buildStudyOrderAiContext, sanitizeStudyOrderAiResult } from '@/lib/voice/study-order-ai-result';
 
 import type { StudyOrderFormOptions, StudyOrderOption, StudyOrderOptionInput, StudyOrderOptionKind } from '@/lib/types';
 
@@ -282,5 +283,53 @@ test.describe('Órdenes de estudio: dictado (lógica)', () => {
     expect(edits(loose)).toEqual([]);
     expect(asks(loose)).toEqual(['confirm: +RX-EXTRA:Panorámica (OPT)']);
     expect(edits(say('bueno, y también ponele una panorámica por favor'))).toEqual(['+RX-EXTRA:Panorámica (OPT)']);
+  });
+});
+
+test.describe('Órdenes de estudio: agente del dictado (validación)', () => {
+  const catalog = {
+    options,
+    sedes: [{ id: 3, name: 'Montevideo Shopping' }, { id: 7, name: 'Carrasco' }],
+    channels: ['phone', 'whatsapp'] as const satisfies readonly ('phone' | 'whatsapp')[],
+  };
+  const state = { questions: [{ heard: 'atm', choices: ['ATM (ecografía)', 'ATM (tomografía)'] }], issues: [{ id: 'm1', label: 'No se lee: fecha' }] };
+
+  test('solo pasa lo que está en el catálogo, con el grupo de cada opción', () => {
+    const r = sanitizeStudyOrderAiResult({
+      edits: [
+        { kind: 'service', service_id: 'RX-INTRA:Periapical' },
+        { kind: 'service', service_id: 'inventado' },
+        { kind: 'option', service_id: 'RX-EXTRA:Telerradiografía Perfil', code: 'frankfort' },
+        { kind: 'option', service_id: 'RX-INTRA:Periapical', code: 'frankfort' },
+        { kind: 'section_option', section: 'CONEBEAM', code: 'est-atm', on: false },
+        { kind: 'teeth', section: 'RX-INTRA', teeth: ['36', '1.6', '99'], mode: 'set' },
+        { kind: 'teeth', section: 'RX-EXTRA', teeth: ['36'] },
+        { kind: 'sede', sede_id: '7' },
+        { kind: 'channel', channel: 'email' },
+        { kind: 'notes', value: '  viene con dolor ' },
+      ],
+      people: [{ role: 'doctor', name: 'Ana Pérez' }, { role: 'otro', name: 'x' }],
+      answers: [{ question: 0, choice: 1 }, { question: 0, choice: 7 }, { question: 3, choice: 0 }],
+      review: [{ action: 'confirm', issue_id: 'm1' }, { action: 'next', issue_id: 'nope' }, { action: 'submit' }],
+    }, { ...catalog, channels: [...catalog.channels] }, state);
+    expect(r.edits).toEqual([
+      { kind: 'service', serviceId: 'RX-INTRA:Periapical', on: true },
+      { kind: 'option', serviceId: 'RX-EXTRA:Telerradiografía Perfil', group: 'tecnica', code: 'frankfort', on: true },
+      { kind: 'sectionOption', section: 'CONEBEAM', group: 'indicacion_clinica', code: 'est-atm', on: false },
+      { kind: 'teeth', section: 'RX-INTRA', teeth: ['36', '16'], mode: 'set' },
+      { kind: 'sede', sedeId: '7' },
+      { kind: 'notes', value: 'viene con dolor' },
+    ]);
+    expect(r.people).toEqual([{ role: 'doctor', names: ['Ana Pérez'], document: '', phone: '' }]);
+    expect(r.answers).toEqual([{ question: 0, choice: 1 }]);
+    expect(r.review).toEqual([{ action: 'confirm', issueId: 'm1' }, { action: 'next', issueId: null }]);
+  });
+
+  test('el contexto no lleva datos de personas', () => {
+    const ctx = buildStudyOrderAiContext({ ...catalog, channels: [...catalog.channels] }, {
+      ...state, selectedServiceIds: ['RX-INTRA:Periapical'], currentSection: 'RX-INTRA', focusedIssueId: 'm1',
+    });
+    expect(Object.keys(ctx).sort()).toEqual(['channels', 'current_section', 'delivery', 'focused_issue', 'issues', 'options', 'questions', 'sections', 'sedes', 'selected', 'services', 'texts']);
+    expect((ctx.sections as { code: string; teeth: boolean }[]).filter((s) => s.teeth).map((s) => s.code)).toEqual(['RX-INTRA', 'CONEBEAM']);
   });
 });

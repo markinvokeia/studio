@@ -43,10 +43,14 @@ export interface OrderFilesPanelProps {
     headerStartActions?: React.ReactNode;
     /** Botones extra en la cabecera del visor, después de "Descargar" (p. ej. pantalla entera). */
     headerActions?: React.ReactNode;
+    /** Pedido de mostrar un archivo (p. ej. recién cargado o elegido desde el formulario); `key` repite el pedido. */
+    selectRequest?: { fileId: string; key: number } | null;
+    /** Clases extra de la cabecera del visor (p. ej. lugar para los botones de la hoja que la contiene). */
+    headerClassName?: string;
     className?: string;
 }
 
-export function OrderFilesPanel({ files, loadFile, focus = null, focusItem = null, onClearFocus, onFocusResolved, focusNavigation = null, renderFocusEditor, headerStartActions, headerActions, className }: OrderFilesPanelProps) {
+export function OrderFilesPanel({ files, loadFile, focus = null, focusItem = null, onClearFocus, onFocusResolved, focusNavigation = null, renderFocusEditor, headerStartActions, headerActions, headerClassName, selectRequest = null, className }: OrderFilesPanelProps) {
     const t = useTranslations('FileViewer');
     const tCommon = useTranslations('Common');
     const { urls, failed, load } = useOrderFiles(files, loadFile);
@@ -61,6 +65,11 @@ export function OrderFilesPanel({ files, loadFile, focus = null, focusItem = nul
     React.useEffect(() => {
         if (focusFileId) { setSelectedId(focusFileId); setRetryKey(0); }
     }, [focusFileId, focus?.key]);
+
+    const requestedId = selectRequest && files.some((f) => f.id === selectRequest.fileId) ? selectRequest.fileId : null;
+    React.useEffect(() => {
+        if (requestedId) { setSelectedId(requestedId); setRetryKey(0); }
+    }, [requestedId, selectRequest?.key]);
 
     const selected = files.find((f) => f.id === selectedId) ?? files[0] ?? null;
     const url = selected ? urls[selected.id] : undefined;
@@ -107,6 +116,35 @@ export function OrderFilesPanel({ files, loadFile, focus = null, focusItem = nul
         />
     );
 
+    // Las miniaturas van en la columna de la derecha (con el zoom), no abajo: la imagen usa todo el alto.
+    const thumbs = files.length > 1 && (
+        <div className="flex w-full flex-col items-center gap-1.5 border-t pt-2" role="tablist" aria-label={t('description')}>
+            {files.map((file) => {
+                const isImage = getFileViewerKind(file.name, file.mimeType) === 'image';
+                const isCurrent = file.id === selected.id;
+                return (
+                    <button
+                        key={file.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isCurrent}
+                        title={file.name}
+                        aria-label={`${t('open')}: ${file.name}`}
+                        onClick={() => { setSelectedId(file.id); setRetryKey(0); }}
+                        className={cn(
+                            'relative h-11 w-11 shrink-0 overflow-hidden rounded-md border bg-muted transition',
+                            isCurrent ? 'ring-2 ring-primary' : 'opacity-70 hover:opacity-100',
+                        )}
+                    >
+                        {isImage
+                            ? <Thumbnail url={urls[file.id]} name={file.name} failed={failed.has(file.id)} />
+                            : <FileText className="mx-auto h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+                    </button>
+                );
+            })}
+        </div>
+    );
+
     let body: React.ReactNode;
     if (url) {
         body = kind === 'image'
@@ -119,6 +157,8 @@ export function OrderFilesPanel({ files, loadFile, focus = null, focusItem = nul
                     highlight={focusHere ? focus.box : null}
                     highlightKey={focus?.key}
                     highlightContent={floating ? focusCard('floating') : null}
+                    controls="side"
+                    sideContent={thumbs}
                 />
             )
             : kind === 'pdf'
@@ -148,7 +188,7 @@ export function OrderFilesPanel({ files, loadFile, focus = null, focusItem = nul
 
     return (
         <div className={cn('flex min-h-0 flex-col', className)}>
-            <div className="flex items-center gap-2 border-b px-3 py-2">
+            <div className={cn('flex items-center gap-2 border-b px-3 py-2', headerClassName)}>
                 <p className="min-w-0 flex-1 truncate text-xs font-medium" title={selected.name}>{selected.name}</p>
                 {headerStartActions}
                 {url && (
@@ -174,40 +214,16 @@ export function OrderFilesPanel({ files, loadFile, focus = null, focusItem = nul
                 </div>
             )}
 
-            <div className="min-h-0 flex-1">{body}</div>
-
-            {files.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto border-t p-2" role="tablist" aria-label={t('description')}>
-                    {files.map((file) => {
-                        const isImage = getFileViewerKind(file.name, file.mimeType) === 'image';
-                        const isCurrent = file.id === selected.id;
-                        return (
-                            <button
-                                key={file.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={isCurrent}
-                                title={file.name}
-                                aria-label={`${t('open')}: ${file.name}`}
-                                onClick={() => { setSelectedId(file.id); setRetryKey(0); }}
-                                className={cn(
-                                    'relative h-14 w-14 shrink-0 overflow-hidden rounded-md border bg-muted transition',
-                                    isCurrent ? 'ring-2 ring-primary' : 'opacity-70 hover:opacity-100',
-                                )}
-                            >
-                                {isImage
-                                    ? <Thumbnail url={urls[file.id]} name={file.name} failed={failed.has(file.id)} />
-                                    : (
-                                        <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 px-1">
-                                            <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                                            <span className="w-full truncate text-[9px] text-muted-foreground">{file.name}</span>
-                                        </span>
-                                    )}
-                            </button>
-                        );
-                    })}
+            {/* Sin el zoom de una imagen (PDF, cargando, error) las miniaturas van igual a la derecha. */}
+            {url && kind === 'image' ? (
+                <div className="min-h-0 flex-1">{body}</div>
+            ) : (
+                <div className="flex min-h-0 flex-1">
+                    <div className="min-h-0 min-w-0 flex-1">{body}</div>
+                    {thumbs && <div className="w-16 shrink-0 overflow-y-auto border-l px-1.5 pb-2">{thumbs}</div>}
                 </div>
             )}
+
         </div>
     );
 }

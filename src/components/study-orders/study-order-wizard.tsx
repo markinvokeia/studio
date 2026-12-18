@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Check, CircleAlert, CircleCheck, ClipboardList, ListChecks, Loader2, MessagesSquare, PanelLeft, PanelRightClose, Pencil, ScanText, Search, Send, TriangleAlert, UserPlus } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Check, CircleAlert, CircleCheck, ClipboardList, Images, ListChecks, Loader2, MessagesSquare, PanelLeft, PanelRightClose, Pencil, ScanText, Search, Send, TriangleAlert, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -35,6 +35,7 @@ import { PATIENT_STEP, resolveReviewTarget, resolveReviewTargets, type ReviewPat
 import { StudyOrderChatter } from './study-order-chatter';
 import { StudyOrderImageFields, STUDY_ORDER_IMAGE_SIDES, type PendingOrderImages } from './study-order-images';
 import { StudyOrderPersonCard } from './study-order-person-card';
+import { StudyOrderIssueList, sortIssues } from './study-order-issue-list';
 import { StudyOrderReviewList, countPendingBlocking } from './study-order-review-list';
 import type { StudyOrderPhotos } from './study-order-import-dialog';
 import { useReviewItemActions, type ReviewItemActions } from './use-review-item-actions';
@@ -50,6 +51,7 @@ import {
 
 import { STUDY_ORDER_CHANNELS, STUDY_ORDERS_FEATURES } from '@/constants/study-order-status';
 import { useOrderPhotoRead, type OrderPhotoReadResult } from '@/hooks/use-order-photo-read';
+import type { StudyOrderReviewCommand } from '@/lib/voice/study-order-ai';
 import { useStudyOrderChatterMode } from '@/hooks/use-study-order-chatter-source';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -442,6 +444,8 @@ export function StudyOrderWizard({
     });
     const cancelReading = photoReading.cancel;
     const readResult = photoReading.result;
+    /** Cambia al aplicar cada lectura: lleva al resumen (ver más abajo). */
+    const [revealSummaryTick, setRevealSummaryTick] = React.useState(0);
     React.useEffect(() => {
         if (!readResult || isLoading || !options || appliedReadRef.current === readResult) return;
         appliedReadRef.current = readResult;
@@ -489,6 +493,7 @@ export function StudyOrderWizard({
         // El punto de partida es lo leído: una marca sobre algo que se cargó a mano ya está corregida.
         setReadSnapshot(Object.fromEntries(marks.map((item) => [item.id, markValueKeyOf(item, options, incoming)])));
         setFromPhoto(true);
+        setRevealSummaryTick((n) => n + 1);
     }, [readResult, isLoading, options]);
     // Sin el frente no hay de dónde mirar las marcas: se van con él. Los datos quedan.
     React.useEffect(() => {
@@ -754,6 +759,34 @@ export function StudyOrderWizard({
     /** El panel muestra las imágenes de la orden (no originales de WhatsApp): se rotula como fotos. */
     const panelShowsPhotos = !originals && !!imageOriginals;
 
+    /** Qué archivo tiene que mostrar el visor (recién cargado o elegido desde «Orden en papel»). */
+    const [viewerSelect, setViewerSelect] = React.useState<{ fileId: string; key: number } | null>(null);
+    /** Muestra una cara de la orden en el visor de al lado (lo abre si estaba oculto). */
+    const showImageSide = React.useCallback((side: StudyOrderImageSide) => {
+        const pending = pendingImages[side];
+        const fileId = pending instanceof File
+            ? localImageId(side, pending)
+            : images.find((image) => image.side === side)?.id;
+        if (!fileId) return;
+        setViewerSelect({ fileId, key: Date.now() });
+        setShowOriginals(true);
+    }, [pendingImages, images]);
+    // Cada foto recién cargada se ve enseguida en el visor, donde entra al lado del formulario.
+    const previousPendingRef = React.useRef<PendingOrderImages>({});
+    React.useEffect(() => {
+        const previous = previousPendingRef.current;
+        previousPendingRef.current = pendingImages;
+        if (originals) return;
+        const added = STUDY_ORDER_IMAGE_SIDES.find((side) => {
+            const value = pendingImages[side];
+            return value instanceof File && value !== previous[side];
+        });
+        const file = added ? pendingImages[added] : undefined;
+        if (!added || !(file instanceof File)) return;
+        setViewerSelect({ fileId: localImageId(added, file), key: Date.now() });
+        if (isWideScreen()) setShowOriginals(true);
+    }, [pendingImages, originals]);
+
     // Al aparecer la primera imagen (se adjuntó o se abrió un borrador que ya la tenía), el panel
     // se abre solo donde entra al lado del formulario; en pantallas chicas queda la pestaña.
     const imageCount = imageOriginals?.files.length ?? 0;
@@ -964,6 +997,51 @@ export function StudyOrderWizard({
     const stepLabel = (step: Step) => step.kind === 'patient' ? t('form.orderSection')
         : step.kind === 'review' ? t('wizard.review')
             : step.section.name;
+
+    // ── Lista de problemas ───────────────────────────────────────────────────
+    /** Lo que falta corregir: las marcas de la lectura o los puntos a revisar de la orden guardada. */
+    const issueItems = fromPhoto ? pendingMarks : pendingReviewItems;
+    /** En qué sección del formulario está cada punto. */
+    const issueGroups = React.useMemo(() => {
+        const map = new Map<string, string>();
+        for (const step of steps) {
+            if (step.kind === 'review') continue;
+            const key = step.kind === 'patient' ? PATIENT_STEP : step.section.code;
+            const label = step.kind === 'patient' ? t('form.orderSection') : step.section.name;
+            for (const item of reviewTargets.byStep.get(key) ?? []) map.set(item.id, label);
+        }
+        return map;
+    }, [steps, reviewTargets, t]);
+    const issueGroupOf = React.useCallback((item: StudyOrderReviewItem) => issueGroups.get(item.id) ?? null, [issueGroups]);
+    /**
+     * Ir a un problema. Si se sabe dónde se leyó, solo se muestra en el visor (zoom y tarjeta para
+     * corregirlo ahí mismo): el formulario no se mueve. Si no, se va hasta su campo y se abre su marca.
+     */
+    const selectIssue = React.useCallback((item: StudyOrderReviewItem) => {
+        setIsRailOpen(false);
+        if (hasSource(item) && (originals || fromPhoto)) {
+            locateOriginal(item);
+            return;
+        }
+        const flag = scrollRef.current?.querySelector<HTMLElement>(`[data-review-marks~="${CSS.escape(item.id)}"]`) ?? null;
+        if (!flag) return;
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        spyLockRef.current.locked = true;
+        releaseSpySoon();
+        flag.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        lastMarkRef.current = flag;
+        window.setTimeout(() => flag.click(), reduceMotion ? 0 : 300);
+    }, [originals, fromPhoto, locateOriginal, releaseSpySoon]);
+
+    // Terminada la lectura de las fotos, se va al resumen: ahí están todos los problemas juntos.
+    React.useEffect(() => {
+        if (revealSummaryTick === 0) return;
+        // Un cuadro después: las secciones recién completadas ya tienen su alto.
+        const frame = window.requestAnimationFrame(() => goTo(steps.length - 1));
+        return () => window.cancelAnimationFrame(frame);
+        // Solo al terminar cada lectura, no cuando cambian los pasos.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [revealSummaryTick]);
 
     // El aviso de un dato que falta puede quedar fuera de la vista (abajo del todo o en otro paso):
     // se lleva hasta el campo marcado —o hasta el aviso— y se le da el foco.
@@ -1384,8 +1462,52 @@ export function StudyOrderWizard({
         () => ({ values: readableValues, sedeId, channel, clinicalNotes, autoContact: autoFilled }),
         [readableValues, sedeId, channel, clinicalNotes, autoFilled],
     );
+    /**
+     * Revisión por voz: ir de un problema a otro, confirmarlo o descartarlo (el que se está mirando o
+     * el que nombró el agente), verlo en el original e ir al resumen. Usa las mismas acciones que la
+     * tarjeta sobre el original.
+     */
+    const focusedIssueId = originalFocus && !originalFocus.quiet ? originalFocus.itemId : null;
+    const onReviewCommand = (command: StudyOrderReviewCommand) => {
+        const ordered = sortIssues(issueItems);
+        const at = ordered.findIndex((i) => i.id === focusedIssueId);
+        const target = command.issueId
+            ? effectiveReviewItems.find((i) => i.id === command.issueId) ?? null
+            : focusedIssueId ? effectiveReviewItems.find((i) => i.id === focusedIssueId) ?? null : null;
+        switch (command.action) {
+            case 'summary':
+                goTo(steps.length - 1);
+                return;
+            case 'next':
+            case 'previous': {
+                if (ordered.length === 0) { goTo(steps.length - 1); return; }
+                const step = command.action === 'next' ? 1 : -1;
+                const index = at < 0 ? (step > 0 ? 0 : ordered.length - 1) : (at + step + ordered.length) % ordered.length;
+                selectIssue(ordered[index]);
+                return;
+            }
+            case 'locate':
+                if (target) selectIssue(target);
+                return;
+            case 'confirm':
+            case 'discard': {
+                const actions = fromPhoto ? localReviewActions : orderId ? reviewActions : null;
+                if (!target || !actions || target.status !== 'pending') return;
+                void actions.mark(target, command.action === 'confirm' ? 'confirmed' : 'dismissed').then((done) => {
+                    if (done) focusNextPending(target);
+                });
+            }
+        }
+    };
+
     const dictation = useStudyOrderDictation({
         enabled: open && canDictate && !isSaving,
+        review: {
+            issues: issueItems.map((i) => ({ id: i.id, label: i.label })),
+            focusedIssueId,
+            onCommand: onReviewCommand,
+        },
+        onSaveDraft: () => { void handleSave(false); },
         catalog: dictationCatalog,
         state: dictationState,
         canPickDoctor: isClinicOrder,
@@ -1543,7 +1665,30 @@ export function StudyOrderWizard({
                             onChange: edited((v: string) => { setPatientPhone(v); markManual('phone'); }),
                         };
                     case 'doctor':
-                        if (fromPhoto) return null;
+                        // Carga asistida: el doctor se elige de la lista (incluye derivantes), nunca como texto.
+                        if (fromPhoto) {
+                            return {
+                                kind: 'custom',
+                                label: t('form.referringDoctor'),
+                                children: (
+                                    <DoctorSelector
+                                        value={doctorId}
+                                        selectedDoctorName={doctorName}
+                                        placeholder={t('form.doctorSearch')}
+                                        triggerText={t('form.doctorPick')}
+                                        className="h-8 w-full text-sm"
+                                        includeReferrers
+                                        onValueChange={edited((id: string, doctor?: { name?: string }) => {
+                                            setWithoutDoctor(false);
+                                            setDoctorId(id);
+                                            setDoctorName(doctor?.name ?? '');
+                                            setSearchingDoctor(false);
+                                        })}
+                                        onRequestCreate={canCreateDoctor ? openCreateDoctor : undefined}
+                                    />
+                                ),
+                            };
+                        }
                         return { kind: 'text', label: t('form.referringDoctorName'), value: referringDoctorName, onChange: edited(setReferringDoctorName) };
                     case 'delivery':
                         return {
@@ -1724,7 +1869,48 @@ export function StudyOrderWizard({
             defaultFullscreen
             // Escape no cierra la orden: se perdería todo lo cargado. Se cierra con la X o Cancelar.
             disableEscapeClose
+            hideFullscreenToggle={!!panelOriginals && showOriginals}
         >
+            {/* Originales a todo lo alto de la hoja, a la derecha de cabecera, formulario y pie (ancho
+                ajustable); donde no entran las dos columnas los tapan (se cierran con su botón). */}
+                <OriginalsSplit
+                    label={panelShowsPhotos ? t('photoRead.photos') : t('wizard.originals')}
+                    storageKey="study-order-wizard-originals"
+                    onMaximizedChange={setOriginalsMaximized}
+                    originals={panelOriginals && showOriginals ? (maximizeButton) => (
+                        <OrderFilesPanel
+                            files={originalFiles}
+                            loadFile={loadOriginal}
+                            focus={originalFocus}
+                            focusItem={focusItem}
+                            onClearFocus={clearOriginalFocus}
+                            onFocusResolved={focusNextPending}
+                            focusNavigation={focusNavigation}
+                            renderFocusEditor={renderFocusEditor}
+                            selectRequest={viewerSelect}
+                            // La X de la hoja queda arriba a la derecha, sobre el visor (su botón de pantalla
+                            // completa se oculta mientras el visor está abierto: ya tiene el suyo).
+                            headerClassName="min-h-[3.75rem] pr-14"
+                            headerActions={(
+                                <>
+                                    {maximizeButton}
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-7 w-7 shrink-0"
+                                        onClick={() => setShowOriginals(false)}
+                                        aria-label={panelShowsPhotos ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
+                                        title={panelShowsPhotos ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
+                                    >
+                                        <PanelRightClose className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </Button>
+                                </>
+                            )}
+                            className="h-full"
+                        />
+                    ) : null}
+                >
             <div className="flex h-full flex-col overflow-hidden bg-card">
                 {/* Cabecera */}
                 {/* A la derecha quedan la X de la hoja y, desde md, el botón de pantalla completa. */}
@@ -1775,6 +1961,21 @@ export function StudyOrderWizard({
                                 disabled={isSaving}
                             />
                         </>
+                    )}
+                    {/* Visor oculto: se vuelve a abrir desde acá (y no con una pestaña pegada a la X). */}
+                    {panelOriginals && !showOriginals && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="shrink-0 px-3"
+                            onClick={openOriginals}
+                            title={panelShowsPhotos ? t('photoRead.showPhotos') : t('wizard.showOriginals')}
+                            aria-label={panelShowsPhotos ? t('photoRead.showPhotos') : t('wizard.showOriginals')}
+                            data-help-id="study-orders.btn.show-originals"
+                        >
+                            <Images className="h-4 w-4" aria-hidden="true" />
+                            <span className="hidden sm:inline">{panelShowsPhotos ? t('photoRead.showPhotos') : t('wizard.showOriginals')}</span>
+                        </Button>
                     )}
                     {canDictate && <StudyOrderDictationButton dictation={dictation} disabled={isSaving} />}
                     {orderId && chatterEnabled && (
@@ -2009,50 +2210,17 @@ export function StudyOrderWizard({
                                     </button>
                                 );
                             })}
+                            <StudyOrderIssueList
+                                variant="rail"
+                                items={issueItems}
+                                groupOf={issueGroupOf}
+                                onSelect={selectIssue}
+                                activeId={originalFocus && !originalFocus.quiet ? originalFocus.itemId : null}
+                            />
                         </nav>
                         </>
                     )}
 
-                {/* Originales de WhatsApp al lado del formulario, con el ancho ajustable; donde no
-                    entran las dos columnas los tapan (se cierran con el botón de arriba). */}
-                <OriginalsSplit
-                    label={panelShowsPhotos ? t('photoRead.photos') : t('wizard.originals')}
-                    collapsedTab={panelOriginals ? {
-                        label: panelShowsPhotos ? t('photoRead.showPhotos') : t('wizard.showOriginals'),
-                        onOpen: openOriginals,
-                    } : null}
-                    storageKey="study-order-wizard-originals"
-                    onMaximizedChange={setOriginalsMaximized}
-                    originals={panelOriginals && showOriginals ? (maximizeButton) => (
-                        <OrderFilesPanel
-                            files={originalFiles}
-                            loadFile={loadOriginal}
-                            focus={originalFocus}
-                            focusItem={focusItem}
-                            onClearFocus={clearOriginalFocus}
-                            onFocusResolved={focusNextPending}
-                            focusNavigation={focusNavigation}
-                            renderFocusEditor={renderFocusEditor}
-                            headerActions={(
-                                <>
-                                    {maximizeButton}
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon"
-                                        className="h-7 w-7 shrink-0"
-                                        onClick={() => setShowOriginals(false)}
-                                        aria-label={panelShowsPhotos ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
-                                        title={panelShowsPhotos ? t('photoRead.hidePhotos') : t('wizard.hideOriginals')}
-                                    >
-                                        <PanelRightClose className="h-3.5 w-3.5" aria-hidden="true" />
-                                    </Button>
-                                </>
-                            )}
-                            className="h-full"
-                        />
-                    ) : null}
-                >
                 {/* Abajo deja lugar para el botón flotante del riel mientras se muestra. */}
                 <div
                     ref={setScrollContainer}
@@ -2159,6 +2327,8 @@ export function StudyOrderWizard({
                                                             onNoBackChange={setNoBack}
                                                             backError={missingText('backRequired')}
                                                             disabled={isSaving}
+                                                            onViewSide={panelShowsPhotos ? showImageSide : undefined}
+                                                            compact={panelShowsPhotos}
                                                         />
                                                     </div>
                                                 )}
@@ -2564,7 +2734,15 @@ export function StudyOrderWizard({
                                         </div>
                                         ) : (
                                         <div className="space-y-6">
-                                            {orderId && effectiveReviewItems.length > 0 && (
+                                            {fromPhoto && (
+                                                <StudyOrderIssueList
+                                                    items={issueItems}
+                                                    groupOf={issueGroupOf}
+                                                    onSelect={selectIssue}
+                                                    activeId={originalFocus && !originalFocus.quiet ? originalFocus.itemId : null}
+                                                />
+                                            )}
+                                            {orderId && !fromPhoto && effectiveReviewItems.length > 0 && (
                                                 <StudyOrderReviewList
                                                     orderId={orderId ?? ''}
                                                     items={effectiveReviewItems}
@@ -2610,6 +2788,8 @@ export function StudyOrderWizard({
                                                 clinicalNotes={clinicalNotes}
                                                 emptyLabel={isClinicOrder ? t('form.noServicesYet') : undefined}
                                                 header={summaryHeader}
+                                                onEdit={(code) => goTo(code === null ? 0
+                                                    : Math.max(0, steps.findIndex((st) => st.kind === 'section' && st.section.code === code)))}
                                             />
                                         </div>
                                         )}
@@ -2624,8 +2804,6 @@ export function StudyOrderWizard({
                         <p ref={errorRef} className="mt-4 text-sm text-destructive" role="alert">{error}</p>
                     )}
                 </div>
-
-                </OriginalsSplit>
 
                 {/* Chatter: columna a la derecha desde xl; más angosto, cajón sobre el formulario. */}
                 {orderId && chatterEnabled && showChatter && (
@@ -2710,6 +2888,7 @@ export function StudyOrderWizard({
                     </div>
                 </div>
             </div>
+            </OriginalsSplit>
 
             <AlertDialog open={doubtfulPrompt > 0} onOpenChange={(o) => { if (!o) setDoubtfulPrompt(0); }}>
                 <AlertDialogContent>

@@ -59,6 +59,12 @@ test.describe('Órdenes de estudio: dictado', () => {
       writes.push(route.request().url());
       return route.abort();
     });
+    // El agente (voice/interpret, dominio study_order) no se consulta de verdad: lo que el motor
+    // local no entiende vuelve "sin entender", como la charla.
+    await page.route(/\/voice\/interpret(\?.*)?$/, (route) => (
+      route.request().method() === 'POST'
+        ? route.fulfill({ json: { domain: 'study_order', confidence: 0.1, result: { edits: [], people: [], answers: [], review: [] } } })
+        : route.continue()));
     // Los recordatorios vencidos de DEV abren un aviso que tapa la pantalla; cerrarlo los marcaría como vistos.
     await page.route(/\/(notifications|reminders)(\?.*)?$/, (route) => (
       route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.continue()));

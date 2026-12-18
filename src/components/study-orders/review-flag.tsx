@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, CircleAlert, CircleCheck, LocateFixed, Pencil, RotateCcw, ScanText, TriangleAlert } from 'lucide-react';
+import { Check, CircleAlert, CircleCheck, LocateFixed, RotateCcw, ScanText, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,9 @@ import type { StudyOrderReviewItem, StudyOrderReviewStatus } from '@/lib/types';
  *   verde     ya revisado (confirmado, corregido o descartado; también si se cambió el dato)
  *   neutro    leído con confianza: solo informa que el dato salió de la foto
  *
- * El ícono de la cabecera de la tarjeta lleva al lugar del original donde se leyó. Sin marcas no muestra nada.
+ * Si se sabe dónde se leyó el dato, tocar la marca abre el visor en ese lugar (con la tarjeta para
+ * corregirlo); si no, muestra la tarjeta. No hay "Corregido": cambiar el dato ya lo marca así.
+ * Sin marcas no muestra nada.
  * `data-review-marks` lleva los ids, para que el formulario pueda ir hasta la marca.
  */
 export interface ReviewFlagProps {
@@ -69,7 +71,8 @@ export function ReviewFlag({ items, className }: ReviewFlagProps) {
                 : t('marker.read');
     const pending = items.filter((i) => i.status === 'pending' && i.level !== 'ok');
     const resolved = items.filter((i) => i.status !== 'pending' && i.level !== 'ok');
-    const located = locate ? items.find(hasSource) : undefined;
+    // Lo pendiente primero: es lo que hay que ir a corregir.
+    const located = locate ? pending.find(hasSource) ?? items.find(hasSource) : undefined;
 
     const markAll = async (targets: StudyOrderReviewItem[], status: StudyOrderReviewStatus) => {
         if (!actions || targets.length === 0) return;
@@ -84,7 +87,15 @@ export function ReviewFlag({ items, className }: ReviewFlagProps) {
     };
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover
+            open={open}
+            onOpenChange={(next) => {
+                // Si se sabe dónde se leyó, la marca abre directamente el visor en ese lugar, con la
+                // tarjeta para corregir o confirmar el dato ahí mismo. Si no, la tarjeta de siempre.
+                if (next && located && locate) { locate(located); return; }
+                setOpen(next);
+            }}
+        >
             <PopoverTrigger asChild>
                 <button
                     type="button"
@@ -158,11 +169,6 @@ export function ReviewFlag({ items, className }: ReviewFlagProps) {
                                     onClick={() => void markAll(pending, 'confirmed')}>
                                     <Check className="mr-1 h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                                     {t('actions.confirm')}
-                                </Button>
-                                <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy}
-                                    onClick={() => void markAll(pending, 'corrected')}>
-                                    <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                    {t('marker.corrected')}
                                 </Button>
                             </>
                         )}

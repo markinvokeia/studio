@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, ChevronLeft, ChevronRight, MessageSquarePlus, Pencil, RotateCcw, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, MessageSquarePlus, RotateCcw, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -62,6 +62,21 @@ export function ReviewFocusCard({ focus, item, variant, onClose, onResolved, hin
     /** Se cambió el dato desde la tarjeta (la tarjeta se arma de nuevo por punto). */
     const [edited, setEdited] = React.useState(false);
     const markEdited = React.useCallback(() => setEdited(true), []);
+    /**
+     * No hay botón "Corregido": cambiar el dato es corregirlo. En la carga asistida eso ya pasa solo
+     * (la marca se compara con lo leído); en una orden guardada se marca al dejar el punto (cerrar la
+     * tarjeta o pasar a otro), una vez, y no en cada tecla.
+     */
+    const pendingCorrection = React.useRef<{ item: StudyOrderReviewItem; note: string } | null>(null);
+    React.useEffect(() => {
+        pendingCorrection.current = edited && item && item.status === 'pending' ? { item, note } : null;
+    }, [edited, item, note]);
+    React.useEffect(() => () => {
+        const target = pendingCorrection.current;
+        if (target && actions) void actions.mark(target.item, 'corrected', target.note);
+        // Solo al desmontar (la tarjeta se arma de nuevo por punto).
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const isPending = item?.status === 'pending';
     const busy = !!item && !!actions?.isPending(item.id);
@@ -159,12 +174,6 @@ export function ReviewFocusCard({ focus, item, variant, onClose, onResolved, hin
                                 'confirmed',
                                 'text-emerald-700 hover:text-emerald-700 dark:text-emerald-400',
                                 true,
-                            )}
-                            {iconButton(
-                                t('actions.corrected'),
-                                <Pencil className="h-4 w-4" aria-hidden="true" />,
-                                'corrected',
-                                edited ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground' : undefined,
                             )}
                             {iconButton(t('actions.dismiss'), <X className="h-4 w-4" aria-hidden="true" />, 'dismissed', 'text-muted-foreground')}
                             <Popover>

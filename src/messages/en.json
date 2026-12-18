@@ -12628,7 +12628,13 @@
         "awaitingText": "Listening: say the text for “{name}”.",
         "bareSection": "{name}: say which study.",
         "searchFailed": "Couldn't search for “{name}”. Say it again.",
-        "noDoctorField": "The doctor can't be changed on this order."
+        "noDoctorField": "The doctor can't be changed on this order.",
+        "thinking": "Not fully understood: asking the assistant…",
+        "agentProposal": "The assistant suggests a change: confirm it below.",
+        "agentFailed": "Could not reach the assistant. Try saying it another way.",
+        "agentNothing": "Not understood. Try saying it another way.",
+        "review": "{name}",
+        "noIssue": "First pick an issue from the list (or say \"next issue\")."
       },
       "question": {
         "label": "Dictation question",
@@ -12647,7 +12653,9 @@
         "more": {
           "patient": "There are more: say the ID number to find them.",
           "doctor": "There are more: say first and last name."
-        }
+        },
+        "pending": "{count, plural, one {# more question} other {# more questions}}",
+        "pendingHint": "Questions stay pending: answer them whenever you like, or they resolve themselves with what you dictate next."
       },
       "error": {
         "not-allowed": "The browser isn't allowed to use the microphone. Enable it from the padlock in the address bar.",
@@ -12665,7 +12673,8 @@
         "sede": "“Sede Carrasco”",
         "notes": "“Aclaración: viene con dolor”",
         "undo": "“Deshacer”, “parar dictado”",
-        "manual": "Saving the order and registering someone new are done by hand."
+        "manual": "Confirming or sending the order and registering someone new are done by hand.",
+        "review": "\"Next issue\", \"confirm\", \"dismiss\", \"show on the photo\", \"go to summary\", \"save draft\" (in Spanish)"
       },
       "patient": "Patient: {name}",
       "doctor": "Doctor: {name}",
@@ -12679,6 +12688,15 @@
         "paciente": "the patient's name or ID number",
         "cedula": "the patient's ID number",
         "doctor": "the doctor's name"
+      },
+      "reviewAction": {
+        "next": "Next issue",
+        "previous": "Previous issue",
+        "confirm": "Value confirmed",
+        "discard": "Issue dismissed",
+        "locate": "Showing on the original",
+        "summary": "Summary",
+        "saveDraft": "Saving draft…"
       }
     },
     "studySearch": {
@@ -12693,7 +12711,20 @@
     },
     "emptyActive": "There are no orders in progress.",
     "appointmentOn": "Appointment: {date}",
-    "searchAll": "Search all orders"
+    "searchAll": "Search all orders",
+    "issues": {
+      "title": "Issues to fix",
+      "none": "No issues left: everything read has been reviewed.",
+      "errors": "{count, plural, one {# error} other {# errors}}",
+      "warnings": "{count, plural, one {# warning} other {# warnings}}",
+      "hint": "Tap one to see it on the original and fix it.",
+      "locate": "Show on the original"
+    },
+    "summary": {
+      "edit": "Edit",
+      "studies": "Studies",
+      "teeth": "Teeth"
+    }
   },
   "StudyOrderBooking": {
     "greeting": "Hi {name}",

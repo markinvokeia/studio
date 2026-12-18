@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { AlertTriangle, Check, CheckCircle2, LocateFixed, MessageSquarePlus, Pencil, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, LocateFixed, MessageSquarePlus, RotateCcw, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
@@ -174,12 +174,6 @@ export function StudyOrderReviewList({ orderId, items, canReview, onChanged, var
                                     <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                                     {t('actions.confirm')}
                                 </Button>
-                                <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
-                                    disabled={anyBusy}
-                                    onClick={() => void bulk.run(selectedIds, 'corrected')}>
-                                    <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                    {t('actions.corrected')}
-                                </Button>
                                 <Button size="sm" variant="ghost" className="h-7 px-2 text-xs"
                                     disabled={anyBusy}
                                     onClick={() => void bulk.run(selectedIds, 'dismissed')}>
@@ -319,12 +313,6 @@ export function StudyOrderReviewList({ orderId, items, canReview, onChanged, var
                                                         onClick={() => void mark(item, 'confirmed')}>
                                                         <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                                                         {t('actions.confirm')}
-                                                    </Button>
-                                                    <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
-                                                        disabled={busy}
-                                                        onClick={() => void mark(item, 'corrected')}>
-                                                        <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                                        {t('actions.corrected')}
                                                     </Button>
                                                     <Button size="sm" variant="ghost" className="h-7 px-2 text-xs"
                                                         disabled={busy}

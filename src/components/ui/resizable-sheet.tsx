@@ -21,6 +21,11 @@ interface ResizableSheetProps {
   fullscreenSignal?: number;
   /** Escape does not close it: for long forms where closing by accident loses what was typed. */
   disableEscapeClose?: boolean;
+  /**
+   * Hides the fullscreen toggle (e.g. while the content shows its own expand button next to it,
+   * where two expand/collapse icons side by side would be confusing).
+   */
+  hideFullscreenToggle?: boolean;
 }
 
 export function ResizableSheet({
@@ -35,6 +40,7 @@ export function ResizableSheet({
   defaultFullscreen = false,
   fullscreenSignal,
   disableEscapeClose = false,
+  hideFullscreenToggle = false,
 }: ResizableSheetProps) {
   const [width, setWidth] = React.useState(defaultWidth);
   const [isResizing, setIsResizing] = React.useState(false);
@@ -158,7 +164,7 @@ export function ResizableSheet({
         )}
 
         {/* Fullscreen toggle button — hidden on mobile (already fullscreen) */}
-        {!isMobile && (
+        {!isMobile && !hideFullscreenToggle && (
           <button
             type="button"
             onClick={() => setIsFullscreen((v) => !v)}

@@ -156,6 +156,13 @@ export interface StudyOrderImageFieldsProps {
     onNoBackChange: (value: boolean) => void;
     backError?: string | null;
     disabled?: boolean;
+    /**
+     * Mostrar una cara en el visor de quien contiene el formulario (al lado), en vez de abrirla en
+     * una ventana. Sin esto, tocar la miniatura la abre en grande como siempre.
+     */
+    onViewSide?: (side: StudyOrderImageSide) => void;
+    /** Recuadros bajos: con el visor a la vista son solo el listado de lo cargado. */
+    compact?: boolean;
 }
 
 const otherSide = (side: StudyOrderImageSide): StudyOrderImageSide => (side === 'front' ? 'back' : 'front');
@@ -168,7 +175,7 @@ const POINTER_ONLY = '[@media(pointer:coarse)]:hidden';
  * Como en "Nueva orden": se pueden elegir, arrastrar o pegar las dos caras juntas (la primera es
  * el frente), sacar la foto con la cámara del teléfono o la webcam, e intercambiar las caras.
  */
-export function StudyOrderImageFields({ orderId, images, pending, onChange, frontRequired, frontError, noBack, onNoBackChange, backError, disabled }: StudyOrderImageFieldsProps) {
+export function StudyOrderImageFields({ orderId, images, pending, onChange, frontRequired, frontError, noBack, onNoBackChange, backError, disabled, onViewSide, compact = false }: StudyOrderImageFieldsProps) {
     const t = useTranslations('StudyOrdersPage.images');
     const tImport = useTranslations('StudyOrdersPage.importDialog');
     const { files, urls, failed, view, viewer } = useImageViewer(orderId, images);
@@ -277,6 +284,8 @@ export function StudyOrderImageFields({ orderId, images, pending, onChange, fron
                             savedUrl={index >= 0 ? urls[files[index].id] : undefined}
                             savedFailed={index >= 0 && failed.has(files[index].id)}
                             onView={(file) => void view(file)}
+                            onShow={onViewSide ? () => onViewSide(side) : undefined}
+                            compact={compact}
                             value={pending[side]}
                             preparing={!!preparing[side]}
                             highlight={areaDrag.active}
@@ -345,6 +354,9 @@ interface ImageFieldProps {
     savedUrl?: string;
     savedFailed: boolean;
     onView: (file: OrderFile) => void;
+    /** Si está, tocar la miniatura llama a esto (el visor de al lado) en vez de abrir la ventana. */
+    onShow?: () => void;
+    compact?: boolean;
     value: File | 'remove' | undefined;
     preparing: boolean;
     /** Se está arrastrando sobre el bloque de imágenes (no sobre este recuadro): los vacíos se marcan. */
@@ -355,7 +367,7 @@ interface ImageFieldProps {
 }
 
 function ImageField({
-    side, required, missingError, error, saved, savedUrl, savedFailed, onView, value, preparing, highlight, onFiles, onClear, disabled,
+    side, required, missingError, error, saved, savedUrl, savedFailed, onView, onShow, compact = false, value, preparing, highlight, onFiles, onClear, disabled,
 }: ImageFieldProps) {
     const t = useTranslations('StudyOrdersPage.images');
     const tImport = useTranslations('StudyOrdersPage.importDialog');
@@ -401,6 +413,8 @@ function ImageField({
     const shown: OrderFile | null = picked
         ? { id: 'picked', name: picked.name, mimeType: picked.type }
         : value !== 'remove' && saved ? saved : null;
+    /** Con el visor al lado la foto ya se ve en grande: acá queda una miniatura con sus botones al costado. */
+    const small = compact && (!!shown || preparing);
 
     return (
         <div className="space-y-1.5">
@@ -408,10 +422,12 @@ function ImageField({
                 {label}
                 <span className="text-muted-foreground"> ({t(required ? 'requiredToConfirm' : 'optional')})</span>
             </p>
+            <div className={cn(small ? 'flex items-center gap-2' : 'space-y-1.5')}>
             <div
                 {...drag.handlers}
                 className={cn(
-                    'relative h-44 overflow-hidden rounded-lg border bg-muted/40 transition-colors',
+                    'relative overflow-hidden rounded-lg border bg-muted/40 transition-[height,colors]',
+                    small ? 'h-14 w-20 shrink-0' : compact ? 'h-16' : 'h-44',
                     !shown && 'border-dashed',
                     missingError && 'border-destructive',
                     !shown && highlight && 'border-primary/60 bg-primary/5',
@@ -426,11 +442,11 @@ function ImageField({
                 ) : shown ? (
                     picked ? (
                         // Lo recién elegido todavía no está en el servidor: se ve en grande desde el navegador.
-                        <button type="button" className="block h-full w-full" onClick={() => setViewingPicked(true)} aria-label={t('view', { side: label })} title={t('view', { side: label })}>
+                        <button type="button" className="block h-full w-full" onClick={() => (onShow ? onShow() : setViewingPicked(true))} aria-label={t('view', { side: label })} title={t('view', { side: label })}>
                             <Preview file={shown} url={pickedUrl} failed={false} />
                         </button>
                     ) : (
-                        <button type="button" className="block h-full w-full" onClick={() => onView(shown)} aria-label={t('view', { side: label })}>
+                        <button type="button" className="block h-full w-full" onClick={() => (onShow ? onShow() : onView(shown))} aria-label={t('view', { side: label })}>
                             <Preview file={shown} url={savedUrl} failed={savedFailed} />
                         </button>
                     )
@@ -440,9 +456,12 @@ function ImageField({
                         disabled={busy}
                         onClick={openFile}
                         aria-label={t('attachSide', { side: label })}
-                        className="flex h-full w-full flex-col items-center justify-center gap-2 px-3 text-center text-sm text-muted-foreground hover:bg-muted"
+                        className={cn(
+                            'flex h-full w-full items-center justify-center gap-2 px-3 text-center text-sm text-muted-foreground hover:bg-muted',
+                            compact ? 'flex-row' : 'flex-col',
+                        )}
                     >
-                        <ImagePlus className={cn('h-7 w-7', drag.active && 'text-primary')} aria-hidden="true" />
+                        <ImagePlus className={cn(compact ? 'h-5 w-5 shrink-0' : 'h-7 w-7', drag.active && 'text-primary')} aria-hidden="true" />
                         {drag.active ? tImport('dropActive', { side: label }) : (
                             <>
                                 <span className={POINTER_ONLY}>{tImport('dropzone')}</span>
@@ -455,15 +474,17 @@ function ImageField({
             <div className="flex flex-wrap gap-1.5">
                 {/* Cámara: la del teléfono o, en la computadora, la webcam si hay una conectada. */}
                 {(touch || webcam) && (
-                    <Button type="button" variant={!shown && touch ? 'default' : 'outline'} size="sm" className="h-8 px-2.5" disabled={busy} onClick={openCamera}>
-                        <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                        {t('takePhoto')}
+                    <Button type="button" variant={!shown && touch ? 'default' : 'outline'} size="sm" className="h-8 px-2.5" disabled={busy} onClick={openCamera}
+                        aria-label={small ? t('takePhoto') : undefined} title={small ? t('takePhoto') : undefined}>
+                        <Camera className={cn('h-4 w-4', !small && 'mr-1.5')} aria-hidden="true" />
+                        {!small && t('takePhoto')}
                     </Button>
                 )}
                 {shown ? (
-                    <Button type="button" variant="outline" size="sm" className="h-8 px-2.5" disabled={busy} onClick={openFile}>
-                        <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                        {t('replace')}
+                    <Button type="button" variant="outline" size="sm" className="h-8 px-2.5" disabled={busy} onClick={openFile}
+                        aria-label={small ? t('replace') : undefined} title={small ? t('replace') : undefined}>
+                        <RefreshCw className={cn('h-4 w-4', !small && 'mr-1.5')} aria-hidden="true" />
+                        {!small && t('replace')}
                     </Button>
                 ) : touch ? (
                     // En el teléfono el recuadro no dice que se puede tocar: un botón explícito a la galería.
@@ -478,6 +499,7 @@ function ImageField({
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                 )}
+            </div>
             </div>
             {(error || missingError) && <p className="text-sm font-medium text-destructive" role="alert">{error || missingError}</p>}
             {/* `multiple`: elegir frente y dorso de una vez (el primero va a esta cara). */}
