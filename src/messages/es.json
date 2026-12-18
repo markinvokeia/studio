@@ -12508,7 +12508,7 @@
         "allReviewed": "Todo revisado",
         "hint": "Tocá el ícono junto a cada dato para ver qué se leyó y marcarlo.",
         "next": "Siguiente",
-        "reading": "Leyendo la orden…",
+        "reading": "Extrayendo los datos de la orden…",
         "readingHint": "Podés seguir completando: lo que cargues a mano no se cambia.",
         "cancel": "Cancelar lectura",
         "failed": "No se pudo leer la orden.",

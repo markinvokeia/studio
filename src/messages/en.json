@@ -12508,7 +12508,7 @@
         "allReviewed": "All reviewed",
         "hint": "Tap the icon next to each field to see what was read and mark it.",
         "next": "Next",
-        "reading": "Reading the order…",
+        "reading": "Extracting the order details…",
         "readingHint": "You can keep filling in the form: what you enter by hand is not changed.",
         "cancel": "Cancel reading",
         "failed": "The order could not be read.",
