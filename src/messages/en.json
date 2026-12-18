@@ -15293,7 +15293,28 @@
     "interpreting": "Working out what you said…",
     "aiFailed": "I couldn't interpret that right now. Try again in a moment.",
     "button": "Voice",
-    "buttonHint": "Voice command: click and speak, or hold Ctrl+Space. For example: “order 45 was sent yesterday”."
+    "buttonHint": "Voice command: click and speak, or hold Ctrl+Space. For example: “order 45 was sent yesterday”.",
+    "detail": {
+      "studyOrder": "Study order",
+      "labRequest": "Lab request",
+      "noStudyOrder": "Open an order to change its status by voice.",
+      "noLabRequest": "Open a request to change its status by voice.",
+      "available": "You can now: {actions}.",
+      "nothingAvailable": "There are no changes you can make in this status.",
+      "notAvailable": "That is not possible in this status. You can now: {actions}.",
+      "notAvailableNone": "That is not possible in this status, and there are no other changes you can make.",
+      "which": "Which appointment?",
+      "confirm": "{title}: {action}. Shall I go ahead?",
+      "working": "{action}…",
+      "dialogOpened": "I opened “{action}”: fill it in and confirm it there.",
+      "navigating": "Done: {action}.",
+      "failed": "It could not be done: {action}. Check the message on screen.",
+      "done": "Done: {action}.",
+      "studyOrderHint": "Voice command: click and speak, or hold Ctrl+Space. Commands are spoken in Spanish, for example «confirmala», «llegó el paciente», «entregada» or «¿qué puedo hacer?».",
+      "labRequestHint": "Voice command: click and speak, or hold Ctrl+Space. Commands are spoken in Spanish, for example «validala», «asignala a producción», «pedí aclaración» or «¿qué puedo hacer?».",
+      "studyOrderNotUnderstood": "I did not understand what to do. With an order open, try in Spanish: «confirmala», «agenda pendiente», «llegó el paciente», «terminar», «entregada», «anulala» or «¿qué puedo hacer?».",
+      "labRequestNotUnderstood": "I did not understand what to do. With a request open, try in Spanish: «marcala como recibida», «pedí aclaración», «validala», «asignala a producción», «reabrila», «cancelala» or «¿qué puedo hacer?»."
+    }
   },
   "LabRequestsPage": {
     "title": "Requests",

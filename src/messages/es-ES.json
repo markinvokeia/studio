@@ -15293,7 +15293,28 @@
     "interpreting": "Interpretando lo que has dicho…",
     "aiFailed": "No he podido interpretar la petición ahora. Inténtalo de nuevo en un momento.",
     "button": "Voz",
-    "buttonHint": "Comando de voz: haz clic y habla, o mantén Ctrl+Espacio. Por ejemplo: «la orden 45 se envió ayer»."
+    "buttonHint": "Comando de voz: haz clic y habla, o mantén Ctrl+Espacio. Por ejemplo: «la orden 45 se envió ayer».",
+    "detail": {
+      "studyOrder": "Orden de estudio",
+      "labRequest": "Solicitud de laboratorio",
+      "noStudyOrder": "Abre una orden para cambiarle el estado por voz.",
+      "noLabRequest": "Abre una solicitud para cambiarle el estado por voz.",
+      "available": "Ahora puedes: {actions}.",
+      "nothingAvailable": "En este estado no hay cambios que puedas hacer.",
+      "notAvailable": "Eso no se puede en este estado. Ahora puedes: {actions}.",
+      "notAvailableNone": "Eso no se puede en este estado, y no hay otros cambios que puedas hacer.",
+      "which": "¿Para qué cita?",
+      "confirm": "{title}: {action}. ¿Confirmo?",
+      "working": "{action}…",
+      "dialogOpened": "Te he abierto «{action}»: complétalo y confírmalo ahí.",
+      "navigating": "Listo: {action}.",
+      "failed": "No se ha podido: {action}. Mira el aviso en pantalla.",
+      "done": "Listo: {action}.",
+      "studyOrderHint": "Comando de voz: haz clic y habla, o mantén Ctrl+Espacio. Por ejemplo: «confírmala», «ha llegado el paciente», «entregada» o «¿qué puedo hacer?».",
+      "labRequestHint": "Comando de voz: haz clic y habla, o mantén Ctrl+Espacio. Por ejemplo: «valídala», «asígnala a producción», «pide aclaración» o «¿qué puedo hacer?».",
+      "studyOrderNotUnderstood": "No he entendido qué hacer. Con una orden abierta prueba, por ejemplo: «confírmala», «agenda pendiente», «ha llegado el paciente», «terminar», «entregada», «anúlala» o «¿qué puedo hacer?».",
+      "labRequestNotUnderstood": "No he entendido qué hacer. Con una solicitud abierta prueba, por ejemplo: «márcala como recibida», «pide aclaración», «valídala», «asígnala a producción», «reábrela», «cancélala» o «¿qué puedo hacer?»."
+    }
   },
   "LabRequestsPage": {
     "title": "Solicitudes",

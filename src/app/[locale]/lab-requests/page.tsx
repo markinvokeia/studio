@@ -27,6 +27,7 @@ import { LabDoctorName, LabRequestStatusBadge, LabSegmentBadge, LabStudyOrderNot
 import type { LabFormTarget } from '@/components/lab-requests/lab-request-wizard';
 import { LabMoreFilters, LabQuickFilter, LabToolbarSelect, useSelectedRow } from '@/components/lab-requests/lab-table-toolbar';
 import { TwoPanelLayout } from '@/components/layout/two-panel-layout';
+import { VoiceCommandHost } from '@/components/voice/voice-command-host';
 
 import { useAuth } from '@/context/AuthContext';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -34,6 +35,7 @@ import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
 import { usePermissions } from '@/hooks/usePermissions';
 import { getErrorMessage } from '@/lib/error-utils';
 import { cn, formatDisplayDate, formatUtcDateTime } from '@/lib/utils';
+import { LAB_REQUEST_DETAIL_VOICE_DOMAIN } from '@/lib/voice/commands/detail-status';
 import { isAbortError } from '@/services/api';
 import { searchLabRequests } from '@/services/lab-requests';
 
@@ -416,6 +418,7 @@ export default function LabRequestsPage() {
       isExpanded={isExpanded}
       onToggleExpanded={() => setIsExpanded((v) => !v)}
       frameless={isBoard}
+      voiceCommands
     />
   ) : null;
 
@@ -445,9 +448,14 @@ export default function LabRequestsPage() {
           reload();
         }}
       />
+
+      {/* Cambiar el estado de la solicitud abierta por voz: Ctrl+Espacio o el micrófono del detalle. */}
+      <VoiceCommandHost domains={LAB_REQUEST_VOICE_DOMAINS} notUnderstoodKey="VoiceCommands.detail.labRequestNotUnderstood" />
     </div>
   );
 }
+
+const LAB_REQUEST_VOICE_DOMAINS = [LAB_REQUEST_DETAIL_VOICE_DOMAIN];
 
 function Filter({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (

@@ -20,7 +20,10 @@ import { BUSINESS_CONFIG_PERMISSIONS, STUDY_ORDERS_PERMISSIONS } from '@/constan
 import { STUDY_ORDER_PATH, STUDY_ORDER_STATUSES } from '@/constants/study-order-status';
 import { useAppointmentStatus } from '@/hooks/use-appointment-status';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useVoiceDetailActions } from '@/hooks/use-voice-detail-actions';
 import { cn, formatDisplayDate, toLocalISOString } from '@/lib/utils';
+import { STUDY_ORDER_DETAIL_VOICE_DOMAIN } from '@/lib/voice/commands/detail-status';
+import type { VoiceDetailActionMode } from '@/lib/voice/detail-actions';
 import type {
     Appointment, AppointmentStatus, StudyOrder, StudyOrderAppointment, StudyOrderEvent, StudyOrderStatus,
 } from '@/lib/types';
@@ -57,8 +60,11 @@ interface StepAction {
     key: string;
     label: string;
     icon: React.ElementType;
-    run: () => void;
+    run: () => unknown;
     disabledReason?: string;
+    /** Para los comandos de voz: qué acción es y si cambia al toque, abre un diálogo o lleva a otra pantalla. */
+    voiceKey: string;
+    voiceMode: VoiceDetailActionMode;
 }
 
 /** Un cambio de cita que espera confirmación porque la cita no es de hoy. */
@@ -106,9 +112,12 @@ export interface StudyOrderNextStepProps {
     order: StudyOrder;
     scope: 'clinic' | 'mine';
     readOnly?: boolean;
+    /** Abre el diálogo de confirmar. */
     onConfirm?: () => void;
-    onMarkPending?: () => void;
+    /** Cambia al toque: la promesa resuelve `true` si se aplicó. */
+    onMarkPending?: () => unknown;
     onSchedule?: () => void;
+    /** Abre el diálogo de entregar. */
     onDeliver?: () => void;
     /** Cambió una cita: hay que volver a pedir la orden. */
     onChanged: () => void;
@@ -124,7 +133,7 @@ export function StudyOrderNextStep({
     const [pendingMove, setPendingMove] = React.useState<PendingMove | null>(null);
 
     const applyMove = ({ appointment, to }: PendingMove) => {
-        void updateStatus({
+        return updateStatus({
             appointment: {
                 id: appointment.id,
                 status: appointment.status,
@@ -137,10 +146,14 @@ export function StudyOrderNextStep({
         });
     };
 
+    const isToday = (appointment: StudyOrderAppointment) =>
+        appointment.start_datetime.slice(0, 10) === toLocalISOString(new Date()).slice(0, 10);
+
+    /** La cita de hoy cambia al toque; la de otro día pregunta antes (diálogo). */
     const requestMove = (move: PendingMove) => {
-        const isToday = move.appointment.start_datetime.slice(0, 10) === toLocalISOString(new Date()).slice(0, 10);
-        if (isToday) applyMove(move);
-        else setPendingMove(move);
+        if (isToday(move.appointment)) return applyMove(move);
+        setPendingMove(move);
+        return undefined;
     };
 
     // ── Qué se puede hacer ahora ─────────────────────────────────────────────
@@ -156,7 +169,7 @@ export function StudyOrderNextStep({
 
         /** Una acción por cita; con más de una, cada etiqueta dice cuál. */
         const appointmentActions = (
-            from: AppointmentStatus[], to: AppointmentStatus, label: string, icon: React.ElementType,
+            from: AppointmentStatus[], to: AppointmentStatus, label: string, icon: React.ElementType, voiceKey: string,
         ): StepAction[] => {
             if (!canMoveAppointments) return [];
             const candidates = appointments.filter((a) => from.includes(a.status));
@@ -170,13 +183,15 @@ export function StudyOrderNextStep({
                     : label,
                 icon,
                 run: () => requestMove({ appointment, to }),
+                voiceKey,
+                voiceMode: isToday(appointment) ? 'direct' : 'dialog',
             }));
         };
-        const arrive = () => appointmentActions(WAITING, 'arrived', t('stepper.arrive'), UserCheck);
-        const start = () => appointmentActions(PRESENT, 'in_progress', t('stepper.start'), Play);
-        const finish = () => appointmentActions(EXECUTING, 'completed', t('stepper.finish'), Check);
+        const arrive = () => appointmentActions(WAITING, 'arrived', t('stepper.arrive'), UserCheck, 'arrive');
+        const start = () => appointmentActions(PRESENT, 'in_progress', t('stepper.start'), Play, 'start');
+        const finish = () => appointmentActions(EXECUTING, 'completed', t('stepper.finish'), Check, 'finish');
         const schedule: StepAction[] = isClinic && hasUnscheduled && onSchedule && hasPermission(STUDY_ORDERS_PERMISSIONS.SCHEDULE)
-            ? [{ key: 'schedule', label: t('actions.schedule'), icon: CalendarPlus, run: onSchedule }]
+            ? [{ key: 'schedule', label: t('actions.schedule'), icon: CalendarPlus, run: onSchedule, voiceKey: 'schedule', voiceMode: 'navigate' }]
             : [];
 
         switch (order.status) {
@@ -184,7 +199,7 @@ export function StudyOrderNextStep({
                 const blocking = countPendingBlocking(order.review_items);
                 if (onConfirm && hasPermission(STUDY_ORDERS_PERMISSIONS.SUBMIT)) {
                     forward.push({
-                        key: 'confirm', label: t('actions.submit'), icon: Check, run: onConfirm,
+                        key: 'confirm', label: t('actions.submit'), icon: Check, run: onConfirm, voiceKey: 'confirm', voiceMode: 'dialog',
                         disabledReason: blocking > 0 ? t('review.submitBlocked', { count: blocking }) : undefined,
                     });
                 }
@@ -194,7 +209,7 @@ export function StudyOrderNextStep({
                 forward.push(...schedule);
                 if (isClinic && onMarkPending
                     && (hasPermission(STUDY_ORDERS_PERMISSIONS.SCHEDULE) || hasPermission(STUDY_ORDERS_PERMISSIONS.ACKNOWLEDGE))) {
-                    forward.push({ key: 'pending', label: t('actions.markPending'), icon: Hourglass, run: onMarkPending });
+                    forward.push({ key: 'pending', label: t('actions.markPending'), icon: Hourglass, run: onMarkPending, voiceKey: 'pending', voiceMode: 'direct' });
                 }
                 break;
             case 'pending_scheduling':
@@ -205,20 +220,29 @@ export function StudyOrderNextStep({
                 break;
             case 'patient_present':
                 forward.push(...start(), ...arrive());
-                back.push(...appointmentActions(PRESENT, 'confirmed', t('stepper.undoArrive'), Undo2));
+                back.push(...appointmentActions(PRESENT, 'confirmed', t('stepper.undoArrive'), Undo2, 'undoArrive'));
                 break;
             case 'in_execution':
                 forward.push(...finish(), ...start(), ...arrive(), ...schedule);
-                back.push(...appointmentActions(EXECUTING, 'arrived', t('stepper.undoStart'), Undo2));
+                back.push(...appointmentActions(EXECUTING, 'arrived', t('stepper.undoStart'), Undo2, 'undoStart'));
                 break;
             case 'completed':
                 if (isClinic && onDeliver && hasPermission(STUDY_ORDERS_PERMISSIONS.DELIVER)) {
-                    forward.push({ key: 'deliver', label: t('actions.deliver'), icon: PackageCheck, run: onDeliver });
+                    forward.push({ key: 'deliver', label: t('actions.deliver'), icon: PackageCheck, run: onDeliver, voiceKey: 'deliver', voiceMode: 'dialog' });
                 }
-                back.push(...appointmentActions(['completed'], 'in_progress', t('stepper.undoFinish'), Undo2));
+                back.push(...appointmentActions(['completed'], 'in_progress', t('stepper.undoFinish'), Undo2, 'undoFinish'));
                 break;
         }
     }
+
+    // Lo mismo, para cambiar el estado por voz desde el detalle.
+    useVoiceDetailActions(STUDY_ORDER_DETAIL_VOICE_DOMAIN, readOnly ? null : {
+        targetId: order.id,
+        title: order.order_number,
+        actions: [...forward, ...back].map((a) => ({
+            key: a.voiceKey, label: a.label, mode: a.voiceMode, run: a.run, disabledReason: a.disabledReason,
+        })),
+    });
 
     const [primary, ...rest] = forward;
     const PrimaryIcon = primary?.icon ?? ArrowRight;
@@ -236,7 +260,7 @@ export function StudyOrderNextStep({
                                 loading={isUpdating}
                                 disabled={!!primary.disabledReason}
                                 title={primary.disabledReason ?? t('stepper.next')}
-                                onClick={primary.run}
+                                onClick={() => void primary.run()}
                                 data-testid="study-order-next-step"
                             >
                                 {!isUpdating && <PrimaryIcon className="mr-2 h-4 w-4" aria-hidden="true" />}
@@ -260,14 +284,14 @@ export function StudyOrderNextStep({
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-72">
                                     {rest.map(({ key, label, icon: Icon, run }) => (
-                                        <DropdownMenuItem key={key} onSelect={run} className="gap-2">
+                                        <DropdownMenuItem key={key} onSelect={() => void run()} className="gap-2">
                                             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                                             {label}
                                         </DropdownMenuItem>
                                     ))}
                                     {rest.length > 0 && back.length > 0 && <DropdownMenuSeparator />}
                                     {back.map(({ key, label, icon: Icon, run }) => (
-                                        <DropdownMenuItem key={key} onSelect={run} className="gap-2 text-muted-foreground">
+                                        <DropdownMenuItem key={key} onSelect={() => void run()} className="gap-2 text-muted-foreground">
                                             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                                             {label}
                                         </DropdownMenuItem>

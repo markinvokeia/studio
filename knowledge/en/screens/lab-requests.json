@@ -86,6 +86,10 @@
       "label": "More actions",
       "description": "Reopen or cancel the request."
     },
+    "lab-requests.btn.voice": {
+      "label": "Voice",
+      "description": "Change the status of the open request by speaking: click the microphone or hold Ctrl+Space. Commands are spoken in Spanish, e.g. «marcala como recibida», «pedí aclaración», «validala», «asignala a producción», «reabrila», «cancelala», «¿qué puedo hacer?». Immediate changes are confirmed by saying «sí»; those with a dialog (clarification, assign, cancel) open it to be completed there. Chrome and Edge only."
+    },
     "lab-requests.tab.details": {
       "label": "Details tab",
       "description": "The progress and the order details, what is missing for validation and the works ordered."

@@ -1,5 +1,5 @@
 {
- "version": "5729cd51433a63e2",
+ "version": "c05f193f1ea457f3",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -8778,7 +8778,7 @@
      "id": "lab-orders.btn.voice",
      "kind": "btn",
      "label": "Voz",
-     "source": "src/components/voice/voice-command-host.tsx"
+     "source": "knowledge/screens/lab-orders.json"
     },
     {
      "id": "lab-orders.field.category_id",
@@ -9436,6 +9436,13 @@
      "kind": "btn",
      "label": "Validar",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Cambiar el estado de la solicitud abierta hablando: clic en el micrófono o mantener Ctrl+Espacio. Ejemplos: «marcala como recibida», «pedí aclaración», «validala», «asignala a producción», «reabrila», «cancelala», «¿qué puedo hacer?». Lo que cambia al toque se confirma diciendo «sí»; lo que tiene diálogo (aclaración, asignar, cancelar) lo abre para completarlo ahí. Solo en Chrome y Edge.",
+     "id": "lab-requests.btn.voice",
+     "kind": "btn",
+     "label": "Voz",
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "Abre esa orden en «Órdenes de trabajo».",

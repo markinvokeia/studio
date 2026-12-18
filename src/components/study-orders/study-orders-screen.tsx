@@ -23,6 +23,7 @@ import { StudyOrderColumnsWrapper } from '@/app/[locale]/study-orders/columns';
 import { BoardDetailDrawer } from '@/components/board/board-detail-drawer';
 import { BoardToolbar } from '@/components/board/board-toolbar';
 import { useViewMode, ViewModeSwitch, type ViewMode } from '@/components/board/view-mode-switch';
+import { VoiceCommandHost } from '@/components/voice/voice-command-host';
 import { StudyOrderAssignDialog, isStudyOrderAssignable } from './study-order-assign-dialog';
 import { StudyOrderMoreFilters } from './study-order-more-filters';
 import { StudyOrderChannelFilterSelect, type ChannelFilterValue } from './study-order-channel';
@@ -47,6 +48,7 @@ import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
 import { getErrorMessage } from '@/lib/error-utils';
 import { studyOrderMissing, type StudyOrderMissing } from '@/lib/study-order-missing';
 import { cn, formatDateTime, formatDisplayDate } from '@/lib/utils';
+import { STUDY_ORDER_DETAIL_VOICE_DOMAIN } from '@/lib/voice/commands/detail-status';
 import { useStudyOrderScheduling } from '@/stores/study-order-scheduling-store';
 import type { AppointmentStatus, StudyOrder, StudyOrderAppointment, StudyOrderAssignedFilter, StudyOrderBoardSort, StudyOrderListItem } from '@/lib/types';
 import { usePrintDocument } from '@/hooks/usePrintDocument';
@@ -918,6 +920,8 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
             toast({ title: successTitle, description });
             onDone?.();
             await refreshAfterMutation();
+            // `run` devuelve undefined si falló: la voz sabe si se aplicó.
+            return true;
         },
         {
             errorTitle: t('toast.errorTitle'),
@@ -954,15 +958,15 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
         setViewMode(mode);
     }, [viewMode, handleCloseDetail, setViewMode]);
 
-    const handleMarkPending = React.useCallback((orderId: string) => {
-        void runMutation(() => updateStudyOrderStatus(orderId, 'pending_scheduling'), t('toast.pendingSchedulingTitle'));
-    }, [runMutation, t]);
+    const handleMarkPending = React.useCallback((orderId: string) =>
+        runMutation(() => updateStudyOrderStatus(orderId, 'pending_scheduling'), t('toast.pendingSchedulingTitle')),
+    [runMutation, t]);
 
     /** Soltar una tarjeta en otra columna: la acción real que lleva a ese estado. */
     const handleBoardMove = React.useCallback((order: StudyOrderListItem, move: BoardMove) => {
         switch (move) {
             case 'submit': setPendingSubmit(order); break;
-            case 'markPending': handleMarkPending(order.id); break;
+            case 'markPending': void handleMarkPending(order.id); break;
             case 'deliver': setPendingDeliver(order); break;
             case 'schedule': void handleSchedule(order.id); break;
             case 'cancel': setPendingCancel(order); break;
@@ -1020,14 +1024,14 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
             onCancel={setPendingCancel}
             onMarkPending={(order) => handleMarkPending(order.id)}
             onDeliver={setPendingDeliver}
-            onAcknowledge={(order) =>
-                void runMutation(() => acknowledgeStudyOrder(order.id), t('toast.acknowledgedTitle'))}
+            onAcknowledge={(order) => runMutation(() => acknowledgeStudyOrder(order.id), t('toast.acknowledgedTitle'))}
             onSchedule={(order) => void handleSchedule(order.id)}
             onViewAppointment={canViewCalendar ? (order, appointmentId) => viewAppointment(order.id, appointmentId) : undefined}
             onReschedule={setReschedulingOrder}
             onPrint={(order) => void handlePrint(order.id)}
             onAssign={canAssign ? setAssigningOrder : undefined}
             onReviewChanged={reloadView}
+            voiceCommands
         />
     ) : null;
 
@@ -1413,8 +1417,13 @@ export function StudyOrdersScreen({ scope }: StudyOrdersScreenProps) {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            {/* Cambiar el estado de la orden abierta por voz: Ctrl+Espacio o el micrófono del detalle. */}
+            <VoiceCommandHost domains={STUDY_ORDER_VOICE_DOMAINS} notUnderstoodKey="VoiceCommands.detail.studyOrderNotUnderstood" />
         </div>
     );
 }
+
+const STUDY_ORDER_VOICE_DOMAINS = [STUDY_ORDER_DETAIL_VOICE_DOMAIN];
 
 export default StudyOrdersScreen;

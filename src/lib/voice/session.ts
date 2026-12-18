@@ -23,6 +23,8 @@ export interface VoiceSessionDeps {
   navigate: (route: string) => void;
   /** Módulos activos en la pantalla (VoiceDomain.id), en orden: solo esos comandos y esa IA. */
   domains: readonly string[];
+  /** Qué decir cuando no se entiende la frase, con ejemplos de esa pantalla (clave de mensajes). */
+  notUnderstoodKey?: string;
 }
 
 /** Tiempo para empezar a responder después de una pregunta. */
@@ -174,7 +176,8 @@ async function runCommand(text: string) {
       }
     }
     if (!found) {
-      await ctx.finish({ title: deps.t('VoiceCommands.notUnderstoodTitle'), message: deps.t('VoiceCommands.notUnderstood'), tone: 'error' }, deps.t('VoiceCommands.notUnderstood'));
+      const message = deps.t(deps.notUnderstoodKey ?? 'VoiceCommands.notUnderstood');
+      await ctx.finish({ title: deps.t('VoiceCommands.notUnderstoodTitle'), message, tone: 'error' }, message);
       return;
     }
     await found.command.run(found.parsed, ctx);

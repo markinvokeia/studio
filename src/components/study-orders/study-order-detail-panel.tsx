@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Skeleton } from '@/components/ui/skeleton';
 import { VerticalTabStrip, type VerticalTab } from '@/components/ui/vertical-tab-strip';
 
+import { VoiceCommandButton } from '@/components/voice/voice-command-host';
 import { StudyOrderAppointmentDate } from './study-order-appointment-date';
 import { StudyOrderAppointmentsTab } from './study-order-appointments-tab';
 import { StudyOrderOverview } from './study-order-overview';
@@ -33,8 +34,11 @@ import { STUDY_ORDERS_PERMISSIONS, TIMELINE_PERMISSIONS } from '@/constants/perm
 import { STUDY_ORDERS_FEATURES, isStudyOrderCancellable, isStudyOrderOpen } from '@/constants/study-order-status';
 import { useStudyOrderChatterMode } from '@/hooks/use-study-order-chatter-source';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useVoiceDetailActions } from '@/hooks/use-voice-detail-actions';
 import { getErrorMessage } from '@/lib/error-utils';
 import { cn, formatDateTime, formatDisplayDate } from '@/lib/utils';
+import { STUDY_ORDER_DETAIL_VOICE_DOMAIN } from '@/lib/voice/commands/detail-status';
+import type { VoiceDetailAction, VoiceDetailTarget } from '@/lib/voice/detail-actions';
 import type { StudyOrder } from '@/lib/types';
 import { fetchStudyOrder } from '@/services/study-orders';
 import { usePatientView } from '@/stores/patient-view-store';
@@ -57,15 +61,16 @@ export interface StudyOrderDetailPanelProps {
     onEdit?: (order: StudyOrder) => void;
     onSubmit?: (order: StudyOrder) => void;
     onDelete?: (order: StudyOrder) => void;
-    onAcknowledge?: (order: StudyOrder) => void;
+    /** Cambia al toque: la promesa resuelve `true` si se aplicó (para la voz). */
+    onAcknowledge?: (order: StudyOrder) => unknown;
     onSchedule?: (order: StudyOrder) => void;
     /** Abrir la cita en la agenda. Solo lo pasa la bandeja: desde la propia cita no hace falta. */
     onViewAppointment?: (order: StudyOrder, appointmentId: string) => void;
     /** Mover una cita existente de la orden a otra fecha y hora. */
     onReschedule?: (order: StudyOrder) => void;
     onCancel?: (order: StudyOrder) => void;
-    /** Confirmada → Agenda pendiente. */
-    onMarkPending?: (order: StudyOrder) => void;
+    /** Confirmada → Agenda pendiente. La promesa resuelve `true` si se aplicó (para la voz). */
+    onMarkPending?: (order: StudyOrder) => unknown;
     /** Estudio completado → Entregada. */
     onDeliver?: (order: StudyOrder) => void;
     /** Imprime la orden. Disponible en cualquier estado salvo borrador. */
@@ -98,12 +103,14 @@ export interface StudyOrderDetailPanelProps {
     onToggleExpand?: () => void;
     /** Texto del botón "Volver" a pantalla entera ("Volver al tablero", "Volver a la lista"). */
     backLabel?: string;
+    /** La pantalla tiene comandos de voz: el micrófono en la cabecera. */
+    voiceCommands?: boolean;
 }
 
 export function StudyOrderDetailPanel({
     orderId, scope, onClose, refreshKey = 0, onReviewChanged, readOnly = false,
     onEdit, onSubmit, onDelete, onAcknowledge, onSchedule, onViewAppointment, onReschedule, onCancel, onMarkPending, onDeliver, onPrint, onAssign, closeOnDesktopOnly = false,
-    isExpanded = false, onToggleExpand, backLabel, frameless = false,
+    isExpanded = false, onToggleExpand, backLabel, frameless = false, voiceCommands = false,
 }: StudyOrderDetailPanelProps) {
     /** Marco de la tarjeta: el de siempre, o ninguno si la contiene otro panel. */
     const frame = frameless ? 'rounded-none border-0 shadow-none' : 'border-0 shadow-none lg:border lg:shadow-sm';
@@ -228,7 +235,7 @@ export function StudyOrderDetailPanel({
 
         const actions: Array<{
             key: string; label: string; icon: React.ElementType;
-            onClick: () => void; variant: 'default' | 'destructive';
+            onClick: () => unknown; variant: 'default' | 'destructive';
             /** Motivo por el que no se puede usar. Presente = ítem gris con el motivo debajo. */
             disabledReason?: string;
         }> = [];
@@ -337,6 +344,18 @@ export function StudyOrderDetailPanel({
         // registrar sesión no dependen de un callback, así que hay que sacarlos acá.
         return readOnly ? actions.filter((action) => action.key === 'print' || action.key === 'edit') : actions;
     }, [order, scope, hasPermission, t, onEdit, onDelete, onAcknowledge, onReschedule, onCancel, onPrint, onAssign, readOnly]);
+
+    // Tomar y anular, para cambiar el estado por voz (el resto lo publica la línea de etapas).
+    const voiceHeader = React.useMemo<VoiceDetailTarget | null>(() => {
+        if (!order || readOnly) return null;
+        const actions: VoiceDetailAction[] = headerActions.flatMap((a): VoiceDetailAction[] => {
+            if (a.key === 'ack') return [{ key: 'ack', label: a.label, mode: 'direct', run: a.onClick, disabledReason: a.disabledReason }];
+            if (a.key === 'cancel') return [{ key: 'cancel', label: a.label, mode: 'dialog', run: a.onClick, disabledReason: a.disabledReason }];
+            return [];
+        });
+        return { targetId: order.id, title: order.order_number, actions };
+    }, [order, readOnly, headerActions]);
+    useVoiceDetailActions(STUDY_ORDER_DETAIL_VOICE_DOMAIN, voiceHeader);
 
     if (isLoading) {
         return (
@@ -453,7 +472,7 @@ export function StudyOrderDetailPanel({
                                             <DropdownMenuSeparator />
                                         )}
                                         <DropdownMenuItem
-                                            onSelect={onClick}
+                                            onSelect={() => void onClick()}
                                             disabled={!!disabledReason}
                                             className={cn(
                                                 'items-start gap-2',
@@ -473,6 +492,14 @@ export function StudyOrderDetailPanel({
                                 ))}
                             </DropdownMenuContent>
                         </DropdownMenu>
+                    )}
+                    {voiceCommands && !readOnly && (
+                        <VoiceCommandButton
+                            compact
+                            helpId="study-orders.btn.voice"
+                            hintKey="detail.studyOrderHint"
+                            className="h-8 w-8 border-0 p-0 shadow-none"
+                        />
                     )}
                     {/* Expandido, la salida es el "Volver" de arriba a la izquierda. */}
                     {onToggleExpand && !isExpanded && (

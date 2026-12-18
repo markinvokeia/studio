@@ -36,26 +36,34 @@ function useRecognitionSupported() {
  * laboratorio: ['lab_orders']): solo esos comandos se prueban y solo su contexto va a la IA. Fuera
  * de ella el atajo no hace nada. Sin reconocimiento de voz en el navegador (Firefox) no se monta.
  */
-export function VoiceCommandHost({ domains }: { domains: readonly string[] }) {
+export function VoiceCommandHost({ domains, notUnderstoodKey }: { domains: readonly string[]; notUnderstoodKey?: string }) {
   if (!useRecognitionSupported()) return null;
-  return <VoiceCommandRoot domains={domains} />;
+  return <VoiceCommandRoot domains={domains} notUnderstoodKey={notUnderstoodKey} />;
 }
 
 /** Micrófono de la pantalla: escucha una frase (lo mismo que mantener Ctrl+Espacio). */
-export function VoiceCommandButton({ compact = false, className }: { compact?: boolean; className?: string }) {
+export function VoiceCommandButton({
+  compact = false, className, helpId = 'lab-orders.btn.voice', hintKey = 'buttonHint',
+}: {
+  compact?: boolean;
+  className?: string;
+  helpId?: string;
+  /** Clave en VoiceCommands del texto de ayuda, con ejemplos de esa pantalla. */
+  hintKey?: string;
+}) {
   const t = useTranslations('VoiceCommands');
   const listening = useVoiceCommand((s) => s.phase === 'listening');
   if (!useRecognitionSupported()) return null;
   return (
     <Button
       type="button"
-      data-help-id="lab-orders.btn.voice"
+      data-help-id={helpId}
       size="sm"
       variant={listening ? 'destructive' : 'outline'}
       className={cn('h-9 gap-1.5', className)}
       aria-pressed={listening}
       aria-label={t('button')}
-      title={t('buttonHint')}
+      title={t(hintKey as 'buttonHint')}
       // Escuchando: el clic corta. Si el asistente espera una respuesta, el clic la escucha.
       onClick={() => (listening ? cancelVoice() : void listenByClick())}
     >
@@ -65,7 +73,7 @@ export function VoiceCommandButton({ compact = false, className }: { compact?: b
   );
 }
 
-function VoiceCommandRoot({ domains }: { domains: readonly string[] }) {
+function VoiceCommandRoot({ domains, notUnderstoodKey }: { domains: readonly string[]; notUnderstoodKey?: string }) {
   // Estable aunque la pantalla pase un array nuevo en cada render.
   const domainsKey = domains.join(',');
   const t = useTranslations();
@@ -82,9 +90,10 @@ function VoiceCommandRoot({ domains }: { domains: readonly string[] }) {
       hasPermission: (code) => permissionRef.current(code),
       navigate: (route) => router.push(`/${locale}${route === '/' ? '' : route}`),
       domains: domainsKey ? domainsKey.split(',') : [],
+      notUnderstoodKey,
     });
     return () => configureVoiceSession(null);
-  }, [locale, router, t, domainsKey]);
+  }, [locale, router, t, domainsKey, notUnderstoodKey]);
 
   // Ctrl+Espacio: apretado escucha, al soltar (o al salir de la ventana) se interpreta. Escape cancela.
   React.useEffect(() => {

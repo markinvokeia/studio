@@ -1,5 +1,5 @@
 {
- "version": "9c1103b42edbd601",
+ "version": "57cd13783ff486b0",
  "locale": "en",
  "journey": [
   {
@@ -8685,7 +8685,7 @@
      "id": "lab-orders.btn.voice",
      "kind": "btn",
      "label": "Voice",
-     "source": "src/components/voice/voice-command-host.tsx"
+     "source": "knowledge/screens/lab-orders.json"
     },
     {
      "id": "lab-orders.field.category_id",
@@ -9343,6 +9343,13 @@
      "kind": "btn",
      "label": "Validate",
      "source": "src/components/lab-requests/lab-request-detail-panel.tsx"
+    },
+    {
+     "description": "Change the status of the open request by speaking: click the microphone or hold Ctrl+Space. Commands are spoken in Spanish, e.g. «marcala como recibida», «pedí aclaración», «validala», «asignala a producción», «reabrila», «cancelala», «¿qué puedo hacer?». Immediate changes are confirmed by saying «sí»; those with a dialog (clarification, assign, cancel) open it to be completed there. Chrome and Edge only.",
+     "id": "lab-requests.btn.voice",
+     "kind": "btn",
+     "label": "Voice",
+     "source": "knowledge/screens/lab-requests.json"
     },
     {
      "description": "Opens that order in “Work orders”.",

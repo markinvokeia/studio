@@ -14,6 +14,7 @@ import { StageStepper } from '@/components/ui/stage-stepper';
 import { VerticalTabStrip, type VerticalTab } from '@/components/ui/vertical-tab-strip';
 
 import { daysUntilDue } from '@/components/lab-orders/lab-order-shared';
+import { VoiceCommandButton } from '@/components/voice/voice-command-host';
 import { LabRequestAssignDialog } from './lab-request-assign-dialog';
 import { LabDoctorContact, LabRequestData } from './lab-request-detail-data';
 import { LabRequestFilesTab } from './lab-request-detail-files';
@@ -26,8 +27,11 @@ import { labFieldOfMissing, labStepOfMissing, type LabFormTarget } from './lab-r
 import { useAsyncAction } from '@/hooks/use-async-action';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useToast } from '@/hooks/use-toast';
+import { useVoiceDetailActions } from '@/hooks/use-voice-detail-actions';
 import { getErrorMessage } from '@/lib/error-utils';
 import { cn, formatDisplayDate, formatUtcDateTime } from '@/lib/utils';
+import { LAB_REQUEST_DETAIL_VOICE_DOMAIN } from '@/lib/voice/commands/detail-status';
+import type { VoiceDetailAction, VoiceDetailTarget } from '@/lib/voice/detail-actions';
 import { REQUEST_TIMEOUT_MS, isAbortError, isTimeoutError } from '@/services/api';
 import { changeLabRequestStatus, fetchLabRequest, missingFromError } from '@/services/lab-requests';
 
@@ -47,6 +51,8 @@ export interface LabRequestDetailPanelProps {
   onToggleExpanded: () => void;
   /** Dentro de un Sheet (tablero): sin marco propio. */
   frameless?: boolean;
+  /** La pantalla tiene comandos de voz: el micrófono en la cabecera. */
+  voiceCommands?: boolean;
 }
 
 /**
@@ -54,7 +60,7 @@ export interface LabRequestDetailPanelProps {
  * cabecera (quién, en qué estado, para cuándo) y las acciones quedan siempre a la vista. En Detalles,
  * el avance y los datos van primero. Las columnas dependen del ancho del panel, no de la ventana.
  */
-export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, onChanged, isExpanded, onToggleExpanded, frameless = false }: LabRequestDetailPanelProps) {
+export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, onChanged, isExpanded, onToggleExpanded, frameless = false, voiceCommands = false }: LabRequestDetailPanelProps) {
   const t = useTranslations('LabRequestsPage.detail');
   const tPage = useTranslations('LabRequestsPage');
   const { toast } = useToast();
@@ -110,6 +116,7 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
     },
   );
   const busy = change.isPending;
+  const runChange = change.run;
 
   const isPipeline = detail?.status === 'pipeline';
   const isOpen = detail?.status === 'received' || detail?.status === 'clarification';
@@ -144,6 +151,24 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
     { id: 'files', icon: Paperclip, label: detail ? `${t('tabFiles')} (${fileCount})` : t('tabFiles') },
     { id: 'history', icon: Activity, label: t('sectionHistory') },
   ], [t, workOrderCount, fileCount, detail]);
+
+  // Lo mismo que los botones del pie y del menú, para cambiar el estado por voz.
+  const voiceTarget = React.useMemo<VoiceDetailTarget | null>(() => {
+    if (!detail) return null;
+    const blocked = hasMissing ? t('missingTitle') : undefined;
+    const actions: VoiceDetailAction[] = [];
+    const direct = (key: string, label: string, status: LabRequestStatus, disabledReason?: string) =>
+      actions.push({ key, label, mode: 'direct', disabledReason, run: async () => !!(await runChange(status)) });
+    if (isPipeline && canEdit) direct('receive', t('receive'), 'received');
+    if (isOpen && canEdit) actions.push({ key: 'clarify', label: t(isClarification ? 'clarifyEdit' : 'clarify'), mode: 'dialog', run: () => setClarifyOpen(true) });
+    if (isClarification && canEdit) direct('resolve', t('resolve'), 'received');
+    if (canValidate) direct('validate', t('validate'), 'validated', blocked);
+    if (canAssign) actions.push({ key: 'assign', label: t('assign'), mode: 'dialog', disabledReason: blocked, run: () => setAssignOpen(true) });
+    if (canReopen) direct('reopen', t('reopen'), 'received');
+    if (canCancel) actions.push({ key: 'cancel', label: t('cancelRequest'), mode: 'dialog', run: () => setCancelOpen(true) });
+    return { targetId: detail.id, title: detail.request_number, actions };
+  }, [detail, hasMissing, isPipeline, isOpen, isClarification, canEdit, canValidate, canAssign, canReopen, canCancel, t, runChange]);
+  useVoiceDetailActions(LAB_REQUEST_DETAIL_VOICE_DOMAIN, voiceTarget);
 
   const complete = canEdit && detail
     ? (missing: LabRequestMissing) => onEdit(detail, { step: labStepOfMissing(missing, detail.items.map((i) => i.id)), field: labFieldOfMissing(missing) })
@@ -181,6 +206,9 @@ export function LabRequestDetailPanel({ requestId, reloadKey, onClose, onEdit, o
             )}
           </div>
           <div className="flex flex-none items-center">
+            {voiceCommands && detail && (
+              <VoiceCommandButton compact helpId="lab-requests.btn.voice" hintKey="detail.labRequestHint" className="h-8 w-8 border-0 p-0 shadow-none" />
+            )}
             {canEdit && detail && (
               <Button data-help-id="lab-requests.btn.edit" variant="ghost" size="icon" className="h-8 w-8" aria-label={t('edit')} title={t('edit')} onClick={() => onEdit(detail)} disabled={busy}>
                 <Pencil className="h-4 w-4" />

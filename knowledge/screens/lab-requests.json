@@ -87,6 +87,10 @@
       "label": "Más acciones",
       "description": "Reabrir o cancelar la solicitud."
     },
+    "lab-requests.btn.voice": {
+      "label": "Voz",
+      "description": "Cambiar el estado de la solicitud abierta hablando: clic en el micrófono o mantener Ctrl+Espacio. Ejemplos: «marcala como recibida», «pedí aclaración», «validala», «asignala a producción», «reabrila», «cancelala», «¿qué puedo hacer?». Lo que cambia al toque se confirma diciendo «sí»; lo que tiene diálogo (aclaración, asignar, cancelar) lo abre para completarlo ahí. Solo en Chrome y Edge."
+    },
     "lab-requests.tab.details": {
       "label": "Pestaña Detalles",
       "description": "El avance y los datos del pedido, lo que falta para validar y los trabajos pedidos."
