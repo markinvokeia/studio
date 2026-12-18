@@ -1413,9 +1413,104 @@ export function matchDoctorByName(readName, doctors) {
     });
 }
 
+/** Distancia de edición (Levenshtein) entre dos palabras cortas. */
+export function editDistance(a, b) {
+    const s = String(a || '');
+    const t = String(b || '');
+    if (s === t) return 0;
+    let prev = Array.from({ length: t.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= s.length; i += 1) {
+        const cur = [i];
+        for (let j = 1; j <= t.length; j += 1) {
+            cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (s[i - 1] === t[j - 1] ? 0 : 1));
+        }
+        prev = cur;
+    }
+    return prev[t.length];
+}
+
+/** Errores de lectura tolerados en una palabra según su largo: ninguno hasta 3 letras, 1 hasta 7, 2 desde 8. */
+const typoAllowance = (word) => (word.length <= 3 ? 0 : word.length <= 7 ? 1 : 2);
+
+/**
+ * Como `matchDoctorByName`, pero si nadie coincide exacto tolera errores de lectura (una letra
+ * cambiada en "Menendes", "Rodrigues"...). `fuzzy` dice si hubo que tolerarlos: el vínculo se
+ * hace igual, pero con aviso para que alguien lo confirme.
+ *
+ * @returns {{ matches: Array<{id: string, name: string}>, fuzzy: boolean }}
+ */
+export function findDoctorByName(readName, doctors) {
+    const exact = matchDoctorByName(readName, doctors);
+    if (exact.length > 0) return { matches: exact, fuzzy: false };
+    const TITLES = new Set(['dr', 'dra', 'doctor', 'doctora', 'od', 'odont', 'lic', 'prof']);
+    const words = (value) => String(value || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .split(/[^a-z]+/).filter((w) => w && !TITLES.has(w));
+    const read = words(readName);
+    if (!read.some((w) => w.length >= 4)) return { matches: [], fuzzy: false };
+    const matches = (doctors || []).filter((d) => {
+        const available = words(d.name);
+        return read.every((w) => {
+            const at = available.findIndex((a) => (w.length === 1
+                ? a.startsWith(w)
+                : a === w || (a[0] === w[0] && editDistance(a, w) <= typoAllowance(w))));
+            if (at < 0) return false;
+            available.splice(at, 1);
+            return true;
+        });
+    });
+    return { matches, fuzzy: matches.length > 0 };
+}
+
+/**
+ * Pacientes posibles cuando el documento no encontró a nadie (no se leyó, se leyó mal o falta un
+ * dígito): entre `candidates` (los que trajo la base por teléfono o por nombre), los de nombre
+ * parecido. `strong` son los que además coinciden en el teléfono o tienen un documento a un dígito
+ * del leído: con uno solo se vincula (con aviso); si no, se nombran en el aviso.
+ *
+ * @param {{ name: string, document: string, phone: string }} read  Lo leído (documento normalizado).
+ * @param {Array<{id, name, identity_document, phone}>} candidates
+ * @returns {{ strong: Array, similar: Array }}
+ */
+export function findPatientCandidates(read, candidates) {
+    const readPhone = phoneDigits(read.phone).slice(-8);
+    const readDoc = normalizeDocument(read.document);
+    const seen = new Set();
+    const similar = [];
+    const strong = [];
+    for (const c of candidates || []) {
+        const id = String(c.id);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        if (!read.name || !similarNames(read.name, c.name)) continue;
+        similar.push(c);
+        const phones = [c.phone, c.alternative_phone].map((p) => phoneDigits(p).slice(-8)).filter((p) => p.length === 8);
+        const samePhone = readPhone.length === 8 && phones.includes(readPhone);
+        const doc = normalizeDocument(c.identity_document);
+        const nearDoc = readDoc.length >= 6 && doc.length >= 6
+            && Math.abs(doc.length - readDoc.length) <= 1 && editDistance(doc, readDoc) <= 1;
+        if (samePhone || nearDoc) strong.push(c);
+    }
+    return { strong, similar };
+}
+
+/**
+ * Palabras para que la base traiga candidatos (pacientes por nombre, derivantes por apellido): sin
+ * tildes, en minúscula, de 3 letras o más y sin títulos, unidas por espacios.
+ */
+export function lookupTokens(name) {
+    const TITLES = new Set(['dr', 'dra', 'doctor', 'doctora', 'od', 'odont', 'lic', 'prof', 'sr', 'sra']);
+    return Array.from(new Set(stripAccents(asText(name).toLowerCase())
+        .split(/[^a-z]+/)
+        .filter((w) => w.length >= 3 && !TITLES.has(w))))
+        .slice(0, 6)
+        .join(' ');
+}
+
 export function buildOrderPrefill(input) {
     const {
         extraction = null, extraction_error = null, catalog = [], options = [], doc_matches = [], doctors = [], config = {},
+        name_matches = [],
     } = input || {};
     if (extraction_error || !extraction || typeof extraction !== 'object') {
         return {
@@ -1470,7 +1565,12 @@ export function buildOrderPrefill(input) {
             { value: docRaw, source: p.document_source });
     }
     const matches = docValid ? (doc_matches || []).filter((u) => normalizeDocument(u.identity_document) === doc) : [];
-    const match = matches.length === 1 ? matches[0] : null;
+    // Sin nadie por documento: nombre parecido + teléfono o documento a un dígito.
+    const fallback = matches.length === 0
+        ? findPatientCandidates({ name: readName, document: doc, phone: asText(p.phone) }, name_matches)
+        : { strong: [], similar: [] };
+    const byFallback = fallback.strong.length === 1 ? fallback.strong[0] : null;
+    const match = matches.length === 1 ? matches[0] : byFallback;
     const patient = match
         ? {
             id: String(match.id),
@@ -1480,10 +1580,18 @@ export function buildOrderPrefill(input) {
             email: asText(match.email),
         }
         : { id: null, name: readName, document: docRaw, phone: asText(p.phone), email: '' };
-    if (match && readName && !similarNames(readName, match.name)) {
+    const namesOf = (list) => list.slice(0, 3).map((u) => [asText(u.name), asText(u.identity_document)].filter(Boolean).join(' · ')).join('; ');
+    if (byFallback) {
+        mark('warn', 'patient_match', 'patient.name', 'Paciente encontrado por nombre y teléfono o documento parecido: confirmá que es el correcto',
+            { value: readName || docRaw, source: p.name_source, detail: `Registrado como ${namesOf([byFallback])}` });
+    } else if (match && readName && !similarNames(readName, match.name)) {
         mark('warn', 'patient_match', 'patient.name', 'El nombre de la orden no coincide con el del paciente encontrado por documento', { value: readName, source: p.name_source });
     } else if (matches.length > 1) {
         mark('warn', 'patient_match', 'patient.name', 'El documento figura en más de un paciente: elegí el correcto', { value: docRaw, source: p.document_source });
+    } else if (!match && fallback.strong.length + fallback.similar.length > 0) {
+        const possible = fallback.strong.length > 0 ? fallback.strong : fallback.similar;
+        mark('warn', 'patient_match', 'patient.name', 'No hay un paciente con ese documento, pero hay pacientes con nombre parecido: elegí el correcto o registralo',
+            { value: readName || docRaw, source: p.name_source, detail: `Posibles: ${namesOf(possible)}` });
     } else if (!match && (readName || docValid)) {
         mark('warn', 'patient_match', 'patient.name', 'No hay un paciente registrado con ese documento: elegilo o registralo', { value: readName || docRaw, source: p.name_source });
     }
@@ -1491,11 +1599,14 @@ export function buildOrderPrefill(input) {
     // ---- Doctor: por nombre, entre los de la clínica ----
     const dr = extraction.doctor || {};
     const readDoctor = asText(dr.name);
-    const doctorMatches = readDoctor ? matchDoctorByName(readDoctor, doctors) : [];
+    const doctorFound = readDoctor ? findDoctorByName(readDoctor, doctors) : { matches: [], fuzzy: false };
+    const doctorMatches = doctorFound.matches;
     const doctor = doctorMatches.length === 1
         ? { id: String(doctorMatches[0].id), name: asText(doctorMatches[0].name) }
         : null;
-    if (readDoctor && doctorMatches.length > 1) {
+    if (doctor && doctorFound.fuzzy) {
+        mark('warn', 'doctor_match', 'doctor.name', `Se eligió a ${doctor.name} por nombre parecido: confirmá que es el correcto`, { value: readDoctor, source: dr.name_source });
+    } else if (readDoctor && doctorMatches.length > 1) {
         mark('warn', 'doctor_match', 'doctor.name', 'Hay más de un doctor con ese nombre: elegí el correcto', { value: readDoctor, source: dr.name_source });
     } else if (readDoctor && !doctor) {
         mark('warn', 'doctor_match', 'doctor.name', 'No hay un doctor registrado con ese nombre: elegilo o registralo', { value: readDoctor, source: dr.name_source });

@@ -2194,25 +2194,62 @@ SELECT ${CAN_IMPORT} AS allowed,
                                         WHERE key = 'study_order_import_error_confidence'), 0.5)
        ) AS config;`;
 
-/** Pacientes con el documento leído (normalizado: solo dígitos y letras). Vacío si no se leyó. */
+/**
+ * Pacientes y doctores para vincular lo leído en la orden.
+ *   doc_matches  pacientes con el documento leído (normalizado: solo dígitos y letras).
+ *   name_matches si el documento no alcanza: los del mismo teléfono (últimos 8 dígitos) o con al
+ *                menos dos palabras del nombre leído (en buildOrderPrefill se filtran por parecido).
+ *   doctors      los doctores de la clínica (roles medico/odontologo) y, de los derivantes (son
+ *                miles, script 191), solo los que tienen alguna palabra que empiece como las del
+ *                nombre leído del doctor (en buildOrderPrefill se comparan con tolerancia).
+ * Parámetros: documento, teléfono (8 dígitos o vacío), palabras del paciente y palabras del doctor
+ * (separadas por espacios, vacías si no se leyeron). Sin signos de parámetro en los comentarios:
+ * el nodo de Postgres los reemplaza también acá.
+ */
 export const EXTRACT_PATIENTS_SQL = `
--- $1 documento normalizado (vacío si no se pudo leer)
--- doc_matches: pacientes con ese documento. doctors: los doctores activos (rol medico), para
--- buscar por nombre al doctor de la orden (en buildOrderPrefill).
+WITH params AS (
+  SELECT $1::text AS doc, $2::text AS phone8,
+         array_remove(string_to_array(coalesce($3::text, ''), ' '), '') AS ptoks,
+         array_remove(string_to_array(coalesce($4::text, ''), ' '), '') AS dtoks
+), norm AS (
+  SELECT u.id, u.name, u.identity_document, u.phone_number, u.alternative_phone,
+         ' ' || lower(translate(coalesce(u.name, ''), 'ÁÉÍÓÚÜÑáéíóúüñ', 'AEIOUUNaeiouun')) AS nname
+    FROM public.users u
+   WHERE COALESCE(u.is_active, true)
+)
 SELECT (SELECT coalesce(json_agg(json_build_object(
                  'id', u.id::text, 'name', u.name, 'identity_document', u.identity_document,
                  'phone', u.phone_number, 'email', u.email)), '[]'::json)
-          FROM public.users u
-         WHERE $1 <> ''
+          FROM public.users u, params p
+         WHERE p.doc <> ''
            AND COALESCE(u.is_active, true)
-           AND regexp_replace(upper(coalesce(u.identity_document, '')), '[^0-9A-Z]', '', 'g') = $1) AS doc_matches,
+           AND regexp_replace(upper(coalesce(u.identity_document, '')), '[^0-9A-Z]', '', 'g') = p.doc) AS doc_matches,
+       (SELECT coalesce(json_agg(json_build_object(
+                 'id', m.id::text, 'name', m.name, 'identity_document', m.identity_document,
+                 'phone', m.phone_number, 'alternative_phone', m.alternative_phone)), '[]'::json)
+          FROM (SELECT n.*
+                  FROM norm n, params p
+                 WHERE (length(p.phone8) = 8
+                        AND (right(regexp_replace(coalesce(n.phone_number, ''), '[^0-9]', '', 'g'), 8) = p.phone8
+                          OR right(regexp_replace(coalesce(n.alternative_phone, ''), '[^0-9]', '', 'g'), 8) = p.phone8))
+                    OR (cardinality(p.ptoks) >= 2
+                        AND (SELECT count(*) FROM unnest(p.ptoks) t WHERE n.nname LIKE '% ' || t || '%') >= 2)
+                 ORDER BY (length(p.phone8) = 8
+                           AND (right(regexp_replace(coalesce(n.phone_number, ''), '[^0-9]', '', 'g'), 8) = p.phone8
+                             OR right(regexp_replace(coalesce(n.alternative_phone, ''), '[^0-9]', '', 'g'), 8) = p.phone8)) DESC,
+                          (SELECT count(*) FROM unnest(p.ptoks) t WHERE n.nname LIKE '% ' || t || '%') DESC
+                 LIMIT 25) m) AS name_matches,
        (SELECT coalesce(json_agg(json_build_object('id', d.id::text, 'name', d.name)), '[]'::json)
-          FROM (SELECT DISTINCT u.id, u.name
-                  FROM public.users u
-                  JOIN public.user_roles ur ON ur.user_id = u.id AND COALESCE(ur.is_active, true)
+          FROM (SELECT DISTINCT n.id, n.name
+                  FROM norm n
+                  JOIN public.user_roles ur ON ur.user_id = n.id AND COALESCE(ur.is_active, true)
                   JOIN public.roles r ON r.id = ur.role_id
-                 WHERE COALESCE(u.is_active, true)
-                   AND lower(r.name) IN ('medico', 'médico', 'doctor')) d) AS doctors;`;
+                  CROSS JOIN params p
+                 WHERE lower(trim(r.name)) IN ('medico', 'médico', 'doctor', 'odontologo', 'odontólogo')
+                    OR (lower(trim(r.name)) = 'derivante'
+                        AND EXISTS (SELECT 1 FROM unnest(p.dtoks) t
+                                     WHERE length(t) >= 4 AND n.nname LIKE '% ' || left(t, 3) || '%'))
+                 LIMIT 400) d) AS doctors;`;
 
 // ── Chatter (migración 132) ──────────────────────────────────────────────────
 

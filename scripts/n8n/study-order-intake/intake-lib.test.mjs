@@ -9,7 +9,7 @@ import {
     buildExtractionSchema, buildSystemPrompt, isValidCedulaUY, normalizeDocument,
     similarNames, validateExtraction, compareLateFiles, buildOrderDraft, collectFieldConfidence, buildReviewItems,
     validateImport, buildImportOrderPayload, sourceOf, normalizePhone,
-    buildOrderPrefill, buildPrefillExtractionSchema, buildPrefillSystemPrompt, matchDoctorByName,
+    buildOrderPrefill, buildPrefillExtractionSchema, buildPrefillSystemPrompt, matchDoctorByName, findDoctorByName, findPatientCandidates, lookupTokens,
 } from './intake-lib.mjs';
 
 // Un recorte del catálogo real (ids y códigos de ci-orden:*).
@@ -1174,4 +1174,43 @@ test('carga asistida: doctor no registrado o ambiguo → sin elegir y aviso para
     const many = runPrefill({ doctor: { name: 'N. Menendez', confidence: 0.95 } }, { doctors: DOCTORS });
     assert.equal(many.prefill.doctor, null);
     assert.match(many.marks.find((x) => x.field === 'doctor.name').label, /más de un doctor/);
+});
+
+test('doctor: una letra mal leída → se vincula con aviso; exacto sigue sin aviso', () => {
+    const fuzzy = findDoctorByName('Dr. Nicolas Menendes', DOCTORS);
+    assert.deepEqual(fuzzy.matches.map((d) => d.id), ['d2']);
+    assert.equal(fuzzy.fuzzy, true);
+    assert.equal(findDoctorByName('Ana Perez', DOCTORS).fuzzy, false);
+    // Palabras cortas no toleran errores.
+    assert.deepEqual(findDoctorByName('Ane', DOCTORS).matches, []);
+    const r = runPrefill({ doctor: { name: 'Carlos Rodrigues', confidence: 0.95 } });
+    assert.deepEqual(r.prefill.doctor, { id: 'd4', name: 'Carlos Rodríguez' });
+    assert.ok(markKeys(r).includes('warn|doctor_match|doctor.name'));
+});
+
+test('paciente sin documento coincidente: nombre parecido + mismo teléfono → se vincula con aviso', () => {
+    const r = runPrefill({}, {
+        name_matches: [{ id: 'u-7', name: 'Juan Gomez Pereira', identity_document: '99999999', phone: '+598 99 123 456' }],
+    });
+    // La extracción de prueba no trae teléfono: con solo el nombre no se vincula, se nombra.
+    assert.equal(r.prefill.patient.id, null);
+    const m = r.marks.find((x) => x.field === 'patient.name');
+    assert.match(m.detail, /Juan Gomez Pereira/);
+
+    const near = runPrefill({}, {
+        name_matches: [{ id: 'u-8', name: 'Juan Gómez', identity_document: '12345673' }],
+    });
+    assert.equal(near.prefill.patient.id, 'u-8');
+    assert.match(near.marks.find((x) => x.field === 'patient.name').label, /confirmá/);
+});
+
+test('findPatientCandidates: teléfono en cualquier formato, nombres distintos no cuentan', () => {
+    const c = findPatientCandidates({ name: 'Ana Pérez', document: '', phone: '099 123 456' }, [
+        { id: 'a', name: 'Ana Perez', phone: '+59899123456' },
+        { id: 'b', name: 'Pedro Silva', phone: '+59899123456' },
+        { id: 'c', name: 'Ana María Pérez', phone: null },
+    ]);
+    assert.deepEqual(c.strong.map((x) => x.id), ['a']);
+    assert.deepEqual(c.similar.map((x) => x.id), ['a', 'c']);
+    assert.equal(lookupTokens('Dra. Ana Pérez de León'), 'ana perez leon');
 });

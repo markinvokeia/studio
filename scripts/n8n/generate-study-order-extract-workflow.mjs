@@ -194,15 +194,24 @@ if (res.error) {
 }
 const raw = String((extraction && extraction.patient && extraction.patient.document) || '');
 const doc = raw.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+// Para buscar candidatos si el documento no alcanza: últimos 8 dígitos del teléfono y palabras
+// de los nombres (mismo criterio que lookupTokens de intake-lib).
+const TITLES = new Set(['dr', 'dra', 'doctor', 'doctora', 'od', 'odont', 'lic', 'prof', 'sr', 'sra']);
+const tokens = (v) => Array.from(new Set(String(v || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
+  .split(/[^a-z]+/).filter((w) => w.length >= 3 && !TITLES.has(w)))).slice(0, 6).join(' ');
+const phoneRaw = String((extraction && extraction.patient && extraction.patient.phone) || '').replace(/\\D/g, '');
+const phone8 = phoneRaw.length >= 8 ? phoneRaw.slice(-8) : '';
+const name_tokens = tokens(extraction && extraction.patient && extraction.patient.name);
+const doctor_tokens = tokens(extraction && extraction.doctor && extraction.doctor.name);
 return [{ json: {
-  extraction, extraction_error: error, doc,
+  extraction, extraction_error: error, doc, phone8, name_tokens, doctor_tokens,
   meta: { model: req.model, latency_ms: Date.now() - req.started_at, usage: res.usage || null,
           prompt_version: '${PROMPT_VERSION}', schema_version: '${SCHEMA_VERSION}' },
 } }];`,
 }, [x(7), 0]);
 link('Extract: Vision Request', 'Extract: Parse');
 
-pg('Extract: Lookup Patients', EXTRACT_PATIENTS_SQL, '={{ [ $json.doc ] }}', [x(8), 0]);
+pg('Extract: Lookup Patients', EXTRACT_PATIENTS_SQL, '={{ [ $json.doc, $json.phone8, $json.name_tokens, $json.doctor_tokens ] }}', [x(8), 0]);
 link('Extract: Parse', 'Extract: Lookup Patients');
 
 add('Extract: Build Prefill', 'n8n-nodes-base.code', 2, {
@@ -219,6 +228,7 @@ const result = buildOrderPrefill({
   options: ctx.options,
   doc_matches: lk.doc_matches || [],
   doctors: lk.doctors || [],
+  name_matches: lk.name_matches || [],
   config: ctx.config,
 });
 return [{ json: { ...result, meta: parsed.meta } }];`,

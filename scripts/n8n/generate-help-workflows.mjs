@@ -1015,6 +1015,36 @@ REGLAS
 FORMATO (todas las claves siempre):
 {"intent":"...","order_id":null,"stage_id":null,"move_kind":null,"effective_date":null,"due_date":null,"laboratory_id":null,"patient":null,"items":[],"work_description":null,"teeth":[],"is_urgent":false,"send":false,"notes":null,"urgent_change":null,"note_add":null,"filter":null,"draft_edit":null,"confidence":0.0}`;
 
+const STUDY_ORDER_VOICE_PROMPT = `Interpretás lo que dicta alguien de la clínica mientras carga o revisa una orden de estudios de imagen (radiografías, tomografías) en Invoke IA.
+Recibís una frase (puede venir con errores del reconocimiento de voz) que el intérprete local NO entendió, el catálogo del formulario y lo que está pendiente, y devolvés SOLO un objeto JSON, sin texto alrededor ni bloques de código.
+
+Traducís la frase a CAMBIOS del formulario, RESPUESTAS a preguntas pendientes y ACCIONES de revisión. Solo reformulás: nunca agregues estudios, piezas ni datos que no estén en la frase. Si no hay nada que se pueda expresar, todo vacío y confidence < 0.5.
+
+CAMBIOS (edits), solo con ids y códigos de las listas:
+- {"kind":"service","service_id":"...","on":true}: marcar (on true) o quitar (on false) un estudio. "corregí la panorámica por una periapical" = quitar uno y marcar el otro.
+- {"kind":"option","service_id":"...","code":"...","on":true}: opción de un estudio (OPCIONES DE ESTUDIO).
+- {"kind":"section_option","section":"...","code":"...","on":true}: opción de una sección (OPCIONES DE SECCIÓN).
+- {"kind":"teeth","section":"...","teeth":["36","37"],"mode":"add"}: piezas FDI de dos dígitos (11–48, 51–85) en una sección con odontograma; mode "add", "remove" o "set" (solo esas).
+- {"kind":"text","code":"...","value":"..."}: campo de texto (TEXTOS), con lo dictado.
+- {"kind":"notes","value":"..."}: indicaciones clínicas / observaciones generales.
+- {"kind":"delivery","code":"...","on":true}: forma de entrega (ENTREGA).
+- {"kind":"channel","channel":"..."}: canal por el que llegó la orden (CANALES).
+- {"kind":"sede","sede_id":"..."}: sede (SEDES).
+
+PERSONAS (people): si se nombra al paciente o al doctor, {"role":"patient"|"doctor","name":"...","document":"","phone":""} tal como se dijo (sin inventar apellidos; documento y teléfono solo dígitos). Nunca elijas a alguien de una lista: la pantalla lo busca.
+
+RESPUESTAS (answers): si la frase contesta una PREGUNTA PENDIENTE, {"question":N,"choice":M} con el número de pregunta y de opción (desde 0), o "choice":null para descartarla. Solo preguntas y opciones que estén en la lista.
+
+REVISIÓN (review): acciones sobre los PROBLEMAS A CORREGIR: {"action":"next"|"previous"|"confirm"|"discard"|"locate"|"summary","issue_id":null}. "confirm" = el dato leído está bien; "discard" = no aplica; "locate" = mostrarlo en la foto; "summary" = ir al resumen. issue_id = el id del problema si se nombró uno (de la lista), si no null (el que se está mirando). Guardar, confirmar o enviar la orden NO son acciones que puedas devolver.
+
+REGLAS
+1. Usá SOLO ids y códigos de las listas. Si algo no coincide con ninguno, dejalo afuera. Nunca inventes ids.
+2. Si se nombra un estudio con otro nombre (sinónimo, abreviatura, error de dictado), elegí el del catálogo que corresponda; si dudás entre dos, bajá confidence a 0.6 o menos.
+3. Las piezas van en la sección con odontograma del estudio nombrado o de la SECCIÓN ACTUAL.
+4. confidence entre 0 y 1: qué tan seguro estás. Si la frase es ambigua o no habla de la orden, confidence < 0.5 y todo vacío.
+
+FORMATO (todas las claves siempre): {"edits":[],"people":[],"answers":[],"review":[],"confidence":0.0}`;
+
 const PERIO_VOICE_PROMPT = `Interpretás lo que dicta un profesional mientras sondea un periodontograma en Invoke IA.
 Recibís una frase (puede venir con errores del reconocimiento de voz, en español o inglés) y el estado de la sonda, y devolvés SOLO un objeto JSON, sin texto alrededor ni bloques de código.
 
@@ -1182,6 +1212,119 @@ const VOICE_DOMAINS = {
   return result;
 }`,
   },
+  study_order: {
+    system: STUDY_ORDER_VOICE_PROMPT,
+    prepare: `(ctx) => {
+  const arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
+  const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const sections = arr(ctx.sections, 40).map(x => ({ code: str(x && x.code, 40), name: str(x && x.name, 80), teeth: x && x.teeth === true })).filter(x => x.code && x.name);
+  const services = arr(ctx.services, 400).map(x => ({ id: str(x && x.id, 40), name: str(x && x.name, 120), section: str(x && x.section, 40) })).filter(x => x.id && x.name);
+  const options = arr(ctx.options, 600).map(x => ({ code: str(x && x.code, 60), label: str(x && x.label, 100), service_id: str(x && x.service_id, 40), section: str(x && x.section, 40) })).filter(x => x.code && x.label);
+  const texts = arr(ctx.texts, 60).map(x => ({ code: str(x && x.code, 60), label: str(x && x.label, 100) })).filter(x => x.code && x.label);
+  const delivery = arr(ctx.delivery, 20).map(x => ({ code: str(x && x.code, 40), label: str(x && x.label, 80) })).filter(x => x.code && x.label);
+  const sedes = arr(ctx.sedes, 40).map(x => ({ id: str(x && x.id, 40), name: str(x && x.name, 80) })).filter(x => x.id && x.name);
+  const channels = arr(ctx.channels, 10).map(x => str(x, 30)).filter(Boolean);
+  const questions = arr(ctx.questions, 8).map(q => ({ heard: str(q && q.heard, 80), choices: arr(q && q.choices, 8).map(c => str(c, 120)) }));
+  const issues = arr(ctx.issues, 40).map(x => ({ id: str(x && x.id, 60), label: str(x && x.label, 160) })).filter(x => x.id && x.label);
+  const selected = arr(ctx.selected, 100).map(x => str(x, 40));
+  const optionLine = o => '- ' + o.code + ': ' + o.label + (o.service_id ? ' (estudio ' + o.service_id + ')' : '');
+  const lines = [
+    '',
+    'SECCIONES (code: nombre):',
+    ...sections.map(x => '- ' + x.code + ': ' + x.name + (x.teeth ? ' [odontograma]' : '')),
+    '',
+    'ESTUDIOS (id: nombre [sección]):',
+    ...services.map(x => '- ' + x.id + ': ' + x.name + ' [' + x.section + ']'),
+    '',
+    'OPCIONES DE ESTUDIO:',
+    ...options.filter(o => o.service_id).map(optionLine),
+    '',
+    'OPCIONES DE SECCIÓN (code: nombre [sección]):',
+    ...options.filter(o => !o.service_id && o.section).map(o => '- ' + o.code + ': ' + o.label + ' [' + o.section + ']'),
+    '',
+    'TEXTOS:', ...texts.map(x => '- ' + x.code + ': ' + x.label),
+    'ENTREGA:', ...delivery.map(x => '- ' + x.code + ': ' + x.label),
+    'SEDES:', ...sedes.map(x => '- ' + x.id + ': ' + x.name),
+    'CANALES: ' + (channels.join(', ') || '(no se elige)'),
+    '',
+    'ESTUDIOS YA MARCADOS: ' + (selected.join(', ') || '(ninguno)'),
+    'SECCIÓN ACTUAL: ' + (str(ctx.current_section, 40) || '(ninguna)'),
+    '',
+    'PREGUNTAS PENDIENTES:',
+    ...(questions.length ? questions.map((q, i) => '- ' + i + ': "' + q.heard + '" → ' + q.choices.map((c, j) => j + ') ' + c).join(' | ')) : ['(ninguna)']),
+    '',
+    'PROBLEMAS A CORREGIR (id: qué) — mirando ahora: ' + (str(ctx.focused_issue, 60) || '(ninguno)'),
+    ...(issues.length ? issues.map(x => '- ' + x.id + ': ' + x.label) : ['(ninguno)']),
+  ];
+  return {
+    lines,
+    meta: {
+      sections: sections.map(x => x.code), teethSections: sections.filter(x => x.teeth).map(x => x.code),
+      services: services.map(x => x.id), options: options.map(o => ({ code: o.code, service_id: o.service_id, section: o.section })),
+      texts: texts.map(x => x.code), delivery: delivery.map(x => x.code), sedes: sedes.map(x => x.id), channels,
+      questions: questions.map(q => q.choices.length), issues: issues.map(x => x.id),
+    },
+  };
+}`,
+    validate: `(p, meta) => {
+  const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const has = (list, v) => list.includes(String(v));
+  const TOOTH = /^(1[1-8]|2[1-8]|3[1-8]|4[1-8]|5[1-5]|6[1-5]|7[1-5]|8[1-5])$/;
+  const edit = e => {
+    if (!e || typeof e !== 'object') return null;
+    const on = e.on !== false;
+    switch (e.kind) {
+      case 'service': return has(meta.services, e.service_id) ? { kind: 'service', service_id: String(e.service_id), on } : null;
+      case 'option': {
+        const o = meta.options.find(x => x.code === String(e.code) && x.service_id && x.service_id === String(e.service_id));
+        return o ? { kind: 'option', service_id: o.service_id, code: o.code, on } : null;
+      }
+      case 'section_option': {
+        const o = meta.options.find(x => x.code === String(e.code) && !x.service_id && x.section === String(e.section));
+        return o ? { kind: 'section_option', section: o.section, code: o.code, on } : null;
+      }
+      case 'teeth': {
+        if (!has(meta.teethSections, e.section)) return null;
+        const teeth = [...new Set((Array.isArray(e.teeth) ? e.teeth : []).map(t => String(t).replace(/[^0-9]/g, '')).filter(t => TOOTH.test(t)))].slice(0, 52);
+        const mode = ['add', 'remove', 'set'].includes(e.mode) ? e.mode : 'add';
+        return teeth.length ? { kind: 'teeth', section: String(e.section), teeth, mode } : null;
+      }
+      case 'text': { const value = str(e.value, 500); return has(meta.texts, e.code) && value ? { kind: 'text', code: String(e.code), value } : null; }
+      case 'notes': { const value = str(e.value, 1000); return value ? { kind: 'notes', value } : null; }
+      case 'delivery': return has(meta.delivery, e.code) ? { kind: 'delivery', code: String(e.code), on } : null;
+      case 'channel': return has(meta.channels, e.channel) ? { kind: 'channel', channel: String(e.channel) } : null;
+      case 'sede': return has(meta.sedes, e.sede_id) ? { kind: 'sede', sede_id: String(e.sede_id) } : null;
+      default: return null;
+    }
+  };
+  const person = x => {
+    if (!x || typeof x !== 'object' || !['patient', 'doctor'].includes(x.role)) return null;
+    const out = { role: x.role, name: str(x.name, 120), document: str(x.document, 20).replace(/[^0-9A-Za-z]/g, ''), phone: str(x.phone, 20).replace(/[^0-9]/g, '') };
+    return out.name || out.document || out.phone ? out : null;
+  };
+  const answer = a => {
+    if (!a || typeof a !== 'object') return null;
+    const q = Number(a.question);
+    if (!Number.isInteger(q) || q < 0 || q >= meta.questions.length) return null;
+    if (a.choice === null) return { question: q, choice: null };
+    const c = Number(a.choice);
+    return Number.isInteger(c) && c >= 0 && c < meta.questions[q] ? { question: q, choice: c } : null;
+  };
+  const review = r => {
+    if (!r || typeof r !== 'object' || !['next', 'previous', 'confirm', 'discard', 'locate', 'summary'].includes(r.action)) return null;
+    return { action: r.action, issue_id: r.issue_id != null && has(meta.issues, r.issue_id) ? String(r.issue_id) : null };
+  };
+  const list = (v, n, fn) => (Array.isArray(v) ? v : []).slice(0, n).map(fn).filter(Boolean);
+  const confidence = Number(p.confidence);
+  return {
+    edits: list(p.edits, 30, edit),
+    people: list(p.people, 2, person),
+    answers: list(p.answers, 8, answer),
+    review: list(p.review, 3, review),
+    confidence: Number.isFinite(confidence) ? Math.min(1, Math.max(0, confidence)) : 0,
+  };
+}`,
+  },
   perio: {
     system: PERIO_VOICE_PROMPT,
     prepare: `(ctx) => {
@@ -1275,6 +1418,17 @@ MÓDULOS (domain):
               confidence }
   intent: lab_order.move | create | open | update | status | list | edit | draft_edit | unknown
   Ids y fechas validados contra la lista cerrada que mandó el frontend (que además revalida).
+- study_order (dictado de una orden de estudios: lo que el motor local no entendió)
+  context = { sections: [{ code, name, teeth }], services: [{ id, name, section }],
+              options: [{ code, label, service_id, section }], texts, delivery: [{ code, label }],
+              sedes: [{ id, name }], channels, selected: [service ids], current_section,
+              questions: [{ heard, choices: [labels] }]  (preguntas del dictado sin contestar, sin personas),
+              issues: [{ id, label }], focused_issue }  (problemas de la lectura; sin datos del paciente)
+  result  = { edits: [service | option | section_option | teeth | text | notes | delivery | channel | sede],
+              people: [{ role, name, document, phone }], answers: [{ question, choice }],
+              review: [{ action: next|previous|confirm|discard|locate|summary, issue_id }], confidence }
+  Ids validados contra el catálogo mandado. El frontend pide confirmar los cambios antes de aplicarlos;
+  guardar, confirmar o enviar la orden nunca vienen de la IA.
 - perio (dictado del periodontograma, cuando el intérprete local no entendió la frase)
   context = { pass: 'ps'|'mg'|'fm', line: 'value'|'bop'|'sup'|'plaque',
               cursor: { tooth, side: 'v'|'i', site: 'distal'|'center'|'mesial' } | null, fm_tooth,
