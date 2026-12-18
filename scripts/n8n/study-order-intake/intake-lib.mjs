@@ -58,6 +58,13 @@ const nameTokens = (s) =>
         .split(/\s+/)
         .filter((t) => t.length > 1);
 
+/** El mismo nombre completo (al menos nombre y apellido), sin importar tildes, mayúsculas ni el orden. */
+export function sameFullName(a, b) {
+    const ta = nameTokens(a).sort();
+    const tb = nameTokens(b).sort();
+    return ta.length >= 2 && ta.join(' ') === tb.join(' ');
+}
+
 /** Dos nombres "se parecen" si comparten al menos el 60 % de los tokens del más corto. */
 export function similarNames(a, b) {
     const ta = new Set(nameTokens(a));
@@ -1570,7 +1577,13 @@ export function buildOrderPrefill(input) {
         ? findPatientCandidates({ name: readName, document: doc, phone: asText(p.phone) }, name_matches)
         : { strong: [], similar: [] };
     const byFallback = fallback.strong.length === 1 ? fallback.strong[0] : null;
-    const match = matches.length === 1 ? matches[0] : byFallback;
+    // Sin documento ni teléfono que lo confirmen: el único paciente que se llama exactamente así,
+    // siempre que el documento no lo contradiga (no se leyó uno válido, o el paciente no tiene).
+    const sameName = matches.length === 0 && !byFallback && fallback.strong.length === 0
+        ? fallback.similar.filter((c) => sameFullName(readName, c.name))
+        : [];
+    const byName = sameName.length === 1 && (!docValid || !normalizeDocument(sameName[0].identity_document)) ? sameName[0] : null;
+    const match = matches.length === 1 ? matches[0] : byFallback || byName;
     const patient = match
         ? {
             id: String(match.id),
@@ -1584,6 +1597,9 @@ export function buildOrderPrefill(input) {
     if (byFallback) {
         mark('warn', 'patient_match', 'patient.name', 'Paciente encontrado por nombre y teléfono o documento parecido: confirmá que es el correcto',
             { value: readName || docRaw, source: p.name_source, detail: `Registrado como ${namesOf([byFallback])}` });
+    } else if (byName) {
+        mark('warn', 'patient_match', 'patient.name', 'Paciente encontrado solo por el nombre: confirmá que es el correcto',
+            { value: readName, source: p.name_source, detail: `Registrado como ${namesOf([byName])}` });
     } else if (match && readName && !similarNames(readName, match.name)) {
         mark('warn', 'patient_match', 'patient.name', 'El nombre de la orden no coincide con el del paciente encontrado por documento', { value: readName, source: p.name_source });
     } else if (matches.length > 1) {

@@ -193,7 +193,8 @@ export function DoctorSelector(props: DoctorSelectorProps) {
                                 {doctors.map((doctor) => {
                                     const isChecked = props.multiple ? values.includes(doctor.id) : value === doctor.id;
                                     return (
-                                        <CommandItem key={doctor.id} value={doctor.name} onSelect={() => handleSelect(doctor)}>
+                                        // Único por doctor: con el nombre solo, dos homónimos se resaltan juntos.
+                                        <CommandItem key={doctor.id} value={`${doctor.name} ${doctor.id}`} onSelect={() => handleSelect(doctor)}>
                                             <Check className={cn('mr-2 h-4 w-4', isChecked ? 'opacity-100' : 'opacity-0')} />
                                             <span className="truncate">{doctor.name}</span>
                                         </CommandItem>

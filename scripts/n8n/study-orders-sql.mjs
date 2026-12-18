@@ -2237,7 +2237,10 @@ SELECT (SELECT coalesce(json_agg(json_build_object(
                  ORDER BY (length(p.phone8) = 8
                            AND (right(regexp_replace(coalesce(n.phone_number, ''), '[^0-9]', '', 'g'), 8) = p.phone8
                              OR right(regexp_replace(coalesce(n.alternative_phone, ''), '[^0-9]', '', 'g'), 8) = p.phone8)) DESC,
-                          (SELECT count(*) FROM unnest(p.ptoks) t WHERE n.nname LIKE '% ' || t || '%') DESC
+                          (SELECT count(*) FROM unnest(p.ptoks) t WHERE n.nname LIKE '% ' || t || '%') DESC,
+                          -- Los de tantas palabras como lo leído primero: un homónimo exacto no queda
+                          -- afuera del límite detrás de nombres más largos (se vincularía al otro).
+                          abs(cardinality(regexp_split_to_array(btrim(n.nname), '[[:space:]]+')) - cardinality(p.ptoks))
                  LIMIT 25) m) AS name_matches,
        (SELECT coalesce(json_agg(json_build_object('id', d.id::text, 'name', d.name)), '[]'::json)
           FROM (SELECT DISTINCT n.id, n.name

@@ -343,7 +343,8 @@ export function UserSelector({
                                         {users.map(user => (
                                             <CommandItem
                                                 key={user.id}
-                                                value={user.name}
+                                                // Único por persona: con el nombre solo, dos homónimos se resaltan juntos.
+                                                value={`${user.name} ${user.id}`}
                                                 onSelect={() => handleSelect(user)}
                                             >
                                                 <Check className={cn('mr-2 h-4 w-4', value === user.id ? 'opacity-100' : 'opacity-0')} />

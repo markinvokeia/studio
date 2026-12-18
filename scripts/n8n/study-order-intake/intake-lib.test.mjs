@@ -9,7 +9,7 @@ import {
     buildExtractionSchema, buildSystemPrompt, isValidCedulaUY, normalizeDocument,
     similarNames, validateExtraction, compareLateFiles, buildOrderDraft, collectFieldConfidence, buildReviewItems,
     validateImport, buildImportOrderPayload, sourceOf, normalizePhone,
-    buildOrderPrefill, buildPrefillExtractionSchema, buildPrefillSystemPrompt, matchDoctorByName, findDoctorByName, findPatientCandidates, lookupTokens,
+    buildOrderPrefill, buildPrefillExtractionSchema, buildPrefillSystemPrompt, matchDoctorByName, findDoctorByName, findPatientCandidates, lookupTokens, sameFullName,
 } from './intake-lib.mjs';
 
 // Un recorte del catálogo real (ids y códigos de ci-orden:*).
@@ -1202,6 +1202,35 @@ test('paciente sin documento coincidente: nombre parecido + mismo teléfono → 
     });
     assert.equal(near.prefill.patient.id, 'u-8');
     assert.match(near.marks.find((x) => x.field === 'patient.name').label, /confirmá/);
+});
+
+test('paciente solo por el nombre: el único que se llama exactamente así → se vincula con aviso', () => {
+    const noDoc = { patient: { name: 'Juan Gómez', document: null, document_type: null, phone: null, confidence: 0.95 } };
+    // Sin documento en la orden: el único Juan Gómez de la base (aunque tenga cédula).
+    const r = runPrefill(noDoc, { name_matches: [{ id: 'u-1', name: 'GOMEZ Juan', identity_document: '12345672' }] });
+    assert.equal(r.prefill.patient.id, 'u-1');
+    const m = r.marks.find((x) => x.field === 'patient.name');
+    assert.equal(m.level, 'warn');
+    assert.match(m.label, /solo por el nombre/);
+    assert.match(m.detail, /GOMEZ Juan/);
+
+    // Con la cédula leída que no está en la base: solo si el paciente no tiene documento.
+    const withoutDoc = runPrefill({}, { name_matches: [{ id: 'u-2', name: 'Juan Gomez', identity_document: null }] });
+    assert.equal(withoutDoc.prefill.patient.id, 'u-2');
+    const otherDoc = runPrefill({}, { name_matches: [{ id: 'u-3', name: 'Juan Gomez', identity_document: '45678905' }] });
+    assert.equal(otherDoc.prefill.patient.id, null);
+
+    // Dos con el mismo nombre, o solo parecido: se elige a mano.
+    const twins = runPrefill(noDoc, { name_matches: [{ id: 'a', name: 'Juan Gómez' }, { id: 'b', name: 'Juan Gomez' }] });
+    assert.equal(twins.prefill.patient.id, null);
+    const longer = runPrefill(noDoc, { name_matches: [{ id: 'c', name: 'Juan Gómez Pereira' }] });
+    assert.equal(longer.prefill.patient.id, null);
+});
+
+test('sameFullName: tildes, mayúsculas y orden no importan; un nombre solo no alcanza', () => {
+    assert.equal(sameFullName('Juan Gómez', 'GOMEZ juan'), true);
+    assert.equal(sameFullName('Juan Gómez', 'Juan Gómez Pereira'), false);
+    assert.equal(sameFullName('Juan', 'juan'), false);
 });
 
 test('findPatientCandidates: teléfono en cualquier formato, nombres distintos no cuentan', () => {

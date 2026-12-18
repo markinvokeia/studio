@@ -1775,7 +1775,7 @@ export function AppointmentFormDialog({
                                                             {t('createDialog.none')}
                                                         </CommandItem>
                                                         {filteredDoctors.map(doctor => (
-                                                            <CommandItem key={doctor.id} value={doctor.name} onSelect={() => {
+                                                            <CommandItem key={doctor.id} value={`${doctor.name} ${doctor.id}`} onSelect={() => {
                                                                 const defaultCalendar = doctor.calendar_source_id
                                                                     ? calendars.find(c => String(c.id) === String(doctor.calendar_source_id)) ?? null
                                                                     : null;
