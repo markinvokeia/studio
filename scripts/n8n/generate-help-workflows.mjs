@@ -1045,6 +1045,47 @@ REGLAS
 
 FORMATO (todas las claves siempre): {"edits":[],"people":[],"answers":[],"review":[],"confidence":0.0}`;
 
+const LAB_REQUEST_VOICE_PROMPT = `Interpretás lo que dicta alguien mientras carga una solicitud de pedido para un laboratorio dental (coronas, guías, modelos, placas) en Invoke IA.
+Recibís una frase (puede venir con errores del reconocimiento de voz) que el intérprete local NO entendió, el catálogo de productos, los trabajos ya cargados y las preguntas pendientes, y devolvés SOLO un objeto JSON, sin texto alrededor ni bloques de código.
+
+Una solicitud tiene datos del pedido (odontólogo, paciente, sede, canal, convenio, fecha requerida, notas internas) y uno o más TRABAJOS; cada trabajo es un producto con sus especificaciones, piezas, cantidad, origen, indicaciones y fecha de entrega.
+
+Traducís la frase a CAMBIOS, RESPUESTAS a preguntas pendientes y COMANDOS de navegación. Solo reformulás: nunca agregues productos, piezas ni datos que no estén en la frase. Si no hay nada que se pueda expresar, todo vacío y confidence < 0.5.
+
+TRABAJOS: "item" es el número del trabajo (1, 2…) de TRABAJOS CARGADOS, los que agregás en la misma respuesta siguen la numeración, o null para el TRABAJO ACTUAL.
+
+CAMBIOS (edits), solo con ids y códigos de las listas:
+- {"kind":"add_item","product_id":12}: agregar un trabajo (product_id o null). Sigue la numeración: con 2 cargados, el agregado es el 3.
+- {"kind":"product","item":1,"product_id":12}: poner o cambiar el producto de un trabajo.
+- {"kind":"option","item":1,"code":"material","option":"zirconio","on":true}: elegir una opción de una especificación de selección (code y option de ESPECIFICACIONES; solo especificaciones del producto de ese trabajo y opciones permitidas). on false = quitarla (solo en selección múltiple).
+- {"kind":"spec_value","item":1,"code":"...","value":...}: especificación numérica (número), de texto (lo dictado) o de fecha (YYYY-MM-DD).
+- {"kind":"teeth","item":1,"teeth":["36","37"],"mode":"add"}: piezas FDI de dos dígitos (11–48, 51–85), solo si el producto lleva piezas; mode "add", "remove" o "set".
+- {"kind":"quantity","item":1,"value":2}
+- {"kind":"origin","item":1,"origin":"new"|"repeat"|"reprint"}: trabajo nuevo, repetición o reimpresión.
+- {"kind":"indications","item":1,"value":"..."}: indicaciones del trabajo, con lo dictado.
+- {"kind":"due_date","item":1,"value":"YYYY-MM-DD"}: fecha de entrega del trabajo.
+- {"kind":"required_date","value":"YYYY-MM-DD"}: fecha en que la clínica lo necesita.
+- {"kind":"sede","sede":"..."}: sede donde se recibe (id de SEDES).
+- {"kind":"channel","channel":"..."}: canal por el que llegó (CANALES).
+- {"kind":"agreement","agreement_id":"..."}: convenio (id de CONVENIOS, o "" = sin convenio).
+- {"kind":"notes","value":"..."}: notas internas del pedido.
+Quitar un trabajo, guardar o validar la solicitud NO son cambios que puedas devolver.
+
+PERSONAS (people): si se nombra al paciente o al odontólogo, {"role":"patient"|"doctor","name":"...","document":"","phone":""} tal como se dijo (sin inventar apellidos; documento y teléfono solo dígitos). Nunca elijas a alguien: la pantalla lo busca.
+
+RESPUESTAS (answers): si la frase contesta una PREGUNTA PENDIENTE, {"question":N,"choice":M} (desde 0), o "choice":null para descartarla. Solo preguntas y opciones de la lista.
+
+COMANDOS (commands), como mucho uno: {"kind":"next"} / {"kind":"previous"} (paso siguiente o anterior), {"kind":"step","step":"order"|"items"|"review"}, {"kind":"item","number":2} (ir a un trabajo), {"kind":"missing"} (qué falta completar).
+
+REGLAS
+1. Usá SOLO ids y códigos de las listas. Si algo no coincide con ninguno, dejalo afuera. Nunca inventes ids.
+2. Un producto o una opción dichos con otro nombre (sinónimo, abreviatura, jerga, error de dictado: "emax" = disilicato de litio, "placa de descanso" = DAM), elegí el del catálogo; si dudás entre dos, bajá confidence a 0.6 o menos.
+3. Si se nombra un producto distinto del que tiene el trabajo actual sin decir que se cambia, es un trabajo nuevo (add_item).
+4. Fechas relativas ("el viernes", "en una semana") contra FECHA DE HOY.
+5. confidence entre 0 y 1: qué tan seguro estás. Si la frase es ambigua o no habla de la solicitud, confidence < 0.5 y todo vacío.
+
+FORMATO (todas las claves siempre): {"edits":[],"people":[],"answers":[],"commands":[],"confidence":0.0}`;
+
 const PERIO_VOICE_PROMPT = `Interpretás lo que dicta un profesional mientras sondea un periodontograma en Invoke IA.
 Recibís una frase (puede venir con errores del reconocimiento de voz, en español o inglés) y el estado de la sonda, y devolvés SOLO un objeto JSON, sin texto alrededor ni bloques de código.
 
@@ -1325,6 +1366,173 @@ const VOICE_DOMAINS = {
   };
 }`,
   },
+  lab_request: {
+    system: LAB_REQUEST_VOICE_PROMPT,
+    prepare: `(ctx) => {
+  const arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
+  const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const attributes = arr(ctx.attributes, 120).map(a => ({
+    code: str(a && a.code, 60), label: str(a && a.label, 80), type: str(a && a.type, 20), unit: str(a && a.unit, 20),
+    options: arr(a && a.options, 60).map(o => ({ code: str(o && o.code, 60), label: str(o && o.label, 80) })).filter(o => o.code && o.label),
+  })).filter(a => a.code && a.label && ['select', 'multiselect', 'number', 'text', 'date'].includes(a.type));
+  const known = new Set(attributes.map(a => a.code));
+  const products = arr(ctx.products, 200).map(p => ({
+    id: Number(p && p.id), name: str(p && p.name, 120), family: str(p && p.family, 80), teeth: !!(p && p.teeth),
+    attributes: arr(p && p.attributes, 40).map(a => ({ code: str(a && a.code, 60), allowed: Array.isArray(a && a.allowed) ? a.allowed.slice(0, 60).map(x => str(x, 60)) : null })).filter(a => known.has(a.code)),
+  })).filter(p => Number.isInteger(p.id) && p.name);
+  const items = arr(ctx.items, 30).map((x, i) => ({
+    number: i + 1, product_id: x && x.product_id != null ? Number(x.product_id) : null,
+    specs: x && x.specs && typeof x.specs === 'object' ? x.specs : {}, teeth: arr(x && x.teeth, 52).map(t => str(t, 4)),
+    origin: str(x && x.origin, 20), quantity: Number(x && x.quantity) || 1,
+  }));
+  const sedes = arr(ctx.sedes, 40).map(x => ({ id: str(x && x.id, 40), name: str(x && x.name, 80) })).filter(x => x.id && x.name);
+  const agreements = arr(ctx.agreements, 60).map(x => ({ id: str(x && x.id, 40), name: str(x && x.name, 80) })).filter(x => x.id && x.name);
+  const channels = arr(ctx.channels, 10).map(x => str(x, 30)).filter(Boolean);
+  const questions = arr(ctx.questions, 8).map(q => ({ heard: str(q && q.heard, 80), choices: arr(q && q.choices, 8).map(c => str(c, 120)) }));
+  const active = Number(ctx.active_item);
+  const productName = id => (products.find(p => p.id === id) || {}).name || '(sin producto)';
+  const specText = specs => Object.entries(specs).slice(0, 20).map(([k, v]) => k + '=' + JSON.stringify(v).slice(0, 60)).join(', ');
+  const lines = [
+    '',
+    'ESPECIFICACIONES (code: nombre [tipo] → opciones code=nombre):',
+    ...attributes.map(a => '- ' + a.code + ': ' + a.label + ' [' + a.type + (a.unit ? ', ' + a.unit : '') + ']' + (a.options.length ? ' → ' + a.options.map(o => o.code + '=' + o.label).join(' | ') : '')),
+    '',
+    'PRODUCTOS (id: nombre [familia] {piezas} → especificaciones; entre paréntesis, opciones permitidas si se limitan):',
+    ...products.map(p => '- ' + p.id + ': ' + p.name + ' [' + p.family + ']' + (p.teeth ? ' {piezas}' : '') + (p.attributes.length ? ' → ' + p.attributes.map(a => a.code + (a.allowed ? '(' + a.allowed.join(',') + ')' : '')).join(', ') : '')),
+    '',
+    'TRABAJOS CARGADOS:',
+    ...(items.length ? items.map(x => '- ' + x.number + ': ' + productName(x.product_id) + (x.product_id != null ? ' (id ' + x.product_id + ')' : '') + '; especificaciones: ' + (specText(x.specs) || '-') + '; piezas: ' + (x.teeth.join(',') || '-') + '; cantidad ' + x.quantity + '; origen ' + (x.origin || '-')) : ['(ninguno)']),
+    'TRABAJO ACTUAL: ' + (Number.isInteger(active) && active >= 1 && active <= items.length ? active : '(ninguno: se está en el pedido o la revisión)'),
+    '',
+    'SEDES:', ...sedes.map(x => '- ' + x.id + ': ' + x.name),
+    'CANALES: ' + (channels.join(', ') || '(no se elige)'),
+    'CONVENIOS:', ...(agreements.length ? agreements.map(x => '- ' + x.id + ': ' + x.name) : ['(ninguno)']),
+    '',
+    'PREGUNTAS PENDIENTES:',
+    ...(questions.length ? questions.map((q, i) => '- ' + i + ': "' + q.heard + '" → ' + q.choices.map((c, j) => j + ') ' + c).join(' | ')) : ['(ninguna)']),
+  ];
+  return {
+    lines,
+    meta: {
+      attributes: attributes.map(a => ({ code: a.code, type: a.type, options: a.options.map(o => o.code) })),
+      products: products.map(p => ({ id: p.id, teeth: p.teeth, attributes: p.attributes })),
+      items: items.map(x => x.product_id), sedes: sedes.map(x => x.id), agreements: agreements.map(x => x.id), channels,
+      questions: questions.map(q => q.choices.length),
+    },
+  };
+}`,
+    validate: `(p, meta) => {
+  const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const TOOTH = /^(1[1-8]|2[1-8]|3[1-8]|4[1-8]|5[1-5]|6[1-5]|7[1-5]|8[1-5])$/;
+  const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+  const product = id => meta.products.find(x => x.id === Number(id));
+  // El producto de cada trabajo, también los que agrega esta respuesta ("new" = el último agregado).
+  const itemProducts = meta.items.slice();
+  let added = null;
+  const itemOf = v => {
+    if (v === 'new') return added;
+    if (v == null || v === '') return 'current';
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 1 && n <= itemProducts.length ? n : null;
+  };
+  // Los trabajos que agrega la misma respuesta siguen la numeración (cargados + 1, + 2…).
+  const out = item => (item === 'current' ? null : item);
+  const productOf = item => (item === 'current' ? undefined : product(itemProducts[item - 1]));
+  const spec = (item, code) => {
+    const attr = meta.attributes.find(a => a.code === String(code));
+    if (!attr) return null;
+    const prod = productOf(item);
+    if (prod === undefined) return { attr, cfg: null };
+    const cfg = prod && prod.attributes.find(a => a.code === attr.code);
+    return cfg ? { attr, cfg } : null;
+  };
+  const edit = e => {
+    if (!e || typeof e !== 'object') return null;
+    if (e.kind === 'add_item') {
+      const prod = e.product_id == null ? null : product(e.product_id);
+      if (e.product_id != null && !prod) return null;
+      itemProducts.push(prod ? prod.id : null);
+      added = itemProducts.length;
+      return { kind: 'add_item', product_id: prod ? prod.id : null };
+    }
+    if (['required_date', 'sede', 'channel', 'agreement', 'notes'].includes(e.kind)) {
+      switch (e.kind) {
+        case 'required_date': return DATE.test(str(e.value, 10)) ? { kind: 'required_date', value: str(e.value, 10) } : null;
+        case 'sede': return meta.sedes.includes(str(e.sede, 40)) ? { kind: 'sede', sede: str(e.sede, 40) } : null;
+        case 'channel': return meta.channels.includes(str(e.channel, 30)) ? { kind: 'channel', channel: str(e.channel, 30) } : null;
+        case 'agreement': { const id = str(e.agreement_id, 40); return id === '' || meta.agreements.includes(id) ? { kind: 'agreement', agreement_id: id } : null; }
+        default: { const value = str(e.value, 1000); return value ? { kind: 'notes', value } : null; }
+      }
+    }
+    const item = itemOf(e.item);
+    if (item === null) return null;
+    switch (e.kind) {
+      case 'product': {
+        const prod = product(e.product_id);
+        if (!prod || item === 'current') return prod ? { kind: 'product', item: null, product_id: prod.id } : null;
+        itemProducts[item - 1] = prod.id;
+        return { kind: 'product', item, product_id: prod.id };
+      }
+      case 'option': {
+        const found = spec(item, e.code);
+        const option = str(e.option, 60);
+        if (!found || !['select', 'multiselect'].includes(found.attr.type) || !found.attr.options.includes(option)) return null;
+        if (found.cfg && found.cfg.allowed && !found.cfg.allowed.includes(option)) return null;
+        return { kind: 'option', item: out(item), code: found.attr.code, option, on: e.on !== false };
+      }
+      case 'spec_value': {
+        const found = spec(item, e.code);
+        if (!found) return null;
+        if (found.attr.type === 'number') { const n = Number(e.value); return Number.isFinite(n) ? { kind: 'spec_value', item: out(item), code: found.attr.code, value: n } : null; }
+        const value = str(e.value, 200);
+        if (found.attr.type === 'date') return DATE.test(value) ? { kind: 'spec_value', item: out(item), code: found.attr.code, value } : null;
+        return found.attr.type === 'text' && value ? { kind: 'spec_value', item: out(item), code: found.attr.code, value } : null;
+      }
+      case 'teeth': {
+        const prod = productOf(item);
+        if (prod !== undefined && !(prod && prod.teeth)) return null;
+        const teeth = [...new Set((Array.isArray(e.teeth) ? e.teeth : []).map(t => String(t).replace(/[^0-9]/g, '')).filter(t => TOOTH.test(t)))].slice(0, 52);
+        const mode = ['add', 'remove', 'set'].includes(e.mode) ? e.mode : 'add';
+        return teeth.length ? { kind: 'teeth', item: out(item), teeth, mode } : null;
+      }
+      case 'quantity': { const n = Number(e.value); return Number.isInteger(n) && n >= 1 && n <= 500 ? { kind: 'quantity', item: out(item), value: n } : null; }
+      case 'origin': return ['new', 'repeat', 'reprint'].includes(e.origin) ? { kind: 'origin', item: out(item), origin: e.origin } : null;
+      case 'indications': { const value = str(e.value, 1000); return value ? { kind: 'indications', item: out(item), value } : null; }
+      case 'due_date': return DATE.test(str(e.value, 10)) ? { kind: 'due_date', item: out(item), value: str(e.value, 10) } : null;
+      default: return null;
+    }
+  };
+  const person = x => {
+    if (!x || typeof x !== 'object' || !['patient', 'doctor'].includes(x.role)) return null;
+    const r = { role: x.role, name: str(x.name, 120), document: str(x.document, 20).replace(/[^0-9A-Za-z]/g, ''), phone: str(x.phone, 20).replace(/[^0-9]/g, '') };
+    return r.name || r.document || r.phone ? r : null;
+  };
+  const answer = a => {
+    if (!a || typeof a !== 'object') return null;
+    const q = Number(a.question);
+    if (!Number.isInteger(q) || q < 0 || q >= meta.questions.length) return null;
+    if (a.choice === null) return { question: q, choice: null };
+    const c = Number(a.choice);
+    return Number.isInteger(c) && c >= 0 && c < meta.questions[q] ? { question: q, choice: c } : null;
+  };
+  const command = c => {
+    if (!c || typeof c !== 'object') return null;
+    if (['next', 'previous', 'missing'].includes(c.kind)) return { kind: c.kind };
+    if (c.kind === 'step' && ['order', 'items', 'review'].includes(c.step)) return { kind: 'step', step: c.step };
+    const n = Number(c.number);
+    return c.kind === 'item' && Number.isInteger(n) && n >= 1 && n <= meta.items.length ? { kind: 'item', number: n } : null;
+  };
+  const list = (v, n, fn) => (Array.isArray(v) ? v : []).slice(0, n).map(fn).filter(Boolean);
+  const confidence = Number(p.confidence);
+  return {
+    edits: list(p.edits, 30, edit),
+    people: list(p.people, 2, person),
+    answers: list(p.answers, 8, answer),
+    commands: list(p.commands, 1, command),
+    confidence: Number.isFinite(confidence) ? Math.min(1, Math.max(0, confidence)) : 0,
+  };
+}`,
+  },
   perio: {
     system: PERIO_VOICE_PROMPT,
     prepare: `(ctx) => {
@@ -1429,6 +1637,18 @@ MÓDULOS (domain):
               review: [{ action: next|previous|confirm|discard|locate|summary, issue_id }], confidence }
   Ids validados contra el catálogo mandado. El frontend pide confirmar los cambios antes de aplicarlos;
   guardar, confirmar o enviar la orden nunca vienen de la IA.
+- lab_request (dictado de una solicitud de pedido de Imagen Lab: lo que el motor local no entendió)
+  context = { products: [{ id, name, family, teeth, attributes: [{ code, allowed }] }],
+              attributes: [{ code, label, type, unit, options: [{ code, label }] }],
+              items: [{ number, product_id, specs, teeth, origin, quantity }], active_item,
+              sedes: [{ id, name }], channels, agreements: [{ id, name }],
+              questions: [{ heard, choices: [labels] }] }
+            (sin paciente, odontólogo, indicaciones ni notas)
+  result  = { edits: [add_item | product | option | spec_value | teeth | quantity | origin | indications
+                      | due_date | required_date | sede | channel | agreement | notes] (item = número —los agregados siguen la numeración— o null = el actual),
+              people: [{ role, name, document, phone }], answers: [{ question, choice }],
+              commands: [next | previous | step | item | missing], confidence }
+  El frontend revalida y pide confirmar los cambios; quitar trabajos y guardar nunca vienen de la IA.
 - perio (dictado del periodontograma, cuando el intérprete local no entendió la frase)
   context = { pass: 'ps'|'mg'|'fm', line: 'value'|'bop'|'sup'|'plaque',
               cursor: { tooth, side: 'v'|'i', site: 'distal'|'center'|'mesial' } | null, fm_tooth,
