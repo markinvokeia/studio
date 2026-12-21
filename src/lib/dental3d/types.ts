@@ -30,6 +30,8 @@ export interface Dental3dStlInfo {
   centroid: number[];
   /** FDI que trae el STL en los bytes de atributo (vacío si no está numerado) */
   labeledFdi?: number[];
+  /** Orientación oclusal estimada: matriz 4x4 (por filas) del escáner al marco del paciente, centrada en las coronas */
+  orientation?: { matrix: number[]; arch: 'upper' | 'lower'; archSource: string; biteSource: string; frontContrast: number } | null;
 }
 
 export interface Dental3dStudy {

@@ -2,7 +2,10 @@
 
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, Crosshair, Eye, EyeOff, Focus, Loader2, RotateCcw, Save, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft, Crosshair, Eye, EyeOff, Focus, LayoutGrid, Loader2, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen,
+  PanelsLeftBottom, RotateCcw, Save, Square, Trash2, Wand2,
+} from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,14 +24,16 @@ import { useToast } from '@/hooks/use-toast';
 import { composeHelpId } from '@/lib/help/help-id';
 import { dental3dApi } from '@/lib/dental3d/api';
 import { meshToIjk } from '@/lib/dental3d/contours';
-import { applyPoint, fitRigid, identity, translation, type Mat4 } from '@/lib/dental3d/math';
+import { applyPoint, fitRigid, identity, multiply, translation, type Mat4 } from '@/lib/dental3d/math';
 import { VolumeData, type SliceAxis } from '@/lib/dental3d/volume';
 import { getErrorMessage } from '@/lib/error-utils';
 
 import type { Dental3dRegistration, Dental3dStudy, Vec3 } from '@/lib/dental3d/types';
 
 const STL_COLORS = ['#f2d6b3', '#93c5fd', '#fca5a5', '#86efac', '#c4b5fd', '#fde68a'];
-const AXES: SliceAxis[] = ['axial', 'coronal', 'sagittal'];
+type PaneId = '3d' | SliceAxis;
+type LayoutMode = 'grid' | 'focus' | 'single';
+const PANES: PaneId[] = ['3d', 'axial', 'coronal', 'sagittal'];
 
 interface StlLayer {
   id: string;
@@ -40,6 +45,8 @@ interface StlLayer {
   matrix: Mat4;
   status: 'saved' | 'proposed' | 'unaligned' | 'preview' | 'identity';
   registration: Dental3dRegistration | null;
+  /** Motivo por el que «Alinear capas» no pudo con este STL. */
+  alignMessage?: string | null;
   residualMm: number | null;
   /** Triángulos del STL en sus coordenadas (para los contornos en los cortes). */
   positions: Float32Array;
@@ -86,6 +93,38 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
   const [alignId, setAlignId] = React.useState<string | null>(null);
   const [pairs, setPairs] = React.useState<PairDraft[]>([]);
   const [reloadKey, setReloadKey] = React.useState(0);
+
+  const [layout, setLayout] = React.useState<{ mode: LayoutMode; main: PaneId }>({ mode: 'focus', main: '3d' });
+  const [panelOpen, setPanelOpen] = React.useState(true);
+  const gridRef = React.useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = React.useState(false);
+  React.useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setNarrow(el.clientWidth < 820));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const main = layout.main;
+  const others = PANES.filter((p) => p !== main);
+  const gridStyle: React.CSSProperties = layout.mode === 'grid'
+    ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }
+    : layout.mode === 'single'
+      ? { gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr)' }
+      : narrow
+        ? { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridTemplateRows: 'minmax(0, 1fr) 150px' }
+        : { gridTemplateColumns: 'minmax(0, 1fr) clamp(200px, 24%, 320px)', gridTemplateRows: 'repeat(3, minmax(0, 1fr))' };
+  // Cada vista conserva su elemento: solo cambia su lugar en la grilla (la escena 3D no se recrea).
+  const paneStyle = (pane: PaneId): React.CSSProperties => {
+    if (layout.mode === 'grid') {
+      const i = PANES.indexOf(pane);
+      return { gridRow: Math.floor(i / 2) + 1, gridColumn: (i % 2) + 1 };
+    }
+    if (layout.mode === 'single') return pane === main ? { gridRow: 1, gridColumn: 1 } : { display: 'none' };
+    if (pane === main) return narrow ? { gridRow: 1, gridColumn: '1 / 4' } : { gridRow: '1 / 4', gridColumn: 1 };
+    const k = others.indexOf(pane);
+    return narrow ? { gridRow: 2, gridColumn: k + 1 } : { gridRow: k + 1, gridColumn: 2 };
+  };
 
   const selected = React.useMemo(() => {
     if (!studies) return [];
@@ -175,11 +214,16 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
             residualMm = current.residualMm;
             registration = current;
           } else if (reference.meta.volume) {
-            // Sin alinear: se acerca al centro del volumen solo para que se vea.
+            // Sin alinear: orientado (frente y arriba como el CBCT, si se pudo estimar) y en el centro del volumen.
             const g = reference.meta.volume;
             const c = applyPoint(g.ijkToLps, [g.dims[0] / 2, g.dims[1] / 2, g.dims[2] / 2]);
-            const m = scene.meshCenter(study.id) ?? [0, 0, 0];
-            matrix = translation([c[0] - m[0], c[1] - m[1], c[2] - m[2]]);
+            const orientation = study.meta.stl?.orientation?.matrix;
+            if (orientation) {
+              matrix = multiply(translation(c), orientation);
+            } else {
+              const m = scene.meshCenter(study.id) ?? [0, 0, 0];
+              matrix = translation([c[0] - m[0], c[1] - m[1], c[2] - m[2]]);
+            }
           }
         }
         next.push({ id: study.id, study, color: STL_COLORS[n % STL_COLORS.length], opacity: 1, visible: true,
@@ -320,6 +364,48 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
           status: reg.status === 'proposed' ? 'proposed' : 'saved' })));
   }, []);
 
+  const alignLayers = useAsyncAction(
+    async () => {
+      if (!reference) return { ok: 0, failed: 0 };
+      const targets = layers.map((l) => l.id);
+      setLayers((prev) => prev.map((l) => ({ ...l, alignMessage: null })));
+      const jobs = await Promise.all(targets.map((id) =>
+        dental3dApi.createJob(patientId, id, 'register_auto', { referenceStudyId: reference.id, mode: 'global' })));
+      const pending = new Map(jobs.map((j) => [j.id, j]));
+      let ok = 0;
+      let failed = 0;
+      const started = Date.now();
+      while (pending.size && Date.now() - started < 10 * 60_000) {
+        await new Promise((r) => setTimeout(r, 2500));
+        for (const job of [...pending.values()]) {
+          const current = await dental3dApi.getJob(patientId, job.id);
+          if (current.status === 'queued' || current.status === 'running') continue;
+          pending.delete(job.id);
+          if (current.status === 'done') {
+            const regs = await dental3dApi.listRegistrations(patientId, job.studyId);
+            const latest = regs.find((r) => r.referenceStudyId === reference.id);
+            if (latest) applyRegistration(latest);
+            ok += 1;
+          } else {
+            failed += 1;
+            setLayers((prev) => prev.map((l) => (l.id === job.studyId ? { ...l, alignMessage: current.error ?? t('alignLayers.failed') } : l)));
+          }
+        }
+      }
+      return { ok, failed };
+    },
+    {
+      onSuccess: (r) => {
+        toast({
+          title: r.failed ? t('alignLayers.partial', { ok: r.ok, failed: r.failed }) : t('alignLayers.done', { ok: r.ok }),
+          variant: r.failed && !r.ok ? 'destructive' : undefined,
+        });
+        sceneRef.current?.frameAll();
+      },
+      errorTitle: t('alignLayers.failed'),
+    },
+  );
+
   const startAlign = (id: string) => { setAlignId(id); setPairs([]); };
   const cancelAlign = () => { setAlignId(null); setPairs([]); };
 
@@ -361,6 +447,25 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
               </SelectContent>
             </Select>
           )}
+          {reference && layers.length > 0 && (
+            <Button size="sm" loading={alignLayers.isPending} disabled={!!alignId} onClick={() => alignLayers.run()}
+              title={t('alignLayers.hint')} data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-align-layers')}>
+              <Wand2 className="mr-1.5 h-4 w-4" />{alignLayers.isPending ? t('alignLayers.running') : t('alignLayers.start')}
+            </Button>
+          )}
+          <div className="flex rounded-md border" role="group" aria-label={t('views.layout')}>
+            {([['grid', LayoutGrid], ['focus', PanelsLeftBottom], ['single', Square]] as const).map(([mode, Icon]) => (
+              <Button key={mode} variant={layout.mode === mode ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8 rounded-none first:rounded-l-md last:rounded-r-md"
+                aria-pressed={layout.mode === mode} title={t(`views.${mode}`)} aria-label={t(`views.${mode}`)}
+                onClick={() => setLayout((l) => ({ ...l, mode }))}>
+                <Icon className="h-4 w-4" />
+              </Button>
+            ))}
+          </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setPanelOpen((o) => !o)}
+            title={panelOpen ? t('views.hidePanel') : t('views.showPanel')} aria-label={panelOpen ? t('views.hidePanel') : t('views.showPanel')}>
+            {panelOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => sceneRef.current?.frameAll()}
             data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-frame')}>
             <Focus className="mr-1.5 h-4 w-4" />{t('frame')}
@@ -369,7 +474,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="w-full shrink-0 border-b lg:w-80 lg:border-b-0 lg:border-r">
+        <aside className={panelOpen ? 'w-full shrink-0 border-b lg:w-80 lg:border-b-0 lg:border-r' : 'hidden'}>
           {/* Sin ScrollArea: su contenido usa display:table y no deja ajustar el ancho del panel. */}
           <div className="h-64 overflow-y-auto overflow-x-hidden lg:h-full">
             <div className="space-y-4 p-3">
@@ -428,6 +533,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
                     </div>
                     <Slider min={0} max={1} step={0.05} value={[l.opacity]} onValueChange={([o]) => updateLayer(l.id, { opacity: o })}
                       aria-label={t('layers.opacity')} />
+                    {l.alignMessage && <p className="text-xs text-destructive">{l.alignMessage}</p>}
                     {l.residualMm !== null && (
                       <p className="text-xs text-muted-foreground">{t('layers.residual', { value: l.residualMm.toFixed(2) })}</p>
                     )}
@@ -500,29 +606,49 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
           </div>
         </aside>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-4 gap-px bg-border md:grid-cols-2 md:grid-rows-2">
-          <div className="relative min-h-[240px] bg-black" onClick={onScenePick}
-            onPointerDown={(e) => { pointerDown.current = { x: e.clientX, y: e.clientY }; }}>
-            <div ref={sceneHost} className={alignId ? 'h-full w-full cursor-crosshair' : 'h-full w-full'}
-              data-help-id={composeHelpId(helpScope, 'section', 'dental3d-scene')} />
-            {alignId && nextPick === 'moving' && (
-              <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-1 text-[11px] text-pink-300">
-                {t('alignment.pickStl')}
-              </span>
-            )}
-          </div>
-          {AXES.map((axis) => (
-            <div key={axis} className="min-h-[240px]">
-              {volume ? (
-                <SliceView volume={volume} axis={axis} index={indices[axis]} windowCenter={win.center} windowWidth={win.width}
+        <div ref={gridRef} className="grid min-h-0 flex-1 gap-px bg-border" style={gridStyle}>
+          {PANES.map((pane) => (
+            <div key={pane} className="group relative min-h-0 min-w-0 overflow-hidden bg-black" style={paneStyle(pane)}
+              onDoubleClick={() => { if (pane !== main) setLayout((l) => ({ mode: l.mode === 'single' ? 'single' : 'focus', main: pane })); }}>
+              {pane === '3d' ? (
+                <div className="h-full w-full" onClick={onScenePick}
+                  onPointerDown={(e) => { pointerDown.current = { x: e.clientX, y: e.clientY }; }}>
+                  <div ref={sceneHost} className={alignId ? 'h-full w-full cursor-crosshair' : 'h-full w-full'}
+                    data-help-id={composeHelpId(helpScope, 'section', 'dental3d-scene')} />
+                  {alignId && nextPick === 'moving' && (
+                    <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-1 text-[11px] text-pink-300">
+                      {t('alignment.pickStl')}
+                    </span>
+                  )}
+                </div>
+              ) : volume ? (
+                <SliceView volume={volume} axis={pane} index={indices[pane]} windowCenter={win.center} windowWidth={win.width}
                   crosshair={crosshair} meshes={sliceMeshes} markers={markers} picking={!!alignId}
-                  onIndexChange={(i) => setIndices((prev) => ({ ...prev, [axis]: i }))} onPick={onSlicePick}
-                  helpId={composeHelpId(helpScope, 'section', `dental3d-slice-${axis}`)} />
+                  onIndexChange={(i) => setIndices((prev) => ({ ...prev, [pane]: i }))} onPick={onSlicePick}
+                  helpId={composeHelpId(helpScope, 'section', `dental3d-slice-${pane}`)} />
               ) : (
-                <div className="flex h-full items-center justify-center bg-black text-xs text-muted-foreground">
+                <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
                   {reference ? t('loadingVolume') : t('noCbct')}
                 </div>
               )}
+              <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-70 transition-opacity group-hover:opacity-100">
+                {pane !== main || layout.mode === 'grid' ? (
+                  <Button variant="secondary" size="icon" className="h-7 w-7" title={t('views.enlarge')} aria-label={t('views.enlarge')}
+                    onClick={(e) => { e.stopPropagation(); setLayout({ mode: 'focus', main: pane }); }}>
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  </Button>
+                ) : layout.mode === 'focus' ? (
+                  <Button variant="secondary" size="icon" className="h-7 w-7" title={t('views.only')} aria-label={t('views.only')}
+                    onClick={(e) => { e.stopPropagation(); setLayout({ mode: 'single', main: pane }); }}>
+                    <Square className="h-3.5 w-3.5" />
+                  </Button>
+                ) : (
+                  <Button variant="secondary" size="icon" className="h-7 w-7" title={t('views.restore')} aria-label={t('views.restore')}
+                    onClick={(e) => { e.stopPropagation(); setLayout({ mode: 'focus', main: pane }); }}>
+                    <Minimize2 className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </div>
             </div>
           ))}
         </div>

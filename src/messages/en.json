@@ -15817,6 +15817,25 @@
           "metal": "metal"
         },
         "needsStart": "First align with points (or upload an STL numbered by tooth)."
+      },
+      "alignLayers": {
+        "start": "Align layers",
+        "running": "Aligning…",
+        "hint": "Orients each STL (front and occlusal plane) and aligns it to the CBCT teeth",
+        "done": "{ok, plural, one {# model aligned} other {# models aligned}}",
+        "partial": "{ok} aligned, {failed} without a reliable alignment",
+        "failed": "Could not align"
+      },
+      "views": {
+        "layout": "Views",
+        "grid": "Four views",
+        "focus": "One large view",
+        "single": "Single view",
+        "enlarge": "Make this the large view",
+        "only": "Show only this view",
+        "restore": "Show the other views",
+        "hidePanel": "Hide panel",
+        "showPanel": "Show panel"
       }
     },
     "segmentation": {

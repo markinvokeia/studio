@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { Box, FolderUp, Loader2, Scan, Trash2, Upload } from 'lucide-react';
 
 import {
@@ -14,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 
 import { useHelpScope } from '@/components/help/help-scope';
+import { Dental3dViewerDialog } from './viewer-dialog';
 import { useAsyncAction } from '@/hooks/use-async-action';
 import { useToast } from '@/hooks/use-toast';
 import { composeHelpId } from '@/lib/help/help-id';
@@ -38,7 +38,6 @@ const formatSize = (bytes: number) =>
 export function Dental3dStudiesBlock({ patientId, readOnly = false }: Dental3dStudiesBlockProps) {
   const t = useTranslations('Dental3d.block');
   const locale = useLocale();
-  const router = useRouter();
   const { toast } = useToast();
   const helpScope = useHelpScope();
   const filesInput = React.useRef<HTMLInputElement>(null);
@@ -47,6 +46,8 @@ export function Dental3dStudiesBlock({ patientId, readOnly = false }: Dental3dSt
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const [deleting, setDeleting] = React.useState<Dental3dStudy | null>(null);
+  const [viewerIds, setViewerIds] = React.useState<string[] | null>(null);
+  const closeViewer = React.useCallback(() => setViewerIds(null), []);
 
   const load = React.useCallback(async (signal?: AbortSignal) => {
     try {
@@ -97,7 +98,8 @@ export function Dental3dStudiesBlock({ patientId, readOnly = false }: Dental3dSt
     return next;
   });
 
-  const open = (ids: string[]) => router.push(`/${locale}/dental3d/${patientId}?studies=${ids.join(',')}`);
+  // El visor se abre a pantalla completa encima de esta vista, que queda montada y vuelve tal cual al cerrar.
+  const open = (ids: string[]) => setViewerIds(ids);
 
   return (
     <section className="mb-4 rounded-lg border bg-card p-3" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-studies')}>
@@ -168,6 +170,8 @@ export function Dental3dStudiesBlock({ patientId, readOnly = false }: Dental3dSt
           ))}
         </ul>
       )}
+
+      <Dental3dViewerDialog patientId={patientId} studyIds={viewerIds} onClose={closeViewer} />
 
       <AlertDialog open={!!deleting} onOpenChange={(next) => { if (!next && !remove.isPending) setDeleting(null); }}>
         <AlertDialogContent>

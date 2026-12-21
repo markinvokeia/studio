@@ -44,7 +44,9 @@ export class Dental3dScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0x0b0f14);
     container.appendChild(this.renderer.domElement);
-    this.renderer.domElement.style.display = 'block';
+    // Sin tamaño CSS, el canvas se muestra a su tamaño en píxeles físicos (el doble en pantallas Retina)
+    // y se sale de su recuadro: queda descentrado y tapado por las otras vistas.
+    Object.assign(this.renderer.domElement.style, { display: 'block', width: '100%', height: '100%' });
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.5, 5000);
     this.camera.up.set(0, 0, 1); // LPS: +Z es craneal
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);

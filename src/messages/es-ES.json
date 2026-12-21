@@ -15817,6 +15817,25 @@
           "metal": "metal"
         },
         "needsStart": "Primero alinea por puntos (o sube un STL numerado por diente)."
+      },
+      "alignLayers": {
+        "start": "Alinear capas",
+        "running": "Alineando…",
+        "hint": "Orienta cada STL (frente y plano oclusal) y lo alinea con los dientes del CBCT",
+        "done": "{ok, plural, one {# modelo alineado} other {# modelos alineados}}",
+        "partial": "{ok} alineados, {failed} sin una alineación confiable",
+        "failed": "No se pudo alinear"
+      },
+      "views": {
+        "layout": "Vistas",
+        "grid": "Cuatro vistas",
+        "focus": "Una vista grande",
+        "single": "Una sola vista",
+        "enlarge": "Ver esta en grande",
+        "only": "Ver solo esta vista",
+        "restore": "Mostrar las otras vistas",
+        "hidePanel": "Ocultar el panel",
+        "showPanel": "Mostrar el panel"
       }
     },
     "segmentation": {
