@@ -1,5 +1,5 @@
 {
- "version": "bf1d89e64b709efe",
+ "version": "8366dba74cb1ce31",
  "locale": "en",
  "journey": [
   {
@@ -8286,6 +8286,21 @@
    "useCases": [
     "config.templates.overview"
    ]
+  },
+  {
+   "elements": [
+    {
+     "id": "app.section.page",
+     "kind": "section",
+     "source": "src/components/auth/PrivateRoute.tsx"
+    }
+   ],
+   "id": "dental3d",
+   "inMenu": false,
+   "permissions": [],
+   "route": "/dental3d/[patientId]",
+   "status": "auto",
+   "title": "/dental3d/[patientId]"
   },
   {
    "elements": [

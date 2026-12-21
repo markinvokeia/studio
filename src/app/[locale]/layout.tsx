@@ -58,6 +58,7 @@ export default async function LocaleLayout({
     eventPusherUrl: process.env.NEXT_PUBLIC_EVENT_PUSHER_URL ?? '',
     appEnv: process.env.NEXT_PUBLIC_APP_ENV ?? '',
     showTestEnvBanner: process.env.NEXT_PUBLIC_SHOW_TEST_ENV_BANNER ?? '',
+    dental3dApiUrl: process.env.NEXT_PUBLIC_DENTAL3D_API_URL ?? '',
   };
 
   return (

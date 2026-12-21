@@ -7,6 +7,7 @@ export interface RuntimeConfig {
   eventPusherUrl: string;
   appEnv: string;
   showTestEnvBanner: string;
+  dental3dApiUrl: string;
 }
 
 declare global {
@@ -31,11 +32,19 @@ function getRuntimeConfig(): Partial<RuntimeConfig> {
     eventPusherUrl: process.env.NEXT_PUBLIC_EVENT_PUSHER_URL,
     appEnv: process.env.NEXT_PUBLIC_APP_ENV,
     showTestEnvBanner: process.env.NEXT_PUBLIC_SHOW_TEST_ENV_BANNER,
+    dental3dApiUrl: process.env.NEXT_PUBLIC_DENTAL3D_API_URL,
   };
 }
 
 export function getApiUrl(): string {
   return getRuntimeConfig().apiUrl || process.env.NEXT_PUBLIC_API_URL || FALLBACK_API_URL;
+}
+
+const FALLBACK_DENTAL3D_API_URL = 'http://localhost:8010';
+
+/** Servicio del visor dental 3D (apps/dental3d), aparte de n8n. */
+export function getDental3dApiUrl(): string {
+  return (getRuntimeConfig().dental3dApiUrl || process.env.NEXT_PUBLIC_DENTAL3D_API_URL || FALLBACK_DENTAL3D_API_URL).replace(/\/+$/, '');
 }
 
 export function getWebhookBaseUrl(): string {

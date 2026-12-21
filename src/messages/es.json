@@ -15742,5 +15742,147 @@
       "others": "{count, plural, one {# documento} other {# documentos}}",
       "uploadedBy": "Subidos por {names}"
     }
+  },
+  "Dental3d": {
+    "viewer": {
+      "title": "Visor dental 3D",
+      "poc": "Prueba de concepto",
+      "back": "Volver",
+      "retry": "Reintentar",
+      "reference": "CBCT de referencia",
+      "frame": "Encuadrar",
+      "loadingVolume": "Cargando el CBCT…",
+      "loadingStl": "Cargando {name}…",
+      "empty": "No hay estudios 3D elegidos.",
+      "noCbct": "Sin CBCT: los cortes necesitan un estudio DICOM.",
+      "axis": {
+        "axial": "Axial",
+        "coronal": "Coronal",
+        "sagittal": "Sagital"
+      },
+      "layers": {
+        "title": "Capas",
+        "show": "Mostrar",
+        "hide": "Ocultar",
+        "cbct": "CBCT",
+        "render": "Render 3D",
+        "mip": "Rayos X (MIP)",
+        "iso": "Superficie",
+        "threshold": "Umbral de superficie",
+        "window": "Ventana: nivel {center}, ancho {width}",
+        "level": "Nivel de ventana",
+        "width": "Ancho de ventana",
+        "resetWindow": "Restablecer ventana",
+        "opacity": "Opacidad",
+        "residual": "Error de alineación: {value} mm",
+        "status": {
+          "saved": "Alineado",
+          "unaligned": "Sin alinear",
+          "preview": "Vista previa",
+          "identity": "Coordenadas propias"
+        }
+      },
+      "alignment": {
+        "start": "Alinear por puntos",
+        "title": "Alineación por puntos",
+        "help": "Tocá un punto del modelo en 3D y después el mismo punto en un corte del CBCT. Repetí con 3 o más puntos bien separados (cúspides, bordes incisales).",
+        "pickStl": "Tocá un punto del modelo",
+        "stlOk": "modelo ✓",
+        "stlPending": "modelo …",
+        "cbctOk": "CBCT ✓",
+        "cbctPending": "CBCT …",
+        "removePair": "Quitar par",
+        "rms": "Error medio (RMS): {value} mm",
+        "degenerate": "Los puntos están en línea: separalos más.",
+        "cancel": "Cancelar",
+        "save": "Guardar alineación",
+        "saved": "Alineación guardada ({residual} mm)",
+        "saveError": "No se pudo guardar la alineación"
+      }
+    },
+    "segmentation": {
+      "title": "Segmentación del CBCT",
+      "run": "Segmentar el CBCT",
+      "rerun": "Segmentar de nuevo",
+      "error": "No se pudo iniciar el proceso",
+      "aiNotice": "Propuesta de IA: la numeración FDI es estimada. Solo queda confirmado lo que confirma el especialista.",
+      "showAll": "Mostrar todo",
+      "hideAll": "Ocultar todo",
+      "show": "Mostrar {name}",
+      "hide": "Ocultar {name}",
+      "tooth": "Diente {fdi}",
+      "confidenceHint": "Fracción de vóxeles en los que el modelo estuvo seguro (no es una probabilidad calibrada)",
+      "confirm": "Confirmar el diente {fdi}",
+      "reject": "Rechazar el diente {fdi}",
+      "status": {
+        "proposed": "Propuesto",
+        "confirmed": "Confirmado",
+        "rejected": "Rechazado"
+      },
+      "structures": {
+        "maxilla": "Maxilar",
+        "mandible": "Mandíbula",
+        "canal": "Canal mandibular",
+        "upper_teeth": "Dientes superiores",
+        "lower_teeth": "Dientes inferiores"
+      },
+      "job": {
+        "queued": "En cola",
+        "running": "Procesando…",
+        "done": "Listo",
+        "failed": "Falló",
+        "took": "{seconds} s, pico de {memory} MB"
+      },
+      "measure": "Raíces y medidas",
+      "measureNotice": "Estimaciones a partir del CBCT, con su margen. Las confirma el especialista.",
+      "col": {
+        "tooth": "Diente",
+        "kind": "Medida",
+        "value": "mm ± margen"
+      },
+      "kind": {
+        "root_root": "Entre raíces",
+        "collision": "Solape de raíces",
+        "cortical_buccal": "A la cortical vestibular",
+        "cortical_lingual": "A la cortical lingual",
+        "canal": "Ápice al canal",
+        "root_length": "Largo de raíz"
+      },
+      "confidence": {
+        "high": "Confianza alta",
+        "medium": "Confianza media",
+        "low": "Confianza baja"
+      }
+    },
+    "block": {
+      "title": "Modelos 3D y tomografías",
+      "poc": "Prueba de concepto",
+      "uploadFiles": "Subir STL / DICOM",
+      "uploadFolder": "Subir carpeta DICOM",
+      "uploading": "Subiendo y leyendo los archivos… una serie DICOM puede tardar unos minutos.",
+      "uploaded": "{count, plural, one {# estudio agregado} other {# estudios agregados}}",
+      "uploadError": "No se pudieron subir los archivos",
+      "open": "{count, plural, =0 {Abrir en el visor 3D} one {Abrir # en el visor 3D} other {Abrir # en el visor 3D}}",
+      "openOne": "Abrir {name} en el visor 3D",
+      "select": "Elegir {name}",
+      "loading": "Cargando estudios 3D…",
+      "loadError": "Los estudios 3D no están disponibles: {error}",
+      "retry": "Reintentar",
+      "empty": "Todavía no hay estudios 3D. Subí modelos STL o una serie DICOM (carpeta o .zip).",
+      "arch": {
+        "upper": "Superior",
+        "lower": "Inferior",
+        "both": "Ambas"
+      },
+      "cbctInfo": "{slices} cortes · vóxel {voxel} mm",
+      "stlInfo": "{triangles} triángulos",
+      "delete": "Eliminar {name}",
+      "deleteTitle": "Eliminar estudio 3D",
+      "deleteDescription": "{name} se va a quitar de los estudios 3D del paciente, junto con sus alineaciones.",
+      "cancel": "Cancelar",
+      "confirmDelete": "Eliminar",
+      "deleted": "Estudio 3D eliminado",
+      "deleteError": "No se pudo eliminar el estudio"
+    }
   }
 }

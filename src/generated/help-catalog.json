@@ -1,5 +1,5 @@
 {
- "version": "6a84fbb6d98b2659",
+ "version": "d9114b07fa0b8f6e",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -8375,6 +8375,21 @@
    "useCases": [
     "config.templates.overview"
    ]
+  },
+  {
+   "elements": [
+    {
+     "id": "app.section.page",
+     "kind": "section",
+     "source": "src/components/auth/PrivateRoute.tsx"
+    }
+   ],
+   "id": "dental3d",
+   "inMenu": false,
+   "permissions": [],
+   "route": "/dental3d/[patientId]",
+   "status": "auto",
+   "title": "/dental3d/[patientId]"
   },
   {
    "elements": [

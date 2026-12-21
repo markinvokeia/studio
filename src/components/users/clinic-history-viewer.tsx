@@ -70,6 +70,7 @@ import { FilesTimelineRow } from '@/components/patients/files/files-timeline-row
 import { FileViewer } from '@/components/patients/files/file-viewer';
 import { groupByDay } from '@/components/patients/files/file-utils';
 import { PatientFilesGallery } from '@/components/patients/files/patient-files-gallery';
+import { Dental3dStudiesBlock } from '@/components/dental3d/studies-block';
 import { usePatientFiles } from '@/hooks/use-patient-files';
 import { AESTHETIC_RECORD_PERMISSIONS, BUSINESS_CONFIG_PERMISSIONS, CLINICAL_HISTORY_PERMISSIONS, PERIO_RECORD_PERMISSIONS } from '@/constants/permissions';
 import { AllergyItem, FamilyHistoryItem, MedicationCatalogItem, MedicationItem, PatientHabits as PatientHabitsType, PersonalHistoryItem, useClinicHistory } from '@/hooks/useClinicHistory';
@@ -456,7 +457,13 @@ export function AnamnesisViewer({ userId, onClinicalDataChange, readOnly = false
 export function DocumentsViewer({ userId, createTrigger = 0, readOnly = false }: { userId: string; createTrigger?: number; documentsOnly?: boolean; readOnly?: boolean }) {
     // La galería carga sola sus archivos (perfil + adjuntos de sesiones) y los comparte con la
     // línea de tiempo; ya no recarga toda la historia clínica.
-    return <PatientFilesGallery patientId={userId} createTrigger={createTrigger} readOnly={readOnly} />;
+    // Encima, el bloque del visor 3D (módulo dental3d aislado): STL y DICOM van a su propio servicio.
+    return (
+        <>
+            <Dental3dStudiesBlock patientId={userId} readOnly={readOnly} />
+            <PatientFilesGallery patientId={userId} createTrigger={createTrigger} readOnly={readOnly} />
+        </>
+    );
 }
 
 interface AnamnesisSectionProps {

@@ -634,6 +634,20 @@ export const API_ROUTES = {
         /** Ajustes del asistente que fija la clínica (mascota visible). */
         SETTINGS:            '/help/settings',
     },
+    // Visor dental 3D — servicio aparte (apps/dental3d, getDental3dApiUrl), no n8n.
+    DENTAL3D: {
+        STUDIES:       (patientId: string) => `/dental3d/v1/patients/${patientId}/studies`,
+        STUDY:         (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}`,
+        VOLUME:        (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/volume`,
+        STL:           (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/stl`,
+        REGISTRATIONS: (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/registrations`,
+        JOBS:          (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/jobs`,
+        JOB:           (patientId: string, jobId: string) => `/dental3d/v1/patients/${patientId}/jobs/${jobId}`,
+        SEGMENTATION:  (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/segmentation`,
+        MEASUREMENTS:  (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/measurements`,
+        MESH:          (patientId: string, geometryId: string) => `/dental3d/v1/patients/${patientId}/geometries/${geometryId}/mesh`,
+        REVIEW:        (patientId: string, geometryId: string) => `/dental3d/v1/patients/${patientId}/geometries/${geometryId}/review`,
+    },
     // Fotos y archivos del paciente — flujo n8n "Patient Files" (database/scripts/179).
     // El binario se sigue leyendo con CLINIC_HISTORY.USERS_DOCUMENT.
     PATIENT_FILES: {

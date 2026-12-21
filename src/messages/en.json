@@ -15742,5 +15742,147 @@
       "others": "{count, plural, one {# document} other {# documents}}",
       "uploadedBy": "Uploaded by {names}"
     }
+  },
+  "Dental3d": {
+    "viewer": {
+      "title": "3D dental viewer",
+      "poc": "Proof of concept",
+      "back": "Back",
+      "retry": "Retry",
+      "reference": "Reference CBCT",
+      "frame": "Fit view",
+      "loadingVolume": "Loading CBCT…",
+      "loadingStl": "Loading {name}…",
+      "empty": "No 3D studies selected.",
+      "noCbct": "No CBCT selected: slices need a DICOM study.",
+      "axis": {
+        "axial": "Axial",
+        "coronal": "Coronal",
+        "sagittal": "Sagittal"
+      },
+      "layers": {
+        "title": "Layers",
+        "show": "Show",
+        "hide": "Hide",
+        "cbct": "CBCT",
+        "render": "3D rendering",
+        "mip": "X-ray (MIP)",
+        "iso": "Surface",
+        "threshold": "Surface threshold",
+        "window": "Window: level {center}, width {width}",
+        "level": "Window level",
+        "width": "Window width",
+        "resetWindow": "Reset window",
+        "opacity": "Opacity",
+        "residual": "Alignment error: {value} mm",
+        "status": {
+          "saved": "Aligned",
+          "unaligned": "Not aligned",
+          "preview": "Preview",
+          "identity": "Own coordinates"
+        }
+      },
+      "alignment": {
+        "start": "Align with points",
+        "title": "Point alignment",
+        "help": "Click a point on the model in 3D, then the same point on a CBCT slice. Repeat with 3 or more well-spread points (cusps, incisal edges).",
+        "pickStl": "Click a point on the model",
+        "stlOk": "model ✓",
+        "stlPending": "model …",
+        "cbctOk": "CBCT ✓",
+        "cbctPending": "CBCT …",
+        "removePair": "Remove pair",
+        "rms": "Mean error (RMS): {value} mm",
+        "degenerate": "The points are aligned: spread them out.",
+        "cancel": "Cancel",
+        "save": "Save alignment",
+        "saved": "Alignment saved ({residual} mm)",
+        "saveError": "Could not save the alignment"
+      }
+    },
+    "segmentation": {
+      "title": "CBCT segmentation",
+      "run": "Segment CBCT",
+      "rerun": "Segment again",
+      "error": "Could not start the process",
+      "aiNotice": "AI proposal: FDI numbering is estimated. Only what the specialist confirms is kept as confirmed.",
+      "showAll": "Show all",
+      "hideAll": "Hide all",
+      "show": "Show {name}",
+      "hide": "Hide {name}",
+      "tooth": "Tooth {fdi}",
+      "confidenceHint": "Share of voxels the model was sure about (not a calibrated probability)",
+      "confirm": "Confirm tooth {fdi}",
+      "reject": "Reject tooth {fdi}",
+      "status": {
+        "proposed": "Proposed",
+        "confirmed": "Confirmed",
+        "rejected": "Rejected"
+      },
+      "structures": {
+        "maxilla": "Maxilla",
+        "mandible": "Mandible",
+        "canal": "Mandibular canal",
+        "upper_teeth": "Upper teeth",
+        "lower_teeth": "Lower teeth"
+      },
+      "job": {
+        "queued": "Queued",
+        "running": "Processing…",
+        "done": "Done",
+        "failed": "Failed",
+        "took": "{seconds} s, {memory} MB peak"
+      },
+      "measure": "Roots and measurements",
+      "measureNotice": "Estimates from the CBCT, with their margin. The specialist confirms them.",
+      "col": {
+        "tooth": "Tooth",
+        "kind": "Measurement",
+        "value": "mm ± margin"
+      },
+      "kind": {
+        "root_root": "Between roots",
+        "collision": "Root overlap",
+        "cortical_buccal": "To buccal cortex",
+        "cortical_lingual": "To lingual cortex",
+        "canal": "Apex to canal",
+        "root_length": "Root length"
+      },
+      "confidence": {
+        "high": "High confidence",
+        "medium": "Medium confidence",
+        "low": "Low confidence"
+      }
+    },
+    "block": {
+      "title": "3D models and CT scans",
+      "poc": "Proof of concept",
+      "uploadFiles": "Upload STL / DICOM",
+      "uploadFolder": "Upload DICOM folder",
+      "uploading": "Uploading and reading the files… a DICOM series can take a few minutes.",
+      "uploaded": "{count, plural, one {# study added} other {# studies added}}",
+      "uploadError": "Could not upload the files",
+      "open": "{count, plural, =0 {Open in 3D viewer} one {Open # in 3D viewer} other {Open # in 3D viewer}}",
+      "openOne": "Open {name} in the 3D viewer",
+      "select": "Select {name}",
+      "loading": "Loading 3D studies…",
+      "loadError": "3D studies are unavailable: {error}",
+      "retry": "Retry",
+      "empty": "No 3D studies yet. Upload STL models or a DICOM series (folder or .zip).",
+      "arch": {
+        "upper": "Upper",
+        "lower": "Lower",
+        "both": "Both"
+      },
+      "cbctInfo": "{slices} slices · {voxel} mm voxel",
+      "stlInfo": "{triangles} triangles",
+      "delete": "Delete {name}",
+      "deleteTitle": "Delete 3D study",
+      "deleteDescription": "{name} will be removed from the patient's 3D studies, along with its alignments.",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete",
+      "deleted": "3D study deleted",
+      "deleteError": "Could not delete the study"
+    }
   }
 }

@@ -1,0 +1,504 @@
+'use client';
+
+import * as React from 'react';
+import { useTranslations } from 'next-intl';
+import { ArrowLeft, Crosshair, Eye, EyeOff, Focus, Loader2, RotateCcw, Save, Trash2 } from 'lucide-react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Slider } from '@/components/ui/slider';
+
+import { useHelpScope } from '@/components/help/help-scope';
+import { SegmentationPanel, type SegmentLayer } from './segmentation-panel';
+import { SliceView, type SliceMesh } from './slice-view';
+import { Dental3dScene, type VolumeStyle } from './scene';
+import { useAsyncAction } from '@/hooks/use-async-action';
+import { useToast } from '@/hooks/use-toast';
+import { composeHelpId } from '@/lib/help/help-id';
+import { dental3dApi } from '@/lib/dental3d/api';
+import { meshToIjk } from '@/lib/dental3d/contours';
+import { applyPoint, fitRigid, identity, translation, type Mat4 } from '@/lib/dental3d/math';
+import { VolumeData, type SliceAxis } from '@/lib/dental3d/volume';
+import { getErrorMessage } from '@/lib/error-utils';
+
+import type { Dental3dStudy, Vec3 } from '@/lib/dental3d/types';
+
+const STL_COLORS = ['#f2d6b3', '#93c5fd', '#fca5a5', '#86efac', '#c4b5fd', '#fde68a'];
+const AXES: SliceAxis[] = ['axial', 'coronal', 'sagittal'];
+
+interface StlLayer {
+  id: string;
+  study: Dental3dStudy;
+  color: string;
+  opacity: number;
+  visible: boolean;
+  /** Matriz vigente (guardada o en vista previa) del STL al espacio del CBCT. */
+  matrix: Mat4;
+  status: 'saved' | 'unaligned' | 'preview' | 'identity';
+  residualMm: number | null;
+  /** Triángulos del STL en sus coordenadas (para los contornos en los cortes). */
+  positions: Float32Array;
+}
+
+interface PairDraft {
+  moving?: Vec3; // en coordenadas del STL
+  fixed?: Vec3; // en LPS del CBCT
+}
+
+interface Dental3dViewerProps {
+  patientId: string;
+  studyIds: string[];
+  onBack?: () => void;
+}
+
+export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerProps) {
+  const t = useTranslations('Dental3d.viewer');
+  const { toast } = useToast();
+  const helpScope = useHelpScope();
+  const sceneHost = React.useRef<HTMLDivElement>(null);
+  const sceneRef = React.useRef<Dental3dScene | null>(null);
+
+  const [studies, setStudies] = React.useState<Dental3dStudy[] | null>(null);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [progress, setProgress] = React.useState<string | null>(null);
+  const [referenceId, setReferenceId] = React.useState<string | null>(null);
+  const [volume, setVolume] = React.useState<VolumeData | null>(null);
+  const [layers, setLayers] = React.useState<StlLayer[]>([]);
+  const [segments, setSegments] = React.useState<SegmentLayer[]>([]);
+  const [win, setWin] = React.useState({ center: 0, width: 1 });
+  const [volumeStyle, setVolumeStyle] = React.useState<VolumeStyle>('mip');
+  const [threshold, setThreshold] = React.useState(0.45);
+  const [showVolume, setShowVolume] = React.useState(true);
+  const [indices, setIndices] = React.useState<Record<SliceAxis, number>>({ axial: 0, coronal: 0, sagittal: 0 });
+  const [crosshair, setCrosshair] = React.useState<Vec3 | null>(null);
+  const [alignId, setAlignId] = React.useState<string | null>(null);
+  const [pairs, setPairs] = React.useState<PairDraft[]>([]);
+  const [reloadKey, setReloadKey] = React.useState(0);
+
+  const selected = React.useMemo(() => {
+    if (!studies) return [];
+    return studyIds.length ? studies.filter((s) => studyIds.includes(s.id)) : studies;
+  }, [studies, studyIds]);
+  const cbcts = selected.filter((s) => s.kind === 'cbct');
+  const stls = selected.filter((s) => s.kind === 'stl');
+  const reference = cbcts.find((s) => s.id === referenceId) ?? null;
+
+  // ------------------------------------------------------------ carga de la lista
+  React.useEffect(() => {
+    const controller = new AbortController();
+    setLoadError(null);
+    dental3dApi.listStudies(patientId, controller.signal)
+      .then((list) => {
+        setStudies(list);
+        const firstCbct = list.find((s) => s.kind === 'cbct' && (!studyIds.length || studyIds.includes(s.id)));
+        setReferenceId((prev) => prev ?? firstCbct?.id ?? null);
+      })
+      .catch((e) => { if (!controller.signal.aborted) setLoadError(getErrorMessage(e)); });
+    return () => controller.abort();
+  }, [patientId, studyIds, reloadKey]);
+
+  // ------------------------------------------------------------ escena
+  React.useEffect(() => {
+    if (!sceneHost.current) return;
+    const scene = new Dental3dScene(sceneHost.current);
+    sceneRef.current = scene;
+    return () => { scene.dispose(); sceneRef.current = null; };
+  }, []);
+
+  // ------------------------------------------------------------ volumen de referencia
+  React.useEffect(() => {
+    if (!reference?.meta.volume) { setVolume(null); return; }
+    const geometry = reference.meta.volume;
+    const controller = new AbortController();
+    setProgress(t('loadingVolume'));
+    dental3dApi.getVolume(patientId, reference.id, controller.signal)
+      .then((data) => {
+        const v = new VolumeData(geometry, data);
+        setVolume(v);
+        setWin({ center: geometry.window.center, width: geometry.window.width });
+        const [nx, ny, nz] = geometry.dims;
+        setIndices({ axial: Math.floor(nz / 2), coronal: Math.floor(ny / 2), sagittal: Math.floor(nx / 2) });
+        setCrosshair(v.toLps([nx / 2, ny / 2, nz / 2]));
+      })
+      .catch((e) => { if (!controller.signal.aborted) setLoadError(getErrorMessage(e)); })
+      .finally(() => { if (!controller.signal.aborted) setProgress(null); });
+    return () => controller.abort();
+  }, [patientId, reference, t]);
+
+  React.useEffect(() => {
+    sceneRef.current?.setVolume(volume, volumeStyle, threshold);
+    sceneRef.current?.frameAll();
+    // estilo y umbral se actualizan aparte, sin rehacer la textura
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volume]);
+
+  React.useEffect(() => {
+    sceneRef.current?.setVolumeStyle(volumeStyle, threshold, showVolume);
+  }, [volumeStyle, threshold, showVolume]);
+
+  // ------------------------------------------------------------ STL y su matriz vigente
+  const stlKey = stls.map((s) => s.id).join(',');
+  React.useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || !studies) return;
+    const controller = new AbortController();
+    let cancelled = false;
+    (async () => {
+      const next: StlLayer[] = [];
+      for (const [n, study] of stls.entries()) {
+        setProgress(t('loadingStl', { name: study.label }));
+        const buffer = await dental3dApi.getStl(patientId, study.id, controller.signal);
+        if (cancelled) return;
+        const positions = scene.addStl(study.id, buffer);
+        let matrix = identity();
+        let status: StlLayer['status'] = reference ? 'unaligned' : 'identity';
+        let residualMm: number | null = null;
+        if (reference) {
+          const regs = await dental3dApi.listRegistrations(patientId, study.id);
+          const current = regs.find((r) => r.referenceStudyId === reference.id && r.status !== 'rejected');
+          if (current) {
+            matrix = current.matrix;
+            status = 'saved';
+            residualMm = current.residualMm;
+          } else if (reference.meta.volume) {
+            // Sin alinear: se acerca al centro del volumen solo para que se vea.
+            const g = reference.meta.volume;
+            const c = applyPoint(g.ijkToLps, [g.dims[0] / 2, g.dims[1] / 2, g.dims[2] / 2]);
+            const m = scene.meshCenter(study.id) ?? [0, 0, 0];
+            matrix = translation([c[0] - m[0], c[1] - m[1], c[2] - m[2]]);
+          }
+        }
+        next.push({ id: study.id, study, color: STL_COLORS[n % STL_COLORS.length], opacity: 1, visible: true,
+          matrix, status, residualMm, positions });
+      }
+      if (!cancelled) {
+        setLayers(next);
+        setProgress(null);
+        scene.frameAll();
+      }
+    })().catch((e) => {
+      if (!controller.signal.aborted) { setLoadError(getErrorMessage(e)); setProgress(null); }
+    });
+    return () => {
+      cancelled = true;
+      controller.abort();
+      for (const s of stls) scene.removeMesh(s.id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [patientId, stlKey, reference?.id, studies === null]);
+
+  // Vista previa de la alineación por puntos
+  const complete = pairs.filter((p): p is Required<PairDraft> => !!p.moving && !!p.fixed);
+  const fit = React.useMemo(() => {
+    if (complete.length < 3) return null;
+    try { return fitRigid(complete.map((p) => p.moving), complete.map((p) => p.fixed)); } catch { return null; }
+  }, [complete]);
+
+  const effective = React.useMemo(() => layers.map((l) => (
+    l.id === alignId && fit ? { ...l, matrix: fit.matrix, status: 'preview' as const, residualMm: fit.rms } : l
+  )), [layers, alignId, fit]);
+
+  React.useEffect(() => {
+    for (const l of effective) sceneRef.current?.updateMesh(l);
+  }, [effective]);
+
+  // Contornos en los cortes: vértices de cada STL visible en índices de vóxel
+  const sliceMeshes: SliceMesh[] = React.useMemo(() => {
+    if (!volume) return [];
+    const out: SliceMesh[] = [];
+    for (const l of effective) {
+      if (l.visible) out.push({ id: l.id, color: l.color, ijk: meshToIjk(l.positions, l.matrix, volume) });
+    }
+    for (const s of segments) {
+      if (s.visible && s.positions) out.push({ id: s.id, color: s.color, ijk: meshToIjk(s.positions, identity(), volume) });
+    }
+    return out;
+  }, [effective, segments, volume]);
+
+  // Marcas: puntos de la alineación (en LPS)
+  const alignLayer = effective.find((l) => l.id === alignId);
+  const markers = React.useMemo(() => {
+    const out: { position: Vec3; color: string }[] = [];
+    pairs.forEach((p) => {
+      if (p.fixed) out.push({ position: p.fixed, color: '#facc15' });
+      if (p.moving && alignLayer) out.push({ position: applyPoint(alignLayer.matrix, p.moving), color: '#f472b6' });
+    });
+    return out;
+  }, [pairs, alignLayer]);
+
+  // Mallas de la segmentación del CBCT: ya están en LPS (matriz identidad).
+  const segmentIdsRef = React.useRef(new Set<string>());
+  React.useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const wanted = new Set<string>();
+    for (const s of segments) {
+      if (!s.buffer) continue;
+      const key = `seg:${s.id}`;
+      wanted.add(key);
+      if (!segmentIdsRef.current.has(key)) {
+        scene.addStl(key, s.buffer);
+        segmentIdsRef.current.add(key);
+      }
+      scene.updateMesh({ id: key, color: s.color, opacity: 1, visible: s.visible, matrix: identity() });
+    }
+    for (const key of [...segmentIdsRef.current]) {
+      if (!wanted.has(key)) { scene.removeMesh(key); segmentIdsRef.current.delete(key); }
+    }
+  }, [segments]);
+
+  React.useEffect(() => { sceneRef.current?.setMarkers(markers); }, [markers]);
+  React.useEffect(() => { sceneRef.current?.setCrosshair(crosshair); }, [crosshair]);
+
+  const moveCrosshair = (lps: Vec3) => {
+    setCrosshair(lps);
+    if (!volume) return;
+    const ijk = volume.toIjk(lps).map(Math.round);
+    setIndices({ sagittal: ijk[0], coronal: ijk[1], axial: ijk[2] });
+  };
+
+  const onSlicePick = (lps: Vec3) => {
+    moveCrosshair(lps);
+    if (!alignId) return;
+    setPairs((prev) => {
+      const last = prev[prev.length - 1];
+      if (last && !last.fixed) return [...prev.slice(0, -1), { ...last, fixed: lps }];
+      return [...prev, { fixed: lps }];
+    });
+  };
+
+  const onScenePick = (e: React.MouseEvent) => {
+    if (!alignId) return;
+    const hit = sceneRef.current?.pick(e.clientX, e.clientY, alignId);
+    if (!hit) return;
+    setPairs((prev) => {
+      const last = prev[prev.length - 1];
+      if (last && !last.moving) return [...prev.slice(0, -1), { ...last, moving: hit.local }];
+      return [...prev, { moving: hit.local }];
+    });
+  };
+
+  const updateLayer = (id: string, patch: Partial<StlLayer>) =>
+    setLayers((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+
+  const saveAlignment = useAsyncAction(
+    async () => {
+      if (!alignId || !reference) return null;
+      return dental3dApi.saveRegistration(patientId, alignId, reference.id, {
+        method: 'manual', landmarks: complete.map((p) => ({ moving: p.moving, fixed: p.fixed })),
+      });
+    },
+    {
+      onSuccess: (reg) => {
+        if (!reg) return;
+        updateLayer(reg.studyId, { matrix: reg.matrix, status: 'saved', residualMm: reg.residualMm });
+        setAlignId(null);
+        setPairs([]);
+        toast({ title: t('alignment.saved', { residual: (reg.residualMm ?? 0).toFixed(2) }) });
+      },
+      errorTitle: t('alignment.saveError'),
+    },
+  );
+
+  const startAlign = (id: string) => { setAlignId(id); setPairs([]); };
+  const cancelAlign = () => { setAlignId(null); setPairs([]); };
+
+  // ------------------------------------------------------------ render
+  if (loadError && !studies) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+        <p className="text-sm text-destructive">{loadError}</p>
+        <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)}>{t('retry')}</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-viewer')}>
+      <header className="flex flex-wrap items-center gap-2 border-b bg-card px-3 py-2">
+        {onBack && (
+          <Button variant="ghost" size="icon" onClick={onBack} aria-label={t('back')} title={t('back')}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+        )}
+        <h1 className="text-sm font-semibold">{t('title')}</h1>
+        <Badge variant="outline" className="text-[11px]">{t('poc')}</Badge>
+        {progress && (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />{progress}
+          </span>
+        )}
+        {loadError && studies && <span className="text-xs text-destructive">{loadError}</span>}
+        <div className="ml-auto flex items-center gap-2">
+          {cbcts.length > 1 && (
+            <Select value={referenceId ?? undefined} onValueChange={(v) => { setReferenceId(v); cancelAlign(); }}>
+              <SelectTrigger className="h-8 w-56" aria-label={t('reference')}
+                data-help-id={composeHelpId(helpScope, 'field', 'dental3d-reference')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {cbcts.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+          <Button variant="outline" size="sm" onClick={() => sceneRef.current?.frameAll()}
+            data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-frame')}>
+            <Focus className="mr-1.5 h-4 w-4" />{t('frame')}
+          </Button>
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <aside className="w-full shrink-0 border-b lg:w-80 lg:border-b-0 lg:border-r">
+          <ScrollArea className="h-64 lg:h-full">
+            <div className="space-y-4 p-3">
+              {/* Capas */}
+              <section className="space-y-2" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-layers')}>
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('layers.title')}</h2>
+                {reference && (
+                  <div className="space-y-2 rounded-md border p-2">
+                    <div className="flex items-center gap-2">
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowVolume((v) => !v)}
+                        aria-label={showVolume ? t('layers.hide') : t('layers.show')}>
+                        {showVolume ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                      </Button>
+                      <span className="min-w-0 flex-1 truncate text-sm" title={reference.label}>{t('layers.cbct')}: {reference.label}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Select value={volumeStyle} onValueChange={(v) => setVolumeStyle(v as VolumeStyle)}>
+                        <SelectTrigger className="h-8 w-28" aria-label={t('layers.render')}><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="mip">{t('layers.mip')}</SelectItem>
+                          <SelectItem value="iso">{t('layers.iso')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {volumeStyle === 'iso' && (
+                        <Slider className="flex-1" min={0.05} max={0.95} step={0.01} value={[threshold]}
+                          onValueChange={([v]) => setThreshold(v)} aria-label={t('layers.threshold')} />
+                      )}
+                    </div>
+                    {volume && (
+                      <div className="space-y-1.5">
+                        <Label className="text-xs text-muted-foreground">{t('layers.window', { center: Math.round(win.center), width: Math.round(win.width) })}</Label>
+                        <Slider min={volume.geometry.valueRange[0]} max={volume.geometry.valueRange[1]} step={1}
+                          value={[win.center]} onValueChange={([c]) => setWin((w) => ({ ...w, center: c }))} aria-label={t('layers.level')} />
+                        <Slider min={1} max={Math.max(2, volume.geometry.valueRange[1] - volume.geometry.valueRange[0])} step={1}
+                          value={[win.width]} onValueChange={([w]) => setWin((p) => ({ ...p, width: w }))} aria-label={t('layers.width')} />
+                        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs"
+                          onClick={() => setWin({ center: volume.geometry.window.center, width: volume.geometry.window.width })}>
+                          <RotateCcw className="mr-1 h-3 w-3" />{t('layers.resetWindow')}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {effective.map((l) => (
+                  <div key={l.id} className="space-y-1.5 rounded-md border p-2">
+                    <div className="flex items-center gap-2">
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateLayer(l.id, { visible: !l.visible })}
+                        aria-label={l.visible ? t('layers.hide') : t('layers.show')}>
+                        {l.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                      </Button>
+                      <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: l.color }} />
+                      <span className="min-w-0 flex-1 truncate text-sm" title={l.study.label}>{l.study.label}</span>
+                      <Badge variant={l.status === 'saved' ? 'secondary' : 'outline'} className="text-[10px]">
+                        {t(`layers.status.${l.status}`)}
+                      </Badge>
+                    </div>
+                    <Slider min={0} max={1} step={0.05} value={[l.opacity]} onValueChange={([o]) => updateLayer(l.id, { opacity: o })}
+                      aria-label={t('layers.opacity')} />
+                    {l.residualMm !== null && (
+                      <p className="text-xs text-muted-foreground">{t('layers.residual', { value: l.residualMm.toFixed(2) })}</p>
+                    )}
+                    {reference && alignId !== l.id && (
+                      <Button variant="outline" size="sm" className="h-7 w-full text-xs" disabled={!!alignId}
+                        onClick={() => startAlign(l.id)} data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-align')}>
+                        <Crosshair className="mr-1.5 h-3.5 w-3.5" />{t('alignment.start')}
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                {!reference && !stls.length && studies && (
+                  <p className="text-sm text-muted-foreground">{t('empty')}</p>
+                )}
+              </section>
+
+              {/* Alineación por puntos */}
+              {alignId && reference && (
+                <section className="space-y-2 rounded-md border border-primary/40 p-2" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-alignment')}>
+                  <h2 className="text-sm font-semibold">{t('alignment.title')}</h2>
+                  <p className="text-xs text-muted-foreground">{t('alignment.help')}</p>
+                  <ol className="space-y-1 text-xs">
+                    {pairs.map((p, i) => (
+                      <li key={i} className="flex items-center gap-2">
+                        <span className="w-5 text-muted-foreground">{i + 1}.</span>
+                        <span className={p.moving ? 'text-pink-500' : 'text-muted-foreground'}>{p.moving ? t('alignment.stlOk') : t('alignment.stlPending')}</span>
+                        <span className={p.fixed ? 'text-yellow-500' : 'text-muted-foreground'}>{p.fixed ? t('alignment.cbctOk') : t('alignment.cbctPending')}</span>
+                        {fit && p.moving && p.fixed && (
+                          <span className="ml-auto tabular-nums">{fit.residuals[complete.indexOf(p as Required<PairDraft>)]?.toFixed(2)} mm</span>
+                        )}
+                        <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={t('alignment.removePair')}
+                          onClick={() => setPairs((prev) => prev.filter((_, j) => j !== i))}>
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ol>
+                  {fit && <p className="text-xs">{t('alignment.rms', { value: fit.rms.toFixed(2) })}</p>}
+                  {complete.length >= 3 && !fit && <p className="text-xs text-destructive">{t('alignment.degenerate')}</p>}
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" className="flex-1" onClick={cancelAlign} disabled={saveAlignment.isPending}>
+                      {t('alignment.cancel')}
+                    </Button>
+                    <Button size="sm" className="flex-1" disabled={!fit} loading={saveAlignment.isPending}
+                      onClick={() => saveAlignment.run()} data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-align-save')}>
+                      <Save className="mr-1.5 h-3.5 w-3.5" />{t('alignment.save')}
+                    </Button>
+                  </div>
+                </section>
+              )}
+
+              {reference && (
+                <>
+                  <Separator />
+                  <SegmentationPanel patientId={patientId} study={reference} onLayersChange={setSegments}
+                    stlStudies={layers.filter((l) => l.status === 'saved').map((l) => l.study)} />
+                </>
+              )}
+            </div>
+          </ScrollArea>
+        </aside>
+
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-4 gap-px bg-border md:grid-cols-2 md:grid-rows-2">
+          <div className="relative min-h-[240px] bg-black" onClick={onScenePick}>
+            <div ref={sceneHost} className={alignId ? 'h-full w-full cursor-crosshair' : 'h-full w-full'}
+              data-help-id={composeHelpId(helpScope, 'section', 'dental3d-scene')} />
+            {alignId && (
+              <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-1 text-[11px] text-pink-300">
+                {t('alignment.pickStl')}
+              </span>
+            )}
+          </div>
+          {AXES.map((axis) => (
+            <div key={axis} className="min-h-[240px]">
+              {volume ? (
+                <SliceView volume={volume} axis={axis} index={indices[axis]} windowCenter={win.center} windowWidth={win.width}
+                  crosshair={crosshair} meshes={sliceMeshes} markers={markers} picking={!!alignId}
+                  onIndexChange={(i) => setIndices((prev) => ({ ...prev, [axis]: i }))} onPick={onSlicePick}
+                  helpId={composeHelpId(helpScope, 'section', `dental3d-slice-${axis}`)} />
+              ) : (
+                <div className="flex h-full items-center justify-center bg-black text-xs text-muted-foreground">
+                  {reference ? t('loadingVolume') : t('noCbct')}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
