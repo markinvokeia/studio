@@ -20,8 +20,9 @@ def make_token(user_id: str = "6f1c1f6e-6d3a-4a43-9a43-2b1a1c0d0e01", **extra) -
     return jwt.encode(claims, SECRET, algorithm="HS256")
 
 
-def synthetic_series(nx=24, ny=20, nz=12, spacing=(0.4, 0.5, 0.6), origin=(-10.0, 5.0, 30.0),
-                     shuffle=True) -> list[bytes]:
+def synthetic_series(
+    nx=24, ny=20, nz=12, spacing=(0.4, 0.5, 0.6), origin=(-10.0, 5.0, 30.0), shuffle=True
+) -> list[bytes]:
     """Serie CT sintética: un cubo brillante en un fondo; devuelve los .dcm como bytes."""
     vol = np.zeros((nz, ny, nx), np.int16)
     vol[3:9, 5:15, 6:18] = 1500
@@ -64,16 +65,19 @@ def zip_bytes(files: dict[str, bytes]) -> bytes:
 
 def box_stl(size=(10.0, 8.0, 6.0)) -> bytes:
     import trimesh
+
     return trimesh.creation.box(extents=size).export(file_type="stl")
 
 
 @pytest.fixture
 def settings_env(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("JWT_SECRET", SECRET)
+    monkeypatch.setenv("DENTAL3D_JWT_IGNORE_EXPIRY", "false")
     monkeypatch.setenv("DENTAL3D_STORAGE_DIR", str(tmp_path / "storage"))
     if TEST_DB:
         monkeypatch.setenv("DENTAL3D_DATABASE_URL", TEST_DB)
     from dental3d.settings import get_settings
+
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -84,16 +88,22 @@ def client(settings_env):
     if not TEST_DB:
         pytest.skip("Falta DENTAL3D_TEST_DATABASE_URL")
     import psycopg
+
     with psycopg.connect(TEST_DB, autocommit=True) as c:
-        c.execute("DROP TABLE IF EXISTS dental3d_tooth_geometry, dental3d_structure_geometry, dental3d_patient_tooth,"
-                  " dental3d_job, dental3d_registration, dental3d_study, dental3d_schema_version CASCADE")
+        c.execute(
+            "DROP TABLE IF EXISTS dental3d_measurement, dental3d_tooth_geometry, dental3d_structure_geometry,"
+            " dental3d_patient_tooth, dental3d_job, dental3d_registration, dental3d_study,"
+            " dental3d_schema_version CASCADE"
+        )
         for name in ("dental3d_measurement",):
             c.execute(f"DROP TABLE IF EXISTS {name} CASCADE")
     from fastapi.testclient import TestClient
 
     from dental3d import db
+
     db.close_pool()
     from dental3d.main import app
+
     with TestClient(app) as tc:
         tc.headers["Authorization"] = f"Bearer {make_token()}"
         yield tc

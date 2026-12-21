@@ -10,8 +10,8 @@ from dental3d.geometry import apply, is_rigid, kabsch, rotation, translation
 from dental3d.settings import Settings
 
 
-def _settings() -> Settings:
-    return Settings(JWT_SECRET=SECRET)
+def _settings(**extra) -> Settings:
+    return Settings(JWT_SECRET=SECRET, **{"jwt_ignore_expiry": False, **extra})
 
 
 def test_token_ok_and_expired():
@@ -20,6 +20,8 @@ def test_token_ok_and_expired():
     old = make_token(iat=int(time.time()) - 25 * 3600)
     with pytest.raises(AuthError, match="venció"):
         verify_token(old, _settings())
+    # Solo desarrollo: con el interruptor, el token viejo pasa (la firma se sigue verificando).
+    assert verify_token(old, _settings(jwt_ignore_expiry=True)).id == "6f1c1f6e-6d3a-4a43-9a43-2b1a1c0d0e01"
 
 
 def test_token_rejects_other_secret_and_non_uuid():

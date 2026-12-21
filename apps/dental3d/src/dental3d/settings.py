@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr | None = Field(default=None, validation_alias="JWT_SECRET")
     jwt_legacy_max_age_hours: int = 24
     jwt_leeway_seconds: int = 60
+    # Solo desarrollo: aceptar tokens de n8n más viejos que su expiresIn (n8n no los vence nunca).
+    # La firma se sigue verificando. Nunca encenderlo en un entorno compartido.
+    jwt_ignore_expiry: bool = False
     cors_origins: list[str] = ["http://localhost:3000"]
     max_upload_mb: int = 1024
     device: str = "cpu"  # cpu | cuda | mps

@@ -59,7 +59,7 @@ def verify_token(token: str, settings: Settings, now: float | None = None) -> Us
         expires_at = int(claims["exp"])
     else:
         expires_at = int(iat) + (parse_duration(claims.get("expiresIn")) or settings.jwt_legacy_max_age_hours * 3600)
-    if current > expires_at + leeway:
+    if current > expires_at + leeway and not settings.jwt_ignore_expiry:
         raise AuthError("La sesión venció", "auth.token_expired")
     try:
         user_id = str(UUID(str(claims.get("userId") or claims.get("sub"))))
