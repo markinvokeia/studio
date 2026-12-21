@@ -97,6 +97,9 @@ export const dental3dApi = {
     body: { landmarks?: Dental3dLandmarkPair[]; matrix?: number[]; method?: 'manual' | 'identity' }) =>
     json<Dental3dRegistration>(R.REGISTRATIONS(patientId, studyId), send('POST', { referenceStudyId, ...body })),
 
+  reviewRegistration: (patientId: string, studyId: string, registrationId: string, status: 'confirmed' | 'rejected') =>
+    json<Dental3dRegistration>(`${R.REGISTRATIONS(patientId, studyId)}/${registrationId}/review`, send('POST', { status })),
+
   createJob: (patientId: string, studyId: string, operation: string, params: Record<string, unknown> = {}) =>
     json<Dental3dJob>(R.JOBS(patientId, studyId), send('POST', { operation, params })),
 

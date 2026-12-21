@@ -15779,7 +15779,8 @@
           "saved": "Alineado",
           "unaligned": "Sin alinear",
           "preview": "Vista previa",
-          "identity": "Coordenadas propias"
+          "identity": "Coordenadas propias",
+          "proposed": "Propuesta"
         }
       },
       "alignment": {
@@ -15798,6 +15799,21 @@
         "save": "Guardar alineación",
         "saved": "Alineación guardada ({residual} mm)",
         "saveError": "No se pudo guardar la alineación"
+      },
+      "auto": {
+        "start": "Registro automático",
+        "running": "Registrando…",
+        "failed": "Falló el registro automático",
+        "reviewFailed": "No se pudo guardar la revisión",
+        "tooth": "Diente",
+        "rms": "RMS mm",
+        "p95": "P95 mm",
+        "confirm": "Confirmar",
+        "reject": "Rechazar",
+        "reason": {
+          "error": "error alto",
+          "metal": "metal"
+        }
       }
     },
     "segmentation": {
@@ -15846,7 +15862,7 @@
         "cortical_buccal": "A la cortical vestibular",
         "cortical_lingual": "A la cortical lingual",
         "canal": "Ápice al canal",
-        "root_length": "Largo de raíz"
+        "root_length": "Largo de raíz desde la cresta"
       },
       "confidence": {
         "high": "Confianza alta",

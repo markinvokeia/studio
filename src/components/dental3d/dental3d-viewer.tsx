@@ -13,6 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 
 import { useHelpScope } from '@/components/help/help-scope';
+import { AutoRegistration } from './auto-registration';
 import { SegmentationPanel, type SegmentLayer } from './segmentation-panel';
 import { SliceView, type SliceMesh } from './slice-view';
 import { Dental3dScene, type VolumeStyle } from './scene';
@@ -25,7 +26,7 @@ import { applyPoint, fitRigid, identity, translation, type Mat4 } from '@/lib/de
 import { VolumeData, type SliceAxis } from '@/lib/dental3d/volume';
 import { getErrorMessage } from '@/lib/error-utils';
 
-import type { Dental3dStudy, Vec3 } from '@/lib/dental3d/types';
+import type { Dental3dRegistration, Dental3dStudy, Vec3 } from '@/lib/dental3d/types';
 
 const STL_COLORS = ['#f2d6b3', '#93c5fd', '#fca5a5', '#86efac', '#c4b5fd', '#fde68a'];
 const AXES: SliceAxis[] = ['axial', 'coronal', 'sagittal'];
@@ -38,7 +39,8 @@ interface StlLayer {
   visible: boolean;
   /** Matriz vigente (guardada o en vista previa) del STL al espacio del CBCT. */
   matrix: Mat4;
-  status: 'saved' | 'unaligned' | 'preview' | 'identity';
+  status: 'saved' | 'proposed' | 'unaligned' | 'preview' | 'identity';
+  registration: Dental3dRegistration | null;
   residualMm: number | null;
   /** Triángulos del STL en sus coordenadas (para los contornos en los cortes). */
   positions: Float32Array;
@@ -157,13 +159,15 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
         let matrix = identity();
         let status: StlLayer['status'] = reference ? 'unaligned' : 'identity';
         let residualMm: number | null = null;
+        let registration: Dental3dRegistration | null = null;
         if (reference) {
           const regs = await dental3dApi.listRegistrations(patientId, study.id);
           const current = regs.find((r) => r.referenceStudyId === reference.id && r.status !== 'rejected');
           if (current) {
             matrix = current.matrix;
-            status = 'saved';
+            status = current.status === 'proposed' ? 'proposed' : 'saved';
             residualMm = current.residualMm;
+            registration = current;
           } else if (reference.meta.volume) {
             // Sin alinear: se acerca al centro del volumen solo para que se vea.
             const g = reference.meta.volume;
@@ -173,7 +177,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
           }
         }
         next.push({ id: study.id, study, color: STL_COLORS[n % STL_COLORS.length], opacity: 1, visible: true,
-          matrix, status, residualMm, positions });
+          matrix, status, residualMm, positions, registration });
       }
       if (!cancelled) {
         setLayers(next);
@@ -295,7 +299,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
     {
       onSuccess: (reg) => {
         if (!reg) return;
-        updateLayer(reg.studyId, { matrix: reg.matrix, status: 'saved', residualMm: reg.residualMm });
+        updateLayer(reg.studyId, { matrix: reg.matrix, status: 'saved', residualMm: reg.residualMm, registration: reg });
         setAlignId(null);
         setPairs([]);
         toast({ title: t('alignment.saved', { residual: (reg.residualMm ?? 0).toFixed(2) }) });
@@ -303,6 +307,13 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
       errorTitle: t('alignment.saveError'),
     },
   );
+
+  const applyRegistration = React.useCallback((reg: Dental3dRegistration) => {
+    setLayers((prev) => prev.map((l) => (l.id !== reg.studyId ? l : reg.status === 'rejected'
+      ? { ...l, status: 'unaligned', registration: reg }
+      : { ...l, matrix: reg.matrix, residualMm: reg.residualMm, registration: reg,
+          status: reg.status === 'proposed' ? 'proposed' : 'saved' })));
+  }, []);
 
   const startAlign = (id: string) => { setAlignId(id); setPairs([]); };
   const cancelAlign = () => { setAlignId(null); setPairs([]); };
@@ -413,6 +424,11 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
                       aria-label={t('layers.opacity')} />
                     {l.residualMm !== null && (
                       <p className="text-xs text-muted-foreground">{t('layers.residual', { value: l.residualMm.toFixed(2) })}</p>
+                    )}
+                    {reference && alignId !== l.id && (
+                      <AutoRegistration patientId={patientId} studyId={l.id} referenceId={reference.id}
+                        registration={l.registration} onRegistration={applyRegistration}
+                        helpId={composeHelpId(helpScope, 'btn', 'dental3d-auto-register')} />
                     )}
                     {reference && alignId !== l.id && (
                       <Button variant="outline" size="sm" className="h-7 w-full text-xs" disabled={!!alignId}

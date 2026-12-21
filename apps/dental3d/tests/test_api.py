@@ -86,3 +86,14 @@ def test_delete_and_unknown_job(client):
     assert r.status_code == 409
     assert client.delete(f"/dental3d/v1/patients/{PATIENT}/studies/{sid}").status_code == 204
     assert client.get(f"/dental3d/v1/patients/{PATIENT}/studies/{sid}").status_code == 404
+
+
+def test_job_params_with_study_lists_are_validated(client):
+    r = _upload(client, [("files", ("cbct.zip", zip_bytes({f"IM{i}.dcm": d for i, d in enumerate(synthetic_series())}),
+                                    "application/zip"))])
+    cbct = r.json()["studies"][0]["id"]
+    url = f"/dental3d/v1/patients/{PATIENT}/studies/{cbct}/jobs"
+    assert client.post(url, json={"operation": "measure_roots", "params": {"stlStudyIds": []}}).status_code == 202
+    assert client.post(url, json={"operation": "measure_roots", "params": {"stlStudyIds": ["x"]}}).status_code == 422
+    other = str(uuid.uuid4())
+    assert client.post(url, json={"operation": "measure_roots", "params": {"stlStudyIds": [other]}}).status_code == 404

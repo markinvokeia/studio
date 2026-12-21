@@ -55,4 +55,13 @@ def inspect(data: bytes, name: str) -> dict:
         "fdi": int(fdi.group(1)) if fdi and Path(name).stem.strip().isdigit() else None,
         "sha256": hashlib.sha256(data).hexdigest(),
         "centroid": np.asarray(mesh.centroid).round(3).tolist(),
+        "labeledFdi": _labeled_fdi(data),
     }
+
+
+def _labeled_fdi(data: bytes) -> list[int]:
+    """FDI presentes en los bytes de atributo (STL numerado por diente), o lista vacía."""
+    from dental3d.processing.registration import read_stl_labels
+
+    labels = read_stl_labels(data)
+    return [] if labels is None else sorted({int(v) for v in np.unique(labels) if v})

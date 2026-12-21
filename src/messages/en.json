@@ -15779,7 +15779,8 @@
           "saved": "Aligned",
           "unaligned": "Not aligned",
           "preview": "Preview",
-          "identity": "Own coordinates"
+          "identity": "Own coordinates",
+          "proposed": "Proposed"
         }
       },
       "alignment": {
@@ -15798,6 +15799,21 @@
         "save": "Save alignment",
         "saved": "Alignment saved ({residual} mm)",
         "saveError": "Could not save the alignment"
+      },
+      "auto": {
+        "start": "Automatic registration",
+        "running": "Registering…",
+        "failed": "Automatic registration failed",
+        "reviewFailed": "Could not save the review",
+        "tooth": "Tooth",
+        "rms": "RMS mm",
+        "p95": "P95 mm",
+        "confirm": "Confirm",
+        "reject": "Reject",
+        "reason": {
+          "error": "high error",
+          "metal": "metal"
+        }
       }
     },
     "segmentation": {
@@ -15846,7 +15862,7 @@
         "cortical_buccal": "To buccal cortex",
         "cortical_lingual": "To lingual cortex",
         "canal": "Apex to canal",
-        "root_length": "Root length"
+        "root_length": "Root length from bone crest"
       },
       "confidence": {
         "high": "High confidence",

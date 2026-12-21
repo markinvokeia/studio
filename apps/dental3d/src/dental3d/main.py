@@ -234,6 +234,24 @@ def save_registration(patient_id: UUID, study_id: UUID, body: RegistrationIn, us
     return camel(row)
 
 
+class RegistrationReview(BaseModel):
+    status: Literal["confirmed", "rejected"]
+
+
+@api.post("/patients/{patient_id}/studies/{study_id}/registrations/{registration_id}/review", status_code=201)
+def review_registration(patient_id: UUID, study_id: UUID, registration_id: UUID, body: RegistrationReview,
+                        user: CurrentUser) -> dict:
+    """Confirmar o rechazar agrega una fila nueva con la misma matriz: el historial solo crece."""
+    own_study(patient_id, study_id)
+    reg = next((r for r in repo.list_registrations(study_id) if r["id"] == registration_id), None)
+    if reg is None:
+        raise NotFound()
+    row = repo.insert_registration(study_id, reg["reference_study_id"], list(reg["matrix"]), reg["method"],
+                                   reg["landmarks"], reg["residual_mm"], reg["per_tooth"], body.status,
+                                   reg["engine"], user.id)
+    return camel(row)
+
+
 # ---------------------------------------------------------------- trabajos y segmentación
 
 class JobIn(BaseModel):
@@ -250,8 +268,13 @@ def create_job(patient_id: UUID, study_id: UUID, body: JobIn, user: CurrentUser)
     if s["kind"] not in op.kinds:
         raise AppError(f"{body.operation} no se aplica a un estudio {s['kind']}", "job.wrong_kind", 409)
     for ref in op.study_params:
-        if ref in body.params:
-            own_study(patient_id, UUID(str(body.params[ref])))
+        value = body.params.get(ref)
+        for item in value if isinstance(value, list) else [] if value is None else [value]:
+            try:
+                other = UUID(str(item))
+            except ValueError as exc:
+                raise AppError(f"{ref}: id inválido", "job.invalid_param", 422) from exc
+            own_study(patient_id, other)
     return camel(repo.enqueue(study_id, body.operation, body.params, user.id))
 
 
@@ -273,6 +296,12 @@ def get_segmentation(patient_id: UUID, study_id: UUID, _: CurrentUser) -> dict:
     own_study(patient_id, study_id)
     teeth, structures = repo.latest_segmentation(study_id)
     return {"teeth": [camel(t) for t in teeth], "structures": [camel(s) for s in structures]}
+
+
+@api.get("/patients/{patient_id}/studies/{study_id}/measurements")
+def get_measurements(patient_id: UUID, study_id: UUID, _: CurrentUser) -> dict:
+    own_study(patient_id, study_id)
+    return {"measurements": [camel(m) for m in repo.latest_measurements(study_id)]}
 
 
 @api.get("/patients/{patient_id}/geometries/{geometry_id}/mesh")
