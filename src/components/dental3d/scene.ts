@@ -189,12 +189,42 @@ export class Dental3dScene {
     const mesh = this.meshes.get(layer.id);
     if (!mesh) return;
     const material = mesh.material as THREE.MeshStandardMaterial;
-    material.color.set(layer.color);
+    if (!material.vertexColors) material.color.set(layer.color);
     material.opacity = layer.opacity;
     material.depthWrite = layer.opacity > 0.95;
     mesh.visible = layer.visible && layer.opacity > 0.01;
     mesh.matrix.copy(toMatrix4(layer.matrix));
     mesh.matrixWorldNeedsUpdate = true;
+    this.requestRender();
+  }
+
+  /**
+   * Colores por triángulo (FDI por triángulo, 0 = encía). Con `null` vuelve al color de la capa.
+   * La geometría del STL no es indexada: el vértice v pertenece al triángulo floor(v / 3).
+   */
+  setTriangleLabels(id: string, labels: Uint8Array | null, colorOf: (fdi: number) => string): void {
+    const mesh = this.meshes.get(id);
+    if (!mesh) return;
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    const geometry = mesh.geometry;
+    const count = geometry.getAttribute('position').count;
+    if (!labels || labels.length * 3 !== count) {
+      material.vertexColors = false;
+      material.needsUpdate = true;
+      return this.requestRender();
+    }
+    const colors = new Float32Array(count * 3);
+    const cache = new Map<number, THREE.Color>();
+    for (let t = 0; t < labels.length; t++) {
+      const f = labels[t];
+      let c = cache.get(f);
+      if (!c) { c = new THREE.Color().setStyle(colorOf(f)); cache.set(f, c); }
+      for (let k = 0; k < 3; k++) colors.set([c.r, c.g, c.b], (t * 3 + k) * 3);
+    }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    material.vertexColors = true;
+    material.color.set(0xffffff);
+    material.needsUpdate = true;
     this.requestRender();
   }
 

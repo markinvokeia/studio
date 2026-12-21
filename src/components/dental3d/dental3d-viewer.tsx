@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ArrowLeft, Crosshair, Eye, EyeOff, Focus, LayoutGrid, Loader2, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen,
-  PanelsLeftBottom, RotateCcw, Save, Square, Trash2, Wand2,
+  PanelsLeftBottom, RotateCcw, Save, Shrink, Expand, Square, Trash2, Wand2,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import { composeHelpId } from '@/lib/help/help-id';
 import { dental3dApi } from '@/lib/dental3d/api';
 import { meshToIjk } from '@/lib/dental3d/contours';
+import { GINGIVA_COLOR, toothColor } from '@/lib/dental3d/colors';
 import { applyPoint, fitRigid, identity, multiply, translation, type Mat4 } from '@/lib/dental3d/math';
 import { VolumeData, type SliceAxis } from '@/lib/dental3d/volume';
 import { getErrorMessage } from '@/lib/error-utils';
@@ -47,6 +48,10 @@ interface StlLayer {
   registration: Dental3dRegistration | null;
   /** Motivo por el que «Alinear capas» no pudo con este STL. */
   alignMessage?: string | null;
+  /** FDI por triángulo transferido desde el CBCT (0 = encía), si el STL ya está numerado. */
+  labels: Uint8Array | null;
+  colorByTooth: boolean;
+  labeling?: boolean;
   residualMm: number | null;
   /** Triángulos del STL en sus coordenadas (para los contornos en los cortes). */
   positions: Float32Array;
@@ -68,9 +73,11 @@ interface Dental3dViewerProps {
   patientId: string;
   studyIds: string[];
   onBack?: () => void;
+  /** Pedir la pantalla completa del monitor al abrir (necesita el clic que abrió el visor). */
+  autoFullscreen?: boolean;
 }
 
-export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerProps) {
+export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = false }: Dental3dViewerProps) {
   const t = useTranslations('Dental3d.viewer');
   const { toast } = useToast();
   const helpScope = useHelpScope();
@@ -124,6 +131,28 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
     if (pane === main) return narrow ? { gridRow: 1, gridColumn: '1 / 4' } : { gridRow: '1 / 4', gridColumn: 1 };
     const k = others.indexOf(pane);
     return narrow ? { gridRow: 2, gridColumn: k + 1 } : { gridRow: k + 1, gridColumn: 2 };
+  };
+
+  // Pantalla completa del monitor (API del navegador). Se pide sobre todo el documento y no sobre el visor:
+  // los desplegables y avisos se dibujan en portales fuera del visor y en pantalla completa no se verían.
+  // El visor ya cubre la ventana entera (fixed inset-0), así que ocupa todo el monitor.
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = React.useState(false);
+  React.useEffect(() => {
+    const sync = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', sync);
+    if (autoFullscreen && !document.fullscreenElement) {
+      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      // Al cerrar el visor se sale de pantalla completa (la vista de origen no la pidió).
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    };
+  }, [autoFullscreen]);
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   };
 
   const selected = React.useMemo(() => {
@@ -227,7 +256,8 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
           }
         }
         next.push({ id: study.id, study, color: STL_COLORS[n % STL_COLORS.length], opacity: 1, visible: true,
-          matrix, status, residualMm, positions, registration });
+          matrix, status, residualMm, positions, registration, colorByTooth: true,
+          labels: registration ? await dental3dApi.getStlLabels(patientId, study.id, controller.signal) : null });
       }
       if (!cancelled) {
         setLayers(next);
@@ -286,6 +316,13 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
     });
     return out;
   }, [pairs, alignLayer]);
+
+  // Color por diente del STL numerado (misma paleta que la segmentación del CBCT).
+  React.useEffect(() => {
+    for (const l of layers) {
+      sceneRef.current?.setTriangleLabels(l.id, l.colorByTooth ? l.labels : null, (f) => (f ? toothColor(f) : GINGIVA_COLOR));
+    }
+  }, [layers]);
 
   // Mallas de la segmentación del CBCT: ya están en LPS (matriz identidad).
   const segmentIdsRef = React.useRef(new Set<string>());
@@ -349,6 +386,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
       onSuccess: (reg) => {
         if (!reg) return;
         updateLayer(reg.studyId, { matrix: reg.matrix, status: 'saved', residualMm: reg.residualMm, registration: reg });
+        void labelStl(reg.studyId);
         setAlignId(null);
         setPairs([]);
         toast({ title: t('alignment.saved', { residual: (reg.residualMm ?? 0).toFixed(2) }) });
@@ -357,12 +395,36 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
     },
   );
 
+  const refreshLabels = React.useCallback(async (studyId: string) => {
+    const labels = await dental3dApi.getStlLabels(patientId, studyId).catch(() => null);
+    setLayers((prev) => prev.map((l) => (l.id === studyId ? { ...l, labels, labeling: false } : l)));
+  }, [patientId]);
+
+  /** Numera el STL por transferencia desde el CBCT (después de una alineación manual). */
+  const labelStl = React.useCallback(async (studyId: string) => {
+    if (!reference) return;
+    setLayers((prev) => prev.map((l) => (l.id === studyId ? { ...l, labeling: true } : l)));
+    try {
+      const job = await dental3dApi.createJob(patientId, studyId, 'label_stl', { referenceStudyId: reference.id });
+      for (let i = 0; i < 120; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const current = await dental3dApi.getJob(patientId, job.id);
+        if (current.status === 'done') break;
+        if (current.status === 'failed') throw new Error(current.error ?? t('labels.failed'));
+      }
+      await refreshLabels(studyId);
+    } catch (e) {
+      setLayers((prev) => prev.map((l) => (l.id === studyId ? { ...l, labeling: false, alignMessage: getErrorMessage(e) } : l)));
+    }
+  }, [patientId, reference, refreshLabels, t]);
+
   const applyRegistration = React.useCallback((reg: Dental3dRegistration) => {
     setLayers((prev) => prev.map((l) => (l.id !== reg.studyId ? l : reg.status === 'rejected'
       ? { ...l, status: 'unaligned', registration: reg }
       : { ...l, matrix: reg.matrix, residualMm: reg.residualMm, registration: reg,
           status: reg.status === 'proposed' ? 'proposed' : 'saved' })));
-  }, []);
+    if (reg.method === 'auto' && reg.status === 'proposed') void refreshLabels(reg.studyId);
+  }, [refreshLabels]);
 
   const alignLayers = useAsyncAction(
     async () => {
@@ -420,7 +482,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-viewer')}>
+    <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-background" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-viewer')}>
       <header className="flex flex-wrap items-center gap-2 border-b bg-card px-3 py-2">
         {onBack && (
           <Button variant="ghost" size="icon" onClick={onBack} aria-label={t('back')} title={t('back')}>
@@ -465,6 +527,12 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setPanelOpen((o) => !o)}
             title={panelOpen ? t('views.hidePanel') : t('views.showPanel')} aria-label={panelOpen ? t('views.hidePanel') : t('views.showPanel')}>
             {panelOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={toggleFullscreen}
+            title={isFullscreen ? t('views.exitFullscreen') : t('views.fullscreen')}
+            aria-label={isFullscreen ? t('views.exitFullscreen') : t('views.fullscreen')} aria-pressed={isFullscreen}
+            data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-fullscreen')}>
+            {isFullscreen ? <Shrink className="h-4 w-4" /> : <Expand className="h-4 w-4" />}
           </Button>
           <Button variant="outline" size="sm" onClick={() => sceneRef.current?.frameAll()}
             data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-frame')}>
@@ -534,6 +602,26 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
                     <Slider min={0} max={1} step={0.05} value={[l.opacity]} onValueChange={([o]) => updateLayer(l.id, { opacity: o })}
                       aria-label={t('layers.opacity')} />
                     {l.alignMessage && <p className="text-xs text-destructive">{l.alignMessage}</p>}
+                    {l.labeling && (
+                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />{t('labels.running')}</p>
+                    )}
+                    {l.labels && (
+                      <div className="space-y-1">
+                        <label className="flex cursor-pointer items-center gap-2 text-xs">
+                          <input type="checkbox" className="h-3.5 w-3.5" checked={l.colorByTooth}
+                            onChange={(e) => updateLayer(l.id, { colorByTooth: e.target.checked })} />
+                          {t('labels.colorByTooth')}
+                        </label>
+                        <p className="text-[11px] text-muted-foreground">
+                          {t('labels.summary', { teeth: [...new Set(l.labels)].filter(Boolean).sort((a, b) => a - b).join(', ') })}
+                        </p>
+                      </div>
+                    )}
+                    {!l.labels && !l.labeling && l.registration && l.registration.status !== 'rejected' && (
+                      <Button variant="ghost" size="sm" className="h-7 w-full text-xs" onClick={() => void labelStl(l.id)}>
+                        {t('labels.run')}
+                      </Button>
+                    )}
                     {l.residualMm !== null && (
                       <p className="text-xs text-muted-foreground">{t('layers.residual', { value: l.residualMm.toFixed(2) })}</p>
                     )}

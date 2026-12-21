@@ -15835,7 +15835,16 @@
         "only": "Show only this view",
         "restore": "Show the other views",
         "hidePanel": "Hide panel",
-        "showPanel": "Show panel"
+        "showPanel": "Show panel",
+        "fullscreen": "Full screen",
+        "exitFullscreen": "Exit full screen"
+      },
+      "labels": {
+        "running": "Numbering the teeth from the CBCT…",
+        "failed": "Could not number the STL",
+        "colorByTooth": "Color by tooth",
+        "summary": "Teeth numbered from the CBCT: {teeth}. The rest is gingiva.",
+        "run": "Number teeth from the CBCT"
       }
     },
     "segmentation": {

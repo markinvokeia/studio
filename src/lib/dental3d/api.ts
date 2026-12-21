@@ -115,6 +115,16 @@ export const dental3dApi = {
   getMeasurements: (patientId: string, studyId: string) =>
     json<{ measurements: Dental3dMeasurement[] }>(R.MEASUREMENTS(patientId, studyId)).then((r) => r.measurements),
 
+  /** FDI por triángulo del STL (0 = encía), o null si todavía no está numerado. */
+  getStlLabels: async (patientId: string, studyId: string, signal?: AbortSignal): Promise<Uint8Array | null> => {
+    try {
+      return new Uint8Array(await (await request(R.LABELS(patientId, studyId), { signal })).arrayBuffer());
+    } catch (e) {
+      if (e instanceof Dental3dApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
+
   getMesh: async (patientId: string, geometryId: string, signal?: AbortSignal): Promise<ArrayBuffer> =>
     (await request(R.MESH(patientId, geometryId), { signal, timeoutMs: 2 * 60_000 })).arrayBuffer(),
 

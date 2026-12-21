@@ -644,6 +644,7 @@ export const API_ROUTES = {
         JOBS:          (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/jobs`,
         JOB:           (patientId: string, jobId: string) => `/dental3d/v1/patients/${patientId}/jobs/${jobId}`,
         SEGMENTATION:  (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/segmentation`,
+        LABELS:        (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/labels`,
         MEASUREMENTS:  (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/measurements`,
         MESH:          (patientId: string, geometryId: string) => `/dental3d/v1/patients/${patientId}/geometries/${geometryId}/mesh`,
         REVIEW:        (patientId: string, geometryId: string) => `/dental3d/v1/patients/${patientId}/geometries/${geometryId}/review`,

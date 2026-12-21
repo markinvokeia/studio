@@ -59,7 +59,7 @@ export function Dental3dViewerDialog({ patientId, studyIds, onClose }: Dental3dV
           aria-describedby={undefined}
         >
           <DialogPrimitive.Title className="sr-only">{t('title')}</DialogPrimitive.Title>
-          {open && <Dental3dViewer patientId={patientId} studyIds={studyIds} onBack={close} />}
+          {open && <Dental3dViewer patientId={patientId} studyIds={studyIds} onBack={close} autoFullscreen />}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

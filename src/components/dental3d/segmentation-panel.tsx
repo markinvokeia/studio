@@ -12,6 +12,7 @@ import { useHelpScope } from '@/components/help/help-scope';
 import { useAsyncAction, useKeyedAsyncAction } from '@/hooks/use-async-action';
 import { composeHelpId } from '@/lib/help/help-id';
 import { dental3dApi } from '@/lib/dental3d/api';
+import { toothColor } from '@/lib/dental3d/colors';
 import { getErrorMessage } from '@/lib/error-utils';
 
 import type { Dental3dJob, Dental3dMeasurement, Dental3dStructureGeometry, Dental3dStudy, Dental3dToothGeometry } from '@/lib/dental3d/types';
@@ -30,12 +31,6 @@ export interface SegmentLayer {
 const STRUCTURE_COLORS: Record<string, string> = {
   mandible: '#cbd5e1', maxilla: '#e2e8f0', canal: '#f59e0b', upper_teeth: '#fef3c7', lower_teeth: '#fef3c7',
 };
-
-/** Color por cuadrante, más claro hacia los molares. */
-function toothColor(fdi: number, root = false): string {
-  const hue = [0, 200, 140, 30, 280][Math.floor(fdi / 10)] ?? 0;
-  return root ? `hsl(${hue} 45% ${34 + (fdi % 10) * 2}%)` : `hsl(${hue} 70% ${52 + (fdi % 10) * 3}%)`;
-}
 
 interface SegmentationPanelProps {
   patientId: string;

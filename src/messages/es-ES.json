@@ -15835,7 +15835,16 @@
         "only": "Ver solo esta vista",
         "restore": "Mostrar las otras vistas",
         "hidePanel": "Ocultar el panel",
-        "showPanel": "Mostrar el panel"
+        "showPanel": "Mostrar el panel",
+        "fullscreen": "Pantalla completa",
+        "exitFullscreen": "Salir de pantalla completa"
+      },
+      "labels": {
+        "running": "Numerando los dientes desde el CBCT…",
+        "failed": "No se pudo numerar el STL",
+        "colorByTooth": "Color por diente",
+        "summary": "Dientes numerados desde el CBCT: {teeth}. El resto es encía.",
+        "run": "Numerar los dientes desde el CBCT"
       }
     },
     "segmentation": {
