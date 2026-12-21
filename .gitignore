@@ -75,3 +75,6 @@ database/drivers/*.jar
 
 # Copia de trabajo de workflows del n8n de DEV + API key (pnpm n8n:dev)
 .n8n/
+
+# Casos de prueba del visor dental (DICOM y STL): nunca van a git
+data/

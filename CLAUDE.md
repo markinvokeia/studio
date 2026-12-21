@@ -54,6 +54,7 @@ Outside `src/`, each kind of file has one home. Keep it that way when adding fil
 - `docs/`: **only documentation** (`.md`, plus the `.docx`/`.xlsx` documents). No workflows, SQL or scripts. Per-endpoint notes for n8n go in `docs/n8n/`.
 - `scripts/`: **only scripts**, grouped by purpose: `n8n/` (workflow generators + `n8n-dev.mjs`), `db/` (DEV seeds and ad-hoc SQL), `docs/` (`.docx` generators), `knowledge/`, `i18n/`, `videos/`.
 - `database/`: Liquibase migrations (`database/scripts/` are applied migrations: don't edit them).
+- `apps/dental3d/`: the isolated 3D dental viewer service (Python), with its own migrations in `apps/dental3d/migrations/`. `data/`: local test cases (DICOM/STL), never committed.
 
 ### API layer
 
@@ -159,6 +160,16 @@ Los datos viven en `.n8n/` del **checkout principal** (fuera de git, compartido 
 6. **Después de un push**, volver a ejecutar `copy` para que la copia de la rama tenga el `versionId` publicado.
 
 Excepción: los workflows generados no se editan a mano ni se pisan con `copy`. Se cambia el generador y se regeneran: `help-*.json` (`pnpm n8n:help`), `flow-perio-record.json` y `flow-aesthetic-record.json` (`node scripts/n8n/generate-{perio,aesthetic}-record-workflow.mjs`).
+
+## Visor dental 3D (`dental3d`)
+
+Módulo aislado: plan en [`docs/dental3d/PLAN.md`](docs/dental3d/PLAN.md), reglas y arquitectura en [`docs/dental3d/README.md`](docs/dental3d/README.md).
+
+- **Aislamiento:** solo tablas nuevas `dental3d_*` (sin FK a tablas existentes), migraciones en `apps/dental3d/migrations/`, endpoints propios bajo `/dental3d/v1` en `apps/dental3d`. No tocar flujos de n8n ni tablas existentes. Única integración en el front: el bloque de modelos 3D de la pestaña de archivos del paciente.
+- El número FDI es la clave del modelo. La IA propone y el especialista confirma: nada queda confirmado sin esa confirmación.
+- La geometría original (STL, DICOM) es inmutable: todo movimiento es una matriz 4×4. Las medidas de raíz se muestran como estimaciones con su margen.
+- Datos de pacientes y DICOM nunca van a git (`data/` está ignorado) ni a servicios externos. Cada modelo 3D o peso de terceros se registra con origen y licencia en `docs/dental3d/00-inventario-easyalign.md`.
+- Commits con prefijo `visor-eN.M:` (etapa N); informe al cerrar cada etapa.
 
 ## Postgres MCP (base de datos de DEV)
 
