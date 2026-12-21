@@ -38,7 +38,7 @@ y solo se usan en desarrollo, hasta entrenar pesos propios.
 
 | Recurso | Uso | Licencia | Estado |
 |---|---|---|---|
-| DentalSegmentator (Zenodo 10.5281/zenodo.10829675), pesos nnU-Net | Segmentación del CBCT en desarrollo: maxilar, mandíbula, dientes superiores e inferiores, canal | No declarada en lo revisado | **Solo desarrollo.** No numera por FDI: la numeración la estima el módulo |
+| DentalSegmentator v1.0.0 (Zenodo 10.5281/zenodo.10829675), pesos nnU-Net | Segmentación del CBCT: maxilar, mandíbula, dientes superiores e inferiores, canal | **CC BY 4.0** (campo de licencia del registro de Zenodo, verificado el 21/12/2026): admite uso comercial con atribución (Dot et al., 2024) | En uso. No numera por FDI: el módulo separa los dientes y estima la numeración por posición |
 | ToothFairy2 (datos) | Entrenar pesos propios con FDI | CC BY-SA | Por confirmar si el share-alike alcanza a los pesos |
 | iMeshSegNet (pesos Teeth3DS) | Numerar STL | CC BY-NC-ND 4.0 | Solo desarrollo |
 | Muestra `CBCTDentalSurgery` de 3D Slicer | Caso de ejemplo | No declarada | Solo desarrollo, fuera de git |
