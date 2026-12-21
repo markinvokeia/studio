@@ -25,7 +25,7 @@ from dental3d import repo, storage
 from dental3d.settings import get_settings
 
 MODEL_NAME = "Dataset112_DentalSegmentator_v100"
-ENGINE = "DentalSegmentator v1.0.0 (nnU-Net 3d_fullres, fold 0) + dental3d.instances v2"
+ENGINE = "DentalSegmentator v1.0.0 (nnU-Net 3d_fullres, fold 0) + dental3d.instances v3"
 LABELS = {1: "maxilla", 2: "mandible", 3: "upper_teeth", 4: "lower_teeth", 5: "canal"}
 UPPER, LOWER = 3, 4
 
@@ -119,7 +119,8 @@ def predict(voxels: np.ndarray, spacing_xyz: tuple[float, float, float]) -> tupl
     return seg.astype(np.uint8), probs.max(axis=0).astype(np.float16)
 
 
-TOOTH_MM3 = (200.0, 1400.0)  # volumen plausible de un diente entero (incisivo inferior a molar superior)
+TOOTH_MM3 = (200.0, 1400.0)
+SAME_TOOTH_INTERFACE_MM2 = 38.0  # volumen plausible de un diente entero (incisivo inferior a molar superior)
 
 
 def _interfaces(inst: np.ndarray) -> dict[tuple[int, int], int]:
@@ -180,6 +181,18 @@ def split_teeth(mask: np.ndarray, spacing_zyx: np.ndarray, metal: np.ndarray | N
                 break
         if not merged:
             break
+    # Dos trozos del mismo diente (corona y raíz, o dos raíces) comparten un corte ancho; dos dientes vecinos,
+    # solo el punto de contacto. Medido en dos CBCT: partidos 42-53 mm², contactos reales <= 32 mm².
+    face_mm2 = float(np.mean([spacing_zyx[1] * spacing_zyx[2], spacing_zyx[0] * spacing_zyx[2],
+                              spacing_zyx[0] * spacing_zyx[1]]))
+    for _ in range(30):
+        vols = {int(i): float(c) * voxel_mm3 for i, c in enumerate(np.bincount(inst.ravel())) if i and c}
+        candidates = [(c * face_mm2, p, q) for (p, q), c in _interfaces(inst).items()
+                      if c * face_mm2 > SAME_TOOTH_INTERFACE_MM2 and vols[p] + vols[q] <= TOOTH_MM3[1]]
+        if not candidates:
+            break
+        _, p, q = max(candidates)
+        inst[inst == q] = p
     return inst
 
 

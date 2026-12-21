@@ -107,3 +107,18 @@ error menor a 1e-6 mm), typecheck y lint del front.
 
 Ver [apps/dental3d/README.md](../../apps/dental3d/README.md). En local, el visor del caso de ejemplo
 está en `/es/dental3d/00000000-0000-4000-8000-00000000d3d0`.
+
+## Segundo caso: CBCT Planmeca ProMax (Enhanced CT multi-frame)
+
+Archivo único de 305 MB: 534 × 534 × 534 a 0,15 mm (campo de 80 mm), en HU. No cargaba porque el
+servicio descartaba los multi-frame. Ahora se lee en 15 s, se guarda anonimizado y se segmenta en una
+grilla de trabajo de 0,3 mm.
+
+- **Segmentación:** 1 min de modelo con la GPU del Mac y pico de 2,9 GB. Salen 30 dientes: 11 a 18,
+  21 a 28, 31 a 37 y 41 a 47.
+- **Corrección de la separación:** la arcada inferior salía con los premolares partidos y la numeración
+  corrida. Se agregó una regla: unir dos regiones que comparten más de 38 mm². Los trozos partidos
+  compartían entre 42 y 53 mm²; los contactos reales, 32 mm² o menos.
+- **Duda que queda:** una región chica (253 mm³) numerada como 18.
+- **Medidas:** 130, con confianza alta o media y un margen medio de unos 0,6 mm (no hay brackets).
+  Largo de raíz desde la cresta: de 6,9 a 17,7 mm, con promedio de 13,2.
