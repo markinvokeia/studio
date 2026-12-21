@@ -298,6 +298,18 @@ def latest_segmentation(study_id: UUID) -> tuple[list[dict], list[dict]]:
         return teeth, structures
 
 
+def latest_roots(study_id: UUID) -> list[dict]:
+    """Mallas de raíz (estimadas) del último cálculo de raíces terminado del estudio."""
+    with connection() as c:
+        job = c.execute("SELECT id FROM dental3d_job WHERE study_id = %s AND operation = 'measure_roots'"
+                        " AND status = 'done' ORDER BY finished_at DESC LIMIT 1", (study_id,)).fetchone()
+        if job is None:
+            return []
+        return c.execute(f"SELECT {GEO_COLS} FROM dental3d_tooth_geometry g JOIN dental3d_patient_tooth t"
+                         " ON t.id = g.patient_tooth_id WHERE g.job_id = %s AND g.part = 'root' ORDER BY t.fdi",
+                         (job["id"],)).fetchall()
+
+
 def geometry_path(geometry_id: UUID) -> tuple[str, UUID]:
     with connection() as c:
         r = c.execute(

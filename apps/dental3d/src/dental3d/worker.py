@@ -5,6 +5,7 @@ Uso: python -m dental3d.worker [--once]
 """
 
 import json
+import re
 import resource
 import subprocess
 import sys
@@ -34,7 +35,9 @@ def run_one() -> bool:
         out = json.loads(proc.stdout.strip().splitlines()[-1])
         repo.finish_job(job["id"], "done", out.get("result"), None, out.get("engine"), peak)
     else:
-        error = (proc.stderr.strip().splitlines() or ["falló sin mensaje"])[-1][:2000]
+        last = (proc.stderr.strip().splitlines() or ["falló sin mensaje"])[-1]
+        # «RuntimeError: mensaje» -> «mensaje»: el usuario ve el texto, no el tipo de excepción.
+        error = re.sub(r"^[A-Za-z_.]*(Error|Exception):\s*", "", last)[:2000]
         if proc.returncode < 0:
             error = f"El proceso terminó por la señal {-proc.returncode} (¿sin memoria?)"
         repo.finish_job(job["id"], "failed", None, error, None, peak)

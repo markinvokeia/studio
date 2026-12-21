@@ -18,6 +18,8 @@ import type { Dental3dJob, Dental3dMeasurement, Dental3dStructureGeometry, Denta
 
 export interface SegmentLayer {
   id: string;
+  group: 'structure' | 'tooth' | 'root';
+  fdi: number | null;
   label: string;
   color: string;
   visible: boolean;
@@ -30,9 +32,9 @@ const STRUCTURE_COLORS: Record<string, string> = {
 };
 
 /** Color por cuadrante, más claro hacia los molares. */
-function toothColor(fdi: number): string {
+function toothColor(fdi: number, root = false): string {
   const hue = [0, 200, 140, 30, 280][Math.floor(fdi / 10)] ?? 0;
-  return `hsl(${hue} 70% ${52 + (fdi % 10) * 3}%)`;
+  return root ? `hsl(${hue} 45% ${34 + (fdi % 10) * 2}%)` : `hsl(${hue} 70% ${52 + (fdi % 10) * 3}%)`;
 }
 
 interface SegmentationPanelProps {
@@ -48,6 +50,7 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
   const [jobs, setJobs] = React.useState<Dental3dJob[]>([]);
   const [teeth, setTeeth] = React.useState<Dental3dToothGeometry[]>([]);
   const [structures, setStructures] = React.useState<Dental3dStructureGeometry[]>([]);
+  const [roots, setRoots] = React.useState<Dental3dToothGeometry[]>([]);
   const [measurements, setMeasurements] = React.useState<Dental3dMeasurement[]>([]);
   const [layers, setLayers] = React.useState<SegmentLayer[]>([]);
   const [error, setError] = React.useState<string | null>(null);
@@ -75,16 +78,16 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
   }, [busy]);
 
   const segDoneAt = segJob?.status === 'done' ? segJob.finishedAt : null;
+  const measureDoneAt = measureJob?.status === 'done' ? measureJob.finishedAt : null;
   React.useEffect(() => {
     if (!segDoneAt) return;
     let alive = true;
     dental3dApi.getSegmentation(patientId, study.id)
-      .then((r) => { if (alive) { setTeeth(r.teeth); setStructures(r.structures); } })
+      .then((r) => { if (alive) { setTeeth(r.teeth); setStructures(r.structures); setRoots(r.roots); } })
       .catch((e) => { if (alive) setError(getErrorMessage(e)); });
     return () => { alive = false; };
-  }, [patientId, study.id, segDoneAt]);
+  }, [patientId, study.id, segDoneAt, measureDoneAt]);
 
-  const measureDoneAt = measureJob?.status === 'done' ? measureJob.finishedAt : null;
   React.useEffect(() => {
     if (!measureDoneAt) return;
     let alive = true;
@@ -97,9 +100,11 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
   // Mallas de la segmentación: se bajan una vez y se muestran como capas.
   React.useEffect(() => {
     const controller = new AbortController();
-    const items = [
-      ...teeth.map((g) => ({ id: g.id, label: String(g.fdi), color: toothColor(g.fdi) })),
-      ...structures.map((s) => ({ id: s.id, label: t(`structures.${s.structure}`), color: STRUCTURE_COLORS[s.structure] ?? '#94a3b8' })),
+    const items: Omit<SegmentLayer, 'visible' | 'positions' | 'buffer'>[] = [
+      ...structures.map((s) => ({ id: s.id, group: 'structure' as const, fdi: null, label: t(`structures.${s.structure}`),
+        color: STRUCTURE_COLORS[s.structure] ?? '#94a3b8' })),
+      ...teeth.map((g) => ({ id: g.id, group: 'tooth' as const, fdi: g.fdi, label: String(g.fdi), color: toothColor(g.fdi) })),
+      ...roots.map((g) => ({ id: g.id, group: 'root' as const, fdi: g.fdi, label: String(g.fdi), color: toothColor(g.fdi, true) })),
     ];
     setLayers(items.map((i) => ({ ...i, visible: true, positions: null, buffer: null })));
     (async () => {
@@ -113,7 +118,7 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
       }
     })().catch((e) => { if (!controller.signal.aborted) setError(getErrorMessage(e)); });
     return () => controller.abort();
-  }, [patientId, teeth, structures, t]);
+  }, [patientId, teeth, structures, roots, t]);
 
   React.useEffect(() => { onLayersChange(layers); }, [layers, onLayersChange]);
 
@@ -133,7 +138,18 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
   );
 
   const toggle = (id: string) => setLayers((prev) => prev.map((l) => (l.id === id ? { ...l, visible: !l.visible } : l)));
-  const setAll = (visible: boolean) => setLayers((prev) => prev.map((l) => ({ ...l, visible })));
+  const setGroup = (group: SegmentLayer['group'], visible: boolean) =>
+    setLayers((prev) => prev.map((l) => (l.group === group ? { ...l, visible } : l)));
+  const groupVisible = (group: SegmentLayer['group']) => layers.some((l) => l.group === group && l.visible);
+  const groupHeader = (group: SegmentLayer['group'], count: number) => (
+    <div className="flex items-center gap-1.5 pt-1 text-xs font-medium">
+      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setGroup(group, !groupVisible(group))}
+        aria-label={groupVisible(group) ? t('hide', { name: t(`group.${group}`) }) : t('show', { name: t(`group.${group}`) })}>
+        {groupVisible(group) ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+      </Button>
+      {t(`group.${group}`)} <span className="text-muted-foreground">({count})</span>
+    </div>
+  );
 
   const jobLine = (job: Dental3dJob | undefined) => job && (
     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -163,13 +179,27 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
       {layers.length > 0 && (
         <>
           <p className="text-[11px] text-muted-foreground">{t('aiNotice')}</p>
-          <div className="flex gap-1">
-            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setAll(true)}>{t('showAll')}</Button>
-            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setAll(false)}>{t('hideAll')}</Button>
-          </div>
-          <ul className="space-y-1">
-            {layers.map((l) => {
+          {layers.some((l) => l.group === 'structure') && (
+            <ul className="space-y-0.5">
+              {layers.filter((l) => l.group === 'structure').map((l) => (
+                <li key={l.id} className="flex items-center gap-1.5 text-xs">
+                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggle(l.id)}
+                    aria-label={l.visible ? t('hide', { name: l.label }) : t('show', { name: l.label })}>
+                    {l.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  </Button>
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: l.color }} />
+                  <span className="min-w-0 flex-1 truncate">{l.label}</span>
+                  {!l.positions && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {groupHeader('tooth', teeth.length)}
+          <ul className="space-y-0.5">
+            {layers.filter((l) => l.group === 'tooth').map((l) => {
               const tooth = teeth.find((g) => g.id === l.id);
+              if (!tooth) return null;
               return (
                 <li key={l.id} className="flex items-center gap-1.5 text-xs">
                   <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggle(l.id)}
@@ -177,33 +207,48 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
                     {l.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                   </Button>
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: l.color }} />
-                  <span className="min-w-0 flex-1 truncate">{tooth ? t('tooth', { fdi: tooth.fdi }) : l.label}</span>
+                  <span className="min-w-0 flex-1 truncate">{t('tooth', { fdi: tooth.fdi })}</span>
                   {!l.positions && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
-                  {tooth?.confidence != null && (
+                  {tooth.confidence != null && (
                     <span className="tabular-nums text-muted-foreground" title={t('confidenceHint')}>{Math.round(tooth.confidence * 100)}%</span>
                   )}
-                  {tooth && (
-                    tooth.status === 'proposed' ? (
-                      <>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" loading={review.isPending(tooth.id)}
-                          aria-label={t('confirm', { fdi: tooth.fdi })} onClick={() => review.run(tooth.id, tooth.id, 'confirmed')}>
-                          <Check className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={review.isPending(tooth.id)}
-                          aria-label={t('reject', { fdi: tooth.fdi })} onClick={() => review.run(tooth.id, tooth.id, 'rejected')}>
-                          <X className="h-3.5 w-3.5" />
-                        </Button>
-                      </>
-                    ) : (
-                      <Badge variant={tooth.status === 'confirmed' ? 'secondary' : 'outline'} className="text-[10px]">
-                        {t(`status.${tooth.status}`)}
-                      </Badge>
-                    )
+                  {tooth.status === 'proposed' ? (
+                    <>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" loading={review.isPending(tooth.id)}
+                        aria-label={t('confirm', { fdi: tooth.fdi })} onClick={() => review.run(tooth.id, tooth.id, 'confirmed')}>
+                        <Check className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" disabled={review.isPending(tooth.id)}
+                        aria-label={t('reject', { fdi: tooth.fdi })} onClick={() => review.run(tooth.id, tooth.id, 'rejected')}>
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
+                  ) : (
+                    <Badge variant={tooth.status === 'confirmed' ? 'secondary' : 'outline'} className="text-[10px]">
+                      {t(`status.${tooth.status}`)}
+                    </Badge>
                   )}
                 </li>
               );
             })}
           </ul>
+
+          {roots.length > 0 && (
+            <>
+              {groupHeader('root', roots.length)}
+              <p className="text-[11px] text-muted-foreground">{t('rootsNotice')}</p>
+              <div className="flex flex-wrap gap-1">
+                {layers.filter((l) => l.group === 'root').map((l) => (
+                  <button key={l.id} type="button" onClick={() => toggle(l.id)} aria-pressed={l.visible}
+                    title={l.visible ? t('hide', { name: t('root', { fdi: l.label }) }) : t('show', { name: t('root', { fdi: l.label }) })}
+                    className={`h-6 min-w-[2rem] rounded border px-1 text-[11px] tabular-nums ${l.visible ? 'text-white' : 'bg-transparent text-muted-foreground'}`}
+                    style={l.visible ? { background: l.color, borderColor: l.color } : undefined}>
+                    {l.positions ? l.label : '…'}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
           <Button variant="outline" size="sm" className="w-full" loading={measure.isPending} disabled={!teeth.length || busy}
             onClick={() => measure.run()} data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-measure')}>

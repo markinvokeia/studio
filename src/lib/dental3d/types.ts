@@ -28,6 +28,8 @@ export interface Dental3dStlInfo {
   units: string;
   fdi: number | null;
   centroid: number[];
+  /** FDI que trae el STL en los bytes de atributo (vacío si no está numerado) */
+  labeledFdi?: number[];
 }
 
 export interface Dental3dStudy {

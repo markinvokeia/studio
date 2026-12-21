@@ -15798,7 +15798,9 @@
         "cancel": "Cancelar",
         "save": "Guardar alineación",
         "saved": "Alineación guardada ({residual} mm)",
-        "saveError": "No se pudo guardar la alineación"
+        "saveError": "No se pudo guardar la alineación",
+        "nextStl": "Par {n}: toca el punto en el modelo (3D)",
+        "nextCbct": "Par {n}: ahora toca el mismo punto en un corte del CBCT"
       },
       "auto": {
         "start": "Registro automático",
@@ -15813,7 +15815,8 @@
         "reason": {
           "error": "error alto",
           "metal": "metal"
-        }
+        },
+        "needsStart": "Primero alinea por puntos (o sube un STL numerado por diente)."
       }
     },
     "segmentation": {
@@ -15822,8 +15825,6 @@
       "rerun": "Segmentar de nuevo",
       "error": "No se pudo iniciar el proceso",
       "aiNotice": "Propuesta de IA: la numeración FDI es estimada. Solo queda confirmado lo que confirma el especialista.",
-      "showAll": "Mostrar todo",
-      "hideAll": "Ocultar todo",
       "show": "Mostrar {name}",
       "hide": "Ocultar {name}",
       "tooth": "Diente {fdi}",
@@ -15868,7 +15869,14 @@
         "high": "Confianza alta",
         "medium": "Confianza media",
         "low": "Confianza baja"
-      }
+      },
+      "group": {
+        "structure": "Estructuras",
+        "tooth": "Dientes",
+        "root": "Raíces estimadas"
+      },
+      "root": "Raíz {fdi}",
+      "rootsNotice": "Raíz = el diente por debajo de la cresta ósea. Estimada a partir del CBCT; la revisa el especialista."
     },
     "block": {
       "title": "Modelos 3D y tomografías",

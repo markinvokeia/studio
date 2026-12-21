@@ -17,11 +17,15 @@ interface AutoRegistrationProps {
   referenceId: string;
   registration: Dental3dRegistration | null;
   onRegistration: (registration: Dental3dRegistration) => void;
+  /** Si no se puede correr todavía, el motivo (se muestra en lugar de lanzar un trabajo que fallaría). */
+  disabledReason?: string | null;
   helpId?: string;
 }
 
 /** Registro automático de un STL contra la segmentación del CBCT: propuesta, error por diente y revisión. */
-export function AutoRegistration({ patientId, studyId, referenceId, registration, onRegistration, helpId }: AutoRegistrationProps) {
+export function AutoRegistration({
+  patientId, studyId, referenceId, registration, onRegistration, disabledReason, helpId,
+}: AutoRegistrationProps) {
   const t = useTranslations('Dental3d.viewer.auto');
   const [running, setRunning] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -60,10 +64,12 @@ export function AutoRegistration({ patientId, studyId, referenceId, registration
   return (
     <div className="space-y-1.5">
       <Button variant="outline" size="sm" className="h-7 w-full text-xs" loading={start.isPending}
-        disabled={!!running || review.isPending} onClick={() => start.run()} data-help-id={helpId}>
+        disabled={!!running || review.isPending || !!disabledReason} onClick={() => start.run()} data-help-id={helpId}
+        title={disabledReason ?? undefined}>
         {running ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Wand2 className="mr-1.5 h-3.5 w-3.5" />}
         {running ? t('running') : t('start')}
       </Button>
+      {disabledReason && <p className="text-[11px] text-muted-foreground">{disabledReason}</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
       {registration?.perTooth && registration.perTooth.length > 0 && (
         <table className="w-full text-[11px]">

@@ -15798,7 +15798,9 @@
         "cancel": "Cancel",
         "save": "Save alignment",
         "saved": "Alignment saved ({residual} mm)",
-        "saveError": "Could not save the alignment"
+        "saveError": "Could not save the alignment",
+        "nextStl": "Pair {n}: click the point on the model (3D)",
+        "nextCbct": "Pair {n}: now click the same point on a CBCT slice"
       },
       "auto": {
         "start": "Automatic registration",
@@ -15813,7 +15815,8 @@
         "reason": {
           "error": "high error",
           "metal": "metal"
-        }
+        },
+        "needsStart": "First align with points (or upload an STL numbered by tooth)."
       }
     },
     "segmentation": {
@@ -15822,8 +15825,6 @@
       "rerun": "Segment again",
       "error": "Could not start the process",
       "aiNotice": "AI proposal: FDI numbering is estimated. Only what the specialist confirms is kept as confirmed.",
-      "showAll": "Show all",
-      "hideAll": "Hide all",
       "show": "Show {name}",
       "hide": "Hide {name}",
       "tooth": "Tooth {fdi}",
@@ -15868,7 +15869,14 @@
         "high": "High confidence",
         "medium": "Medium confidence",
         "low": "Low confidence"
-      }
+      },
+      "group": {
+        "structure": "Structures",
+        "tooth": "Teeth",
+        "root": "Estimated roots"
+      },
+      "root": "Root {fdi}",
+      "rootsNotice": "Root = tooth below the bone crest. Estimated from the CBCT; the specialist reviews it."
     },
     "block": {
       "title": "3D models and CT scans",

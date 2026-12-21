@@ -295,7 +295,8 @@ def get_job(patient_id: UUID, job_id: UUID, _: CurrentUser) -> dict:
 def get_segmentation(patient_id: UUID, study_id: UUID, _: CurrentUser) -> dict:
     own_study(patient_id, study_id)
     teeth, structures = repo.latest_segmentation(study_id)
-    return {"teeth": [camel(t) for t in teeth], "structures": [camel(s) for s in structures]}
+    return {"teeth": [camel(t) for t in teeth], "structures": [camel(s) for s in structures],
+            "roots": [camel(r) for r in repo.latest_roots(study_id)]}
 
 
 @api.get("/patients/{patient_id}/studies/{study_id}/measurements")

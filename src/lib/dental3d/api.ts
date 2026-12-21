@@ -109,7 +109,8 @@ export const dental3dApi = {
   getJob: (patientId: string, jobId: string) => json<Dental3dJob>(R.JOB(patientId, jobId)),
 
   getSegmentation: (patientId: string, studyId: string) =>
-    json<{ teeth: Dental3dToothGeometry[]; structures: Dental3dStructureGeometry[] }>(R.SEGMENTATION(patientId, studyId)),
+    json<{ teeth: Dental3dToothGeometry[]; structures: Dental3dStructureGeometry[]; roots: Dental3dToothGeometry[] }>(
+      R.SEGMENTATION(patientId, studyId)),
 
   getMeasurements: (patientId: string, studyId: string) =>
     json<{ measurements: Dental3dMeasurement[] }>(R.MEASUREMENTS(patientId, studyId)).then((r) => r.measurements),

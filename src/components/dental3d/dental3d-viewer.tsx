@@ -7,7 +7,6 @@ import { ArrowLeft, Crosshair, Eye, EyeOff, Focus, Loader2, RotateCcw, Save, Tra
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
@@ -49,6 +48,13 @@ interface StlLayer {
 interface PairDraft {
   moving?: Vec3; // en coordenadas del STL
   fixed?: Vec3; // en LPS del CBCT
+}
+
+/** Pone un punto en el par incompleto (lo corrige si ya tenía uno) o abre un par nuevo si el último está completo. */
+function setPoint(pairs: PairDraft[], side: 'moving' | 'fixed', point: Vec3): PairDraft[] {
+  const last = pairs.at(-1);
+  if (last && !(last.moving && last.fixed)) return [...pairs.slice(0, -1), { ...last, [side]: point }];
+  return [...pairs, { [side]: point }];
 }
 
 interface Dental3dViewerProps {
@@ -196,6 +202,9 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
   }, [patientId, stlKey, reference?.id, studies === null]);
 
   // Vista previa de la alineación por puntos
+  // Qué falta en el par en curso: si el último está completo (o no hay), el próximo empieza por el modelo.
+  const lastPair = pairs.at(-1);
+  const nextPick: 'moving' | 'fixed' = lastPair && lastPair.moving && !lastPair.fixed ? 'fixed' : 'moving';
   const complete = pairs.filter((p): p is Required<PairDraft> => !!p.moving && !!p.fixed);
   const fit = React.useMemo(() => {
     if (complete.length < 3) return null;
@@ -268,22 +277,18 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
   const onSlicePick = (lps: Vec3) => {
     moveCrosshair(lps);
     if (!alignId) return;
-    setPairs((prev) => {
-      const last = prev[prev.length - 1];
-      if (last && !last.fixed) return [...prev.slice(0, -1), { ...last, fixed: lps }];
-      return [...prev, { fixed: lps }];
-    });
+    setPairs((prev) => setPoint(prev, 'fixed', lps));
   };
 
+  // Girar o desplazar la cámara también dispara «click»: solo cuenta si el puntero casi no se movió.
+  const pointerDown = React.useRef<{ x: number; y: number } | null>(null);
   const onScenePick = (e: React.MouseEvent) => {
-    if (!alignId) return;
+    const start = pointerDown.current;
+    pointerDown.current = null;
+    if (!alignId || !start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) return;
     const hit = sceneRef.current?.pick(e.clientX, e.clientY, alignId);
     if (!hit) return;
-    setPairs((prev) => {
-      const last = prev[prev.length - 1];
-      if (last && !last.moving) return [...prev.slice(0, -1), { ...last, moving: hit.local }];
-      return [...prev, { moving: hit.local }];
-    });
+    setPairs((prev) => setPoint(prev, 'moving', hit.local));
   };
 
   const updateLayer = (id: string, patch: Partial<StlLayer>) =>
@@ -365,7 +370,8 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <aside className="w-full shrink-0 border-b lg:w-80 lg:border-b-0 lg:border-r">
-          <ScrollArea className="h-64 lg:h-full">
+          {/* Sin ScrollArea: su contenido usa display:table y no deja ajustar el ancho del panel. */}
+          <div className="h-64 overflow-y-auto overflow-x-hidden lg:h-full">
             <div className="space-y-4 p-3">
               {/* Capas */}
               <section className="space-y-2" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-layers')}>
@@ -427,6 +433,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
                     )}
                     {reference && alignId !== l.id && (
                       <AutoRegistration patientId={patientId} studyId={l.id} referenceId={reference.id}
+                        disabledReason={l.registration || (l.study.meta.stl?.labeledFdi?.length ?? 0) >= 3 ? null : t('auto.needsStart')}
                         registration={l.registration} onRegistration={applyRegistration}
                         helpId={composeHelpId(helpScope, 'btn', 'dental3d-auto-register')} />
                     )}
@@ -448,6 +455,10 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
                 <section className="space-y-2 rounded-md border border-primary/40 p-2" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-alignment')}>
                   <h2 className="text-sm font-semibold">{t('alignment.title')}</h2>
                   <p className="text-xs text-muted-foreground">{t('alignment.help')}</p>
+                  <p className="text-xs font-medium">
+                    {nextPick === 'moving' ? t('alignment.nextStl', { n: pairs.length + (pairs.at(-1)?.fixed && !pairs.at(-1)?.moving ? 0 : 1) })
+                      : t('alignment.nextCbct', { n: pairs.length })}
+                  </p>
                   <ol className="space-y-1 text-xs">
                     {pairs.map((p, i) => (
                       <li key={i} className="flex items-center gap-2">
@@ -486,14 +497,15 @@ export function Dental3dViewer({ patientId, studyIds, onBack }: Dental3dViewerPr
                 </>
               )}
             </div>
-          </ScrollArea>
+          </div>
         </aside>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-4 gap-px bg-border md:grid-cols-2 md:grid-rows-2">
-          <div className="relative min-h-[240px] bg-black" onClick={onScenePick}>
+          <div className="relative min-h-[240px] bg-black" onClick={onScenePick}
+            onPointerDown={(e) => { pointerDown.current = { x: e.clientX, y: e.clientY }; }}>
             <div ref={sceneHost} className={alignId ? 'h-full w-full cursor-crosshair' : 'h-full w-full'}
               data-help-id={composeHelpId(helpScope, 'section', 'dental3d-scene')} />
-            {alignId && (
+            {alignId && nextPick === 'moving' && (
               <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-1 text-[11px] text-pink-300">
                 {t('alignment.pickStl')}
               </span>
