@@ -2219,6 +2219,7 @@
       "labOrders": "Laboratorio",
       "medicalRecord": "Expediente",
       "messages": "Mensajes",
+      "whatsapp": "WhatsApp",
       "preferences": "Preferencias",
       "logs": "Registros",
       "clinicalHistory": "Historia Clínica",
@@ -11650,6 +11651,49 @@
     "cancel": "Cancelar",
     "use": "Usar esta firma"
   },
+  "WhatsAppMessages": {
+    "title": "Mensajes de WhatsApp",
+    "description": "Historial de mensajes enviados y recibidos por WhatsApp del paciente.",
+    "orderTitle": "Mensajes de WhatsApp",
+    "orderEmptyTitle": "Sin mensajes",
+    "orderEmptyDescription": "Los mensajes de esta orden por WhatsApp aparecerán acá.",
+    "loading": "Cargando mensajes...",
+    "emptyTitle": "Todavía no hay mensajes",
+    "emptyDescription": "Los mensajes enviados y recibidos por WhatsApp aparecerán acá.",
+    "loadError": "No se pudieron cargar los mensajes de WhatsApp",
+    "retry": "Reintentar",
+    "refresh": "Refrescar",
+    "count": "{count, plural, one {1 mensaje} other {# mensajes}}",
+    "sender": {
+      "patient": "Paciente",
+      "assistant": "Asistente",
+      "staff": "Equipo"
+    },
+    "status": {
+      "received": "Recibido",
+      "queued": "En cola",
+      "sent": "Enviado",
+      "delivered": "Entregado",
+      "read": "Leído",
+      "failed": "Falló",
+      "not_sent": "No enviado",
+      "retrying": "Reintento programado",
+      "unknown": "Sin estado"
+    },
+    "retryInfo": "Reintento {count}/3",
+    "retryScheduled": "Reintento programado para {date}",
+    "templateLabel": "Plantilla: {name}",
+    "media": {
+      "image": "Imagen",
+      "document": "Documento",
+      "audio": "Audio",
+      "video": "Video",
+      "sticker": "Sticker",
+      "other": "Archivo"
+    },
+    "errorTitle": "Error de entrega",
+    "errorFallback": "No se pudo entregar el mensaje."
+  },
   "WhatsAppOrdersSettings": {
     "title": "Órdenes de estudio por WhatsApp",
     "description": "Permite que el asistente lea la orden que el paciente manda como foto o PDF, lo registre y agende la cita. Lo que no pueda resolver lo deriva a una persona.",
@@ -15890,6 +15934,7 @@
   "ApiErrors": {
     "APPOINTMENT_IN_PAST": "No se puede agendar en el pasado.",
     "AUTH_MISSING_USER": "Tu sesión no es válida. Volvé a iniciar sesión.",
+    "WHATSAPP_MESSAGES_FORBIDDEN": "No tenés permiso para ver los mensajes de WhatsApp.",
     "FIELD_REQUIRED": "Falta un dato obligatorio ({field}).",
     "FILES_SAVE_FAILED": "No se pudieron guardar los archivos. Probá de nuevo.",
     "FILES_TOO_MANY": "Se admiten hasta {max} archivos.",

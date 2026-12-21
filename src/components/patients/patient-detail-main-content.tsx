@@ -10,7 +10,7 @@ import { PatientSubTabNav } from '@/components/patients/patient-subtab-nav'
 import { cn } from '@/lib/utils'
 
 export type PatientMacroTab = 'info' | 'clinical' | 'financial' | 'study-orders'
-export type InfoSubTab = 'details' | 'notes' | 'preferences' | 'dependents'
+export type InfoSubTab = 'details' | 'notes' | 'whatsapp' | 'preferences' | 'dependents'
 export type ClinicalSubTab = 'anamnesis' | 'clinical-history' | 'treatment-plans' | 'lab-orders' | 'medical-instructions' | 'documents'
 
 interface PatientDetailMainContentProps {
@@ -23,6 +23,7 @@ interface PatientDetailMainContentProps {
   showDocuments: boolean
   showNotes: boolean
   showPreferences: boolean
+  showMessages?: boolean
   /** Label of the dependents sub-tab; omit to hide it. "Dependientes" for a guardian, "Responsable" for a dependent. */
   dependentsLabel?: string
   /** Macro-tab visibility, permission-driven by the caller. */
@@ -33,6 +34,7 @@ interface PatientDetailMainContentProps {
   showStudyOrders?: boolean
   infoContent: React.ReactNode
   notesContent: React.ReactNode
+  messagesContent?: React.ReactNode
   preferencesContent: React.ReactNode
   dependentsContent?: React.ReactNode
   anamnesisContent: React.ReactNode
@@ -56,6 +58,7 @@ export function PatientDetailMainContent({
   showDocuments,
   showNotes,
   showPreferences,
+  showMessages = false,
   dependentsLabel,
   showInfo,
   showClinical,
@@ -63,6 +66,7 @@ export function PatientDetailMainContent({
   showStudyOrders = false,
   infoContent,
   notesContent,
+  messagesContent,
   preferencesContent,
   dependentsContent,
   anamnesisContent,
@@ -86,9 +90,10 @@ export function PatientDetailMainContent({
   const infoTabs = React.useMemo(() => [
     { id: 'details', label: t('tabs.details') },
     ...(showNotes ? [{ id: 'notes', label: t('tabs.notes') }] : []),
+    ...(showMessages ? [{ id: 'whatsapp', label: t('tabs.whatsapp') }] : []),
     ...(dependentsLabel ? [{ id: 'dependents', label: dependentsLabel }] : []),
     ...(showPreferences ? [{ id: 'preferences', label: t('tabs.preferences') }] : []),
-  ], [showNotes, showPreferences, dependentsLabel, t])
+  ], [showNotes, showMessages, showPreferences, dependentsLabel, t])
 
   const clinicalTabs = React.useMemo(() => [
     { id: 'anamnesis', label: t('tabs.anamnesis') },
@@ -126,6 +131,7 @@ export function PatientDetailMainContent({
             />
             {activeInfoSubTab === 'details' && <div className="min-h-0 flex-1">{infoContent}</div>}
             {activeInfoSubTab === 'notes' && notesContent}
+            {activeInfoSubTab === 'whatsapp' && showMessages && messagesContent}
             {activeInfoSubTab === 'preferences' && preferencesContent}
             {activeInfoSubTab === 'dependents' && dependentsLabel && dependentsContent}
           </div>

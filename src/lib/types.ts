@@ -2508,6 +2508,43 @@ export type WhatsAppTemplateSendPayload = {
   performed_by?: string;
 };
 
+/** Estado de entrega de un mensaje de WhatsApp (whatsapp_conversation_messages.status). */
+export type WhatsAppMessageStatus =
+  | 'received'
+  | 'queued'
+  | 'sent'
+  | 'delivered'
+  | 'read'
+  | 'failed'
+  | 'not_sent';
+
+export type WhatsAppMessageDirection = 'inbound' | 'outbound';
+export type WhatsAppMessageSender = 'patient' | 'bot' | 'human';
+
+/** Un mensaje del historial de WhatsApp del paciente o de una orden (GET /patients/whatsapp-messages). */
+export interface WhatsAppConversationMessage {
+  id: number;
+  phone: string;
+  direction: WhatsAppMessageDirection;
+  sender: WhatsAppMessageSender;
+  message_text: string;
+  message_type?: string | null;
+  template_name?: string | null;
+  status?: WhatsAppMessageStatus | string | null;
+  status_updated_at?: string | null;
+  error_code?: string | null;
+  error_title?: string | null;
+  error_message?: string | null;
+  created_at: string;
+  provider_timestamp?: string | null;
+  wamid?: string | null;
+  patient_id?: string | null;
+  study_order_id?: string | null;
+  whatsapp_order_intake_id?: string | null;
+  retry_count?: number | null;
+  next_retry_at?: string | null;
+}
+
 export type AlertScheduleRun = {
   id: number;
   run_date: string;

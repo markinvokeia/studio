@@ -1,5 +1,5 @@
 {
- "version": "57cd13783ff486b0",
+ "version": "5460528f342ff126",
  "locale": "en",
  "journey": [
   {
@@ -11423,6 +11423,12 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "id": "patients.section.whatsapp-messages",
+     "kind": "section",
+     "label": "WhatsApp messages",
+     "source": "src/components/patients/patient-whatsapp-messages-tab.tsx"
+    },
+    {
      "id": "patients.tab.anamnesis",
      "kind": "tab",
      "label": "Medical history",
@@ -11531,6 +11537,13 @@
      "id": "patients.tab.treatment-plans",
      "kind": "tab",
      "label": "Treatment plans",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "History of the patient's WhatsApp messages with delivery status (sent, delivered, read or failed) and retries.",
+     "id": "patients.tab.whatsapp",
+     "kind": "tab",
+     "label": "WhatsApp",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -12187,6 +12200,7 @@
     "patients.appointment",
     "patients.email",
     "patients.whatsapp",
+    "patients.whatsapp-messages",
     "patients.whatsapp-reminder",
     "patients.discharge",
     "patients.toggle-active",
@@ -39668,6 +39682,79 @@
    ],
    "summary": "More actions → WhatsApp: opens WhatsApp with the patient's number and your message.",
    "title": "Message them on WhatsApp"
+  },
+  {
+   "group": "Scheduling and messaging",
+   "id": "patients.whatsapp-messages",
+   "inputs": {
+    "patient": "Patient's name, email or ID"
+   },
+   "keywords": [
+    "whatsapp messages",
+    "whatsapp history",
+    "delivery status",
+    "retry",
+    "whatsapp"
+   ],
+   "module": "Patients",
+   "screens": [
+    "patients"
+   ],
+   "steps": [
+    {
+     "action": "navigate",
+     "details": "Patient list; tapping one opens their record on the right.",
+     "id": "go",
+     "route": "/patients",
+     "title": "Menu → Patients"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "By name, email or ID.",
+     "id": "search",
+     "optional": true,
+     "target": "patients.filter.search",
+     "title": "Find the patient",
+     "value": "{{values.patient}}"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tap the patient in the list. The guide continues once their record is open.",
+     "id": "pick",
+     "target": "patients.section.first-row",
+     "title": "Open their record",
+     "until": "patients.section.header"
+    },
+    {
+     "action": "click",
+     "details": "The patient's personal details, notes and preferences.",
+     "id": "info",
+     "skipIfMissing": true,
+     "target": "patients.tab.info",
+     "title": "Information"
+    },
+    {
+     "action": "click",
+     "details": "History of the patient's WhatsApp messages, with the delivery status of each outgoing message.",
+     "id": "messages",
+     "skipIfMissing": true,
+     "target": "patients.tab.whatsapp",
+     "title": "WhatsApp",
+     "until": "patients.section.whatsapp-messages"
+    },
+    {
+     "action": "highlight",
+     "details": "Each message shows its date, who sent it and the delivery status: received, sent, delivered, read or failed. If a send fails, the reason is shown and, where applicable, the scheduled retry.",
+     "id": "history",
+     "skipIfMissing": true,
+     "target": "patients.section.whatsapp-messages",
+     "title": "Messages and status"
+    }
+   ],
+   "summary": "Information tab → WhatsApp: message history with delivery status and retries.",
+   "title": "View the patient's WhatsApp messages"
   },
   {
    "group": "Scheduling and communication",

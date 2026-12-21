@@ -43,6 +43,7 @@
     "patients.appointment",
     "patients.email",
     "patients.whatsapp",
+    "patients.whatsapp-messages",
     "patients.whatsapp-reminder",
     "patients.discharge",
     "patients.toggle-active",
@@ -261,6 +262,10 @@
     "patients.tab.notes": {
       "label": "Notas",
       "description": "Notas internas, no clínicas."
+    },
+    "patients.tab.whatsapp": {
+      "label": "WhatsApp",
+      "description": "Historial de mensajes de WhatsApp del paciente con su estado de entrega (enviado, entregado, leído o falló) y sus reintentos."
     },
     "patients.tab.preferences": {
       "label": "Preferencias"

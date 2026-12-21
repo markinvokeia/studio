@@ -1,0 +1,49 @@
+{
+  "id": "patients.whatsapp-messages",
+  "title": "View the patient's WhatsApp messages",
+  "summary": "Information tab → WhatsApp: message history with delivery status and retries.",
+  "module": "Patients",
+  "group": "Scheduling and messaging",
+  "inputs": {
+    "patient": "Patient's name, email or ID"
+  },
+  "keywords": [
+    "whatsapp messages",
+    "whatsapp history",
+    "delivery status",
+    "retry",
+    "whatsapp"
+  ],
+  "steps": [
+    {
+      "id": "go",
+      "title": "Menu → Patients",
+      "details": "Patient list; tapping one opens their record on the right."
+    },
+    {
+      "id": "search",
+      "title": "Find the patient",
+      "details": "By name, email or ID."
+    },
+    {
+      "id": "pick",
+      "title": "Open their record",
+      "details": "Tap the patient in the list. The guide continues once their record is open."
+    },
+    {
+      "id": "info",
+      "title": "Information",
+      "details": "The patient's personal details, notes and preferences."
+    },
+    {
+      "id": "messages",
+      "title": "WhatsApp",
+      "details": "History of the patient's WhatsApp messages, with the delivery status of each outgoing message."
+    },
+    {
+      "id": "history",
+      "title": "Messages and status",
+      "details": "Each message shows its date, who sent it and the delivery status: received, sent, delivered, read or failed. If a send fails, the reason is shown and, where applicable, the scheduled retry."
+    }
+  ]
+}

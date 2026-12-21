@@ -1,5 +1,5 @@
 {
- "version": "c05f193f1ea457f3",
+ "version": "db8e859ebe637e1e",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -11516,6 +11516,12 @@
      "source": "knowledge/screens/patients.json"
     },
     {
+     "id": "patients.section.whatsapp-messages",
+     "kind": "section",
+     "label": "Mensajes de WhatsApp",
+     "source": "src/components/patients/patient-whatsapp-messages-tab.tsx"
+    },
+    {
      "id": "patients.tab.anamnesis",
      "kind": "tab",
      "label": "Anamnesis",
@@ -11624,6 +11630,13 @@
      "id": "patients.tab.treatment-plans",
      "kind": "tab",
      "label": "Planes de tratamiento",
+     "source": "knowledge/screens/patients.json"
+    },
+    {
+     "description": "Historial de mensajes de WhatsApp del paciente con su estado de entrega (enviado, entregado, leído o falló) y sus reintentos.",
+     "id": "patients.tab.whatsapp",
+     "kind": "tab",
+     "label": "WhatsApp",
      "source": "knowledge/screens/patients.json"
     },
     {
@@ -12280,6 +12293,7 @@
     "patients.appointment",
     "patients.email",
     "patients.whatsapp",
+    "patients.whatsapp-messages",
     "patients.whatsapp-reminder",
     "patients.discharge",
     "patients.toggle-active",
@@ -39749,6 +39763,79 @@
    ],
    "summary": "Más acciones → WhatsApp: abre WhatsApp con el número del paciente y tu mensaje.",
    "title": "Escribirle por WhatsApp"
+  },
+  {
+   "group": "Agenda y comunicación",
+   "id": "patients.whatsapp-messages",
+   "inputs": {
+    "patient": "Nombre, correo o documento del paciente"
+   },
+   "keywords": [
+    "mensajes de whatsapp",
+    "historial de whatsapp",
+    "estado de entrega",
+    "reintento",
+    "whatsapp"
+   ],
+   "module": "Pacientes",
+   "screens": [
+    "patients"
+   ],
+   "steps": [
+    {
+     "action": "navigate",
+     "details": "Listado de pacientes; al tocar uno se abre su ficha a la derecha.",
+     "id": "go",
+     "route": "/patients",
+     "title": "Menú → Pacientes"
+    },
+    {
+     "action": "fill",
+     "ask": true,
+     "details": "Por nombre, correo o documento.",
+     "id": "search",
+     "optional": true,
+     "target": "patients.filter.search",
+     "title": "Buscá al paciente",
+     "value": "{{values.patient}}"
+    },
+    {
+     "action": "highlight",
+     "autoClick": true,
+     "details": "Tocá al paciente en la lista. La guía sigue cuando su ficha está abierta.",
+     "id": "pick",
+     "target": "patients.section.first-row",
+     "title": "Abrí su ficha",
+     "until": "patients.section.header"
+    },
+    {
+     "action": "click",
+     "details": "Datos personales, notas y preferencias del paciente.",
+     "id": "info",
+     "skipIfMissing": true,
+     "target": "patients.tab.info",
+     "title": "Información"
+    },
+    {
+     "action": "click",
+     "details": "Historial de mensajes de WhatsApp del paciente, con el estado de entrega de cada envío.",
+     "id": "messages",
+     "skipIfMissing": true,
+     "target": "patients.tab.whatsapp",
+     "title": "WhatsApp",
+     "until": "patients.section.whatsapp-messages"
+    },
+    {
+     "action": "highlight",
+     "details": "Cada mensaje muestra fecha, quién lo envió y el estado de entrega: recibido, enviado, entregado, leído o falló. Si un envío falla se ve el motivo y, cuando corresponde, el reintento programado.",
+     "id": "history",
+     "skipIfMissing": true,
+     "target": "patients.section.whatsapp-messages",
+     "title": "Mensajes y estado"
+    }
+   ],
+   "summary": "Pestaña Información → WhatsApp: historial de mensajes con estado de entrega y reintentos.",
+   "title": "Ver los mensajes de WhatsApp del paciente"
   },
   {
    "group": "Agenda y comunicación",

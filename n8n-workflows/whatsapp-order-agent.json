@@ -2,7 +2,7 @@
   "id": "gASgEfWNhHNimcaT",
   "name": "WhatsApp - Order Agent",
   "active": true,
-  "versionId": "e039df5e-f7e8-4ece-a6ef-9f39120f797b",
+  "versionId": "a8065a10-1a47-432b-a385-e7c745b055db",
   "nodes": [
     {
       "parameters": {
@@ -163,8 +163,6 @@
     {
       "parameters": {
         "url": "={{ $json.url }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "options": {
           "response": {
             "response": {
@@ -173,6 +171,15 @@
             }
           },
           "timeout": 30000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.KAPSO_API_KEY }}"
+            }
+          ]
         }
       },
       "id": "772c0b1e-f238-4b25-a7f6-6181e6a57d4e",
@@ -182,17 +189,11 @@
       "position": [
         15152,
         8256
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "H5zbiBMT148GZMcX",
-          "name": "YCloud API KEY"
-        }
-      }
+      ]
     },
     {
       "parameters": {
-        "jsCode": "// Valida cada descarga y arma los metadatos de auditoria.\n// - Con neverError una respuesta 4xx/5xx llega igual: se detecta por tipo, tamano o hash.\n// - YCloud informa el sha256 (base64) del archivo original: si no coincide con lo descargado,\n//   la descarga esta corrupta o no es el archivo.\nconst crypto = require('crypto');\nconst MAX_BYTES = 10 * 1024 * 1024;\nconst metas = $('Split Media Files').all().map(i => i.json);\nconst EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };\n\nconst out = [];\nconst items = $input.all();\nfor (let i = 0; i < metas.length; i++) {\n  const meta = metas[i];\n  const item = items[i];\n  const base = { ...meta, received_at: new Date().toISOString() };\n  let reason = null, buf = null;\n\n  if (!item || !item.binary || !item.binary.data) {\n    reason = 'download_failed';\n  } else {\n    buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n    const gotMime = String(item.binary.data.mimeType || '').toLowerCase().split(';')[0].trim();\n    if (buf.length === 0) reason = 'empty_file';\n    else if (buf.length > MAX_BYTES) reason = 'too_large';\n    else if (gotMime && meta.mime && gotMime !== meta.mime) reason = 'unexpected_mime';\n  }\n\n  let sha256 = null;\n  if (buf && buf.length > 0) {\n    const raw = crypto.createHash('sha256').update(buf).digest();\n    sha256 = raw.toString('hex');\n    if (!reason && meta.sha256_b64 && raw.toString('base64') !== meta.sha256_b64) reason = 'hash_mismatch';\n  }\n\n  const ext = EXT[meta.mime] || 'bin';\n  const fileName = `${meta.wamid || ('media-' + i)}.${ext}`;\n  const json = { ...base, ok: !reason, reject_reason: reason, sha256, size: buf ? buf.length : 0, file_name: fileName };\n  const entry = { json };\n  if (!reason && item && item.binary) {\n    entry.binary = { data: { ...item.binary.data, fileName, mimeType: meta.mime } };\n  }\n  out.push(entry);\n}\nreturn out;"
+        "jsCode": "// Valida cada descarga y arma los metadatos de auditoria.\n// - Con neverError una respuesta 4xx/5xx llega igual: se detecta por tipo, tamano o hash.\n// - Si el proveedor informa sha256 (base64) del archivo original, se compara con\n//   lo descargado para detectar descargas corruptas.\nconst crypto = require('crypto');\nconst MAX_BYTES = 10 * 1024 * 1024;\nconst metas = $('Split Media Files').all().map(i => i.json);\nconst EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };\n\nconst out = [];\nconst items = $input.all();\nfor (let i = 0; i < metas.length; i++) {\n  const meta = metas[i];\n  const item = items[i];\n  const base = { ...meta, received_at: new Date().toISOString() };\n  let reason = null, buf = null;\n\n  if (!item || !item.binary || !item.binary.data) {\n    reason = 'download_failed';\n  } else {\n    buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n    const gotMime = String(item.binary.data.mimeType || '').toLowerCase().split(';')[0].trim();\n    if (buf.length === 0) reason = 'empty_file';\n    else if (buf.length > MAX_BYTES) reason = 'too_large';\n    else if (gotMime && meta.mime && gotMime !== meta.mime) reason = 'unexpected_mime';\n  }\n\n  let sha256 = null;\n  if (buf && buf.length > 0) {\n    const raw = crypto.createHash('sha256').update(buf).digest();\n    sha256 = raw.toString('hex');\n    if (!reason && meta.sha256_b64 && raw.toString('base64') !== meta.sha256_b64) reason = 'hash_mismatch';\n  }\n\n  const ext = EXT[meta.mime] || 'bin';\n  const fileName = `${meta.wamid || ('media-' + i)}.${ext}`;\n  const json = { ...base, ok: !reason, reject_reason: reason, sha256, size: buf ? buf.length : 0, file_name: fileName };\n  const entry = { json };\n  if (!reason && item && item.binary) {\n    entry.binary = { data: { ...item.binary.data, fileName, mimeType: meta.mime } };\n  }\n  out.push(entry);\n}\nreturn out;"
       },
       "id": "49abdc5c-3cae-43fd-a734-d859ccaad221",
       "name": "Validate Media",

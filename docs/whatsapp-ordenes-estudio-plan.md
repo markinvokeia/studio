@@ -1,5 +1,7 @@
 # Órdenes de estudio por WhatsApp — diseño y plan de implementación
 
+> **Integración migrada a Kapso (2026-12-21):** este documento describe el diseño original sobre YCloud. El estado actual, contratos de Kapso, migraciones SQL, envíos/reintentos y runbook están en [whatsapp-kapso-migracion.md](whatsapp-kapso-migracion.md).
+
 > Estado: **Fases 0 a 5 escritas en el repo (nada ejecutado en n8n ni probado en navegador); falta medir la extracción con órdenes reales (compuerta) y la Fase 6 (QA y despliegue)** · Rama: `orden-servicio` · Fecha: 2026-09-30
 > **Actualización 2026-10-05 — Separación de workflows:** el agente de órdenes ya no vive dentro de `Whats App`. Quedó en el workflow **`WhatsApp - Order Agent`** (`n8n-workflows/whatsapp-order-agent.json`), que el router del workflow normal invoca con **Execute Workflow**; los 6 webhooks `agent-tools/order-*` quedaron embebidos ahí. Ver §15.
 > **Actualización 2026-10-06 — Agente único (diseño, sin implementar):** se reemplaza el router de dos agentes por **un solo agente** (`Whatsapp Agent1`) que suma la capacidad de órdenes cuando el flag está encendido. `WhatsApp - Order Agent` deja de tener LLM: queda la ingesta de archivos y los webhooks `order-*`. Ver **§17**, que reemplaza a §4.1 y a la parte de router de §15.

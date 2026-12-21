@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { StudyOrderReviewList } from './study-order-review-list';
 import { WhatsappIntakeFiles } from './whatsapp-intake-files';
+import { OrderWhatsAppMessages } from './order-whatsapp-messages';
 
 import { formatDateTime } from '@/lib/utils';
 import type { StudyOrder } from '@/lib/types';
@@ -102,6 +103,8 @@ export function StudyOrderWhatsappTab({ order }: StudyOrderWhatsappTabProps) {
                     </ul>
                 )}
             </section>
+
+            <OrderWhatsAppMessages orderId={order.id} />
         </div>
     );
 }

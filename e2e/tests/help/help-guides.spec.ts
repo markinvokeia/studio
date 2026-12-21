@@ -71,6 +71,7 @@ const SAMPLE_VALUES: Record<string, Record<string, unknown>> = {
   'patients.appointment': { patient: 'Paciente E2E', doctor: 'Doctor E2E', calendar: 'Consultorio E2E', date: '2030-01-15', time: '10:00', notes: 'Cita E2E' },
   'patients.email': { patient: 'Paciente E2E', subject: 'Correo E2E' },
   'patients.whatsapp': { patient: 'Paciente E2E', message: 'Mensaje E2E' },
+  'patients.whatsapp-messages': { patient: 'Paciente E2E' },
   'patients.whatsapp-reminder': { patient: 'Paciente E2E' },
   'patients.discharge': { patient: 'Paciente E2E' },
   'patients.toggle-active': { patient: 'Paciente E2E' },

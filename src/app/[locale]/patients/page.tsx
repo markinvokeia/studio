@@ -48,6 +48,7 @@ import {
 import { PatientDetailHeader } from '@/components/patients/patient-detail-header';
 import { PatientInfoTab, ResponsibleContactField } from '@/components/patients/patient-info-tab';
 import { PatientDependentsTab } from '@/components/patients/patient-dependents-tab';
+import { PatientWhatsAppMessagesTab } from '@/components/patients/patient-whatsapp-messages-tab';
 import { ResponsibleMatchHint } from '@/components/patients/responsible-match-hint';
 import { PatientActionsMenu } from '@/components/patients/patient-actions-menu';
 import { DuplicateContactDialog, UniqueConflictDialog } from '@/components/patients/duplicate-contact-dialog';
@@ -1539,6 +1540,7 @@ export default function UsersPage() {
                         showClinical={canViewClinicalTab}
                         showFinancial={canViewFinancialTab}
                         showStudyOrders={canViewStudyOrdersTab}
+                        showMessages={canViewMessages && canViewInfoTab}
                         studyOrdersContent={<RelatedStudyOrders patientId={selectedUser.id} />}
                         activeInfoSubTab={activeInfoSubTab}
                         onInfoSubTabChange={setActiveInfoSubTab}
@@ -1563,6 +1565,11 @@ export default function UsersPage() {
                             user={selectedUser}
                             onUpdate={handleUpdateNotes}
                           />
+                        }
+                        messagesContent={
+                          canViewMessages && canViewInfoTab
+                            ? <PatientWhatsAppMessagesTab patientId={selectedUser.id} />
+                            : null
                         }
                         preferencesContent={
                           <UserPreferencesTab user={selectedUser} showFinanceView />

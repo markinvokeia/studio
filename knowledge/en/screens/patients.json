@@ -216,6 +216,10 @@
       "label": "Notes",
       "description": "Internal, non-clinical notes."
     },
+    "patients.tab.whatsapp": {
+      "label": "WhatsApp",
+      "description": "History of the patient's WhatsApp messages with delivery status (sent, delivered, read or failed) and retries."
+    },
     "patients.tab.preferences": {
       "label": "Preferences"
     },

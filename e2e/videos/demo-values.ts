@@ -85,6 +85,7 @@ const BASE_VALUES: Record<string, Record<string, unknown>> = {
   'onboarding.first-appointment': { patient: 'Carlos Delgado', doctor: 'Dra. Lucía Fernández', calendar: 'Consultorio Centro', ...freeSlot() },
   'patients.email': { patient: 'Carlos Delgado', subject: 'Tu presupuesto' },
   'patients.whatsapp': { patient: 'Carlos Delgado', message: 'Hola Juan, te escribimos de la clínica.' },
+  'patients.whatsapp-messages': { patient: 'Carlos Delgado' },
   'patients.whatsapp-reminder': { patient: 'Carlos Delgado' },
   'patients.discharge': { patient: 'Carlos Delgado' },
   'patients.toggle-active': { patient: 'Carlos Delgado' },

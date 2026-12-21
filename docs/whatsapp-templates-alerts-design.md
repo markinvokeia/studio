@@ -1,5 +1,7 @@
 # Diseño: envío de plantillas de WhatsApp desde Alertas (extensible)
 
+> **Nota (2026-12-21):** la integración de WhatsApp migró de YCloud a Kapso; el estado actual, el endpoint de plantillas, los envíos y el runbook están en [whatsapp-kapso-migracion.md](whatsapp-kapso-migracion.md).
+
 **Estado:** propuesta / no implementado
 **Fecha:** 2026-07-21
 **Relacionado con:** `feat: add WhatsApp template sending functionality for patient reminders` (d525f46c)

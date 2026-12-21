@@ -1,0 +1,73 @@
+{
+  "id": "patients.whatsapp-messages",
+  "title": "Ver los mensajes de WhatsApp del paciente",
+  "module": "Pacientes",
+  "summary": "Pestaña Información → WhatsApp: historial de mensajes con estado de entrega y reintentos.",
+  "screens": [
+    "patients"
+  ],
+  "group": "Agenda y comunicación",
+  "inputs": {
+    "patient": "Nombre, correo o documento del paciente"
+  },
+  "keywords": [
+    "mensajes de whatsapp",
+    "historial de whatsapp",
+    "estado de entrega",
+    "reintento",
+    "whatsapp"
+  ],
+  "steps": [
+    {
+      "id": "go",
+      "action": "navigate",
+      "route": "/patients",
+      "title": "Menú → Pacientes",
+      "details": "Listado de pacientes; al tocar uno se abre su ficha a la derecha."
+    },
+    {
+      "id": "search",
+      "action": "fill",
+      "target": "patients.filter.search",
+      "title": "Buscá al paciente",
+      "details": "Por nombre, correo o documento.",
+      "value": "{{values.patient}}",
+      "optional": true,
+      "ask": true
+    },
+    {
+      "id": "pick",
+      "action": "highlight",
+      "target": "patients.section.first-row",
+      "title": "Abrí su ficha",
+      "details": "Tocá al paciente en la lista. La guía sigue cuando su ficha está abierta.",
+      "until": "patients.section.header",
+      "autoClick": true
+    },
+    {
+      "id": "info",
+      "action": "click",
+      "target": "patients.tab.info",
+      "title": "Información",
+      "details": "Datos personales, notas y preferencias del paciente.",
+      "skipIfMissing": true
+    },
+    {
+      "id": "messages",
+      "action": "click",
+      "target": "patients.tab.whatsapp",
+      "title": "WhatsApp",
+      "details": "Historial de mensajes de WhatsApp del paciente, con el estado de entrega de cada envío.",
+      "skipIfMissing": true,
+      "until": "patients.section.whatsapp-messages"
+    },
+    {
+      "id": "history",
+      "action": "highlight",
+      "target": "patients.section.whatsapp-messages",
+      "title": "Mensajes y estado",
+      "details": "Cada mensaje muestra fecha, quién lo envió y el estado de entrega: recibido, enviado, entregado, leído o falló. Si un envío falla se ve el motivo y, cuando corresponde, el reintento programado.",
+      "skipIfMissing": true
+    }
+  ]
+}

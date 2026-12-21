@@ -2219,6 +2219,7 @@
       "labOrders": "Lab",
       "medicalRecord": "Dental Chart",
       "messages": "Messages",
+      "whatsapp": "WhatsApp",
       "preferences": "Preferences",
       "logs": "Logs",
       "clinicalHistory": "Clinical History",
@@ -11650,6 +11651,49 @@
     "cancel": "Cancel",
     "use": "Use this signature"
   },
+  "WhatsAppMessages": {
+    "title": "WhatsApp messages",
+    "description": "History of WhatsApp messages sent to and received from this patient.",
+    "orderTitle": "WhatsApp messages",
+    "orderEmptyTitle": "No messages",
+    "orderEmptyDescription": "Messages for this order over WhatsApp will appear here.",
+    "loading": "Loading messages...",
+    "emptyTitle": "No messages yet",
+    "emptyDescription": "Messages sent and received over WhatsApp will appear here.",
+    "loadError": "Could not load WhatsApp messages",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "count": "{count, plural, one {1 message} other {# messages}}",
+    "sender": {
+      "patient": "Patient",
+      "assistant": "Assistant",
+      "staff": "Team"
+    },
+    "status": {
+      "received": "Received",
+      "queued": "Queued",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "failed": "Failed",
+      "not_sent": "Not sent",
+      "retrying": "Retry scheduled",
+      "unknown": "No status"
+    },
+    "retryInfo": "Retry {count}/3",
+    "retryScheduled": "Retry scheduled for {date}",
+    "templateLabel": "Template: {name}",
+    "media": {
+      "image": "Image",
+      "document": "Document",
+      "audio": "Audio",
+      "video": "Video",
+      "sticker": "Sticker",
+      "other": "File"
+    },
+    "errorTitle": "Delivery error",
+    "errorFallback": "The message could not be delivered."
+  },
   "WhatsAppOrdersSettings": {
     "title": "Study orders by WhatsApp",
     "description": "Lets the assistant read the order a patient sends as a photo or PDF, register them, and book the appointment. What it cannot resolve is referred to a person.",
@@ -15890,6 +15934,7 @@
   "ApiErrors": {
     "APPOINTMENT_IN_PAST": "You can't book an appointment in the past.",
     "AUTH_MISSING_USER": "Your session is not valid. Sign in again.",
+    "WHATSAPP_MESSAGES_FORBIDDEN": "You don't have permission to view WhatsApp messages.",
     "FIELD_REQUIRED": "Required data is missing ({field}).",
     "FILES_SAVE_FAILED": "The files couldn't be saved. Try again.",
     "FILES_TOO_MANY": "You can attach up to {max} files.",
