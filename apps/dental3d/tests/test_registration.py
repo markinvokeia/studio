@@ -113,3 +113,42 @@ def test_reads_fdi_from_stl_attribute_bytes():
     assert read_stl_labels(data).tolist() == [11, 11, 21, 0]
     rec["a"] = 0
     assert read_stl_labels(b"x" * 80 + struct.pack("<I", 4) + rec.tobytes()) is None
+
+
+def _with_gum_and_base(teeth: dict[int, trimesh.Trimesh], rng) -> np.ndarray:
+    """Escaneo con coronas, encía alrededor y una base plana encima (como un modelo superior)."""
+    crowns = []
+    for mesh in teeth.values():
+        p, _ = sample_mesh(mesh, 0.25)
+        crowns.append(p[p[:, 2] < p[:, 2].min() + 5.0])
+    crowns = np.vstack(crowns)
+    gum = crowns[rng.choice(len(crowns), 4000)] + np.array([0, 0, 5.5]) + rng.normal(0, 1.2, (4000, 3))
+    base = np.c_[rng.uniform(-30, 30, 6000), rng.uniform(-20, 15, 6000), np.full(6000, 14.0)]
+    return np.vstack([crowns, gum, base])
+
+
+def test_global_search_finds_orientation_even_flipped_backwards():
+    from dental3d.processing.registration import global_search
+
+    rng = np.random.default_rng(5)
+    teeth = synthetic_arch()
+    target = target_from(teeth)
+    scan_lps = _with_gum_and_base(teeth, rng)
+    # Escaneo «mirando para atrás» y dado vuelta, lejos del CBCT: giro de 180° en z y 180° en x.
+    truth = translation([60.0, -40.0, 120.0]) @ rotation([0, 0, 1], 180.0) @ rotation([1, 0, 0], 180.0)
+    src = apply(np.linalg.inv(truth), scan_lps)
+    lower = Target(target.points * [1, 1, -1], target.normals * [1, 1, -1], target.fdi + 20)
+    found = global_search(src, {"upper": target, "lower": lower})
+    assert found.arch == "upper"
+    assert found.fraction > 0.6
+    err_mm, err_deg = _error(found.result.matrix, truth)
+    assert err_mm < 0.5 and err_deg < 1.0, (err_mm, err_deg)
+
+
+def test_global_search_reports_low_match_for_unrelated_shape():
+    from dental3d.processing.registration import ACCEPT_FRACTION, global_search
+
+    rng = np.random.default_rng(6)
+    blob = rng.normal(0, [15, 10, 4], (8000, 3))
+    found = global_search(blob, {"upper": target_from(synthetic_arch())})
+    assert found.fraction < ACCEPT_FRACTION

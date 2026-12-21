@@ -56,7 +56,18 @@ def inspect(data: bytes, name: str) -> dict:
         "sha256": hashlib.sha256(data).hexdigest(),
         "centroid": np.asarray(mesh.centroid).round(3).tolist(),
         "labeledFdi": _labeled_fdi(data),
+        # Orientación oclusal estimada: escáner -> marco del paciente (frente -y, craneal +z).
+        "orientation": _orientation(mesh, name),
     }
+
+
+def _orientation(mesh: trimesh.Trimesh, name: str) -> dict | None:
+    from dental3d.orientation import orient_arch
+
+    try:
+        return orient_arch(mesh, guess_arch(name)).as_dict()
+    except (ValueError, np.linalg.LinAlgError):
+        return None
 
 
 def _labeled_fdi(data: bytes) -> list[int]:
