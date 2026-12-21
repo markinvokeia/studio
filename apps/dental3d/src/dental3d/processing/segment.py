@@ -45,6 +45,32 @@ def load_volume(study_id: UUID) -> LoadedVolume:
     return LoadedVolume(vox, tuple(g["spacing"]), np.array(g["ijkToLps"], float).reshape(4, 4))
 
 
+WORKING_SPACING_MM = 0.3  # el modelo trabaja a ~0,3-0,43 mm: más fino solo cuesta memoria y tiempo
+
+
+def working_grid(vol: LoadedVolume, target_mm: float = WORKING_SPACING_MM) -> LoadedVolume:
+    """Grilla de trabajo: si el vóxel es mucho más fino que el del modelo, se promedia en bloques enteros."""
+    f = int(np.floor(target_mm / min(vol.spacing)))
+    if f < 2:
+        return vol
+    nz, ny, nx = (d // f for d in vol.voxels.shape)
+    v = vol.voxels[: nz * f, : ny * f, : nx * f].astype(np.float32)
+    v = v.reshape(nz, f, ny, f, nx, f).mean(axis=(1, 3, 5))
+    scale = np.diag([f, f, f, 1.0])
+    shift = np.eye(4)
+    shift[:3, 3] = (f - 1) / 2  # centro del bloque, en vóxeles originales
+    return LoadedVolume(np.rint(v).astype(np.int16), tuple(s * f for s in vol.spacing), vol.ijk_to_lps @ shift @ scale)
+
+
+def load_grid(result: dict, study_id: UUID) -> LoadedVolume:
+    """Grilla en la que se guardaron las etiquetas de una segmentación (sin vóxeles)."""
+    g = result.get("grid")
+    if g is None:
+        return load_volume(study_id)
+    return LoadedVolume(np.empty(tuple(g["shape"]), np.int16), tuple(g["spacing"]),
+                        np.array(g["ijkToLps"], float).reshape(4, 4))
+
+
 def dental_crop(vol: LoadedVolume) -> tuple[slice, slice, slice]:
     """Caja de la zona dental: alrededor de lo más denso (esmalte), con márgenes para raíces, canal y rama."""
     v = vol.voxels
@@ -199,7 +225,8 @@ def run(job: dict) -> tuple[dict, str]:
     timings: dict[str, float] = {}
     study_id: UUID = job["study_id"]
     study = repo.get_study(study_id)
-    vol = load_volume(study_id)
+    original_spacing = load_volume(study_id).spacing
+    vol = working_grid(load_volume(study_id))
     sx, sy, sz = vol.spacing
     spacing_zyx = np.array([sz, sy, sx])
 
@@ -288,6 +315,9 @@ def run(job: dict) -> tuple[dict, str]:
         "timings": {k: round(v, 1) for k, v in timings.items()},
         "labelsPath": storage.relative(out_dir / "labels.u8.gz"),
         "teethPath": storage.relative(out_dir / "teeth.u8.gz"),
+        # Grilla de labels/teeth (puede ser más gruesa que el volumen original)
+        "grid": {"shape": list(vol.voxels.shape), "spacing": list(vol.spacing),
+                 "ijkToLps": vol.ijk_to_lps.ravel().tolist(), "originalSpacing": list(original_spacing)},
     }
     return result, ENGINE
 

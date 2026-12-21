@@ -19,7 +19,7 @@ import numpy as np
 from scipy import ndimage as ndi
 
 from dental3d import repo, storage
-from dental3d.processing.segment import load_volume, to_mesh
+from dental3d.processing.segment import load_grid, to_mesh
 
 ENGINE = "dental3d.roots v1 (eje principal, cresta por contacto óseo)"
 BONE_LABELS = (1, 2)  # maxilar, mandíbula
@@ -141,7 +141,7 @@ def run(job: dict) -> tuple[dict, str]:
         raise RuntimeError("Primero hay que segmentar el CBCT")
     seg_job = teeth_rows[0]["job_id"]
     seg = repo.get_job(seg_job)
-    vol = load_volume(study_id)
+    vol = load_grid(seg["result"], study_id)
     shape = vol.voxels.shape
     labels = np.frombuffer(
         gzip.decompress(storage.resolve(seg["result"]["labelsPath"]).read_bytes()), np.uint8

@@ -132,7 +132,7 @@ async def upload_studies(
                 desc = meta["dicom"]["seriesDescription"] or "CBCT"
                 created.append(repo.insert_study(
                     sid, patient_id, "cbct", None, (label or desc)[:120], others[0][0] if len(others) == 1 else None,
-                    meta["instances"], sum(p.stat().st_size for _, p in others), meta.pop("sha256"), meta, user.id))
+                    meta["files"], sum(p.stat().st_size for _, p in others), meta.pop("sha256"), meta, user.id))
         if not created:
             raise AppError("Nada de lo subido se pudo leer: " + "; ".join(warnings), "upload.invalid", 422)
         return {"studies": [study_out(s) for s in created], "warnings": warnings}

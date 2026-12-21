@@ -84,7 +84,9 @@ def read_series(files: Iterable[tuple[str, Path]]) -> tuple[list[Series], list[s
         except Exception:  # no es DICOM (DICOMDIR, txt, imágenes sueltas…)
             skipped.append(name)
             continue
-        if "PixelData" not in ds or getattr(ds, "ImagePositionPatient", None) is None:
+        # Enhanced CT (multi-frame) trae la posición dentro de los grupos funcionales de cada corte.
+        positioned = getattr(ds, "ImagePositionPatient", None) is not None or "PerFrameFunctionalGroupsSequence" in ds
+        if "PixelData" not in ds or not positioned:
             skipped.append(name)
             continue
         uid = str(getattr(ds, "SeriesInstanceUID", "sin-serie"))
@@ -108,16 +110,18 @@ class Volume:
         return m
 
 
-def build_volume(s: Series) -> Volume:
-    ds0 = s.first
-    if int(getattr(ds0, "NumberOfFrames", 1) or 1) > 1:
-        raise DicomError("Las series multi-frame todavía no se admiten")
-    iop = np.array(ds0.ImageOrientationPatient, float)
-    row, col = iop[:3], iop[3:]
-    normal = np.cross(row, col)
-    items = sorted(s.instances, key=lambda it: float(np.dot(normal, np.array(it.ds.ImagePositionPatient, float))))
-    pos = np.array([np.dot(normal, np.array(it.ds.ImagePositionPatient, float)) for it in items])
-    if len(items) < 2:
+def _functional(ds: Dataset, frame: Dataset | None, sequence: str, attr: str) -> object | None:
+    """Valor de un atributo de los grupos funcionales: primero el del corte, después el compartido."""
+    for group in (frame, (ds.SharedFunctionalGroupsSequence[0] if "SharedFunctionalGroupsSequence" in ds else None)):
+        if group is not None and sequence in group and len(group.data_element(sequence).value):
+            item = group.data_element(sequence).value[0]
+            if attr in item:
+                return item.data_element(attr).value
+    return None
+
+
+def _check_steps(pos: np.ndarray) -> float:
+    if len(pos) < 2:
         raise DicomError("La serie tiene un solo corte: no es un volumen")
     steps = np.diff(pos)
     if np.any(steps < 1e-4):
@@ -125,6 +129,54 @@ def build_volume(s: Series) -> Volume:
     dz = float(np.median(steps))
     if np.ptp(steps) > max(0.01, 0.05 * dz):
         raise DicomError(f"El paso entre cortes no es uniforme ({steps.min():.3f} a {steps.max():.3f} mm)")
+    return dz
+
+
+def build_multiframe(ds: Dataset) -> Volume:
+    """Enhanced CT y similares: un solo archivo con todos los cortes."""
+    frames = ds.PerFrameFunctionalGroupsSequence
+    n = int(ds.NumberOfFrames)
+    if len(frames) != n:
+        raise DicomError("El multi-frame no trae la posición de cada corte")
+    iop = _functional(ds, frames[0], "PlaneOrientationSequence", "ImageOrientationPatient")
+    spacing = _functional(ds, frames[0], "PixelMeasuresSequence", "PixelSpacing")
+    if iop is None or spacing is None:
+        raise DicomError("El multi-frame no trae orientación o espaciado")
+    iop = np.array(iop, float)
+    row, col = iop[:3], iop[3:]
+    normal = np.cross(row, col)
+    positions = []
+    for f in frames:
+        p = _functional(ds, f, "PlanePositionSequence", "ImagePositionPatient")
+        if p is None:
+            raise DicomError("Falta la posición de un corte del multi-frame")
+        positions.append(np.array(p, float))
+    order = np.argsort([float(np.dot(normal, p)) for p in positions])
+    dz = _check_steps(np.array([float(np.dot(normal, positions[i])) for i in order]))
+    pixels = ds.pixel_array  # (cortes, filas, columnas)
+    vox = np.empty(pixels.shape, np.int16)
+    for k, i in enumerate(order):
+        slope = float(_functional(ds, frames[i], "PixelValueTransformationSequence", "RescaleSlope")
+                      or getattr(ds, "RescaleSlope", 1) or 1)
+        intercept = float(_functional(ds, frames[i], "PixelValueTransformationSequence", "RescaleIntercept")
+                          or getattr(ds, "RescaleIntercept", 0) or 0)
+        vox[k] = np.clip(np.rint(pixels[i].astype(np.float32) * slope + intercept), -32768, 32767).astype(np.int16)
+    sy, sx = (float(v) for v in spacing)  # type: ignore[union-attr]
+    origin = tuple(float(v) for v in positions[order[0]])
+    return Volume(vox, (sx, sy, dz), origin, np.stack([row, col, normal], axis=1), [ds])  # type: ignore[arg-type]
+
+
+def build_volume(s: Series) -> Volume:
+    ds0 = s.first
+    if int(getattr(ds0, "NumberOfFrames", 1) or 1) > 1:
+        if len(s.instances) != 1:
+            raise DicomError("La serie tiene varios archivos multi-frame: todavía no se admite")
+        return build_multiframe(ds0)
+    iop = np.array(ds0.ImageOrientationPatient, float)
+    row, col = iop[:3], iop[3:]
+    normal = np.cross(row, col)
+    items = sorted(s.instances, key=lambda it: float(np.dot(normal, np.array(it.ds.ImagePositionPatient, float))))
+    dz = _check_steps(np.array([np.dot(normal, np.array(it.ds.ImagePositionPatient, float)) for it in items]))
     rows, cols = int(ds0.Rows), int(ds0.Columns)
     vox = np.empty((len(items), rows, cols), np.int16)
     for k, it in enumerate(items):
@@ -203,4 +255,4 @@ def save_series(vol: Volume, out_dir: Path, patient_label: str) -> dict:
     (out_dir / "volume.json").write_text(json.dumps(geometry), encoding="utf-8")
     extent = [round(d * s, 2) for d, s in zip(geometry["dims"], vol.spacing, strict=True)]
     return {"volume": geometry, "dicom": info, "extentMm": extent, "anonymized": True,
-            "sha256": digest.hexdigest(), "instances": len(vol.instances)}
+            "sha256": digest.hexdigest(), "instances": int(vol.voxels.shape[0]), "files": len(vol.instances)}
