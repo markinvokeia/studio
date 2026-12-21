@@ -310,6 +310,17 @@ def latest_roots(study_id: UUID) -> list[dict]:
                          (job["id"],)).fetchall()
 
 
+def latest_stl_labels(study_id: UUID) -> str | None:
+    """Etiquetas FDI por triángulo del último trabajo que las generó (registro automático o label_stl)."""
+    with connection() as c:
+        r = c.execute(
+            "SELECT COALESCE(result->>'labelsPath', result->'labels'->>'labelsPath') AS path FROM dental3d_job"
+            " WHERE study_id = %s AND status = 'done' AND operation IN ('label_stl', 'register_auto')"
+            " AND COALESCE(result->>'labelsPath', result->'labels'->>'labelsPath') IS NOT NULL"
+            " ORDER BY finished_at DESC LIMIT 1", (study_id,)).fetchone()
+        return r["path"] if r else None
+
+
 def geometry_path(geometry_id: UUID) -> tuple[str, UUID]:
     with connection() as c:
         r = c.execute(

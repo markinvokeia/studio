@@ -358,9 +358,17 @@ def run(job: dict) -> tuple[dict, str]:
     reg = repo.insert_registration(study_id, reference_id, result.matrix.ravel().tolist(), "auto", None,
                                    result.rms, result.per_tooth, "proposed", ENGINE, None)
     flagged = [t["fdi"] for t in result.per_tooth if t["flagged"]]
+    # Con el STL ya alineado, se numera por transferencia desde el CBCT (no hace falta otro trabajo).
+    try:
+        from dental3d.processing.stl_labels import label_study
+
+        labels = label_study(study_id, reference_id, result.matrix, job["id"])
+    except RuntimeError as exc:
+        labels = {"labelsError": str(exc)}
     return {"registrationId": str(reg["id"]), "rmsMm": round(result.rms, 3), "start": start,
             "iterations": result.iterations, "inlierFraction": round(result.inlier_fraction, 3),
             "flaggedTeeth": flagged, "labeled": src_fdi is not None,
+            "labels": labels,
             **({"arch": search.arch, "matchFraction": round(search.fraction, 3),
                 "runnerUpFraction": round(search.runner_up, 3), "candidates": search.candidates}
                if search else {})}, ENGINE

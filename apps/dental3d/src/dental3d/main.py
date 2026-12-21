@@ -299,6 +299,19 @@ def get_segmentation(patient_id: UUID, study_id: UUID, _: CurrentUser) -> dict:
             "roots": [camel(r) for r in repo.latest_roots(study_id)]}
 
 
+@api.get("/patients/{patient_id}/studies/{study_id}/labels")
+def get_stl_labels(patient_id: UUID, study_id: UUID, _: CurrentUser) -> Response:
+    """FDI por triángulo del STL (uint8, orden del archivo original; 0 = encía). 404 si todavía no hay."""
+    s = own_study(patient_id, study_id)
+    if s["kind"] != "stl":
+        raise AppError("El estudio no es un STL", "study.not_stl", 409)
+    path = repo.latest_stl_labels(study_id)
+    if path is None:
+        raise NotFound("El STL todavía no está numerado", "labels.missing")
+    return FileResponse(storage.resolve(path), media_type="application/octet-stream",
+                        headers={"Cache-Control": "no-store"})
+
+
 @api.get("/patients/{patient_id}/studies/{study_id}/measurements")
 def get_measurements(patient_id: UUID, study_id: UUID, _: CurrentUser) -> dict:
     own_study(patient_id, study_id)

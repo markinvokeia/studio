@@ -20,6 +20,9 @@ OPERATIONS: dict[str, Operation] = {
         Operation("register_auto", ("stl",), "dental3d.processing.registration",
                   "Registra un STL numerado contra la segmentación del CBCT (ICP por diente)",
                   ("referenceStudyId",)),
+        Operation("label_stl", ("stl",), "dental3d.processing.stl_labels",
+                  "Numera el STL alineado por transferencia desde los dientes del CBCT (encía = 0)",
+                  ("referenceStudyId",)),
         Operation("measure_roots", ("cbct",), "dental3d.processing.measures",
                   "Raíces y medidas estimadas: entre raíces, cortical y canal", ("stlStudyIds",)),
     )
