@@ -1,0 +1,298 @@
+"""API del visor dental 3D: /dental3d/v1."""
+
+import shutil
+import tempfile
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Any, Literal
+from uuid import UUID, uuid4
+
+import numpy as np
+from fastapi import APIRouter, FastAPI, File, Form, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, Field
+
+from dental3d import __version__, repo, storage
+from dental3d.auth import CurrentUser
+from dental3d.db import close_pool, migrate
+from dental3d.dicom_ingest import DicomError, build_volume, read_series, save_series
+from dental3d.errors import AppError, NotFound, app_error_handler
+from dental3d.geometry import is_rigid, kabsch
+from dental3d.processing import OPERATIONS
+from dental3d.settings import get_settings
+from dental3d.stl_ingest import StlError, guess_arch, inspect
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    migrate()
+    yield
+    close_pool()
+
+
+app = FastAPI(title="InvokeIA dental3d", version=__version__, lifespan=lifespan,
+              docs_url="/dental3d/docs", openapi_url="/dental3d/openapi.json")
+app.add_exception_handler(AppError, app_error_handler)
+app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=False,
+                   allow_methods=["*"], allow_headers=["Authorization", "Content-Type"])
+api = APIRouter(prefix="/dental3d/v1")
+
+
+def camel(row: dict[str, Any]) -> dict[str, Any]:
+    out = {}
+    for k, v in row.items():
+        head, *rest = k.split("_")
+        out[head + "".join(p.title() for p in rest)] = v
+    return out
+
+
+def study_out(row: dict) -> dict:
+    s = camel(row)
+    s.pop("sha256", None)
+    return s
+
+
+def own_study(patient_id: UUID | None, study_id: UUID) -> dict:
+    s = repo.get_study(study_id)
+    if patient_id is not None and s["patient_id"] != patient_id:
+        raise NotFound()
+    return s
+
+
+@app.get("/dental3d/health")
+def health() -> dict:
+    return {"status": "ok", "version": __version__}
+
+
+# ---------------------------------------------------------------- estudios
+
+@api.get("/patients/{patient_id}/studies")
+def list_studies(patient_id: UUID, _: CurrentUser) -> dict:
+    return {"studies": [study_out(s) for s in repo.list_studies(patient_id)]}
+
+
+@api.post("/patients/{patient_id}/studies", status_code=201)
+async def upload_studies(
+    patient_id: UUID,
+    user: CurrentUser,
+    files: Annotated[list[UploadFile], File(description="STL, archivos DICOM o un .zip con la serie")],
+    label: Annotated[str | None, Form()] = None,
+) -> dict:
+    settings = get_settings()
+    limit = settings.max_upload_mb * 1024 * 1024
+    tmp = Path(tempfile.mkdtemp(prefix="dental3d-"))
+    created: list[dict] = []
+    warnings: list[str] = []
+    try:
+        stls: list[tuple[str, Path]] = []
+        others: list[tuple[str, Path]] = []
+        total = 0
+        for i, f in enumerate(files):
+            name = Path(f.filename or f"archivo-{i}").name
+            dest = tmp / f"{i:05d}"
+            with dest.open("wb") as out:
+                while chunk := await f.read(1024 * 1024):
+                    total += len(chunk)
+                    if total > limit:
+                        raise AppError(f"La subida supera {settings.max_upload_mb} MB", "upload.too_large", 413)
+                    out.write(chunk)
+            (stls if name.lower().endswith(".stl") else others).append((name, dest))
+
+        for name, path in stls:
+            data = path.read_bytes()
+            try:
+                meta = inspect(data, name)
+            except StlError as exc:
+                warnings.append(str(exc))
+                continue
+            sid = uuid4()
+            stored = storage.study_dir(sid) / "original.stl"
+            stored.write_bytes(data)
+            arch = guess_arch(name)
+            created.append(repo.insert_study(sid, patient_id, "stl", arch, (label or Path(name).stem)[:120], name,
+                                             1, len(data), meta.pop("sha256"), {"stl": meta}, user.id))
+
+        if others:
+            series, skipped = read_series(others)
+            if skipped:
+                warnings.append(f"{len(skipped)} archivo(s) sin imagen DICOM se ignoraron")
+            if not series and not stls:
+                raise AppError("No se encontró ninguna serie DICOM ni STL en lo subido", "upload.empty", 422)
+            for s in series:
+                sid = uuid4()
+                try:
+                    vol = build_volume(s)
+                    meta = save_series(vol, storage.study_dir(sid), f"DENTAL3D^{str(sid)[:8]}")
+                except DicomError as exc:
+                    storage.remove_study_dir(sid)
+                    warnings.append(f"Serie con {len(s.instances)} corte(s): {exc}")
+                    continue
+                desc = meta["dicom"]["seriesDescription"] or "CBCT"
+                created.append(repo.insert_study(
+                    sid, patient_id, "cbct", None, (label or desc)[:120], others[0][0] if len(others) == 1 else None,
+                    meta["instances"], sum(p.stat().st_size for _, p in others), meta.pop("sha256"), meta, user.id))
+        if not created:
+            raise AppError("Nada de lo subido se pudo leer: " + "; ".join(warnings), "upload.invalid", 422)
+        return {"studies": [study_out(s) for s in created], "warnings": warnings}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+class StudyPatch(BaseModel):
+    label: str | None = Field(default=None, min_length=1, max_length=120)
+    arch: Literal["upper", "lower", "both", "none"] | None = None
+
+
+@api.get("/patients/{patient_id}/studies/{study_id}")
+def get_study(patient_id: UUID, study_id: UUID, _: CurrentUser) -> dict:
+    return study_out(own_study(patient_id, study_id))
+
+
+@api.patch("/patients/{patient_id}/studies/{study_id}")
+def patch_study(patient_id: UUID, study_id: UUID, body: StudyPatch, _: CurrentUser) -> dict:
+    own_study(patient_id, study_id)
+    arch = None if body.arch in (None, "none") else body.arch
+    return study_out(repo.update_study(study_id, body.label, arch, body.arch == "none"))
+
+
+@api.delete("/patients/{patient_id}/studies/{study_id}", status_code=204)
+def delete_study(patient_id: UUID, study_id: UUID, user: CurrentUser) -> Response:
+    own_study(patient_id, study_id)
+    repo.delete_study(study_id, user.id)
+    return Response(status_code=204)
+
+
+@api.get("/patients/{patient_id}/studies/{study_id}/volume")
+def get_volume(patient_id: UUID, study_id: UUID, _: CurrentUser) -> Response:
+    s = own_study(patient_id, study_id)
+    if s["kind"] != "cbct":
+        raise AppError("El estudio no es un volumen", "study.not_volume", 409)
+    path = storage.study_dir(study_id) / "volume.i16.gz"
+    return FileResponse(path, media_type="application/octet-stream",
+                        headers={"Content-Encoding": "gzip", "Cache-Control": "private, max-age=86400"})
+
+
+@api.get("/patients/{patient_id}/studies/{study_id}/stl")
+def get_stl(patient_id: UUID, study_id: UUID, _: CurrentUser) -> Response:
+    s = own_study(patient_id, study_id)
+    if s["kind"] != "stl":
+        raise AppError("El estudio no es un STL", "study.not_stl", 409)
+    return FileResponse(storage.study_dir(study_id) / "original.stl", media_type="model/stl",
+                        headers={"Cache-Control": "private, max-age=86400"})
+
+
+# ---------------------------------------------------------------- registro
+
+class Landmark(BaseModel):
+    moving: list[float] = Field(min_length=3, max_length=3)
+    fixed: list[float] = Field(min_length=3, max_length=3)
+
+
+class RegistrationIn(BaseModel):
+    reference_study_id: UUID = Field(alias="referenceStudyId")
+    method: Literal["manual", "identity"] = "manual"
+    matrix: list[float] | None = Field(default=None, min_length=16, max_length=16)
+    landmarks: list[Landmark] | None = None
+    status: Literal["proposed", "confirmed"] = "confirmed"
+
+
+@api.get("/patients/{patient_id}/studies/{study_id}/registrations")
+def list_registrations(patient_id: UUID, study_id: UUID, _: CurrentUser) -> dict:
+    own_study(patient_id, study_id)
+    return {"registrations": [camel(r) for r in repo.list_registrations(study_id)]}
+
+
+@api.post("/patients/{patient_id}/studies/{study_id}/registrations", status_code=201)
+def save_registration(patient_id: UUID, study_id: UUID, body: RegistrationIn, user: CurrentUser) -> dict:
+    own_study(patient_id, study_id)
+    own_study(patient_id, body.reference_study_id)
+    if body.reference_study_id == study_id:
+        raise AppError("Un estudio no se registra contra sí mismo", "registration.same_study", 422)
+    residual = None
+    landmarks = None
+    if body.method == "identity":
+        matrix = np.eye(4)
+    elif body.landmarks and len(body.landmarks) >= 3:
+        # La matriz la calcula el servidor a partir de los puntos: es la fuente de verdad.
+        try:
+            fit = kabsch(np.array([lm.moving for lm in body.landmarks]), np.array([lm.fixed for lm in body.landmarks]))
+        except ValueError as exc:
+            raise AppError(str(exc), "registration.degenerate", 422) from exc
+        matrix, residual = fit.matrix, fit.rms
+        landmarks = [{"moving": lm.moving, "fixed": lm.fixed, "residualMm": float(r)}
+                     for lm, r in zip(body.landmarks, fit.residuals, strict=True)]
+    elif body.matrix is not None:
+        matrix = np.array(body.matrix, float).reshape(4, 4)
+    else:
+        raise AppError("Hacen falta 3 o más pares de puntos o una matriz", "registration.missing", 422)
+    if not is_rigid(matrix):
+        raise AppError("La matriz no es una transformación rígida", "registration.not_rigid", 422)
+    row = repo.insert_registration(study_id, body.reference_study_id, matrix.ravel().tolist(), body.method,
+                                   landmarks, residual, None, body.status, "dental3d.kabsch", user.id)
+    return camel(row)
+
+
+# ---------------------------------------------------------------- trabajos y segmentación
+
+class JobIn(BaseModel):
+    operation: str
+    params: dict[str, Any] = {}
+
+
+@api.post("/patients/{patient_id}/studies/{study_id}/jobs", status_code=202)
+def create_job(patient_id: UUID, study_id: UUID, body: JobIn, user: CurrentUser) -> dict:
+    s = own_study(patient_id, study_id)
+    op = OPERATIONS.get(body.operation)
+    if op is None:
+        raise AppError(f"Operación desconocida: {body.operation}", "job.unknown_operation", 422)
+    if s["kind"] not in op.kinds:
+        raise AppError(f"{body.operation} no se aplica a un estudio {s['kind']}", "job.wrong_kind", 409)
+    for ref in op.study_params:
+        if ref in body.params:
+            own_study(patient_id, UUID(str(body.params[ref])))
+    return camel(repo.enqueue(study_id, body.operation, body.params, user.id))
+
+
+@api.get("/patients/{patient_id}/studies/{study_id}/jobs")
+def list_jobs(patient_id: UUID, study_id: UUID, _: CurrentUser) -> dict:
+    own_study(patient_id, study_id)
+    return {"jobs": [camel(j) for j in repo.list_jobs(study_id)]}
+
+
+@api.get("/patients/{patient_id}/jobs/{job_id}")
+def get_job(patient_id: UUID, job_id: UUID, _: CurrentUser) -> dict:
+    job = repo.get_job(job_id)
+    own_study(patient_id, job["study_id"])
+    return camel(job)
+
+
+@api.get("/patients/{patient_id}/studies/{study_id}/segmentation")
+def get_segmentation(patient_id: UUID, study_id: UUID, _: CurrentUser) -> dict:
+    own_study(patient_id, study_id)
+    teeth, structures = repo.latest_segmentation(study_id)
+    return {"teeth": [camel(t) for t in teeth], "structures": [camel(s) for s in structures]}
+
+
+@api.get("/patients/{patient_id}/geometries/{geometry_id}/mesh")
+def get_mesh(patient_id: UUID, geometry_id: UUID, _: CurrentUser) -> Response:
+    path, study_id = repo.geometry_path(geometry_id)
+    own_study(patient_id, study_id)
+    return FileResponse(storage.resolve(path), media_type="model/stl",
+                        headers={"Cache-Control": "private, max-age=86400"})
+
+
+class ReviewIn(BaseModel):
+    status: Literal["confirmed", "rejected", "proposed"]
+
+
+@api.post("/patients/{patient_id}/geometries/{geometry_id}/review")
+def review_geometry(patient_id: UUID, geometry_id: UUID, body: ReviewIn, user: CurrentUser) -> dict:
+    _, study_id = repo.geometry_path(geometry_id)
+    own_study(patient_id, study_id)
+    repo.set_geometry_status(geometry_id, body.status, user.id)
+    return {"id": str(geometry_id), "status": body.status}
+
+
+app.include_router(api)

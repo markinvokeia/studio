@@ -1,0 +1,198 @@
+"""Consultas SQL del módulo. Solo toca tablas dental3d_*."""
+
+import json
+from typing import Any
+from uuid import UUID
+
+from psycopg.types.json import Jsonb
+
+from dental3d.db import connection
+from dental3d.errors import NotFound
+
+STUDY_COLS = ("id, patient_id, kind, arch, label, original_name, file_count, size_bytes, sha256, meta,"
+              " created_by, created_at")
+
+
+def _row(r: dict[str, Any] | None) -> dict[str, Any]:
+    if r is None:
+        raise NotFound()
+    return r
+
+
+def insert_study(study_id: UUID, patient_id: UUID, kind: str, arch: str | None, label: str,
+                 original_name: str | None, file_count: int, size_bytes: int, sha256: str | None,
+                 meta: dict, user_id: str) -> dict:
+    with connection() as c:
+        return _row(c.execute(
+            f"INSERT INTO dental3d_study (id, patient_id, kind, arch, label, original_name, file_count,"
+            f" size_bytes, sha256, meta, created_by) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+            f" RETURNING {STUDY_COLS}",
+            (study_id, patient_id, kind, arch, label, original_name, file_count, size_bytes, sha256,
+             Jsonb(meta), user_id),
+        ).fetchone())
+
+
+def list_studies(patient_id: UUID) -> list[dict]:
+    with connection() as c:
+        return c.execute(
+            f"SELECT {STUDY_COLS} FROM dental3d_study WHERE patient_id = %s AND deleted_at IS NULL"
+            " ORDER BY created_at DESC", (patient_id,)).fetchall()
+
+
+def get_study(study_id: UUID) -> dict:
+    with connection() as c:
+        return _row(c.execute(
+            f"SELECT {STUDY_COLS} FROM dental3d_study WHERE id = %s AND deleted_at IS NULL", (study_id,)
+        ).fetchone())
+
+
+def update_study(study_id: UUID, label: str | None, arch: str | None, clear_arch: bool) -> dict:
+    with connection() as c:
+        return _row(c.execute(
+            f"UPDATE dental3d_study SET label = COALESCE(%s, label),"
+            f" arch = CASE WHEN %s THEN NULL ELSE COALESCE(%s, arch) END"
+            f" WHERE id = %s AND deleted_at IS NULL RETURNING {STUDY_COLS}",
+            (label, clear_arch, arch, study_id)).fetchone())
+
+
+def delete_study(study_id: UUID, user_id: str) -> None:
+    with connection() as c:
+        if c.execute("UPDATE dental3d_study SET deleted_at = now(), deleted_by = %s"
+                     " WHERE id = %s AND deleted_at IS NULL", (user_id, study_id)).rowcount == 0:
+            raise NotFound()
+
+
+REG_COLS = ("id, study_id, reference_study_id, matrix, method, landmarks, residual_mm, per_tooth, status,"
+            " engine, created_by, created_at")
+
+
+def insert_registration(study_id: UUID, reference_id: UUID, matrix: list[float], method: str,
+                        landmarks: Any, residual: float | None, per_tooth: Any, status: str,
+                        engine: str | None, user_id: str | None) -> dict:
+    with connection() as c:
+        return _row(c.execute(
+            f"INSERT INTO dental3d_registration (study_id, reference_study_id, matrix, method, landmarks,"
+            f" residual_mm, per_tooth, status, engine, created_by) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+            f" RETURNING {REG_COLS}",
+            (study_id, reference_id, matrix, method, None if landmarks is None else Jsonb(landmarks),
+             residual, None if per_tooth is None else Jsonb(per_tooth), status, engine, user_id),
+        ).fetchone())
+
+
+def list_registrations(study_id: UUID) -> list[dict]:
+    with connection() as c:
+        return c.execute(f"SELECT {REG_COLS} FROM dental3d_registration WHERE study_id = %s"
+                         " ORDER BY created_at DESC", (study_id,)).fetchall()
+
+
+def latest_registration(study_id: UUID, reference_id: UUID) -> dict | None:
+    with connection() as c:
+        return c.execute(f"SELECT {REG_COLS} FROM dental3d_registration WHERE study_id = %s"
+                         " AND reference_study_id = %s AND status <> 'rejected'"
+                         " ORDER BY created_at DESC LIMIT 1", (study_id, reference_id)).fetchone()
+
+
+JOB_COLS = ("id, study_id, operation, params, status, result, error, engine, attempts, peak_rss_mb,"
+            " created_by, queued_at, started_at, finished_at")
+
+
+def enqueue(study_id: UUID, operation: str, params: dict, user_id: str | None) -> dict:
+    with connection() as c:
+        return _row(c.execute(
+            f"INSERT INTO dental3d_job (study_id, operation, params, created_by) VALUES (%s,%s,%s,%s)"
+            f" RETURNING {JOB_COLS}", (study_id, operation, Jsonb(params), user_id)).fetchone())
+
+
+def get_job(job_id: UUID) -> dict:
+    with connection() as c:
+        return _row(c.execute(f"SELECT {JOB_COLS} FROM dental3d_job WHERE id = %s", (job_id,)).fetchone())
+
+
+def list_jobs(study_id: UUID) -> list[dict]:
+    with connection() as c:
+        return c.execute(f"SELECT {JOB_COLS} FROM dental3d_job WHERE study_id = %s ORDER BY queued_at DESC"
+                         " LIMIT 50", (study_id,)).fetchall()
+
+
+def claim_job() -> dict | None:
+    with connection() as c:
+        return c.execute(
+            f"UPDATE dental3d_job SET status = 'running', started_at = now(), attempts = attempts + 1"
+            f" WHERE id = (SELECT id FROM dental3d_job WHERE status = 'queued' ORDER BY queued_at"
+            f" FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING {JOB_COLS}").fetchone()
+
+
+def finish_job(job_id: UUID, status: str, result: dict | None, error: str | None, engine: str | None,
+               peak_rss_mb: float | None) -> None:
+    with connection() as c:
+        c.execute("UPDATE dental3d_job SET status = %s, result = %s, error = %s, engine = %s,"
+                  " peak_rss_mb = %s, finished_at = now() WHERE id = %s",
+                  (status, None if result is None else Jsonb(result), error, engine, peak_rss_mb, job_id))
+
+
+def upsert_tooth(patient_id: UUID, fdi: int) -> UUID:
+    with connection() as c:
+        r = c.execute("INSERT INTO dental3d_patient_tooth (patient_id, fdi) VALUES (%s,%s)"
+                      " ON CONFLICT (patient_id, fdi) DO UPDATE SET updated_at = now() RETURNING id",
+                      (patient_id, fdi)).fetchone()
+        return _row(r)["id"]
+
+
+GEO_COLS = ("g.id, t.fdi, g.study_id, g.job_id, g.part, g.source, g.engine, g.mesh_path, g.voxel_count,"
+            " g.volume_mm3, g.confidence, g.details, g.status, g.created_at")
+
+
+def insert_tooth_geometry(patient_tooth_id: UUID, study_id: UUID, job_id: UUID | None, part: str, source: str,
+                          engine: str, mesh_path: str, voxel_count: int | None, volume_mm3: float | None,
+                          confidence: float | None, details: dict) -> UUID:
+    with connection() as c:
+        return _row(c.execute(
+            "INSERT INTO dental3d_tooth_geometry (patient_tooth_id, study_id, job_id, part, source, engine,"
+            " mesh_path, voxel_count, volume_mm3, confidence, details) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+            " RETURNING id", (patient_tooth_id, study_id, job_id, part, source, engine, mesh_path, voxel_count,
+                              volume_mm3, confidence, Jsonb(details))).fetchone())["id"]
+
+
+def insert_structure(study_id: UUID, job_id: UUID | None, structure: str, engine: str, mesh_path: str,
+                     voxel_count: int | None, confidence: float | None) -> UUID:
+    with connection() as c:
+        return _row(c.execute(
+            "INSERT INTO dental3d_structure_geometry (study_id, job_id, structure, engine, mesh_path,"
+            " voxel_count, confidence) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+            (study_id, job_id, structure, engine, mesh_path, voxel_count, confidence)).fetchone())["id"]
+
+
+def latest_segmentation(study_id: UUID) -> tuple[list[dict], list[dict]]:
+    """Geometrías del último trabajo de segmentación terminado del estudio."""
+    with connection() as c:
+        job = c.execute("SELECT id FROM dental3d_job WHERE study_id = %s AND operation = 'segment_cbct'"
+                        " AND status = 'done' ORDER BY finished_at DESC LIMIT 1", (study_id,)).fetchone()
+        if job is None:
+            return [], []
+        teeth = c.execute(f"SELECT {GEO_COLS} FROM dental3d_tooth_geometry g JOIN dental3d_patient_tooth t"
+                          " ON t.id = g.patient_tooth_id WHERE g.job_id = %s ORDER BY t.fdi, g.part",
+                          (job["id"],)).fetchall()
+        structures = c.execute("SELECT id, structure, engine, mesh_path, voxel_count, confidence, created_at"
+                               " FROM dental3d_structure_geometry WHERE job_id = %s ORDER BY structure",
+                               (job["id"],)).fetchall()
+        return teeth, structures
+
+
+def geometry_path(geometry_id: UUID) -> tuple[str, UUID]:
+    with connection() as c:
+        r = c.execute("SELECT mesh_path, study_id FROM dental3d_tooth_geometry WHERE id = %s UNION ALL"
+                      " SELECT mesh_path, study_id FROM dental3d_structure_geometry WHERE id = %s",
+                      (geometry_id, geometry_id)).fetchone()
+        r = _row(r)
+        return r["mesh_path"], r["study_id"]
+
+
+def set_geometry_status(geometry_id: UUID, status: str, user_id: str) -> None:
+    with connection() as c:
+        if c.execute("UPDATE dental3d_tooth_geometry SET status = %s, reviewed_by = %s, reviewed_at = now()"
+                     " WHERE id = %s", (status, user_id, geometry_id)).rowcount == 0:
+            raise NotFound()
+
+
+def dumps(value: Any) -> str:
+    return json.dumps(value, default=str)

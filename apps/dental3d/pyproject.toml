@@ -1,0 +1,60 @@
+[project]
+name = "dental3d"
+version = "0.1.0"
+description = "Visor dental 3D de InvokeIA: estudios DICOM y STL, segmentación, registro y medidas (módulo aislado)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic-settings>=2.6",
+    "python-multipart>=0.0.20",
+    "pyjwt>=2.10",
+    "psycopg[binary,pool]>=3.2",
+    "numpy>=2.1",
+    "scipy>=1.14",
+    "pydicom>=3.0",
+    "python-gdcm>=3.0.24",   # decodifica DICOM comprimidos (JPEG, JPEG-LS, JPEG 2000)
+    "pylibjpeg>=2.0",
+    "pylibjpeg-openjpeg>=2.4",
+    "trimesh>=4.5",
+    "scikit-image>=0.24",
+    "rtree>=1.3",            # consultas de proximidad de trimesh
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.28",
+    "ruff>=0.8",
+]
+# Segmentación del CBCT (solo el worker). En CPU por defecto; con GPU, otro índice de torch.
+processing = [
+    "torch>=2.5",
+    "nnunetv2>=2.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dental3d"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+markers = ["db: necesita DENTAL3D_TEST_DATABASE_URL (Postgres local)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF", "DTZ"]
+ignore = ["S101", "RUF001", "RUF002", "RUF003"]  # assert en tests; acentos y signos del español
+
+[tool.ruff.lint.per-file-ignores]
+# Las columnas son constantes del módulo y los valores van siempre como parámetros.
+"src/dental3d/repo.py" = ["S608"]
+"src/dental3d/worker.py" = ["S603"]
+"tests/**" = ["S105", "S106"]
