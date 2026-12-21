@@ -58,7 +58,12 @@ export function StudyOrderWhatsappTab({ order }: StudyOrderWhatsappTabProps) {
                     {isImport && info.imported_by_name && (
                         <p className="text-muted-foreground">{t('original.importedBy', { name: info.imported_by_name })}</p>
                     )}
-                    {info.phone && <p className="text-muted-foreground">{t('original.from', { phone: info.phone })}</p>}
+                    {info.phone && (
+                        <p className="text-muted-foreground">
+                            {/* "Probar agente" guarda la orden con la clave de la sesión de prueba, no con un teléfono. */}
+                            {info.phone.startsWith('sandbox:') ? t('original.fromSandbox') : t('original.from', { phone: info.phone })}
+                        </p>
+                    )}
                     {model && <p className="text-xs text-muted-foreground">{t('original.model', { model })}</p>}
                 </div>
             </div>

@@ -1145,6 +1145,72 @@ export interface PatientDependent {
   uses_responsible_phone: boolean;
 }
 
+// ── Ambiente de prueba del agente de WhatsApp (script 207, workflow "WhatsApp Agent Sandbox") ──
+
+/** patient = lo que escribe el usuario como paciente; bot = el agente; system = el agente falló. */
+export type WhatsappSandboxSender = 'patient' | 'bot' | 'system';
+
+/** Una herramienta que llamó el agente para responder. `output` viene recortado. */
+export interface WhatsappSandboxStep {
+  tool: string;
+  input: unknown;
+  output: string;
+}
+
+/** Archivo que se le mandó al agente en la prueba (el original queda guardado con la orden). */
+export interface WhatsappSandboxAttachment {
+  name: string;
+  mime: string;
+  size: number;
+}
+
+export interface WhatsappSandboxMessage {
+  id: number;
+  sender: WhatsappSandboxSender;
+  text: string;
+  attachments: WhatsappSandboxAttachment[];
+  steps: WhatsappSandboxStep[];
+  error: string | null;
+  /** Instante UTC (ISO con Z). */
+  created_at: string;
+}
+
+export type WhatsappSandboxWarningCode =
+  | 'no_phone'
+  | 'shared_phone'
+  | 'resolves_to_other'
+  | 'number_registered'
+  | 'inactive_patient';
+
+export interface WhatsappSandboxWarning {
+  code: WhatsappSandboxWarningCode;
+  count?: number;
+  name?: string;
+}
+
+export interface WhatsappSandboxSession {
+  id: string;
+  /** null = número sin registrar. */
+  patient_id: string | null;
+  patient_name: string | null;
+  /** Celular con el que el agente identifica al remitente; null = se lo identifica por la ficha. */
+  phone: string | null;
+  identity_mode: 'phone' | 'patient';
+  /** El agente derivó a una persona en esta sesión. */
+  agent_paused: boolean;
+  warnings: WhatsappSandboxWarning[];
+  created_at: string;
+}
+
+/** Config sin guardar que se prueba: pisa la de system_configurations solo en la sesión. */
+export interface WhatsappSandboxConfigOverride {
+  whatsapp_agent_hide_prices: { enabled: boolean; reply: string };
+  whatsapp_agent_features: Record<string, string>;
+  whatsapp_agent_instructions: { do: string; dont: string };
+  /** Servicio con el que agenda el agente; null = el llamado "Consulta general". */
+  whatsapp_agent_booking_service: { service_id: string | null };
+}
+
 export type Appointment = {
   id: string; // appointmentId in backend
   patientId: string;

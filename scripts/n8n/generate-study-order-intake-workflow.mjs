@@ -81,7 +81,7 @@ add('Load Intake Context', 'n8n-nodes-base.postgres', 2.6, {
 -- suyo propio, p. ej. PROTECTOR BUCAL 01.9.5, o sin ninguno). La clave que ve el modelo es el
 -- external_id o, si no tiene, 'id:<id>'.
 SELECT i.id::text AS id,
-       i.phone,
+       whatsapp_order_contact_phone(i.phone) AS phone,
        i.status,
        i.channel,
        i.extraction,
@@ -95,7 +95,7 @@ SELECT i.id::text AS id,
            SELECT us.id::text AS id, us.name, us.phone_number AS phone, us.identity_document
              FROM users us WHERE us.id = i.sender_user_id) u) AS sender,
        (SELECT count(*) > 1 FROM users us
-         WHERE normalize_phone_uy(us.phone_number) = normalize_phone_uy(i.phone) AND COALESCE(us.is_active, true)) AS phone_ambiguous,
+         WHERE normalize_phone_uy(us.phone_number) = normalize_phone_uy(whatsapp_order_contact_phone(i.phone)) AND COALESCE(us.is_active, true)) AS phone_ambiguous,
        (SELECT coalesce(json_agg(json_build_object(
                    'attachment_id', a.id, 'drive_file_id', a.drive_file_id,
                    'file_name', a.file_name, 'mime_type', a.mime_type) ORDER BY a.id), '[]'::json)

@@ -23,7 +23,7 @@ Los cuatro workflows están **activos y al día** en `n8n-clinicaimagen-dev.invo
 
 | Workflow | `versionId` publicado |
 | --- | --- |
-| `Whats App` | `5d6d2439-f41e-4441-8e48-5aa3d672643a` |
+| `Whats App` | `fa5e2c17-1d9e-43bf-b1c9-2267d89d9a0c` |
 | `Alert WhatsApp Auto-Send` | `8cfad847-a55e-4f15-891d-011926b7e2f7` |
 | `Alert Staff Notify` | `dff63312-0ed2-4254-8a3e-8dee39eb8006` |
 | `WhatsApp - Order Agent` | `a8065a10-1a47-432b-a385-e7c745b055db` |

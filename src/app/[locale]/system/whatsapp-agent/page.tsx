@@ -4,9 +4,37 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { AgentExtraSections, type AgentCalendarOption } from '@/components/whatsapp-agent/agent-extra-sections';
+import {
+    type AgentExtraField,
+    type AgentExtraSettings,
+    changedExtraFields,
+    EXTRA_DESCRIPTORS,
+    parseExtraSettings,
+    serializeExtra,
+    validateExtraSettings,
+} from '@/components/whatsapp-agent/agent-extra-settings';
+import {
+    type AgentInstructions,
+    DEFAULT_INSTRUCTIONS,
+    INSTRUCTIONS_KEY,
+    parseInstructions,
+    serializeInstructions,
+} from '@/components/whatsapp-agent/agent-instructions';
+import { AgentInstructionsSection } from '@/components/whatsapp-agent/agent-instructions-section';
+import {
+    AgentBookingServiceField,
+    BOOKING_SERVICE_KEY,
+    type BookingServiceOption,
+    parseBookingService,
+    serializeBookingService,
+} from '@/components/whatsapp-agent/agent-booking-service-field';
+import { AgentSandboxPanel } from '@/components/whatsapp-agent/agent-sandbox-panel';
+import { Can } from '@/components/auth/Can';
 import { WhatsappOrdersSettingsCard } from '@/components/system/whatsapp-orders-settings-card';
 import { SYSTEM_PERMISSIONS } from '@/constants/permissions';
 import { API_ROUTES } from '@/constants/routes';
@@ -14,15 +42,52 @@ import { useAsyncAction } from '@/hooks/use-async-action';
 import { useDataLoader } from '@/hooks/use-data-loader';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
-import { SystemConfiguration } from '@/lib/types';
+import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
+import { SystemConfiguration, type WhatsappSandboxConfigOverride } from '@/lib/types';
 import api, { isTimeoutError, REQUEST_TIMEOUT_MS } from '@/services/api';
-import { AlertTriangle, BotMessageSquare, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertTriangle, BotMessageSquare, FlaskConical, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import * as z from 'zod';
 
 const AGENT_ENABLED_KEY = 'whatsapp_agent_enabled';
 const BUSINESS_HOURS_KEY = 'whatsapp_agent_business_hours';
+// Lo leen list_services y Find Service (vacían el precio) y Build Agent Context (regla del prompt) en el flujo "Whats App".
+const HIDE_PRICES_KEY = 'whatsapp_agent_hide_prices';
+/** Mismo tope que aplica el flujo al texto antes de pasárselo al agente. */
+const PRICE_REPLY_MAX_LENGTH = 500;
+// Modo de cada función del agente general. Lo leen Build Agent Context (reglas del prompt) y los
+// webhooks agent-tools/* del flujo "Whats App" (rechazan la llamada si el modo no es 'agent').
+const FEATURES_KEY = 'whatsapp_agent_features';
+const OFF_REPLY_MAX_LENGTH = 500;
+
+const FEATURE_MODES = ['agent', 'human', 'off'] as const;
+/** agent = la hace el agente · human = deriva a una persona (handoff) · off = responde un texto y no deriva. */
+type AgentFeatureMode = (typeof FEATURE_MODES)[number];
+const FEATURE_KEYS = ['booking', 'reschedule', 'cancel', 'register_patients', 'account_status'] as const;
+type AgentFeatureKey = (typeof FEATURE_KEYS)[number];
+
+interface AgentFeatures {
+    modes: Record<AgentFeatureKey, AgentFeatureMode>;
+    /** Respuesta para las funciones en 'off'; vacía = la que trae el flujo. */
+    offReply: string;
+}
+
+const DEFAULT_FEATURES: AgentFeatures = {
+    modes: { booking: 'agent', reschedule: 'agent', cancel: 'agent', register_patients: 'agent', account_status: 'agent' },
+    offReply: '',
+};
+
+const featuresSchema = z.object({
+    modes: z.object({
+        booking: z.enum(FEATURE_MODES),
+        reschedule: z.enum(FEATURE_MODES),
+        cancel: z.enum(FEATURE_MODES),
+        register_patients: z.enum(FEATURE_MODES),
+        account_status: z.enum(FEATURE_MODES),
+    }),
+    offReply: z.string().max(OFF_REPLY_MAX_LENGTH),
+});
 
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 type DayKey = (typeof DAY_KEYS)[number];
@@ -42,6 +107,20 @@ interface BusinessHours {
     rules: Rule[];
     off_hours_reply?: string;
 }
+
+interface PriceSettings {
+    /** true = el agente no informa precios del catálogo (sí el saldo y las facturas del paciente). */
+    enabled: boolean;
+    /** Respuesta base cuando preguntan un precio; vacía = la que trae el flujo. */
+    reply: string;
+}
+
+const DEFAULT_PRICE_SETTINGS: PriceSettings = { enabled: false, reply: '' };
+
+const priceSettingsSchema = z.object({
+    enabled: z.boolean(),
+    reply: z.string().max(PRICE_REPLY_MAX_LENGTH),
+});
 
 const DEFAULT_BUSINESS_HOURS: BusinessHours = {
     enabled: true,
@@ -125,15 +204,97 @@ async function getConfigs(signal?: AbortSignal): Promise<SystemConfiguration[]> 
     return list as SystemConfiguration[];
 }
 
-type AgentConfigIds = { agentEnabled?: string; businessHours?: string };
+// El calendario de prueba se elige de esta lista. Si no se puede cargar (p. ej. sin permiso), la
+// pantalla sigue andando y muestra el calendario guardado por su id.
+async function getCalendarOptions(signal?: AbortSignal): Promise<AgentCalendarOption[]> {
+    try {
+        const data = await api.get(API_ROUTES.CALENDARS, undefined, undefined, { signal });
+        const list = Array.isArray(data) ? data : (data?.calendars || data?.data || data?.result || []);
+        return (list as Array<Record<string, unknown>>)
+            .filter((c) => c?.id != null && c.is_active !== false)
+            .map((c) => ({
+                id: String(c.id),
+                name: String(c.name ?? c.id),
+                sedeName: typeof c.sede_name === 'string' && c.sede_name ? c.sede_name : undefined,
+            }));
+    } catch (error) {
+        if (signal?.aborted) throw error;
+        return [];
+    }
+}
+
+// Servicios activos (de venta o no: el flujo no filtra por is_sales) para avisar si el servicio de turnos del agente no existe. null = no se pudo cargar
+// (la pantalla sigue andando, sin avisos). getServices() se traga los errores, por eso se llama directo.
+async function getBookingServiceCatalog(signal?: AbortSignal): Promise<BookingServiceOption[] | null> {
+    try {
+        const data = await api.get(API_ROUTES.SERVICES, { is_active: 'true', limit: '1000' }, undefined, { signal });
+        const root = Array.isArray(data) ? data[0] : data;
+        const list = Array.isArray(root) ? root : (root?.items || root?.data || []);
+        if (!Array.isArray(list)) return null;
+        return (list as Array<Record<string, unknown>>)
+            .filter((s) => s?.id != null && s.is_active !== false)
+            .map((s) => ({ id: String(s.id), name: String(s.name ?? '') }));
+    } catch (error) {
+        if (signal?.aborted) throw error;
+        return null;
+    }
+}
+
+type AgentConfigIds = {
+    agentEnabled?: string;
+    businessHours?: string;
+    hidePrices?: string;
+    features?: string;
+    instructions?: string;
+    bookingService?: string;
+    extra: Partial<Record<AgentExtraField, string>>;
+};
 
 function extractIds(configs: SystemConfiguration[]): AgentConfigIds {
-    const agentCfg = configs.find((c) => c.key === AGENT_ENABLED_KEY);
-    const hoursCfg = configs.find((c) => c.key === BUSINESS_HOURS_KEY);
-    return {
-        agentEnabled: agentCfg ? String(agentCfg.id) : undefined,
-        businessHours: hoursCfg ? String(hoursCfg.id) : undefined,
+    const idOf = (key: string) => {
+        const cfg = configs.find((c) => c.key === key);
+        return cfg ? String(cfg.id) : undefined;
     };
+    return {
+        agentEnabled: idOf(AGENT_ENABLED_KEY),
+        businessHours: idOf(BUSINESS_HOURS_KEY),
+        hidePrices: idOf(HIDE_PRICES_KEY),
+        features: idOf(FEATURES_KEY),
+        instructions: idOf(INSTRUCTIONS_KEY),
+        bookingService: idOf(BOOKING_SERVICE_KEY),
+        extra: parseExtraSettings(configs).ids,
+    };
+}
+
+// Igual que el flujo: sin la clave, o con una función ausente o con un modo desconocido, la hace el agente.
+function parseFeatures(raw: string | undefined): AgentFeatures {
+    if (!raw) return DEFAULT_FEATURES;
+    try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return DEFAULT_FEATURES;
+        const modes = { ...DEFAULT_FEATURES.modes };
+        for (const key of FEATURE_KEYS) {
+            const mode = parsed[key];
+            if ((FEATURE_MODES as readonly string[]).includes(mode)) modes[key] = mode as AgentFeatureMode;
+        }
+        return { modes, offReply: typeof parsed.off_reply === 'string' ? parsed.off_reply : '' };
+    } catch {
+        return DEFAULT_FEATURES;
+    }
+}
+
+// Igual que el flujo: sin la clave o con un valor ilegible, los precios se muestran.
+function parsePriceSettings(raw: string | undefined): PriceSettings {
+    if (!raw) return DEFAULT_PRICE_SETTINGS;
+    try {
+        const parsed = JSON.parse(raw);
+        return {
+            enabled: parsed?.enabled === true,
+            reply: typeof parsed?.reply === 'string' ? parsed.reply : '',
+        };
+    } catch {
+        return DEFAULT_PRICE_SETTINGS;
+    }
 }
 
 function parseAgentConfig(configs: SystemConfiguration[]) {
@@ -158,10 +319,15 @@ function parseAgentConfig(configs: SystemConfiguration[]) {
         ids: extractIds(configs),
         agentEnabled: agentCfg ? agentCfg.value !== 'false' : true,
         businessHours,
+        prices: parsePriceSettings(configs.find((c) => c.key === HIDE_PRICES_KEY)?.value),
+        features: parseFeatures(configs.find((c) => c.key === FEATURES_KEY)?.value),
+        instructions: parseInstructions(configs),
+        bookingServiceId: parseBookingService(configs.find((c) => c.key === BOOKING_SERVICE_KEY)?.value),
+        ...(({ settings, landingAvailable }) => ({ extra: settings, landingAvailable }))(parseExtraSettings(configs)),
     };
 }
 
-/** A save that failed after the first of its two upserts was already applied. */
+/** A save that failed after some of its upserts were already applied. */
 class PartialSaveError extends Error {}
 
 async function upsertConfig(payload: {
@@ -179,16 +345,44 @@ async function upsertConfig(payload: {
     return response;
 }
 
+/** Lo que el agente lee de esta pantalla, en el formato que guarda `save`: es la config que se prueba. */
+function toSandboxConfig(
+    prices: PriceSettings,
+    features: AgentFeatures,
+    instructions: AgentInstructions,
+    bookingServiceId: string | null,
+): WhatsappSandboxConfigOverride {
+    return {
+        whatsapp_agent_hide_prices: { enabled: prices.enabled, reply: prices.reply.trim() },
+        whatsapp_agent_features: { ...features.modes, off_reply: features.offReply.trim() },
+        whatsapp_agent_instructions: JSON.parse(serializeInstructions(instructions)),
+        whatsapp_agent_booking_service: { service_id: bookingServiceId },
+    };
+}
+
 export default function WhatsAppAgentConfigPage() {
     const t = useTranslations('WhatsAppAgentConfigPage');
     const tCommon = useTranslations('Common');
     const { toast } = useToast();
     const { hasPermission } = usePermissions();
     const canUpdate = hasPermission(SYSTEM_PERMISSIONS.WHATSAPP_AGENT_CONFIG_UPDATE);
+    const canTest = hasPermission(SYSTEM_PERMISSIONS.WHATSAPP_AGENT_SANDBOX);
+    const [sandboxOpen, setSandboxOpen] = React.useState(false);
+    // Debajo de este ancho el panel de prueba se abre como hoja en vez de quedar al costado.
+    const sandboxAsSheet = useViewportNarrow(1280);
 
     const [agentEnabled, setAgentEnabled] = React.useState(true);
     const [businessHours, setBusinessHours] = React.useState<BusinessHours>(DEFAULT_BUSINESS_HOURS);
-    const idsRef = React.useRef<AgentConfigIds>({});
+    const [prices, setPrices] = React.useState<PriceSettings>(DEFAULT_PRICE_SETTINGS);
+    const [features, setFeatures] = React.useState<AgentFeatures>(DEFAULT_FEATURES);
+    const [instructions, setInstructions] = React.useState<AgentInstructions>(DEFAULT_INSTRUCTIONS);
+    const [bookingServiceId, setBookingServiceId] = React.useState<string | null>(null);
+    const [extra, setExtra] = React.useState<AgentExtraSettings>(() => parseExtraSettings([]).settings);
+    // Se muestran los errores de los campos recién después del primer intento de guardar.
+    const [showExtraErrors, setShowExtraErrors] = React.useState(false);
+    const idsRef = React.useRef<AgentConfigIds>({ extra: {} });
+    // Valores guardados de las demás claves: se escriben solo las que cambiaron.
+    const loadedExtraRef = React.useRef<AgentExtraSettings>(parseExtraSettings([]).settings);
 
     const {
         data: loaded,
@@ -197,15 +391,61 @@ export default function WhatsAppAgentConfigPage() {
         error: loadError,
         reload: loadData,
     } = useDataLoader(
-        async (signal) => parseAgentConfig(await getConfigs(signal)),
-        { ids: {} as AgentConfigIds, agentEnabled: true, businessHours: DEFAULT_BUSINESS_HOURS }
+        async (signal) => {
+            const [configs, calendars, bookingServices] = await Promise.all([
+                getConfigs(signal),
+                getCalendarOptions(signal),
+                getBookingServiceCatalog(signal),
+            ]);
+            return { ...parseAgentConfig(configs), calendars, bookingServices };
+        },
+        {
+            ids: { extra: {} } as AgentConfigIds,
+            agentEnabled: true,
+            businessHours: DEFAULT_BUSINESS_HOURS,
+            prices: DEFAULT_PRICE_SETTINGS,
+            features: DEFAULT_FEATURES,
+            instructions: DEFAULT_INSTRUCTIONS,
+            bookingServiceId: null as string | null,
+            extra: parseExtraSettings([]).settings,
+            landingAvailable: false,
+            calendars: [] as AgentCalendarOption[],
+            bookingServices: null as BookingServiceOption[] | null,
+        }
     );
 
     React.useEffect(() => {
         idsRef.current = loaded.ids;
         setAgentEnabled(loaded.agentEnabled);
         setBusinessHours(loaded.businessHours);
+        setPrices(loaded.prices);
+        setFeatures(loaded.features);
+        setInstructions(loaded.instructions);
+        setBookingServiceId(loaded.bookingServiceId);
+        loadedExtraRef.current = loaded.extra;
+        setExtra(loaded.extra);
+        setShowExtraErrors(false);
     }, [loaded]);
+
+    // Config que se prueba en "Probar agente" y si difiere de la guardada.
+    const sandboxConfig = React.useMemo(
+        () => toSandboxConfig(prices, features, instructions, bookingServiceId),
+        [prices, features, instructions, bookingServiceId],
+    );
+    const sandboxHasUnsavedChanges = React.useMemo(
+        () => JSON.stringify(sandboxConfig) !== JSON.stringify(toSandboxConfig(loaded.prices, loaded.features, loaded.instructions, loaded.bookingServiceId)),
+        [sandboxConfig, loaded],
+    );
+
+    const patchExtra = React.useCallback((patch: Partial<AgentExtraSettings>) => setExtra((prev) => ({ ...prev, ...patch })), []);
+    const extraErrors = validateExtraSettings(extra);
+
+    const setFeatureMode = (key: AgentFeatureKey, mode: AgentFeatureMode) => {
+        setFeatures((prev) => ({ ...prev, modes: { ...prev.modes, [key]: mode } }));
+    };
+    const anyFeatureOff = FEATURE_KEYS.some((key) => features.modes[key] === 'off');
+    // Un número que no es paciente no puede usar lo que hace el agente si no puede registrarlo.
+    const unregisteredCantBook = features.modes.booking === 'agent' && features.modes.register_patients !== 'agent';
 
     /** Best-effort: after a failed/partial save, learn the ids of any record just created so a retry updates it. */
     const refreshIds = async () => {
@@ -263,11 +503,26 @@ export default function WhatsAppAgentConfigPage() {
         setBusinessHours((prev) => ({ ...prev, rules: prev.rules.filter((_, i) => i !== ruleIndex) }));
     };
 
-    // Both upserts run under one lock; if the second fails, the message says what was already saved.
+    // All upserts run under one lock; if a later one fails, the message says part was already saved.
     const save = useAsyncAction(
-        async (values: { agentEnabled: boolean; hours: BusinessHours }) => {
+        async (values: {
+            agentEnabled: boolean;
+            hours: BusinessHours;
+            prices: PriceSettings;
+            features: AgentFeatures;
+            instructions: AgentInstructions;
+            bookingServiceId: string | null;
+            extra: AgentExtraSettings;
+        }) => {
+            if (Object.keys(validateExtraSettings(values.extra)).length > 0) {
+                setShowExtraErrors(true);
+                toast({ variant: 'destructive', title: t('toast.errorTitle'), description: t('toast.extraValidationError') });
+                return false;
+            }
             const parsed = businessHoursSchema.safeParse(values.hours);
-            if (!parsed.success) {
+            const parsedPrices = priceSettingsSchema.safeParse({ ...values.prices, reply: values.prices.reply.trim() });
+            const parsedFeatures = featuresSchema.safeParse({ ...values.features, offReply: values.features.offReply.trim() });
+            if (!parsed.success || !parsedPrices.success || !parsedFeatures.success) {
                 toast({ variant: 'destructive', title: t('toast.errorTitle'), description: t('toast.validationError') });
                 return false;
             }
@@ -288,8 +543,54 @@ export default function WhatsAppAgentConfigPage() {
                     description: 'Ventana horaria en la que el agente de WhatsApp responde consultas.',
                     is_public: false,
                 });
-            } catch (error) {
-                if (isTimeoutError(error)) throw error;
+                await upsertConfig({
+                    id: idsRef.current.hidePrices,
+                    key: HIDE_PRICES_KEY,
+                    value: JSON.stringify(parsedPrices.data),
+                    data_type: 'json',
+                    description: 'Oculta los precios de los servicios en el agente de WhatsApp (enabled) y respuesta base cuando los preguntan (reply).',
+                    is_public: false,
+                });
+                await upsertConfig({
+                    id: idsRef.current.features,
+                    key: FEATURES_KEY,
+                    value: JSON.stringify({ ...parsedFeatures.data.modes, off_reply: parsedFeatures.data.offReply }),
+                    data_type: 'json',
+                    description: 'Quién hace cada función del agente de WhatsApp: agent (el agente), human (deriva a una persona) u off (responde off_reply).',
+                    is_public: false,
+                });
+                if (serializeInstructions(values.instructions) !== serializeInstructions(loaded.instructions)) await upsertConfig({
+                    id: idsRef.current.instructions,
+                    key: INSTRUCTIONS_KEY,
+                    value: serializeInstructions(values.instructions),
+                    data_type: 'json',
+                    description: 'Reglas de la clínica para el agente de WhatsApp: do (qué debe hacer) y dont (qué no debe hacer). Se agregan al prompt en cada mensaje.',
+                    is_public: false,
+                });
+                // Sin la clave el flujo agenda con "Consulta general": solo se escribe si cambió.
+                if (values.bookingServiceId !== loaded.bookingServiceId) await upsertConfig({
+                    id: idsRef.current.bookingService,
+                    key: BOOKING_SERVICE_KEY,
+                    value: serializeBookingService(values.bookingServiceId),
+                    data_type: 'json',
+                    description: 'Servicio con el que el agente de WhatsApp agenda los turnos nuevos: {"service_id": id}. Nulo o sin la clave: el servicio llamado "Consulta general".',
+                    is_public: false,
+                });
+                // Solo las claves que cambiaron: sin la clave el flujo usa su valor por defecto,
+                // que es el que muestra la pantalla.
+                for (const field of changedExtraFields(values.extra, loadedExtraRef.current)) {
+                    const descriptor = EXTRA_DESCRIPTORS[field];
+                    await upsertConfig({
+                        id: idsRef.current.extra[field],
+                        key: descriptor.key,
+                        value: serializeExtra(field, values.extra),
+                        data_type: descriptor.dataType,
+                        description: descriptor.description,
+                        is_public: false,
+                    });
+                }
+            } catch {
+                // La primera clave ya quedó guardada: también un timeout deja el guardado a medias.
                 throw new PartialSaveError(t('toast.partialSaveError'));
             }
             return true;
@@ -340,7 +641,17 @@ export default function WhatsAppAgentConfigPage() {
         );
     }
 
+    const sandboxPanel = canTest && sandboxOpen ? (
+        <AgentSandboxPanel
+            draftConfig={sandboxConfig}
+            hasUnsavedChanges={sandboxHasUnsavedChanges}
+            onClose={sandboxAsSheet ? undefined : () => setSandboxOpen(false)}
+            className={sandboxAsSheet ? 'h-full rounded-none border-0 shadow-none' : 'w-[420px] shrink-0'}
+        />
+    ) : null;
+
     return (
+        <div className="flex flex-1 min-h-0 gap-4">
         <fieldset disabled={save.isPending} className="flex-1 min-w-0 overflow-y-auto space-y-6 p-1">
             <Card className="shadow-sm border-0">
                 <CardHeader className="p-4">
@@ -348,10 +659,24 @@ export default function WhatsAppAgentConfigPage() {
                         <div className="header-icon-circle mt-0.5">
                             <BotMessageSquare className="h-5 w-5" />
                         </div>
-                        <div className="flex flex-col text-left">
+                        <div className="flex flex-1 flex-col text-left">
                             <CardTitle className="text-lg">{t('title')}</CardTitle>
                             <CardDescription className="text-xs">{t('description')}</CardDescription>
                         </div>
+                        <Can permission={SYSTEM_PERMISSIONS.WHATSAPP_AGENT_SANDBOX}>
+                            <Button
+                                type="button"
+                                variant={sandboxOpen ? 'secondary' : 'outline'}
+                                size="sm"
+                                className="shrink-0"
+                                onClick={() => setSandboxOpen((open) => !open)}
+                                aria-pressed={sandboxOpen}
+                                data-help-id="system.whatsapp-agent.btn.sandbox-open"
+                            >
+                                <FlaskConical className="mr-1.5 h-4 w-4" />
+                                {t('sandbox.open')}
+                            </Button>
+                        </Can>
                     </div>
                 </CardHeader>
             </Card>
@@ -361,7 +686,7 @@ export default function WhatsAppAgentConfigPage() {
                     <CardTitle>{t('agent.title')}</CardTitle>
                     <CardDescription>{t('agent.description')}</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
                     <div className="flex items-center justify-between rounded-lg border p-4" data-help-id="system.whatsapp-agent.field.agent-enabled">
                         <div className="space-y-0.5">
                             <Label htmlFor="agent-enabled">{t('agent.enable')}</Label>
@@ -369,8 +694,111 @@ export default function WhatsAppAgentConfigPage() {
                         </div>
                         <Switch id="agent-enabled" checked={agentEnabled} onCheckedChange={setAgentEnabled} disabled={!canUpdate} />
                     </div>
+
+                    {/* Sub-opciones: solo tienen efecto con el agente encendido. Apagarlo no borra lo elegido. */}
+                    {agentEnabled && (
+                        <div className="ml-4 space-y-4 border-l-2 pl-4" data-help-id="system.whatsapp-agent.section.prices">
+                            <div className="flex items-center justify-between rounded-lg border p-4" data-help-id="system.whatsapp-agent.field.hide-prices">
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="hide-prices">{t('prices.enable')}</Label>
+                                    <p className="text-sm text-muted-foreground">{t('prices.enableDescription')}</p>
+                                </div>
+                                <Switch
+                                    id="hide-prices"
+                                    checked={prices.enabled}
+                                    onCheckedChange={(checked) => setPrices((prev) => ({ ...prev, enabled: checked }))}
+                                    disabled={!canUpdate}
+                                />
+                            </div>
+
+                            {prices.enabled && (
+                                <div className="space-y-2" data-help-id="system.whatsapp-agent.field.price-reply">
+                                    <Label htmlFor="price-reply">{t('prices.reply')}</Label>
+                                    <Textarea
+                                        id="price-reply"
+                                        value={prices.reply}
+                                        onChange={(e) => setPrices((prev) => ({ ...prev, reply: e.target.value }))}
+                                        placeholder={t('prices.replyPlaceholder')}
+                                        maxLength={PRICE_REPLY_MAX_LENGTH}
+                                        rows={3}
+                                        disabled={!canUpdate}
+                                    />
+                                    <p className="text-sm text-muted-foreground">{t('prices.replyHelp')}</p>
+                                </div>
+                            )}
+
+                            <div className="space-y-3 rounded-lg border p-4" data-help-id="system.whatsapp-agent.section.features">
+                                <div className="space-y-0.5">
+                                    <Label>{t('features.title')}</Label>
+                                    <p className="text-sm text-muted-foreground">{t('features.description')}</p>
+                                </div>
+                                {FEATURE_KEYS.map((key) => (
+                                    <div
+                                        key={key}
+                                        className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                                        data-help-id={`system.whatsapp-agent.field.feature-${key.replace('_', '-')}`}
+                                    >
+                                        <div className="space-y-0.5">
+                                            <Label htmlFor={`feature-${key}`}>{t(`features.items.${key}.label`)}</Label>
+                                            <p className="text-sm text-muted-foreground">{t(`features.items.${key}.description`)}</p>
+                                        </div>
+                                        <Select
+                                            value={features.modes[key]}
+                                            onValueChange={(value) => setFeatureMode(key, value as AgentFeatureMode)}
+                                            disabled={!canUpdate}
+                                        >
+                                            <SelectTrigger id={`feature-${key}`} className="sm:w-64 shrink-0"><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                {FEATURE_MODES.map((mode) => (
+                                                    <SelectItem key={mode} value={mode}>{t(`features.modes.${mode}`)}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                ))}
+                                <p className="text-sm text-muted-foreground">{t('features.modesHelp')}</p>
+                                {features.modes.booking === 'agent' && (
+                                    <AgentBookingServiceField
+                                        value={bookingServiceId}
+                                        onChange={setBookingServiceId}
+                                        catalog={loaded.bookingServices}
+                                        canUpdate={canUpdate}
+                                    />
+                                )}
+                                {unregisteredCantBook && (
+                                    <p className="text-sm text-amber-600 dark:text-amber-500">
+                                        {t(features.modes.register_patients === 'human' ? 'features.unregisteredHuman' : 'features.unregisteredOff')}
+                                    </p>
+                                )}
+                                {anyFeatureOff && (
+                                    <div className="space-y-2" data-help-id="system.whatsapp-agent.field.off-reply">
+                                        <Label htmlFor="off-reply">{t('features.offReply')}</Label>
+                                        <Textarea
+                                            id="off-reply"
+                                            value={features.offReply}
+                                            onChange={(e) => setFeatures((prev) => ({ ...prev, offReply: e.target.value }))}
+                                            placeholder={t('features.offReplyPlaceholder')}
+                                            maxLength={OFF_REPLY_MAX_LENGTH}
+                                            rows={3}
+                                            disabled={!canUpdate}
+                                        />
+                                        <p className="text-sm text-muted-foreground">{t('features.offReplyHelp')}</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </CardContent>
             </Card>
+
+            {/* Solo tienen efecto con el agente encendido. Apagarlo no borra lo escrito. */}
+            {agentEnabled && (
+                <AgentInstructionsSection
+                    value={instructions}
+                    onChange={(patch) => setInstructions((prev) => ({ ...prev, ...patch }))}
+                    canUpdate={canUpdate}
+                />
+            )}
 
             <Card data-help-id="system.whatsapp-agent.section.hours">
                 <CardHeader>
@@ -544,15 +972,34 @@ export default function WhatsAppAgentConfigPage() {
                 </CardContent>
             </Card>
 
+            <AgentExtraSections
+                settings={extra}
+                onChange={patchExtra}
+                errors={showExtraErrors ? extraErrors : {}}
+                canUpdate={canUpdate}
+                calendars={loaded.calendars}
+                landingAvailable={loaded.landingAvailable}
+            />
+
             <WhatsappOrdersSettingsCard canUpdate={canUpdate} />
 
             <div className="flex justify-end">
                 {canUpdate && (
-                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours })} loading={save.isPending}>
+                    <Button data-help-id="system.whatsapp-agent.btn.save" onClick={() => save.run({ agentEnabled, hours: businessHours, prices, features, instructions, bookingServiceId, extra })} loading={save.isPending}>
                         {t('saveChanges')}
                     </Button>
                 )}
             </div>
         </fieldset>
+        {sandboxPanel && !sandboxAsSheet && sandboxPanel}
+        {sandboxAsSheet && (
+            <Sheet open={canTest && sandboxOpen} onOpenChange={setSandboxOpen}>
+                <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-md">
+                    <SheetTitle className="sr-only">{t('sandbox.open')}</SheetTitle>
+                    {sandboxPanel}
+                </SheetContent>
+            </Sheet>
+        )}
+        </div>
     );
 }

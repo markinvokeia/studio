@@ -24,6 +24,17 @@ export function formatDateTime(date: string | Date | null | undefined): string {
 }
 
 /**
+ * Parses a genuinely UTC timestamp (see `formatUtcDateTime`) into a `Date` in the
+ * viewer's local time, for callers that need their own layout (time only, day
+ * grouping). Returns null when the value is empty or invalid.
+ */
+export function parseUtcInstant(date: string | Date | null | undefined): Date | null {
+  if (!date) return null;
+  const d = typeof date === 'string' ? parseISO(date.endsWith('Z') ? date : `${date}Z`) : date;
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/**
  * Formats a genuinely UTC timestamp (e.g. `audit_log.changed_at`, or any other
  * `timestamp without time zone` column whose value is written by a Postgres
  * `now()`/`CURRENT_TIMESTAMP` default rather than by the application) into the

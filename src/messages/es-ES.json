@@ -6975,7 +6975,232 @@
       "saveSuccess": "La configuración del agente de WhatsApp se guardó correctamente.",
       "saveError": "No se pudo guardar la configuración. Intente nuevamente.",
       "validationError": "Revise los rangos horarios: la hora de inicio debe ser menor que la de fin.",
-      "partialSaveError": "Se guardó la activación del agente, pero no el horario de atención. Revise los cambios y vuelva a guardar."
+      "partialSaveError": "Se ha guardado una parte de la configuración del agente, pero no toda. Revisa los cambios y vuelve a guardar.",
+      "extraValidationError": "Revisa los campos marcados en rojo."
+    },
+    "prices": {
+      "enable": "Ocultar precios de los servicios",
+      "enableDescription": "Si está activado, el agente nunca informa precios del catálogo: responde con el mensaje de abajo y ofrece reservar una consulta. El saldo y las facturas del propio paciente se siguen informando.",
+      "reply": "Respuesta cuando preguntan un precio",
+      "replyPlaceholder": "Los precios se informan en la consulta, según lo que necesite cada paciente.",
+      "replyHelp": "Opcional. El agente usa este texto como base y lo adapta a la conversación sin cambiar su sentido. Si lo dejas vacío, usa el del ejemplo."
+    },
+    "bookingService": {
+      "label": "Servicio de las citas",
+      "description": "El agente reserva todas las citas nuevas con este servicio, que define su duración. Lo que cuente el paciente queda en las notas de la cita.",
+      "defaultOption": "{name} (predeterminado)",
+      "useDefault": "Volver a «{name}»",
+      "unknownService": "Servicio no disponible",
+      "problems": {
+        "inactive": "«{name}» no está activo o se ha borrado del catálogo: el agente no puede reservar y deriva a una persona. Elige otro servicio.",
+        "noDefault": "No hay ningún servicio activo llamado «{name}»: el agente no puede reservar citas y deriva a una persona. Elige el servicio con el que reserva."
+      }
+    },
+    "features": {
+      "title": "Funciones del agente",
+      "description": "Elige quién hace cada tarea cuando un paciente la pide por WhatsApp. Lo demás (información de la clínica, servicios, sedes, horarios y las citas del paciente) lo sigue respondiendo el agente.",
+      "modes": {
+        "agent": "La hace el agente",
+        "human": "Derivar a una persona",
+        "off": "No disponible por WhatsApp"
+      },
+      "modesHelp": "«Derivar a una persona» pasa la conversación al equipo con los datos que ha dado el paciente y avisa a recepción; el agente deja de responder en esa conversación hasta que la retome. «No disponible por WhatsApp» responde con el mensaje de abajo y no deriva.",
+      "items": {
+        "booking": {
+          "label": "Reservar citas",
+          "description": "Buscar horarios libres y reservar una cita nueva."
+        },
+        "reschedule": {
+          "label": "Cambiar citas",
+          "description": "Cambiar la fecha u hora de una cita existente."
+        },
+        "cancel": {
+          "label": "Cancelar citas",
+          "description": "Cancelar una cita existente del paciente."
+        },
+        "register_patients": {
+          "label": "Registrar pacientes nuevos",
+          "description": "Dar de alta a quien escribe desde un número que no es de un paciente."
+        },
+        "account_status": {
+          "label": "Estado de cuenta",
+          "description": "Informar del saldo, las facturas pendientes y los presupuestos del paciente."
+        }
+      },
+      "unregisteredHuman": "Como el agente no registra pacientes, a quien escriba desde un número que no es de un paciente lo deriva a una persona aunque quiera reservar.",
+      "unregisteredOff": "Como el agente no registra pacientes, quien escriba desde un número que no es de un paciente no podrá reservar por WhatsApp.",
+      "offReply": "Respuesta cuando piden algo no disponible",
+      "offReplyPlaceholder": "Eso no lo podemos gestionar por este medio. Para eso, ponte en contacto con la clínica.",
+      "offReplyHelp": "Opcional. El agente usa este texto como base y lo adapta a la conversación sin cambiar su sentido. Si lo dejas vacío, usa un texto por defecto. Conviene incluir un teléfono o un horario de contacto."
+    },
+    "instructions": {
+      "title": "Instrucciones del agente",
+      "description": "Reglas propias de la clínica que el agente sigue al atender por WhatsApp. Se aplican desde el siguiente mensaje después de guardar.",
+      "do": {
+        "label": "Qué debe hacer",
+        "placeholder": "- Saluda con calidez y trata a los pacientes de usted.\n- Si preguntan por ortodoncia, explica en detalle las opciones que ofrecemos.\n- Si el mensaje menciona la promoción de blanqueamiento, cuenta en qué consiste y ofrece reservar cita.",
+        "help": "Cómo comunicarse, qué explicar en detalle, qué responder ante cada pregunta y cómo actuar con cada campaña o promoción. Una regla por línea."
+      },
+      "dont": {
+        "label": "Qué no debe hacer",
+        "placeholder": "- No hables de otras clínicas ni te compares con ellas.\n- No des el móvil personal de los doctores.\n- No prometas resultados ni descuentos.",
+        "help": "Lo que nunca debe hacer, permitir ni informar. Si contradice a «Qué debe hacer», prevalece esta."
+      },
+      "counter": "{count}/{max}",
+      "note": "Estas reglas no cambian las opciones de esta pantalla: si los precios están ocultos o una función no la hace el agente, sigue siendo así. Para ocultar precios o desactivar una función, usa esas opciones en lugar de escribirlo aquí."
+    },
+    "testMode": {
+      "title": "Modo de prueba",
+      "description": "Para probar el agente sin que atienda a los pacientes reales.",
+      "enable": "Modo de prueba activado",
+      "enableDescription": "El agente solo responde a los números de la lista y busca horarios y reserva solo en el calendario de prueba. Las alertas automáticas por WhatsApp también se envían solo a esos números.",
+      "whitelist": "Números habilitados",
+      "whitelistHelp": "Introduce el número completo con el prefijo del país y pulsa «Añadir».",
+      "whitelistEmpty": "No hay números en la lista: con el modo de prueba activado el agente no le responde a nadie y no se envía ninguna alerta automática.",
+      "addPhone": "Añadir",
+      "removePhone": "Quitar {phone}",
+      "phoneError": {
+        "invalid": "El número no es válido. Introdúcelo completo, con el prefijo del país.",
+        "duplicate": "Ese número ya está en la lista."
+      },
+      "calendar": "Calendario de prueba",
+      "calendarPlaceholder": "Selecciona un calendario",
+      "calendarHelp": "Mientras esté el modo de prueba, el agente busca horarios libres y reserva las citas solo en este calendario.",
+      "unknownCalendar": "Calendario {id} (no disponible)",
+      "landing": "Asistente del sitio para los demás números",
+      "landingDescription": "Solo para el entorno de desarrollo: los números que no están en la lista los atiende el asistente del sitio web en lugar de quedarse sin respuesta."
+    },
+    "handoff": {
+      "title": "Cuando atiende una persona",
+      "description": "Cuánto tiempo deja de responder el agente cuando una conversación pasa a una persona del equipo.",
+      "note": "Pasado ese tiempo, el agente vuelve a responder solo (con hasta 15 minutos de demora). Cualquier mensaje que el equipo envíe desde la app de WhatsApp Business, sea texto, audio o un archivo, cuenta como que una persona ha tomado la conversación."
+    },
+    "fields": {
+      "handoffMinutes": {
+        "label": "Si el paciente pide hablar con una persona",
+        "help": "Desde que el agente deriva la conversación."
+      },
+      "takeoverMinutes": {
+        "label": "Si alguien del equipo escribe en la conversación",
+        "help": "Desde el último mensaje del equipo: cada mensaje nuevo vuelve a contar el tiempo."
+      },
+      "followupHours": {
+        "label": "Enviar el recordatorio después de",
+        "help": "Horas sin respuesta del paciente. El máximo es 23: después de 24 horas WhatsApp ya no permite un mensaje libre."
+      },
+      "debounceSeconds": {
+        "label": "Espera para juntar mensajes",
+        "help": "Si el paciente envía varios mensajes seguidos, el agente espera este tiempo y los responde juntos."
+      },
+      "lockTimeoutSeconds": {
+        "label": "Tiempo máximo de una respuesta",
+        "help": "Si una respuesta del agente tarda más, la conversación se libera para que no se quede bloqueada."
+      }
+    },
+    "units": {
+      "minutes": "minutos",
+      "hours": "horas",
+      "seconds": "segundos"
+    },
+    "followup": {
+      "title": "Seguimiento",
+      "description": "Qué hace el agente cuando el paciente deja una conversación sin terminar.",
+      "enable": "Enviar un recordatorio si el paciente no responde",
+      "enableDescription": "Si el paciente deja de contestar mientras el agente espera un dato, le envía un único mensaje para retomar lo que quedó pendiente. Sale entre las 9 y las 20 y solo con el agente activado."
+    },
+    "messages": {
+      "title": "Citas y plantillas",
+      "description": "Otras opciones de WhatsApp.",
+      "appointmentColor": "Color de las citas que reserva el agente",
+      "appointmentColorHelp": "Para reconocer en la agenda las citas que se han reservado por WhatsApp.",
+      "calendarColor": "Usan el color del calendario.",
+      "useCalendarColor": "Usar el color del calendario",
+      "pickColor": "Elegir un color",
+      "templates": "Envío de plantillas desde la app",
+      "templatesDescription": "Permite enviar mensajes de plantilla de WhatsApp a los pacientes desde la app. No afecta al agente ni a las alertas automáticas."
+    },
+    "advanced": {
+      "title": "Avanzado",
+      "description": "Tiempos internos del agente. Normalmente no hace falta cambiarlos."
+    },
+    "errors": {
+      "range": "Introduce un número entero entre {min} y {max}.",
+      "calendarRequired": "Selecciona el calendario de prueba: sin él, el agente no puede buscar horarios ni reservar.",
+      "min": "Introduce un número entero desde {min}."
+    },
+    "sandbox": {
+      "open": "Probar agente"
+    }
+  },
+  "WhatsAppAgentSandbox": {
+    "title": "Probar agente",
+    "subtitle": "Escríbele al agente como si fueras el paciente, sin pasar por WhatsApp.",
+    "close": "Cerrar la prueba",
+    "realActionsNotice": "Es el agente real: las citas que reserve, cancele o cambie y los pacientes que registre se guardan, y pueden generar recordatorios al paciente.",
+    "unknownTarget": "Número sin registrar",
+    "identityByRecord": "Sin móvil: el agente lo identifica por su ficha.",
+    "identityByPhone": "El agente lo identifica por su móvil {phone}, como en WhatsApp.",
+    "identityNewNumber": "Escribe desde {phone}, un número sin registrar.",
+    "changeTarget": "Cambiar",
+    "restart": "Empezar una conversación nueva con el mismo paciente",
+    "draftOn": "Se prueba con los cambios sin guardar de esta pantalla.",
+    "draftOff": "Se prueba con la configuración guardada (hay cambios sin guardar).",
+    "empty": "Todavía no hay mensajes",
+    "emptyHint": "Escribe lo que enviaría el paciente por WhatsApp, por ejemplo «Hola, quiero una cita para el jueves».",
+    "paused": "El agente ha derivado la conversación a una persona y no responde hasta que lo reanudes.",
+    "resume": "Reanudar agente",
+    "placeholder": "Escribe como el paciente…",
+    "send": "Enviar",
+    "thinking": "El agente está respondiendo…",
+    "senderPatient": "Paciente (tú)",
+    "senderBot": "Agente",
+    "senderError": "Error",
+    "agentFailed": "El agente no ha podido responder. Por WhatsApp el paciente recibiría el mensaje de error y el equipo un aviso.",
+    "steps": "{count, plural, one {# herramienta usada} other {# herramientas usadas}}",
+    "stepInput": "Datos enviados",
+    "stepOutput": "Respuesta",
+    "toast": {
+      "resumed": "El agente vuelve a responder en esta conversación de prueba."
+    },
+    "errors": {
+      "WA_SANDBOX_FORBIDDEN": "No tienes permiso para probar el agente de WhatsApp.",
+      "WA_SANDBOX_INVALID_TARGET": "Selecciona un paciente o introduce un número de móvil válido.",
+      "WA_SANDBOX_SESSION_NOT_FOUND": "La conversación de prueba ya no existe. Empieza una nueva.",
+      "WA_SANDBOX_EMPTY_MESSAGE": "Escribe un mensaje.",
+      "WA_SANDBOX_LOAD_FAILED": "No se ha podido completar la operación. Inténtalo de nuevo."
+    },
+    "warnings": {
+      "no_phone": "Este paciente no tiene móvil: por WhatsApp nunca podría escribir. En la prueba se le identifica por su ficha.",
+      "shared_phone": "El móvil lo comparten {count} pacientes: el agente no sabrá quién escribe (igual que en WhatsApp) y derivará a una persona.",
+      "resolves_to_other": "Con este móvil el agente reconoce a {name}, no a este paciente (este está inactivo).",
+      "number_registered": "Ese número ya es de {name}: el agente lo reconocerá.",
+      "inactive_patient": "El paciente está inactivo."
+    },
+    "picker": {
+      "title": "¿Como quién le escribes al agente?",
+      "tabPatient": "Paciente",
+      "tabNumber": "Número sin registrar",
+      "searchPlaceholder": "Buscar por nombre, documento o teléfono…",
+      "searching": "Buscando…",
+      "noResults": "No se han encontrado pacientes.",
+      "searchHint": "Busca el paciente como el que quieres escribir.",
+      "noPhone": "Sin móvil",
+      "dependent": "Dependiente",
+      "inactive": "Inactivo",
+      "numberHint": "Para probar a alguien que todavía no es paciente (por ejemplo, el alta por WhatsApp). Si se registra, el paciente se crea de verdad.",
+      "numberLabel": "Número de móvil",
+      "useNumber": "Usar número"
+    },
+    "attach": {
+      "button": "Adjuntar foto o PDF de una orden",
+      "remove": "Quitar {name}",
+      "hint": "El agente de órdenes lee el archivo y puede crear la orden, el paciente y la cita de verdad. Aquí funciona aunque las órdenes por WhatsApp estén desactivadas.",
+      "reading": "El agente está leyendo la orden… puede tardar un par de minutos.",
+      "pausedHint": "Reanuda el agente para enviar un archivo.",
+      "rejected": "No se ha adjuntado",
+      "badFormat": "{name}: formato no admitido. Usa JPG, PNG, WEBP o PDF.",
+      "tooLarge": "{name} supera los 10 MB.",
+      "tooMany": "Se admiten hasta {max} archivos por mensaje."
     }
   },
   "SequencesPage": {
@@ -12205,6 +12430,7 @@
         "importedAt": "Importada desde Invoke el {date}",
         "importedBy": "Subida por {name}",
         "from": "Enviada desde {phone}",
+        "fromSandbox": "Enviada desde «Probar agente» (prueba)",
         "readByAssistant": "Lo que ha leído el asistente",
         "doctorAsWritten": "Doctor en la orden en papel (sin vincular)",
         "warningsTitle": "Advertencias de la revisión",
@@ -16011,6 +16237,11 @@
     "LAB_REQUEST_STUDY_ORDER_INVALID": "La orden {number} no está confirmada o ha sido anulada",
     "LAB_REQUEST_STUDY_ORDER_MISMATCH": "El odontólogo y el paciente deben ser los de la orden {number}",
     "LAB_REQUEST_STUDY_ORDER_NOT_FOUND": "La orden de estudio no existe",
-    "LAB_DOCTOR_NOT_FOUND": "El odontólogo no existe"
+    "LAB_DOCTOR_NOT_FOUND": "El odontólogo no existe",
+    "WA_SANDBOX_FORBIDDEN": "No tienes permiso para probar el agente de WhatsApp.",
+    "WA_SANDBOX_INVALID_TARGET": "Selecciona un paciente o introduce un número de móvil válido.",
+    "WA_SANDBOX_SESSION_NOT_FOUND": "La conversación de prueba ya no existe. Empieza una nueva.",
+    "WA_SANDBOX_EMPTY_MESSAGE": "Escribe un mensaje.",
+    "WA_SANDBOX_LOAD_FAILED": "No se ha podido completar la operación. Inténtalo de nuevo."
   }
 }
