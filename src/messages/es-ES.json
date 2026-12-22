@@ -6513,7 +6513,16 @@
       "edit": "Editar",
       "duplicate": "Duplicar",
       "test": "Probar Regla",
-      "delete": "Eliminar"
+      "delete": "Eliminar",
+      "nextExecution": "Próxima ejecución"
+    },
+    "statusFilter": {
+      "active": "Activas",
+      "inactive": "Inactivas",
+      "inactiveOne": "Inactiva"
+    },
+    "nextExecution": {
+      "nextRun": "En la próxima ejecución"
     },
     "dialog": {
       "createTitle": "Crear Regla de Alerta",

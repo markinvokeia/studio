@@ -4,7 +4,8 @@
   "summary": "Reglas de alertas.",
   "purpose": "Definen cuándo el sistema genera una alerta (deuda, paciente inactivo, turno sin confirmar) y si se envía sola por correo o WhatsApp.",
   "tips": [
-    "Una regla con envío automático manda mensajes a pacientes: revisala bien antes de activarla."
+    "Una regla con envío automático manda mensajes a pacientes: revisala bien antes de activarla.",
+    "La lista muestra todas las reglas, activas e inactivas. Con el filtro de estado se ven solo las activas o solo las inactivas, por ejemplo para encontrar una regla desactivada y volver a activarla."
   ],
   "prerequisites": [
     "system.communication-templates"
@@ -102,6 +103,14 @@
     "system.alert-rules.badge.managed": {
       "label": "Regla gestionada",
       "description": "La regla la maneja otro módulo (por ejemplo, Etapas de laboratorio) y se configura allá. Acá no se puede editar, duplicar, probar ni eliminar."
+    },
+    "system.alert-rules.filter.status": {
+      "label": "Estado",
+      "description": "Todas, Activas o Inactivas. Por defecto muestra todas."
+    },
+    "system.alert-rules.section.next-execution": {
+      "label": "Próxima ejecución",
+      "description": "Día en que el motor de alertas va a evaluar la regla. «En la próxima corrida» = la evalúa en la próxima ejecución diaria. Una regla de una sola vez se desactiva después de correr."
     }
   }
 }

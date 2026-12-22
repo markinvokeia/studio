@@ -2413,6 +2413,9 @@ export type AlertRule = {
   /** FK to a CommunicationTemplate with type='WHATSAPP' — its `code` is sent as-is as the YCloud template name */
   whatsapp_template_id?: string;
   is_active: boolean;
+  /** Next run of the Alert Scheduler for this rule (it runs when its date is today or earlier;
+   *  null = next run). ONCE rules go back to null and inactive after running. Read-only here. */
+  next_execution_at?: string | null;
   display_config?: AlertDisplayField[];
   ui_display_config?: { fields: AlertDisplayField[] };
   /** Raw condition_config. `managed_by` marks a rule owned by another module (e.g. 'lab_stages'):

@@ -154,7 +154,7 @@ export function DataTableToolbar<TData>({
           {filterOptions && onFilterChange && (
             <div className="hidden sm:flex">
               <Select value={filterValue || 'all'} onValueChange={onFilterChange}>
-                <SelectTrigger className="h-9 w-[150px]">
+                <SelectTrigger data-help-id={composeHelpId(helpScope, 'filter', 'status')} className="h-9 w-[150px]">
                   <div className="flex items-center">
                     <Filter className="mr-2 h-4 w-4" />
                     <SelectValue placeholder={t('filter')} />

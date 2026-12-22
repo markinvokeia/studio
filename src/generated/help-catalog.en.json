@@ -1,5 +1,5 @@
 {
- "version": "bf1d89e64b709efe",
+ "version": "efb3120bb4aec41b",
  "locale": "en",
  "journey": [
   {
@@ -18931,6 +18931,13 @@
      "source": "src/app/[locale]/system/alert-rules/page.tsx"
     },
     {
+     "description": "All, Active or Inactive. Shows all by default.",
+     "id": "system.alert-rules.filter.status",
+     "kind": "filter",
+     "label": "Status",
+     "source": "knowledge/screens/system.alert-rules.json"
+    },
+    {
      "description": "Which rows of the source create the alert. For dates: column, operator “=” and value {{TODAY}}; “Days before the event” shifts that date.",
      "id": "system.alert-rules.section.conditions",
      "kind": "section",
@@ -18948,6 +18955,13 @@
      "kind": "section",
      "label": "First in the list",
      "source": "knowledge/screens/system.alert-rules.json"
+    },
+    {
+     "description": "Day the alert engine will evaluate the rule. «On the next run» = it is evaluated on the next daily run. A one-time rule turns itself off after running.",
+     "id": "system.alert-rules.section.next-execution",
+     "kind": "section",
+     "label": "Next run",
+     "source": "src/app/[locale]/system/alert-rules/page.tsx"
     },
     {
      "id": "system.alert-rules.section.row",
@@ -18970,7 +18984,8 @@
    "status": "draft",
    "summary": "Alert rules.",
    "tips": [
-    "A rule with automatic sending messages patients: review it carefully before activating it."
+    "A rule with automatic sending messages patients: review it carefully before activating it.",
+    "The list shows every rule, active and inactive. Use the status filter to see only active or only inactive rules, for example to find a disabled rule and turn it back on."
    ],
    "title": "Alert Rules",
    "useCases": [

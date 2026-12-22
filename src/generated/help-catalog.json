@@ -1,5 +1,5 @@
 {
- "version": "6a84fbb6d98b2659",
+ "version": "23d4e217492b2191",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -19020,6 +19020,13 @@
      "source": "src/app/[locale]/system/alert-rules/page.tsx"
     },
     {
+     "description": "Todas, Activas o Inactivas. Por defecto muestra todas.",
+     "id": "system.alert-rules.filter.status",
+     "kind": "filter",
+     "label": "Estado",
+     "source": "knowledge/screens/system.alert-rules.json"
+    },
+    {
      "description": "Qué filas del origen generan la alerta. Para fechas: columna, operador «=» y valor {{TODAY}}; «Días antes del evento» corre esa fecha.",
      "id": "system.alert-rules.section.conditions",
      "kind": "section",
@@ -19037,6 +19044,13 @@
      "kind": "section",
      "label": "Primero de la lista",
      "source": "knowledge/screens/system.alert-rules.json"
+    },
+    {
+     "description": "Día en que el motor de alertas va a evaluar la regla. «En la próxima corrida» = la evalúa en la próxima ejecución diaria. Una regla de una sola vez se desactiva después de correr.",
+     "id": "system.alert-rules.section.next-execution",
+     "kind": "section",
+     "label": "Próxima ejecución",
+     "source": "src/app/[locale]/system/alert-rules/page.tsx"
     },
     {
      "id": "system.alert-rules.section.row",
@@ -19059,7 +19073,8 @@
    "status": "draft",
    "summary": "Reglas de alertas.",
    "tips": [
-    "Una regla con envío automático manda mensajes a pacientes: revisala bien antes de activarla."
+    "Una regla con envío automático manda mensajes a pacientes: revisala bien antes de activarla.",
+    "La lista muestra todas las reglas, activas e inactivas. Con el filtro de estado se ven solo las activas o solo las inactivas, por ejemplo para encontrar una regla desactivada y volver a activarla."
    ],
    "title": "Reglas de Alertas",
    "useCases": [

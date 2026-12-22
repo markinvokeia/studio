@@ -6513,7 +6513,16 @@
       "edit": "Edit",
       "duplicate": "Duplicate",
       "test": "Test Rule",
-      "delete": "Delete"
+      "delete": "Delete",
+      "nextExecution": "Next run"
+    },
+    "statusFilter": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "inactiveOne": "Inactive"
+    },
+    "nextExecution": {
+      "nextRun": "On the next run"
     },
     "dialog": {
       "createTitle": "Create Alert Rule",

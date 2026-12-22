@@ -3,7 +3,8 @@
   "summary": "Alert rules.",
   "purpose": "They define when the system creates an alert (debt, inactive patient, unconfirmed appointment) and whether it's sent automatically by email or WhatsApp.",
   "tips": [
-    "A rule with automatic sending messages patients: review it carefully before activating it."
+    "A rule with automatic sending messages patients: review it carefully before activating it.",
+    "The list shows every rule, active and inactive. Use the status filter to see only active or only inactive rules, for example to find a disabled rule and turn it back on."
   ],
   "elements": {
     "system.alert-rules.section.first-row": {
@@ -90,6 +91,14 @@
     "system.alert-rules.badge.managed": {
       "label": "Managed rule",
       "description": "Another module owns this rule (for example, Lab stages) and it is configured there. It cannot be edited, duplicated, tested or deleted here."
+    },
+    "system.alert-rules.filter.status": {
+      "description": "All, Active or Inactive. Shows all by default.",
+      "label": "Status"
+    },
+    "system.alert-rules.section.next-execution": {
+      "label": "Next run",
+      "description": "Day the alert engine will evaluate the rule. «On the next run» = it is evaluated on the next daily run. A one-time rule turns itself off after running."
     }
   }
 }

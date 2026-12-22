@@ -31,6 +31,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useInvalidSubmitToast } from '@/hooks/use-invalid-submit-toast';
 import { usePermissions } from '@/hooks/usePermissions';
 import { getErrorMessage } from '@/lib/error-utils';
+import { formatDisplayDate } from '@/lib/utils';
 import { AlertCategory, AlertRule, AlertSourceColumn, AlertSourceMeta } from '@/lib/types';
 import { DataCard } from '@/components/ui/data-card';
 import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
@@ -80,15 +81,22 @@ function throwIfBackendError(response: any, fallback: string) {
     }
 }
 
+const RULES_LIMIT = 500;
+
+/** Status filter of the list: 'all' shows active and inactive rules. */
+type RuleStatusFilter = 'all' | 'true' | 'false';
+
 async function getRules(signal?: AbortSignal): Promise<{ data: AlertRule[], total: number, page: number, limit: number }> {
     try {
-        const response = await api.get(API_ROUTES.SYSTEM.ALERT_RULES, { search: '', page: '1', limit: '100', is_active: 'true' }, undefined, { signal });
+        // No `is_active`: the backend then returns active and inactive rules (`$2 IS NULL`), and
+        // the status filter works in the browser. Inactive rules must stay reachable to turn them on.
+        const response = await api.get(API_ROUTES.SYSTEM.ALERT_RULES, { search: '', page: '1', limit: String(RULES_LIMIT) }, undefined, { signal });
         const filteredData = Array.isArray(response) ? response.filter(item => Object.keys(item).length > 0) : [];
         return {
             data: filteredData,
             total: filteredData.length,
             page: 1,
-            limit: 100
+            limit: RULES_LIMIT
         };
     } catch (error) {
         // Leaving the page (or React's dev double mount) cancels the load: that is not an error
@@ -190,6 +198,7 @@ export default function AlertRulesPage() {
     const [submissionError, setSubmissionError] = React.useState<string | null>(null);
     const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
     const [selectedRule, setSelectedRule] = React.useState<AlertRule | null>(null);
+    const [statusFilter, setStatusFilter] = React.useState<RuleStatusFilter>('all');
 
     const onInvalidSubmit = useInvalidSubmitToast();
     const form = useForm<RuleFormValues>({
@@ -540,6 +549,18 @@ export default function AlertRulesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [rules]);
 
+    const visibleRules = React.useMemo(
+        () => statusFilter === 'all' ? rules : rules.filter(r => r.is_active === (statusFilter === 'true')),
+        [rules, statusFilter],
+    );
+
+    /** The scheduler runs a rule when next_execution_at is today or earlier, and an empty
+     *  value means "on the next run". Only the date counts (it compares dates). */
+    const renderNextExecution = (rule: AlertRule) => {
+        if (rule.next_execution_at) return formatDisplayDate(rule.next_execution_at);
+        return rule.is_active ? t('nextExecution.nextRun') : '—';
+    };
+
     const handleRowSelection = (rows: AlertRule[]) => {
         setSelectedRule(rows[0] ?? null);
         setSubmissionError(null);
@@ -592,6 +613,11 @@ export default function AlertRulesPage() {
             cell: ({ row }) => <Badge variant={row.original.is_active ? 'success' : 'outline'}>{row.original.is_active ? t('columns.yes') : t('columns.no')}</Badge>
         },
         {
+            accessorKey: 'next_execution_at',
+            header: ({ column }) => <DataTableColumnHeader column={column} title={t('columns.nextExecution')} />,
+            cell: ({ row }) => <span className="whitespace-nowrap text-sm">{renderNextExecution(row.original)}</span>
+        },
+        {
             id: 'actions',
             cell: ({ row }) => {
                 const rule = row.original;
@@ -637,9 +663,15 @@ export default function AlertRulesPage() {
                 {canViewList ? (
                     <DataTable
                         columns={columns}
-                        data={rules}
+                        data={visibleRules}
                         filterColumnId="name"
                         filterPlaceholder={t('filterPlaceholder')}
+                        filterOptions={[
+                            { label: t('statusFilter.active'), value: 'true' },
+                            { label: t('statusFilter.inactive'), value: 'false' },
+                        ]}
+                        filterValue={statusFilter}
+                        onFilterChange={(value) => setStatusFilter(value as RuleStatusFilter)}
                         onCreate={canCreate ? handleCreate : undefined}
                         onRefresh={loadData}
                         isRefreshing={isRefreshing}
@@ -650,7 +682,9 @@ export default function AlertRulesPage() {
                             <DataCard isSelected={_isSelected}
                                 title={row.name}
                                 subtitle={isManagedRule(row) ? `${row.code} · ${managedLabel(row)}` : row.code}
-                                badge={<span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${row.priority === 'CRITICAL' ? 'bg-red-100 text-red-700' : row.priority === 'HIGH' ? 'bg-orange-100 text-orange-700' : row.priority === 'MEDIUM' ? 'bg-yellow-100 text-yellow-700' : 'bg-slate-100 text-slate-500'}`}>{row.priority}</span>}
+                                badge={!row.is_active ? (
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-muted text-muted-foreground">{t('statusFilter.inactiveOne')}</span>
+                                ) : <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${row.priority === 'CRITICAL' ? 'bg-red-100 text-red-700' : row.priority === 'HIGH' ? 'bg-orange-100 text-orange-700' : row.priority === 'MEDIUM' ? 'bg-yellow-100 text-yellow-700' : 'bg-slate-100 text-slate-500'}`}>{row.priority}</span>}
                                 showArrow
                             />
                         )}
@@ -728,6 +762,16 @@ export default function AlertRulesPage() {
                     <div>
                         <dt className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-0.5">{t('dialog.sourceTable')}</dt>
                         <dd className="text-foreground font-mono text-xs">{selectedRule!.source_table || '-'}</dd>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <dt className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-0.5">{t('dialog.recurrenceType')}</dt>
+                            <dd className="text-foreground">{selectedRule!.recurrence_type ? t(`dialog.recurrenceOptions.${selectedRule!.recurrence_type}`) : '—'}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-0.5">{t('columns.nextExecution')}</dt>
+                            <dd data-help-id="system.alert-rules.section.next-execution" className="text-foreground">{renderNextExecution(selectedRule!)}</dd>
+                        </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
