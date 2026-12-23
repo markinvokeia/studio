@@ -13,6 +13,7 @@ import { LabWorkOrderDueDate } from '@/components/lab-work-orders/lab-work-order
 import { LabField, LabFields, LabNote, LabSpecFields } from './lab-detail-fields';
 
 import { usePermissions } from '@/hooks/usePermissions';
+import { labItemBilling } from '@/lib/lab-billing';
 import { cn, formatDisplayDate, formatUtcDateTime } from '@/lib/utils';
 
 import { LAB_WORK_ORDERS_PERMISSIONS } from '@/constants/permissions';
@@ -77,6 +78,7 @@ function WorkCard({ item, index, open, onToggle, missing, onShowFiles }: WorkCar
   const t = useTranslations('LabRequestsPage.detail');
   const tPage = useTranslations('LabRequestsPage');
   const contentId = React.useId();
+  const billing = labItemBilling(item);
 
   return (
     <article className="rounded-xl border bg-card text-sm">
@@ -98,6 +100,9 @@ function WorkCard({ item, index, open, onToggle, missing, onShowFiles }: WorkCar
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground">
               {missing.length > 0 && (
                 <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 dark:text-amber-300">{tPage('form.wizard.missingCount', { count: missing.length })}</span>
+              )}
+              {billing !== 'ok' && billing !== 'no_charge' && (
+                <span className="rounded-full border border-amber-500/50 px-2 py-0.5 font-medium text-amber-800 dark:text-amber-300">{tPage('articles.missing')}</span>
               )}
               {item.attachments.length > 0 && (
                 <span className="inline-flex items-center gap-1" title={tPage('filesCount', { count: item.attachments.length })}>
@@ -124,11 +129,12 @@ function WorkCard({ item, index, open, onToggle, missing, onShowFiles }: WorkCar
           <LabFields><LabSpecFields specifications={item.specifications_text} teeth={item.teeth} teethLabel={tPage('item.teeth')} /></LabFields>
         )}
         {item.indications && <LabNote label={tPage('item.indications')} text={item.indications} />}
-        {(item.articles.length > 0 || item.attachments.length > 0) && (
+        {(item.articles.length > 0 || billing !== 'ok' || item.attachments.length > 0) && (
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-            {item.articles.length > 0 && (
+            {(item.articles.length > 0 || billing !== 'ok') && (
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">{tPage('articles.title')}</p>
+                {billing !== 'ok' && <p className="text-xs">{tPage(`articles.status.${billing}`)}</p>}
                 <ul className="text-xs">
                   {item.articles.map((a) => (
                     <li key={a.service_id}><span className="font-mono">{a.code}</span> {a.name}{a.quantity !== 1 && ` ×${a.quantity}`}</li>

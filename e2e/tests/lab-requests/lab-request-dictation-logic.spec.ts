@@ -45,7 +45,7 @@ const attributes: LabCatalogAttribute[] = [
 let nextId = 1;
 const product = (name: string, allowsTeeth: boolean, attrs: (string | [string, { allowed?: string[]; when?: LabCondition }])[]): LabProduct => ({
   id: nextId++, code: name, name, description: null, standard_turnaround_hours: 72, turnaround_business_hours: true, file_requirements: [],
-  allows_teeth: allowsTeeth, teeth_required: allowsTeeth, is_active: true, updated_at: '', stages: [], subproducts: [],
+  allows_teeth: allowsTeeth, teeth_required: allowsTeeth, is_active: true, updated_at: '', stages: [], subproducts: [], articles: [],
   attributes: attrs.map((a, i) => {
     const [code, opts] = typeof a === 'string' ? [a, {}] : a;
     return { id: i, attribute_id: i, code, is_required: true, is_subproduct: false, allowed_option_codes: opts.allowed ?? null, visible_when: opts.when ?? {}, option_rules: [], help_text: null };

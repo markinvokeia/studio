@@ -15735,7 +15735,17 @@
       "loading": "Buscando…",
       "empty": "No hay resultados.",
       "searchError": "No se pudo buscar.",
-      "lab": "Lab"
+      "lab": "Lab",
+      "noCharge": "No se factura.",
+      "inactive": "Corresponde {article}, pero FacturApp lo dio de baja. Elegí otro o corregilo en el producto.",
+      "quantityMissing": "Falta el dato del que sale la cantidad: se cuenta 1.",
+      "missing": "Sin artículo",
+      "status": {
+        "no_charge": "No se factura.",
+        "inactive": "El artículo que corresponde está dado de baja en FacturApp.",
+        "ambiguous": "Hay más de un artículo posible: falta elegir uno.",
+        "missing": "No tiene artículo para facturar."
+      }
     },
     "item": {
       "subproduct": "Subproducto",
@@ -16160,7 +16170,8 @@
         "specifications": "Especificaciones",
         "stages": "Etapas y plazo",
         "subproducts": "Subproductos",
-        "requirements": "Piezas y archivos"
+        "requirements": "Piezas y archivos",
+        "billing": "Se factura como"
       },
       "wizard": {
         "steps": "Pasos para crear el producto",
@@ -16213,7 +16224,11 @@
         "substage": "No puede durar más que su etapa",
         "subproducts": "Activá al menos un subproducto",
         "nameRepeated": "Ya hay otro con ese nombre",
-        "stageShort": "No puede durar menos que sus subetapas"
+        "stageShort": "No puede durar menos que sus subetapas",
+        "article": "Elegí el artículo",
+        "condition": "Completá cuándo se aplica",
+        "quantity": "Escribí una cantidad mayor que cero",
+        "articleDuplicate": "Este artículo ya está con la misma condición"
       },
       "noOtherSpecs": "No pide nada más"
     },
@@ -16332,9 +16347,70 @@
         "name": "Escribí el nombre",
         "nameLong": "El nombre es demasiado largo"
       }
+    },
+    "billing": {
+      "review": "Revisar artículo",
+      "base": "Artículo habitual",
+      "baseHint": "El de FacturApp que se cobra en un pedido común. El precio y el IVA vienen de ahí.",
+      "baseNone": "Todavía no tiene. Los pedidos quedan sin artículo para facturar.",
+      "baseNoneWithExceptions": "No tiene: solo se factura cuando se cumple una de las excepciones.",
+      "baseMany": "Hay más de un artículo habitual: quien carga el pedido tiene que elegir cuál. Dejá uno solo.",
+      "repeatHint": "Las repeticiones no se cobran, salvo que una excepción de «Origen» diga otra cosa.",
+      "exceptions": "Excepciones",
+      "exceptionsHint": "Cuándo se factura con otro artículo, con otra cantidad o no se factura. Si se cumplen varias, vale la que tiene más condiciones.",
+      "addException": "Agregar excepción",
+      "newException": "Nueva excepción",
+      "extras": "Adicionales",
+      "extrasHint": "Lo que se cobra además del trabajo: estuche, pilar, implante extra…",
+      "addExtra": "Agregar adicional",
+      "pickArticle": "Elegir artículo",
+      "changeArticle": "Cambiar artículo",
+      "noArticle": "Sin artículo",
+      "noCharge": "No se factura",
+      "inactive": "Dado de baja",
+      "inactiveArticle": "FacturApp dio de baja este artículo: elegí otro. Mientras tanto, estos pedidos quedan sin artículo.",
+      "when": "Cuando",
+      "whenExtra": "Cuando (sin condiciones: siempre)",
+      "then": "se factura como",
+      "adds": "se suma",
+      "always": "Siempre",
+      "special": "Regla especial",
+      "specialHint": "Esta condición no se puede editar acá. Se conserva al guardar.",
+      "addCondition": "Agregar condición",
+      "origin": "Origen",
+      "agreement": "Convenio",
+      "teethCount": "Cantidad de piezas",
+      "range": "{from} a {to}",
+      "or": " o ",
+      "from": "De",
+      "to": "a",
+      "quantity": "Cantidad",
+      "quantityBy": "Por qué se multiplica",
+      "by": {
+        "unit": "por trabajo",
+        "teeth": "por pieza",
+        "teethAfterFirst": "por pieza, desde la segunda",
+        "attribute": "por {name}"
+      },
+      "mode": "En el pedido",
+      "modes": {
+        "required": "Se agrega siempre",
+        "suggested": "Se propone y se puede quitar",
+        "optional": "Se ofrece para elegirlo"
+      },
+      "group": "Se elige uno: {name}",
+      "first": "Vale antes que las demás",
+      "note": "Nota: {text}",
+      "remove": "Quitar {name}",
+      "test": "Probar",
+      "testHint": "Qué se facturaría en un pedido con estos datos, también antes de guardar.",
+      "unset": "Sin elegir",
+      "resultMissing": "No hay artículo para este caso.",
+      "resultAmbiguous": "Hay más de uno posible ({articles}): lo elige quien carga el pedido.",
+      "resultInactive": "Corresponde {article}, pero FacturApp lo dio de baja.",
+      "resultQuantity": "Falta el dato del que sale la cantidad: se cuenta 1."
     }
   },
-
   "LabWorkOrdersPage": {
     "title": "Órdenes de trabajo",
     "description": "Trabajos asignados a producción en Imagen Lab.",
@@ -16464,6 +16540,7 @@
     "LAB_CATALOG_SUBPRODUCT_INVALID": "El subproducto tiene que salir de una sola especificación de opción única.",
     "LAB_CATALOG_STAGE_PARENT": "La subetapa «{stage}» necesita que el producto lleve también su etapa.",
     "LAB_CATALOG_SUBSTAGE_TOO_LONG": "La subetapa «{stage}» no puede durar más que su etapa.",
+    "LAB_CATALOG_ARTICLE_DUPLICATE": "«{article}» está dos veces con la misma condición en «Se factura como».",
     "LAB_WORK_ORDER_NOT_FOUND": "La orden de trabajo no existe.",
     "STUDY_ORDER_BOOKING_FAILED": "No se pudo reservar: el link venció o ya se usó, o el horario elegido no está disponible.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "El link no es válido o ya venció.",

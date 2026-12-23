@@ -83,7 +83,7 @@
     },
     "lab-catalog.products.section.wizard": {
       "label": "Alta por pasos",
-      "description": "Crea un producto en seis pasos: datos, subproductos, especificaciones, etapas y plazo, piezas y archivos, y revisar. Se puede volver a los pasos ya vistos."
+      "description": "Crea un producto en siete pasos: datos, subproductos, especificaciones, etapas y plazo, piezas y archivos, se factura como, y revisar. Se puede volver a los pasos ya vistos."
     },
     "lab-catalog.products.btn.next-step": {
       "label": "Siguiente",
@@ -96,6 +96,38 @@
     "lab-catalog.products.field.subproducts-by": {
       "label": "¿En qué se diferencian?",
       "description": "De cada opción de lo que se elija sale un subproducto. Con «No tiene subproductos» el producto se fabrica de una sola forma."
+    },
+    "lab-catalog.products.tab.billing": {
+      "label": "Se factura como",
+      "description": "Con qué artículo de FacturApp se cobra el producto y cuándo cambia."
+    },
+    "lab-catalog.products.section.billing-base": {
+      "label": "Artículo habitual",
+      "description": "El artículo de FacturApp que se cobra en un pedido común, y su cantidad. El precio y el IVA se cambian en FacturApp."
+    },
+    "lab-catalog.products.section.billing-exceptions": {
+      "label": "Excepciones",
+      "description": "Cuándo se cobra con otro artículo, con otra cantidad o no se cobra: según una especificación, el origen, el convenio o la cantidad de piezas."
+    },
+    "lab-catalog.products.btn.add-billing-exception": {
+      "label": "Agregar excepción",
+      "description": "Suma un caso: primero cuándo se aplica y después con qué se factura."
+    },
+    "lab-catalog.products.section.billing-extras": {
+      "label": "Adicionales",
+      "description": "Lo que se cobra además del trabajo (estuche, pilar, implante extra) y si se agrega siempre, se propone o solo se ofrece."
+    },
+    "lab-catalog.products.btn.add-billing-extra": {
+      "label": "Agregar adicional",
+      "description": "Suma un artículo que se cobra además del trabajo."
+    },
+    "lab-catalog.products.section.billing-test": {
+      "label": "Probar",
+      "description": "Muestra qué se facturaría con los datos que elijas, también antes de guardar."
+    },
+    "lab-catalog.products.filter.billing": {
+      "label": "Revisar artículo",
+      "description": "Productos sin artículo para facturar o con uno que FacturApp dio de baja."
     }
   }
 }

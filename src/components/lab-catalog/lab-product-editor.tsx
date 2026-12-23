@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ClipboardList, GitFork, ListChecks, Paperclip, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { ClipboardList, GitFork, ListChecks, Paperclip, ReceiptText, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ const SECTION_ICONS: Record<LabProductSection, LucideIcon> = {
   stages: ListChecks,
   subproducts: GitFork,
   requirements: Paperclip,
+  billing: ReceiptText,
 };
 
 interface LabProductEditorProps extends LabCatalogEditorProps {

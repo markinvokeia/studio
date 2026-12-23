@@ -98,6 +98,7 @@ const CATALOG_ERRORS = [
     { errorCode: 'LAB_CATALOG_SUBPRODUCT_INVALID', http: 400, message: 'El subproducto tiene que salir de una sola especificación de opción única' },
     { errorCode: 'LAB_CATALOG_STAGE_PARENT', http: 400, message: 'La subetapa «{stage}» necesita su etapa' },
     { errorCode: 'LAB_CATALOG_SUBSTAGE_TOO_LONG', http: 400, message: 'La subetapa «{stage}» no puede durar más que su etapa' },
+    { errorCode: 'LAB_CATALOG_ARTICLE_DUPLICATE', http: 409, message: '«{article}» está dos veces con la misma condición en «Se factura como»' },
 ];
 
 // --- SQL -------------------------------------------------------------------

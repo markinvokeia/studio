@@ -10,14 +10,15 @@ import { isOwnSpec, type LabSubproductDraft } from './lab-subproducts-section';
 import { useAsyncAction } from '@/hooks/use-async-action';
 import { useInvalidSubmitToast } from '@/hooks/use-invalid-submit-toast';
 import { useToast } from '@/hooks/use-toast';
+import { labConditionLeaves } from '@/lib/lab-billing';
 import { labSubproductName, MINUTES_PER_HOUR } from '@/lib/lab-catalog';
 import { REQUEST_TIMEOUT_MS } from '@/services/api';
 import { saveLabCatalog } from '@/services/lab-requests';
 
-import type { LabCatalog, LabCatalogAttribute, LabFileKind, LabProduct, LabProductSavePayload } from '@/lib/types';
+import type { LabCatalog, LabCatalogAttribute, LabCondition, LabFileKind, LabProduct, LabProductArticle, LabProductSavePayload } from '@/lib/types';
 
 /** Partes del producto, en el orden en que se cargan: pestañas del detalle y pasos del alta. */
-export const LAB_PRODUCT_SECTIONS = ['data', 'subproducts', 'specifications', 'stages', 'requirements'] as const;
+export const LAB_PRODUCT_SECTIONS = ['data', 'subproducts', 'specifications', 'stages', 'requirements', 'billing'] as const;
 export type LabProductSection = (typeof LAB_PRODUCT_SECTIONS)[number];
 
 export const FILE_KINDS: LabFileKind[] = ['stl', 'photo', 'pdf', 'dicom', 'link'];
@@ -27,6 +28,9 @@ type FileNeed = (typeof FILE_NEEDS)[number];
 type T = ReturnType<typeof useTranslations>;
 
 const durationSchema = (message: string) => z.number({ invalid_type_error: message }).int(message).positive(message).max(525600, message).nullable();
+
+/** A una comparación le falta elegir valores, o su rango está al revés. */
+const isIncomplete = (leaf: LabCondition) => (leaf.in ? leaf.in.length === 0 : leaf.between ? !(leaf.between[0] <= leaf.between[1]) : false);
 
 function productSchema(t: T, parentOf: (stageId: number) => number | null) {
   const duration = durationSchema(t('validation.duration'));
@@ -70,6 +74,43 @@ function productSchema(t: T, parentOf: (stageId: number) => number | null) {
         }
       });
     }),
+    articles: z.array(z.object({
+      /** Solo para la pantalla. */
+      key: z.string(),
+      /** `base` = el habitual (sin condición); `exception` = cuándo cambia; `extra` = se suma. */
+      kind: z.enum(['base', 'exception', 'extra']),
+      service_id: z.number().nullable(),
+      code: z.string().nullable(),
+      name: z.string().nullable(),
+      price: z.number().nullable(),
+      currency: z.string().nullable(),
+      service_is_active: z.boolean(),
+      no_charge: z.boolean(),
+      condition: z.custom<LabCondition>(),
+      priority: z.number(),
+      extra_mode: z.enum(['suggested', 'optional', 'required']).nullable(),
+      choice_group: z.string().nullable(),
+      default_quantity: z.number({ invalid_type_error: t('validation.quantity') }).min(0.001, t('validation.quantity')).max(9999, t('validation.quantity')),
+      quantity_by: z.enum(['unit', 'teeth', 'teeth_after_first', 'attribute']),
+      quantity_attribute_id: z.number().nullable(),
+      notes: z.string().nullable(),
+    }).superRefine((rule, ctx) => {
+      if (rule.service_id == null && !rule.no_charge) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['service_id'], message: t('validation.article') });
+      }
+      const leaves = labConditionLeaves(rule.condition);
+      if (leaves.some(isIncomplete) || (rule.kind === 'exception' && leaves.length === 0)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['condition'], message: t('validation.condition') });
+      }
+    })).superRefine((rules, ctx) => {
+      const seen = new Set<string>();
+      rules.forEach((rule, i) => {
+        if (rule.service_id == null && !rule.no_charge) return;
+        const key = JSON.stringify([rule.kind === 'extra', rule.service_id, rule.condition]);
+        if (seen.has(key)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [i, 'service_id'], message: t('validation.articleDuplicate') });
+        seen.add(key);
+      });
+    }),
   }).superRefine((v, ctx) => {
     if (!v.attributes.some((a) => a.is_subproduct)) return;
     if (!v.subproducts.some((s) => s.is_active)) {
@@ -98,6 +139,11 @@ function productSchema(t: T, parentOf: (stageId: number) => number | null) {
 }
 
 export type ProductFormValues = z.infer<ReturnType<typeof productSchema>>;
+export type LabArticleDraft = ProductFormValues['articles'][number];
+
+/** Las reglas del formulario como las usa el catálogo. */
+export const toArticleRules = (drafts: LabArticleDraft[]): LabProductArticle[] =>
+  drafts.map(({ key: _key, kind, no_charge: _noCharge, ...rule }) => ({ ...rule, role: kind === 'extra' ? 'extra' : 'main' }));
 
 /** Un renglón por opción de la especificación: los que ya existen y, apagados, los que faltan. */
 export function subproductDrafts(attribute: LabCatalogAttribute | undefined, product: LabProduct | null, productName: string, isOn: (code: string) => boolean): LabSubproductDraft[] {
@@ -142,6 +188,12 @@ function toForm(product: LabProduct | null, familyId: number | null, attributes:
       (code) => product?.subproducts.some((s) => s.option_code === code && s.is_active) ?? false,
     ),
     stages: (product?.stages ?? []).map((s) => ({ stage_id: s.stage_id, standard_minutes: s.standard_minutes })),
+    articles: (product?.articles ?? []).map(({ role, ...rule }, i) => ({
+      ...rule,
+      key: `saved-${i}`,
+      kind: role === 'extra' ? 'extra' : Object.keys(rule.condition).length > 0 ? 'exception' : 'base',
+      no_charge: rule.service_id == null,
+    })),
   };
 }
 
@@ -173,6 +225,7 @@ function toPayload(values: ProductFormValues, product: LabProduct | null): LabPr
       stages: s.stages.filter((own) => values.stages.some((x) => x.stage_id === own.stage_id)),
     })),
     stages: values.stages,
+    articles: toArticleRules(values.articles).map(({ code: _code, name: _name, price: _price, currency: _currency, service_is_active: _active, ...rule }) => rule),
   };
 }
 
@@ -183,6 +236,7 @@ export const LAB_PRODUCT_FIELDS: Record<LabProductSection, (keyof ProductFormVal
   stages: ['stages', 'turnaround_minutes', 'turnaround_business_hours'],
   subproducts: ['subproducts'],
   requirements: ['allows_teeth', 'teeth_required', 'files'],
+  billing: ['articles'],
 };
 
 interface LabProductFormOptions {

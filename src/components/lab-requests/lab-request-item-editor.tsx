@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 
+import { LabArticleSearch } from '@/components/lab-catalog/lab-article-search';
 import { ToothGridPicker } from '@/components/study-orders/tooth-grid-picker';
 
 import { LabRequestFilePicker } from './lab-request-files';
@@ -29,10 +30,10 @@ import {
 } from '@/lib/lab-requests';
 import { cn, formatDisplayDate } from '@/lib/utils';
 import { isAbortError } from '@/services/api';
-import { resolveLabArticles, searchLabArticles, type LabCatalogLine } from '@/services/lab-requests';
+import { resolveLabArticles, type LabCatalogLine } from '@/services/lab-requests';
 
 import type {
-  LabArticleOption, LabArticleProposal, LabCatalog, LabFileKind, LabRequestArticle, LabRequestAttachment, LabSpecifications, LabSpecValue,
+  LabArticleProposal, LabCatalog, LabFileKind, LabRequestArticle, LabRequestAttachment, LabSpecifications, LabSpecValue,
 } from '@/lib/types';
 
 /** Hasta esta cantidad de opciones se ven todas como botones; más, en una lista. */
@@ -438,7 +439,14 @@ function ArticlesEditor({
           </div>
         </div>
       )}
-      {!hasMain && !isLoading && !error && !proposal?.ambiguous && <p className="text-xs text-muted-foreground">{t('none')}</p>}
+      {!hasMain && !isLoading && !error && !proposal?.ambiguous && (
+        <p className={cn('text-xs', proposal?.no_charge ? 'text-muted-foreground' : 'text-amber-800 dark:text-amber-300')}>
+          {proposal?.no_charge ? t('noCharge')
+            : proposal?.inactive.length ? t('inactive', { article: proposal.inactive.map((a) => `${a.code} · ${a.name}`).join(', ') })
+              : t('none')}
+        </p>
+      )}
+      {value === null && [proposal?.main, ...(proposal?.extras ?? [])].some((a) => a?.quantity_missing) && <p className="text-xs text-amber-800 dark:text-amber-300">{t('quantityMissing')}</p>}
       {current.length > 0 && (
         <ul className="space-y-1">
           {current.map((a) => (
@@ -471,7 +479,7 @@ function ArticlesEditor({
         </div>
       )}
       <div className="flex flex-wrap gap-1.5">
-        <ArticleSearch
+        <LabArticleSearch
           label={hasMain ? t('addOther') : t('pick')}
           disabled={disabled}
           onPick={(a) => add({ service_id: a.id, code: a.code, name: a.name, quantity: line.quantity }, hasMain ? 'extra' : 'main')}
@@ -484,55 +492,5 @@ function ArticlesEditor({
         )}
       </div>
     </div>
-  );
-}
-
-function ArticleSearch({ label, onPick, disabled }: { label: string; onPick: (a: LabArticleOption) => void; disabled?: boolean }) {
-  const t = useTranslations('LabRequestsPage.articles');
-  const [open, setOpen] = React.useState(false);
-  const [search, setSearch] = React.useState('');
-  const [results, setResults] = React.useState<LabArticleOption[]>([]);
-  const [state, setState] = React.useState<'loading' | 'ready' | 'error'>('loading');
-  const debounced = useDebounce(search, 300);
-
-  React.useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    setState('loading');
-    searchLabArticles(debounced.trim(), { signal: controller.signal })
-      .then((rows) => { setResults(rows); setState('ready'); })
-      .catch((e) => { if (!isAbortError(e)) setState('error'); });
-    return () => controller.abort();
-  }, [open, debounced]);
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-xs" disabled={disabled}>
-          <Plus className="h-3 w-3" />
-          {label}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[min(26rem,calc(100vw-2rem))] p-0" align="start">
-        <Command shouldFilter={false}>
-          <CommandInput value={search} onValueChange={setSearch} placeholder={t('search')} />
-          <CommandList>
-            {state === 'loading' && results.length === 0 && <p className="p-3 text-center text-sm text-muted-foreground">{t('loading')}</p>}
-            {state === 'error' && <p className="p-3 text-center text-sm text-destructive">{t('searchError')}</p>}
-            {state === 'ready' && results.length === 0 && <p className="p-3 text-center text-sm text-muted-foreground">{t('empty')}</p>}
-            {state !== 'error' && (
-              <CommandGroup>
-                {results.map((a) => (
-                  <CommandItem key={a.id} value={String(a.id)} onSelect={() => { onPick(a); setOpen(false); setSearch(''); }}>
-                    <span className="min-w-0 flex-1"><span className="font-mono text-xs">{a.code}</span> {a.name}</span>
-                    {a.is_lab && <Badge variant="secondary" className="ml-2 text-[10px]">{t('lab')}</Badge>}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
   );
 }

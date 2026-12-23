@@ -124,7 +124,7 @@ function Stepper({ current, reached, invalid, onSelect, disabled }: StepperProps
   const label = (step: Step) => (step === 'review' ? t('wizard.review') : t(`tabs.${step}`));
   return (
     <nav aria-label={t('wizard.steps')} className="flex-none border-b px-4 py-3 sm:px-6">
-      {/* En lo angosto no entran los seis: una barra y el paso actual. */}
+      {/* En lo angosto no entran los siete: una barra y el paso actual. */}
       <div className="space-y-1.5 md:hidden">
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground">{t('wizard.progress', { current: current + 1, total: STEPS.length })}</span>

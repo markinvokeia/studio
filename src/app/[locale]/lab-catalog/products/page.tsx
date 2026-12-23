@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { FolderTree, Hourglass, Package, Timer } from 'lucide-react';
+import { FolderTree, Hourglass, Package, ReceiptText, Timer } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
@@ -21,13 +21,14 @@ import type { LabProductSection } from '@/components/lab-catalog/use-lab-product
 import { LabQuickFilter, LabToolbarSelect } from '@/components/lab-requests/lab-table-toolbar';
 
 import { useViewportNarrow } from '@/hooks/use-viewport-narrow';
+import { labBillingNeedsReview } from '@/lib/lab-billing';
 import { labProductLevels, labStageSummary, MINUTES_PER_HOUR, type LabStageSummary } from '@/lib/lab-catalog';
 
 import type { LabProduct } from '@/lib/types';
 
 const ALL = '__all__';
 
-type QuickFilter = 'noStages' | 'noTurnaround' | null;
+type QuickFilter = 'noStages' | 'noTurnaround' | 'billing' | null;
 
 interface ProductRow {
   id: number;
@@ -67,6 +68,7 @@ export default function LabProductsPage() {
   const missing = {
     noStages: scoped.filter((r) => r.stages.count === 0),
     noTurnaround: scoped.filter((r) => r.product.standard_turnaround_hours == null),
+    billing: scoped.filter((r) => labBillingNeedsReview(r.product.articles)),
   };
   const visibleRows = quick ? missing[quick] : scoped;
 
@@ -178,6 +180,7 @@ export default function LabProductsPage() {
               />
               <LabQuickFilter data-help-id="lab-catalog.products.filter.no-stages" icon={Timer} label={t('stagesNone')} count={missing.noStages.length} active={quick === 'noStages'} onToggle={() => setQuick((q) => (q === 'noStages' ? null : 'noStages'))} />
               <LabQuickFilter data-help-id="lab-catalog.products.filter.no-turnaround" icon={Hourglass} label={t('noTurnaround')} count={missing.noTurnaround.length} active={quick === 'noTurnaround'} onToggle={() => setQuick((q) => (q === 'noTurnaround' ? null : 'noTurnaround'))} />
+              <LabQuickFilter data-help-id="lab-catalog.products.filter.billing" icon={ReceiptText} label={t('billing.review')} count={missing.billing.length} active={quick === 'billing'} onToggle={() => setQuick((q) => (q === 'billing' ? null : 'billing'))} />
             </>
           )}
           renderCard={(row, isSelected) => (

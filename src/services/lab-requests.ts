@@ -1,6 +1,6 @@
 import { API_ROUTES } from '@/constants/routes';
 import type {
-  LabArticleOption, LabArticleProposal, LabAttributeSavePayload, LabCatalog, LabCustomerSegment, LabFamilySavePayload, LabProductSavePayload,
+  LabArticleOption, LabArticleProposal, LabAttributeSavePayload, LabCatalog, LabCustomerSegment, LabFamilySavePayload, LabProductArticle, LabProductSavePayload,
   LabRequestArticle, LabRequestAttachment, LabRequestDetail, LabRequestFilters, LabRequestItem, LabRequestMissing, LabRequestSavePayload, LabRequestSearchResult, LabRequestStatus, LabSpecifications,
   LabStagesSavePayload, LabStudyOrderReferral, LabWorkOrder, LabWorkOrderDetail, LabWorkOrderFilters, LabWorkOrderResponsible,
   LabWorkOrderSearchResult,
@@ -47,6 +47,37 @@ function toArticle(raw: any): LabRequestArticle {
   };
 }
 
+function toProposal(raw: any): LabArticleProposal {
+  return {
+    main: raw?.main ?? null,
+    no_charge: raw?.no_charge === true,
+    inactive: list(raw?.inactive),
+    ambiguous: raw?.ambiguous === true,
+    candidates: list(raw?.candidates),
+    extras: list(raw?.extras),
+  };
+}
+
+function toProductArticle(raw: any): LabProductArticle {
+  return {
+    service_id: raw.service_id != null ? Number(raw.service_id) : null,
+    code: raw.code ?? null,
+    name: raw.name ?? null,
+    price: raw.price != null ? Number(raw.price) : null,
+    currency: raw.currency ?? null,
+    service_is_active: raw.service_id == null || raw.service_is_active !== false,
+    role: raw.role === 'extra' ? 'extra' : 'main',
+    condition: raw.condition ?? {},
+    priority: Number(raw.priority) || 0,
+    extra_mode: raw.extra_mode ?? null,
+    choice_group: raw.choice_group ?? null,
+    default_quantity: Number(raw.default_quantity) || 1,
+    quantity_by: raw.quantity_by ?? 'unit',
+    quantity_attribute_id: raw.quantity_attribute_id ?? null,
+    notes: raw.notes ?? null,
+  };
+}
+
 function toWorkOrder(raw: any): LabWorkOrder | null {
   if (!raw?.id) return null;
   return {
@@ -76,6 +107,7 @@ function toItem(raw: any): LabRequestItem {
     due_date_manual: raw.due_date_manual === true,
     articles_manual: raw.articles_manual === true,
     articles: list(raw.articles).map(toArticle),
+    proposal: toProposal(raw.proposal),
     attachments: list(raw.attachments).map(toAttachment),
     study_order_item_id: raw.study_order_item_id ?? null,
     work_order: toWorkOrder(raw.work_order),
@@ -105,7 +137,13 @@ function toCatalog(data: any): LabCatalog {
   return {
     families: list(data?.families).map((f) => ({
       ...f,
-      products: list(f.products).map((p) => ({ ...p, attributes: list(p.attributes), stages: list(p.stages), subproducts: list(p.subproducts) })),
+      products: list(f.products).map((p) => ({
+        ...p,
+        attributes: list(p.attributes),
+        stages: list(p.stages),
+        subproducts: list(p.subproducts),
+        articles: list(p.articles).filter((a) => a.is_active !== false).map(toProductArticle),
+      })),
     })),
     attributes: list(data?.attributes),
     agreements: list(data?.agreements),
@@ -147,13 +185,7 @@ export interface LabCatalogLine {
 }
 
 export async function resolveLabArticles(productId: number, line: LabCatalogLine, options?: ApiRequestOptions): Promise<LabArticleProposal> {
-  const data = dataOf(await api.post(API_ROUTES.LAB_CATALOG.RESOLVE, { product_id: productId, line }, undefined, undefined, options));
-  return {
-    main: data?.main ?? null,
-    ambiguous: data?.ambiguous === true,
-    candidates: list(data?.candidates),
-    extras: list(data?.extras),
-  };
+  return toProposal(dataOf(await api.post(API_ROUTES.LAB_CATALOG.RESOLVE, { product_id: productId, line }, undefined, undefined, options)));
 }
 
 export async function searchLabArticles(search: string, options?: ApiRequestOptions): Promise<LabArticleOption[]> {

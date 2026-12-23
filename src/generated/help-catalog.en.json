@@ -1,5 +1,5 @@
 {
- "version": "f40946c1eb9cba9d",
+ "version": "7eae948778090b80",
  "locale": "en",
  "journey": [
   {
@@ -8459,6 +8459,20 @@
   {
    "elements": [
     {
+     "description": "Adds a case: first when it applies, then what it is billed as.",
+     "id": "lab-catalog.products.btn.add-billing-exception",
+     "kind": "btn",
+     "label": "Add exception",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Adds an article charged on top of the work.",
+     "id": "lab-catalog.products.btn.add-billing-extra",
+     "kind": "btn",
+     "label": "Add extra",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
      "description": "Creates the family with the name entered.",
      "id": "lab-catalog.products.btn.add-family",
      "kind": "btn",
@@ -8507,6 +8521,13 @@
      "source": "knowledge/screens/lab-catalog.products.json"
     },
     {
+     "description": "Products with no article to bill, or with one FacturApp discontinued.",
+     "id": "lab-catalog.products.filter.billing",
+     "kind": "filter",
+     "label": "Check article",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
      "description": "Keeps the products of one family.",
      "id": "lab-catalog.products.filter.family",
      "kind": "filter",
@@ -8532,6 +8553,34 @@
      "kind": "filter",
      "label": "Search product…",
      "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "description": "The FacturApp article charged on an ordinary request, and its quantity. Price and VAT are changed in FacturApp.",
+     "id": "lab-catalog.products.section.billing-base",
+     "kind": "section",
+     "label": "Usual article",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "When it is charged with another article or quantity, or not charged: by specification, origin, agreement or number of teeth.",
+     "id": "lab-catalog.products.section.billing-exceptions",
+     "kind": "section",
+     "label": "Exceptions",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "What is charged on top of the work (case, abutment, extra implant) and whether it is always added, suggested or only offered.",
+     "id": "lab-catalog.products.section.billing-extras",
+     "kind": "section",
+     "label": "Extras",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Shows what would be billed with the data you choose, even before saving.",
+     "id": "lab-catalog.products.section.billing-test",
+     "kind": "section",
+     "label": "Try it",
+     "source": "knowledge/screens/lab-catalog.products.json"
     },
     {
      "description": "How the product looks in the catalog: family, master product, subproducts and specifications. It updates while editing.",
@@ -8583,11 +8632,18 @@
      "source": "knowledge/screens/lab-catalog.products.json"
     },
     {
-     "description": "Creates a product in six steps: details, subproducts, specifications, stages and turnaround, teeth and files, and review. You can go back to the steps already seen.",
+     "description": "Creates a product in seven steps: details, subproducts, specifications, stages and turnaround, teeth and files, billed as, and review. You can go back to the steps already seen.",
      "id": "lab-catalog.products.section.wizard",
      "kind": "section",
      "label": "Step-by-step creation",
      "source": "src/components/lab-catalog/lab-product-wizard.tsx"
+    },
+    {
+     "description": "Which FacturApp article the product is charged with and when it changes.",
+     "id": "lab-catalog.products.tab.billing",
+     "kind": "tab",
+     "label": "Billed as",
+     "source": "knowledge/screens/lab-catalog.products.json"
     },
     {
      "description": "Levels, name, family, description and whether it is active.",

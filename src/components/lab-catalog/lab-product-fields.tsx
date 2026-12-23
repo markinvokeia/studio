@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 
+import { LabBillingSection } from './lab-billing-section';
 import { LAB_CATALOG_SECTION, LabMoveButtons } from './lab-catalog-panel';
 import { LabDurationInput, useLabDurationText } from './lab-duration';
 import { LabOptionChips } from './lab-option-chips';
@@ -339,6 +340,9 @@ export function LabProductFields({ form, catalog, product, familyId, busy, secti
           </div>
         </section>
       </div>
+      <div hidden={section !== 'billing'} className="space-y-4">
+        <LabBillingSection form={form} catalog={catalog} busy={busy} revalidate={revalidate} />
+      </div>
     </>
   );
 }
@@ -366,6 +370,7 @@ export function LabProductLevels({ form, catalog, detailed = false }: LabProduct
     summary.undefinedCount > 0 ? tPage('stagesUndefined', { count: summary.undefinedCount }) : null,
   ].filter(Boolean).join(' · ');
   const turnaround = values.turnaround_minutes ? durationText(values.turnaround_minutes) : null;
+  const mains = values.articles.filter((a) => a.kind !== 'extra' && a.service_id != null);
 
   return (
     <section data-help-id="lab-catalog.products.section.levels" className="rounded-xl bg-muted/40 p-3 text-sm">
@@ -380,6 +385,7 @@ export function LabProductLevels({ form, catalog, detailed = false }: LabProduct
             <Level label={t('sectionTurnaround')}>{!turnaround ? tPage('noTurnaround') : values.turnaround_business_hours ? tPage('turnaroundBusiness', { duration: turnaround }) : turnaround}</Level>
             <Level label={t('teeth')}>{t(!values.allows_teeth ? 'fileNeed.no' : values.teeth_required ? 'fileNeed.required' : 'fileNeed.optional')}</Level>
             <Level label={t('files')}>{files.length > 0 ? files.map((kind) => `${tKind(kind)} (${t(`fileNeed.${values.files[kind]}`).toLowerCase()})`).join(', ') : t('noFiles')}</Level>
+            <Level label={t('tabs.billing')}>{mains.length > 0 ? mains.map((a) => <span key={a.key} className="block">{a.code} · {a.name}</span>) : tPage('billing.noArticle')}</Level>
           </>
         )}
       </dl>

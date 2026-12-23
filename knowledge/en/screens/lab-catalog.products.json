@@ -82,7 +82,7 @@
     },
     "lab-catalog.products.section.wizard": {
       "label": "Step-by-step creation",
-      "description": "Creates a product in six steps: details, subproducts, specifications, stages and turnaround, teeth and files, and review. You can go back to the steps already seen."
+      "description": "Creates a product in seven steps: details, subproducts, specifications, stages and turnaround, teeth and files, billed as, and review. You can go back to the steps already seen."
     },
     "lab-catalog.products.btn.next-step": {
       "label": "Next",
@@ -95,6 +95,38 @@
     "lab-catalog.products.field.subproducts-by": {
       "label": "How do they differ?",
       "description": "Each option of what is chosen becomes a subproduct. With “No subproducts” the product is made in a single way."
+    },
+    "lab-catalog.products.tab.billing": {
+      "label": "Billed as",
+      "description": "Which FacturApp article the product is charged with and when it changes."
+    },
+    "lab-catalog.products.section.billing-base": {
+      "label": "Usual article",
+      "description": "The FacturApp article charged on an ordinary request, and its quantity. Price and VAT are changed in FacturApp."
+    },
+    "lab-catalog.products.section.billing-exceptions": {
+      "label": "Exceptions",
+      "description": "When it is charged with another article or quantity, or not charged: by specification, origin, agreement or number of teeth."
+    },
+    "lab-catalog.products.btn.add-billing-exception": {
+      "label": "Add exception",
+      "description": "Adds a case: first when it applies, then what it is billed as."
+    },
+    "lab-catalog.products.section.billing-extras": {
+      "label": "Extras",
+      "description": "What is charged on top of the work (case, abutment, extra implant) and whether it is always added, suggested or only offered."
+    },
+    "lab-catalog.products.btn.add-billing-extra": {
+      "label": "Add extra",
+      "description": "Adds an article charged on top of the work."
+    },
+    "lab-catalog.products.section.billing-test": {
+      "label": "Try it",
+      "description": "Shows what would be billed with the data you choose, even before saving."
+    },
+    "lab-catalog.products.filter.billing": {
+      "label": "Check article",
+      "description": "Products with no article to bill, or with one FacturApp discontinued."
     }
   }
 }

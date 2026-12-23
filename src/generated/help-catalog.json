@@ -1,5 +1,5 @@
 {
- "version": "53130675c227c811",
+ "version": "df800ffac0c72064",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -8556,6 +8556,20 @@
   {
    "elements": [
     {
+     "description": "Suma un caso: primero cuándo se aplica y después con qué se factura.",
+     "id": "lab-catalog.products.btn.add-billing-exception",
+     "kind": "btn",
+     "label": "Agregar excepción",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Suma un artículo que se cobra además del trabajo.",
+     "id": "lab-catalog.products.btn.add-billing-extra",
+     "kind": "btn",
+     "label": "Agregar adicional",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
      "description": "Crea la familia con el nombre escrito.",
      "id": "lab-catalog.products.btn.add-family",
      "kind": "btn",
@@ -8604,6 +8618,13 @@
      "source": "knowledge/screens/lab-catalog.products.json"
     },
     {
+     "description": "Productos sin artículo para facturar o con uno que FacturApp dio de baja.",
+     "id": "lab-catalog.products.filter.billing",
+     "kind": "filter",
+     "label": "Revisar artículo",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
      "description": "Deja los productos de una familia.",
      "id": "lab-catalog.products.filter.family",
      "kind": "filter",
@@ -8629,6 +8650,34 @@
      "kind": "filter",
      "label": "Buscar producto…",
      "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "description": "El artículo de FacturApp que se cobra en un pedido común, y su cantidad. El precio y el IVA se cambian en FacturApp.",
+     "id": "lab-catalog.products.section.billing-base",
+     "kind": "section",
+     "label": "Artículo habitual",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Cuándo se cobra con otro artículo, con otra cantidad o no se cobra: según una especificación, el origen, el convenio o la cantidad de piezas.",
+     "id": "lab-catalog.products.section.billing-exceptions",
+     "kind": "section",
+     "label": "Excepciones",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Lo que se cobra además del trabajo (estuche, pilar, implante extra) y si se agrega siempre, se propone o solo se ofrece.",
+     "id": "lab-catalog.products.section.billing-extras",
+     "kind": "section",
+     "label": "Adicionales",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Muestra qué se facturaría con los datos que elijas, también antes de guardar.",
+     "id": "lab-catalog.products.section.billing-test",
+     "kind": "section",
+     "label": "Probar",
+     "source": "knowledge/screens/lab-catalog.products.json"
     },
     {
      "description": "Cómo queda el producto en el catálogo: familia, producto maestro, subproductos y especificaciones. Cambia mientras se edita.",
@@ -8680,11 +8729,18 @@
      "source": "knowledge/screens/lab-catalog.products.json"
     },
     {
-     "description": "Crea un producto en seis pasos: datos, subproductos, especificaciones, etapas y plazo, piezas y archivos, y revisar. Se puede volver a los pasos ya vistos.",
+     "description": "Crea un producto en siete pasos: datos, subproductos, especificaciones, etapas y plazo, piezas y archivos, se factura como, y revisar. Se puede volver a los pasos ya vistos.",
      "id": "lab-catalog.products.section.wizard",
      "kind": "section",
      "label": "Alta por pasos",
      "source": "src/components/lab-catalog/lab-product-wizard.tsx"
+    },
+    {
+     "description": "Con qué artículo de FacturApp se cobra el producto y cuándo cambia.",
+     "id": "lab-catalog.products.tab.billing",
+     "kind": "tab",
+     "label": "Se factura como",
+     "source": "knowledge/screens/lab-catalog.products.json"
     },
     {
      "description": "Niveles, nombre, familia, descripción y si está activo.",

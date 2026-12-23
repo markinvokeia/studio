@@ -5794,6 +5794,30 @@ export interface LabSubproduct {
   stages: LabProductStage[];
 }
 
+/** Por qué se multiplica la cantidad del artículo: nada, piezas, piezas desde la segunda o una especificación numérica. */
+export type LabQuantityBy = 'unit' | 'teeth' | 'teeth_after_first' | 'attribute';
+
+/** Regla «se factura como»: con qué artículo de FacturApp se factura un producto (lab_product_articles, scripts 194 y 212). */
+export interface LabProductArticle {
+  /** null = cuando se cumple la condición, el trabajo no se factura. */
+  service_id: number | null;
+  code: string | null;
+  name: string | null;
+  price: number | null;
+  currency: string | null;
+  /** false = FacturApp lo dio de baja. */
+  service_is_active: boolean;
+  role: 'main' | 'extra';
+  condition: LabCondition;
+  priority: number;
+  extra_mode: 'suggested' | 'optional' | 'required' | null;
+  choice_group: string | null;
+  default_quantity: number;
+  quantity_by: LabQuantityBy;
+  quantity_attribute_id: number | null;
+  notes: string | null;
+}
+
 export interface LabProduct {
   id: number;
   code: string;
@@ -5809,6 +5833,7 @@ export interface LabProduct {
   attributes: LabProductAttribute[];
   subproducts: LabSubproduct[];
   stages: LabProductStage[];
+  articles: LabProductArticle[];
 }
 
 export interface LabProductFamily {
@@ -5869,6 +5894,8 @@ export interface LabProductSavePayload {
   attributes: Pick<LabProductAttribute, 'attribute_id' | 'is_required' | 'is_subproduct' | 'allowed_option_codes' | 'help_text'>[];
   subproducts: Omit<LabSubproduct, 'id'>[];
   stages: LabProductStage[];
+  /** La lista completa: las reglas que no van se borran. */
+  articles: Omit<LabProductArticle, 'code' | 'name' | 'price' | 'currency' | 'service_is_active'>[];
 }
 
 export interface LabStageSaveNode {
@@ -5891,11 +5918,18 @@ export interface LabProposedArticle {
   priority: number;
   extra_mode: 'suggested' | 'optional' | 'required' | null;
   choice_group: string | null;
+  /** Por unidad del trabajo, con las piezas o la especificación ya contadas. */
   default_quantity: number;
+  /** Falta el dato del que sale la cantidad (piezas o especificación). */
+  quantity_missing?: boolean;
 }
 
 export interface LabArticleProposal {
   main: LabProposedArticle | null;
+  /** No se factura: lo dice una regla, o es una repetición sin regla propia. */
+  no_charge: boolean;
+  /** Los que corresponderían, pero FacturApp los dio de baja. */
+  inactive: LabProposedArticle[];
   ambiguous: boolean;
   candidates: LabProposedArticle[];
   extras: LabProposedArticle[];
@@ -5906,6 +5940,8 @@ export interface LabArticleOption {
   id: number;
   code: string;
   name: string;
+  price: number;
+  currency: string;
   is_lab: boolean;
 }
 
@@ -6040,6 +6076,8 @@ export interface LabRequestItem {
   due_date_manual: boolean;
   articles_manual: boolean;
   articles: LabRequestArticle[];
+  /** Lo que propone hoy el catálogo. */
+  proposal: LabArticleProposal;
   attachments: LabRequestAttachment[];
   /** Línea de la orden de Clínica Imagen de la que sale. */
   study_order_item_id: string | null;

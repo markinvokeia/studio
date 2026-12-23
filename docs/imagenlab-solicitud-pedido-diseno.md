@@ -193,13 +193,15 @@ Así se arma la cascada que se acordó el 27/11 (familia → producto → especi
 | --- | --- | --- |
 | `id` | serial | |
 | `product_id` | FK | |
-| `service_id` | FK `service_catalog` | Artículo de FacturApp |
+| `service_id` | FK `service_catalog` | Artículo de FacturApp. `NULL`, solo en `main` = no se factura (212) |
 | `role` | varchar | `main` (el trabajo) o `extra` (componente o accesorio) |
 | `condition` | jsonb | Cuándo aplica (ver §4.1). Vacío = siempre. |
 | `priority` | smallint | Si cumplen varias, gana la de prioridad más alta y, después, la condición más específica |
 | `extra_mode` | varchar | Solo en `extra`: `suggested` (se propone marcado), `optional` (se ofrece) o `required` |
 | `choice_group` | varchar | Solo en `extra`: los extras con el mismo grupo son alternativas y se elige uno (por ejemplo, los pilares de un sistema de implante) |
 | `default_quantity` | numeric | Unidades del artículo por cada unidad de la línea. En `main`, 2 cuando se cobra por maxilar y el trabajo es bimaxilar. |
+| `quantity_by` | varchar | Por qué se multiplica esa cantidad: `unit` (nada), `teeth` (piezas), `teeth_after_first` (piezas desde la segunda, solo en `extra`) o `attribute` (212) |
+| `quantity_attribute_id` | FK `lab_attributes` | Con `attribute`: la especificación numérica que da la cantidad (212) |
 
 Ejemplos:
 
@@ -274,6 +276,24 @@ La migración 210 los aplica al pedido: las especificaciones se piden y se valid
 La 209 carga los tiempos de la v5 para 21 productos; cuando la v5 da un rango, toma el máximo. Los demás quedan «Sin etapas».
 
 **Guardado.** `lab_catalog_save(entity, data, user)` valida y guarda familia, producto, especificación o etapas. Rechaza el cambio si otra persona modificó el registro antes (`updated_at`). Nada se borra: se desactiva.
+
+### 4.5 Se factura como (migración 212)
+
+**Quién manda en cada dato.** FacturApp es dueño del artículo: código, nombre, precio, IVA y si está activo. Invoke es dueño del catálogo del laboratorio. Lo único que los une son las reglas de `lab_product_articles`, que se editan en la pestaña «Se factura como» del producto. No se crea un servicio por producto, y ni el subproducto ni la especificación son artículos.
+
+`lab_resolve_articles(product_id, line)` decide con qué se factura una línea:
+
+- gana la regla `main` con más prioridad y, a igual prioridad, la que tiene más condiciones. Si empatan artículos distintos, elige quien carga el pedido (`ambiguous`);
+- **una repetición no se cobra**, salvo que una regla nombre el origen. Sus adicionales quedan para elegir a mano;
+- si gana una regla con un artículo dado de baja, **no se usa otro en su lugar**: el trabajo queda sin artículo y se avisa (`inactive`);
+- `no_charge` distingue «no se factura» de «falta el artículo»;
+- `default_quantity` sale con las piezas o la especificación ya contadas. Si falta el dato, cuenta 1 y lo marca (`quantity_missing`).
+
+`src/lib/lab-billing.ts` repite esa lógica para la sección «Probar»; si cambia una, cambia la otra (`e2e/tests/lab-requests/lab-billing-logic.spec.ts`).
+
+**Un trabajo sin artículo se avisa, pero no frena la validación.** Lo va a frenar el envío a FacturApp (§9). «Revisar artículo», en Productos, filtra los que no tienen artículo o usan uno dado de baja.
+
+---
 
 ## 5. Modelo de la solicitud
 
@@ -462,11 +482,11 @@ Al derivar desde Clínica Imagen se abre en Trabajos, con el Pedido ya completo:
 Con `LAB_CATALOG_MANAGE`. Cuatro pantallas en el menú, después de un separador. Con cambios sin guardar, salir pregunta antes (`useLeaveGuard`):
 
 - **Familias:** agregar, renombrar y desactivar. Agrupan los productos en el filtro y en el selector de la solicitud. Desde un producto se abren en un modal con «Administrar familias».
-- **Productos:** tabla con los cuatro niveles, el tiempo por etapas y el plazo; filtros por familia, «Sin etapas» y «Sin plazo». El detalle va en cinco pestañas: Datos, Subproductos, Especificaciones, Etapas y plazo, y Piezas y archivos. En Subproductos se elige en qué se diferencian (`is_subproduct`, por ejemplo Maxilar); en Especificaciones quedan solo las que se eligen en cada pedido. «Nuevo producto» abre un modal con esas mismas partes como pasos y uno final para revisar; no se guarda nada hasta «Crear producto».
+- **Productos:** tabla con los cuatro niveles, el tiempo por etapas y el plazo; filtros por familia, «Sin etapas», «Sin plazo» y «Revisar artículo». El detalle va en seis pestañas: Datos, Subproductos, Especificaciones, Etapas y plazo, Piezas y archivos, y Se factura como (§4.5). En Subproductos se elige en qué se diferencian (`is_subproduct`, por ejemplo Maxilar); en Especificaciones quedan solo las que se eligen en cada pedido. «Nuevo producto» abre un modal con esas mismas partes como pasos y uno final para revisar; no se guarda nada hasta «Crear producto».
 - **Especificaciones:** nombre, unidad y opciones. Valen para todos los productos que las usan.
 - **Etapas:** el recorrido del taller, numerado. Se arrastra para cambiar el orden, que se guarda al soltar; el nombre, el estado y las subetapas se editan en el detalle.
 
-La vinculación con artículos, los convenios y las reglas (`visible_when`, `option_rules`) no se editan en la pantalla: se conservan al guardar y se cambian por migración.
+Los convenios y las reglas de la cascada (`visible_when`, `option_rules`) no se editan en la pantalla: se conservan al guardar y se cambian por migración.
 
 ### Permisos
 
@@ -500,6 +520,7 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
   10. **Migración 209** (`209_20261223_lab-catalog-levels-stages.sql`): subproductos, etapas del taller, tiempos por producto y guardado del catálogo (§4.4). Va antes que el flujo «Lab Catalog» con `POST /lab-catalog/save`.
   11. **Migración 210** (`210_20261223_lab-subproduct-in-requests.sql`): las especificaciones y la entrega de un trabajo salen de su subproducto.
   12. **Migración 211** (`211_20261223_lab-referral-arch-thickness-cut.sql`): maxilar, grosor y corte desde la orden de estudio (§6.2) y maxilar del biomodelo.
+  13. **Migración 212** (`212_20261223_lab-billing-rules.sql`): reglas de facturación editables (§4.5). Va antes que el frontend.
 - **Funciones SQL:**
   - `lab_catalog_tree()`: familias → productos → especificaciones → opciones → reglas, para la cascada.
   - `lab_request_save(jsonb, actor)`: alta y edición; reescribe las líneas solo si cambiaron.
@@ -550,6 +571,7 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
 | D7 | El subproducto se carga en el catálogo y hereda de su producto; la especificación se elige en cada pedido (23/12). |
 | D8 | Las etapas del taller tienen tablas propias, y el tiempo por etapa se guarda aparte del plazo de entrega (23/12). |
 | D9 | La orden de la app suma superior / inferior opcional en DOE, Diseño de sonrisa y Modelos de trabajo, aunque no esté en el formulario de la clínica (23/12). |
+| D10 | Las repeticiones no se cobran, salvo que una regla lo diga. La falta de artículo avisa y no frena la validación (23/12). |
 
 ### Pendientes (con la propuesta que se usa mientras tanto)
 
@@ -573,6 +595,8 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
 | P16 | Alineadores: ¿el plan de tratamiento es un archivo o un dato? | Taller | Sin cambios |
 | P17 | Plazos que no coinciden entre documentos: DOE (72 h o 5 días) y contención (24–48 h o más de 72 h) | Producción | 72 h hábiles y 48 h |
 | P18 | ¿Qué plazo tienen los 28 productos que no lo tienen? | Producción | Sin plazo: la NP queda sin fecha si no se carga una |
+| P19 | Contenciones y alineadores: ¿se cobran por maxilar o por placa? | Administración | Como está hoy en las reglas |
+| P20 | ¿Qué artículo vale cuando hay dos para lo mismo (RedDentis DRBPS o DEERed, modelos de cráneo, plastia 2 o DL7)? | Administración | Lo elige quien carga el pedido |
 | P19 | ¿Cuánto llevan Preparación, Control de calidad, Exportar y Para revisar? | Producción | Sin definir |
 | P20 | ¿Qué etapas y tiempos llevan el protector bucal, la cirugía guiada, la guía ortognática y la guía externa? | Producción | Sin etapas |
 | P21 | Cuando el tiempo es un rango, ¿se toma el máximo o el promedio? ¿Qué significa «22 prom. / 8 prom.»? | Producción | El máximo |

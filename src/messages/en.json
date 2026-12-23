@@ -15735,7 +15735,17 @@
       "loading": "Searching…",
       "empty": "No results.",
       "searchError": "The search failed.",
-      "lab": "Lab"
+      "lab": "Lab",
+      "noCharge": "Not billed.",
+      "inactive": "It should be {article}, but FacturApp discontinued it. Choose another or fix it in the product.",
+      "quantityMissing": "The value that sets the quantity is missing: 1 is used.",
+      "missing": "No article",
+      "status": {
+        "no_charge": "Not billed.",
+        "inactive": "The matching article is discontinued in FacturApp.",
+        "ambiguous": "More than one article fits: one has to be chosen.",
+        "missing": "It has no article to bill."
+      }
     },
     "item": {
       "subproduct": "Subproduct",
@@ -16160,7 +16170,8 @@
         "specifications": "Specifications",
         "stages": "Stages and turnaround",
         "subproducts": "Subproducts",
-        "requirements": "Teeth and files"
+        "requirements": "Teeth and files",
+        "billing": "Billed as"
       },
       "wizard": {
         "steps": "Steps to create the product",
@@ -16213,7 +16224,11 @@
         "substage": "It can't take longer than its stage",
         "subproducts": "Turn on at least one subproduct",
         "nameRepeated": "Another one already has that name",
-        "stageShort": "It can't take less time than its substages"
+        "stageShort": "It can't take less time than its substages",
+        "article": "Choose the article",
+        "condition": "Complete when it applies",
+        "quantity": "Enter a quantity greater than zero",
+        "articleDuplicate": "This article is already listed with the same condition"
       },
       "noOtherSpecs": "Nothing else is asked"
     },
@@ -16332,9 +16347,70 @@
         "name": "Enter the name",
         "nameLong": "The name is too long"
       }
+    },
+    "billing": {
+      "review": "Check article",
+      "base": "Usual article",
+      "baseHint": "The FacturApp article charged on an ordinary request. Price and VAT come from there.",
+      "baseNone": "None yet. Requests are left with no article to bill.",
+      "baseNoneWithExceptions": "None: it is only billed when one of the exceptions applies.",
+      "baseMany": "There is more than one usual article, so whoever enters the request has to choose. Keep only one.",
+      "repeatHint": "Remakes are not charged unless an “Origin” exception says otherwise.",
+      "exceptions": "Exceptions",
+      "exceptionsHint": "When it is billed with another article or quantity, or not billed. If several apply, the one with the most conditions wins.",
+      "addException": "Add exception",
+      "newException": "New exception",
+      "extras": "Extras",
+      "extrasHint": "What is charged on top of the work: case, abutment, extra implant…",
+      "addExtra": "Add extra",
+      "pickArticle": "Choose article",
+      "changeArticle": "Change article",
+      "noArticle": "No article",
+      "noCharge": "Not billed",
+      "inactive": "Discontinued",
+      "inactiveArticle": "FacturApp discontinued this article: choose another. Until then, these requests have no article.",
+      "when": "When",
+      "whenExtra": "When (no conditions: always)",
+      "then": "it is billed as",
+      "adds": "add",
+      "always": "Always",
+      "special": "Special rule",
+      "specialHint": "This condition cannot be edited here. It is kept when you save.",
+      "addCondition": "Add condition",
+      "origin": "Origin",
+      "agreement": "Agreement",
+      "teethCount": "Number of teeth",
+      "range": "{from} to {to}",
+      "or": " or ",
+      "from": "From",
+      "to": "to",
+      "quantity": "Quantity",
+      "quantityBy": "What it is multiplied by",
+      "by": {
+        "unit": "per work",
+        "teeth": "per tooth",
+        "teethAfterFirst": "per tooth, from the second",
+        "attribute": "per {name}"
+      },
+      "mode": "On the request",
+      "modes": {
+        "required": "Always added",
+        "suggested": "Suggested, can be removed",
+        "optional": "Offered to choose"
+      },
+      "group": "Choose one: {name}",
+      "first": "Applies before the others",
+      "note": "Note: {text}",
+      "remove": "Remove {name}",
+      "test": "Try it",
+      "testHint": "What would be billed on a request with this data, even before saving.",
+      "unset": "Not chosen",
+      "resultMissing": "There is no article for this case.",
+      "resultAmbiguous": "More than one fits ({articles}): whoever enters the request chooses.",
+      "resultInactive": "It should be {article}, but FacturApp discontinued it.",
+      "resultQuantity": "The value that sets the quantity is missing: 1 is used."
     }
   },
-
   "LabWorkOrdersPage": {
     "title": "Work orders",
     "description": "Works assigned to production at Imagen Lab.",
@@ -16464,6 +16540,7 @@
     "LAB_CATALOG_SUBPRODUCT_INVALID": "The subproduct must come from a single specification of the single choice type.",
     "LAB_CATALOG_STAGE_PARENT": "The substage “{stage}” needs the product to have its stage too.",
     "LAB_CATALOG_SUBSTAGE_TOO_LONG": "The substage “{stage}” can't take longer than its stage.",
+    "LAB_CATALOG_ARTICLE_DUPLICATE": "“{article}” appears twice with the same condition in “Billed as”.",
     "LAB_WORK_ORDER_NOT_FOUND": "The work order doesn't exist.",
     "STUDY_ORDER_BOOKING_FAILED": "Couldn't book: the link expired or was already used, or the chosen time is no longer available.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "The link isn't valid or has expired.",
