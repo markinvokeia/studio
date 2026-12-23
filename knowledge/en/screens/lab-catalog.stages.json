@@ -1,0 +1,22 @@
+{
+  "id": "lab-catalog.stages",
+  "summary": "Stages and substages a work goes through in the workshop, in order.",
+  "purpose": "Defines the production route. How long each stage takes is entered in each product.",
+  "tips": [
+    "They are different from “Lab stages” (Configuration), which track works the clinic sends to external labs."
+  ],
+  "elements": {
+    "lab-catalog.stages.section.stages": {
+      "label": "Workshop stages",
+      "description": "The stages in the order a work goes through them, with their substages."
+    },
+    "lab-catalog.stages.btn.add-stage": {
+      "label": "Add stage",
+      "description": "Adds a stage at the end of the list."
+    },
+    "lab-catalog.stages.btn.save-stages": {
+      "label": "Save stages",
+      "description": "Saves names, order and which stages are active, all together."
+    }
+  }
+}

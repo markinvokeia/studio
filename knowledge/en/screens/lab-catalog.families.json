@@ -1,0 +1,19 @@
+{
+  "id": "lab-catalog.families",
+  "summary": "Families that group Imagen Lab products.",
+  "purpose": "They group the products (occlusal splints, orthodontics…) to filter and find them when entering a request. They do not affect prices, times or specifications.",
+  "tips": [
+    "A deactivated family hides all its products in new requests. Existing ones do not change.",
+    "They can also be added while entering a product, with “Manage families”."
+  ],
+  "elements": {
+    "lab-catalog.families.section.families": {
+      "label": "Family list",
+      "description": "Each row has the name, how many products it groups and whether it is active. A changed name is saved with the check button; the switch saves as soon as it is used."
+    },
+    "lab-catalog.families.btn.add-family": {
+      "label": "Add family",
+      "description": "Creates the family with the name entered."
+    }
+  }
+}

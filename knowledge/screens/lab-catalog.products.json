@@ -1,0 +1,101 @@
+{
+  "id": "lab-catalog.products",
+  "status": "draft",
+  "summary": "Productos de Imagen Lab, con sus subproductos, especificaciones, etapas y tiempos.",
+  "purpose": "Define qué fabrica el laboratorio: familia, producto maestro y subproducto, con lo que se pregunta en cada pedido y cuánto lleva cada etapa. Es lo que se elige al cargar una solicitud.",
+  "tips": [
+    "El subproducto («DOE superior») se carga en su producto y hereda todo de él: solo se anota lo que cambia, por ejemplo otros grosores en el inferior o más horas de impresión en el bimaxilar. El grosor o el corte se eligen en cada pedido y no se guardan como producto.",
+    "El plazo de entrega y la suma de las etapas son datos distintos: el plazo es lo que se promete.",
+    "Nada se borra: se desactiva. Los pedidos ya cargados conservan lo que tenían."
+  ],
+  "elements": {
+    "lab-catalog.products.section.product": {
+      "label": "Producto",
+      "description": "Detalle del producto maestro, en pestañas. «Guardar» guarda lo de todas."
+    },
+    "lab-catalog.products.section.levels": {
+      "label": "Los cuatro niveles",
+      "description": "Cómo queda el producto en el catálogo: familia, producto maestro, subproductos y especificaciones. Cambia mientras se edita."
+    },
+    "lab-catalog.products.section.specifications": {
+      "label": "Especificaciones del pedido",
+      "description": "Lo que se elige en cada pedido, en orden. En cada una: qué opciones admite y si es obligatoria."
+    },
+    "lab-catalog.products.btn.add-specification": {
+      "label": "Agregar especificación",
+      "description": "Suma al producto una especificación que ya existe. Las nuevas se crean en Laboratorio → Especificaciones."
+    },
+    "lab-catalog.products.section.product-stages": {
+      "label": "Etapas y tiempo estándar",
+      "description": "Etapas y subetapas por las que pasa el producto y cuánto dura cada una por trabajo. Vacío = sin definir."
+    },
+    "lab-catalog.products.section.turnaround": {
+      "label": "Plazo de entrega",
+      "description": "Con cuánto tiempo se calcula la entrega cuando el pedido no trae fecha, en días corridos o hábiles."
+    },
+    "lab-catalog.products.section.subproducts": {
+      "label": "Subproductos",
+      "description": "En qué se diferencian los subproductos (por ejemplo, Maxilar), cuáles se ofrecen, su nombre y lo que cambia respecto del producto: especificaciones (opciones propias, obligatoria o no se pide), tiempos por etapa y plazo."
+    },
+    "lab-catalog.products.section.requirements": {
+      "label": "Piezas y archivos",
+      "description": "Si el producto lleva piezas dentarias y qué archivos se piden."
+    },
+    "lab-catalog.products.btn.save-product": {
+      "label": "Guardar producto",
+      "description": "Guarda todo el producto. Vale para los pedidos nuevos."
+    },
+    "lab-catalog.products.filter.family": {
+      "label": "Familia",
+      "description": "Deja los productos de una familia."
+    },
+    "lab-catalog.products.filter.no-stages": {
+      "label": "Sin etapas",
+      "description": "Productos que todavía no tienen etapas marcadas; el número dice cuántos."
+    },
+    "lab-catalog.products.filter.no-turnaround": {
+      "label": "Sin plazo",
+      "description": "Productos sin plazo de entrega: sus pedidos quedan sin fecha si no se carga una."
+    },
+    "lab-catalog.products.btn.add-family": {
+      "label": "Agregar familia",
+      "description": "Crea la familia con el nombre escrito."
+    },
+    "lab-catalog.products.tab.data": {
+      "label": "Datos",
+      "description": "Niveles, nombre, familia, descripción y si está activo."
+    },
+    "lab-catalog.products.tab.specifications": {
+      "label": "Especificaciones",
+      "description": "Lo que se pregunta en cada pedido de este producto."
+    },
+    "lab-catalog.products.tab.stages": {
+      "label": "Etapas y plazo",
+      "description": "Etapas por las que pasa, cuánto dura cada una y el plazo de entrega."
+    },
+    "lab-catalog.products.tab.subproducts": {
+      "label": "Subproductos",
+      "description": "Cuáles se ofrecen y en qué se diferencian del producto."
+    },
+    "lab-catalog.products.tab.requirements": {
+      "label": "Piezas y archivos",
+      "description": "Si lleva piezas dentarias y qué archivos se piden."
+    },
+    "lab-catalog.products.section.wizard": {
+      "label": "Alta por pasos",
+      "description": "Crea un producto en seis pasos: datos, subproductos, especificaciones, etapas y plazo, piezas y archivos, y revisar. Se puede volver a los pasos ya vistos."
+    },
+    "lab-catalog.products.btn.next-step": {
+      "label": "Siguiente",
+      "description": "Revisa el paso y pasa al que sigue. No guarda nada."
+    },
+    "lab-catalog.products.btn.create-product": {
+      "label": "Crear producto",
+      "description": "Guarda el producto y abre su detalle. Vale para los pedidos nuevos."
+    },
+    "lab-catalog.products.field.subproducts-by": {
+      "label": "¿En qué se diferencian?",
+      "description": "De cada opción de lo que se elija sale un subproducto. Con «No tiene subproductos» el producto se fabrica de una sola forma."
+    }
+  }
+}

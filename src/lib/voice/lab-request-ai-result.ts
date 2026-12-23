@@ -1,4 +1,4 @@
-import { findLabProduct, newLabId } from '@/lib/lab-requests';
+import { findLabProduct, labOfferedOptionCodes, newLabId } from '@/lib/lab-requests';
 import { LAB_SEDE_VALUE, type LabDictationCatalog, type LabDictationCommand, type LabDictationEdit, type LabDictationItem } from '@/lib/voice/lab-request-dictation';
 
 import type { SpokenPerson } from '@/lib/voice/dictation-core';
@@ -56,7 +56,7 @@ export function buildLabRequestAiContext({ catalog, sedes }: LabDictationCatalog
   return {
     products: catalog.families.flatMap((family) => family.products.map((p) => ({
       id: p.id, name: p.name, family: family.name, teeth: p.allows_teeth,
-      attributes: p.attributes.map((a) => ({ code: a.code, allowed: a.allowed_option_codes })),
+      attributes: p.attributes.map((a) => ({ code: a.code, allowed: labOfferedOptionCodes(p, a) })),
     }))),
     attributes: catalog.attributes.map((a) => ({
       code: a.code, label: a.label, type: a.input_type, unit: a.unit,
@@ -101,7 +101,7 @@ export function sanitizeLabRequestAiResult(raw: unknown, catalog: LabDictationCa
   const attributeOf = (product: LabProduct | undefined, code: string) => {
     const config = product?.attributes.find((a) => a.code === code);
     const attribute = lab.attributes.find((a) => a.code === code);
-    return config && attribute ? { config, attribute } : null;
+    return product && config && attribute ? { allowed: labOfferedOptionCodes(product, config), attribute } : null;
   };
 
   const edit = (value: unknown): LabDictationEdit | null => {
@@ -128,7 +128,7 @@ export function sanitizeLabRequestAiResult(raw: unknown, catalog: LabDictationCa
         const option = str(e.option, 60);
         if (!itemId || !found || (found.attribute.input_type !== 'select' && found.attribute.input_type !== 'multiselect')) return null;
         if (!found.attribute.options.some((o) => o.code === option)) return null;
-        if (found.config.allowed_option_codes && !found.config.allowed_option_codes.includes(option)) return null;
+        if (found.allowed && !found.allowed.includes(option)) return null;
         return { kind: 'option', itemId, code: found.attribute.code, option, on: e.on !== false };
       }
       case 'spec_value': {

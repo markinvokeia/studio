@@ -465,6 +465,10 @@
     "Laboratory": "Laboratory",
     "LabRequests": "Requests",
     "LabWorkOrders": "Work orders",
+    "LabFamilies": "Families",
+    "LabProducts": "Products",
+    "LabSpecifications": "Specifications",
+    "LabProductionStages": "Stages",
     "StudyOrders": "Study Orders",
     "MyStudyOrders": "My Orders",
     "ClinicStudyOrders": "Orders",
@@ -15734,6 +15738,7 @@
       "lab": "Lab"
     },
     "item": {
+      "subproduct": "Subproduct",
       "noProduct": "New work",
       "product": "Product",
       "productPick": "Choose product",
@@ -16079,6 +16084,231 @@
       "doctor": "Dentist: {name}"
     }
   },
+  "LabCatalogPage": {
+    "products": {
+      "title": "Products",
+      "description": "What the lab makes: subproducts, specifications, stages and times."
+    },
+    "specifications": {
+      "title": "Specifications",
+      "description": "What is asked in each request (jaw, thickness, cut…) and its options. They apply to every product."
+    },
+    "inactive": "Inactive",
+    "close": "Close",
+    "save": "Save",
+    "retry": "Retry",
+    "loadCurrent": "Load the current version",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "activeNamed": "{name}: active",
+    "stagesNone": "No stages",
+    "stagesUndefined": "{count, plural, one {# stage without time} other {# stages without time}}",
+    "noTurnaround": "No turnaround",
+    "turnaroundBusiness": "{duration}, business days",
+    "allFamilies": "All families",
+    "searchProducts": "Search product…",
+    "searchAttributes": "Search specification…",
+    "levels": {
+      "family": "Family",
+      "product": "Master product",
+      "subproducts": "Subproducts",
+      "specifications": "Specifications"
+    },
+    "columns": {
+      "stages": "Time by stage",
+      "turnaround": "Turnaround",
+      "products": "Products using it"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "discard": {
+      "title": "Discard changes?",
+      "description": "There are unsaved changes. If you continue, they will be lost.",
+      "cancel": "Keep editing",
+      "confirm": "Discard"
+    },
+    "duration": {
+      "undefined": "Not set",
+      "inherited": "Same: {value}",
+      "unitOf": "{label}: unit",
+      "short": {
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "days": "{count, plural, one {# day} other {# days}}"
+      },
+      "unit": {
+        "minutes": "minutes",
+        "hours": "hours",
+        "days": "days"
+      }
+    },
+    "product": {
+      "new": "New product",
+      "newTitle": "New product",
+      "newName": "Product",
+      "saved": "Product saved",
+      "created": "Product created",
+      "noSubproducts": "None",
+      "manageFamilies": "Manage families",
+      "teeth": "Teeth",
+      "files": "Files",
+      "noFiles": "Not requested",
+      "tabs": {
+        "data": "Details",
+        "specifications": "Specifications",
+        "stages": "Stages and turnaround",
+        "subproducts": "Subproducts",
+        "requirements": "Teeth and files"
+      },
+      "wizard": {
+        "steps": "Steps to create the product",
+        "progress": "Step {current} of {total}",
+        "review": "Review",
+        "reviewHint": "This is how the product will look. You can go back to any step to fix it; it can also be edited after creating it.",
+        "cancel": "Cancel",
+        "back": "Back",
+        "next": "Next",
+        "create": "Create product"
+      },
+      "sectionData": "Details",
+      "name": "Name",
+      "familyPick": "Choose the family",
+      "description": "Description",
+      "active": "Active",
+      "activeHint": "An inactive product can't be requested. Requests that already have it keep it.",
+      "sectionSpecs": "Request specifications",
+      "specsHint": "What is chosen in each request: thickness, cut, occlusion type… They say how it is made and are not saved as a product.",
+      "noSpecs": "This product asks for no specifications.",
+      "addSpec": "Add specification",
+      "removeSpec": "Remove {name}",
+      "hasRules": "It is only asked for, or its options change, depending on another specification. That rule is kept when saving.",
+      "allowedOptions": "Allowed options",
+      "required": "Required",
+      "helpText": "Note for whoever enters the request (optional)",
+      "sectionStages": "Stages and standard time",
+      "stagesHint": "Check the stages it goes through and how long each one takes, from start to finish and per work. Without a time it stays “Not set”. A substage's time is already included in its stage.",
+      "stageTime": "Time for {name}",
+      "stagesTotal": "Sum of the stages:",
+      "sectionTurnaround": "Turnaround",
+      "turnaroundHint": "It is what the dentist is promised, and it sets the due date when the request doesn't bring one. It is not the sum of the stages. One day is 24 hours.",
+      "businessHours": "Count business days only",
+      "businessHoursHint": "Monday to Friday.",
+      "sectionRequirements": "Teeth and files",
+      "allowsTeeth": "Takes teeth",
+      "teethRequired": "Teeth are required",
+      "fileNeed": {
+        "no": "Not asked",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "validation": {
+        "name": "Enter the name",
+        "nameLong": "The name is too long",
+        "family": "Choose the family",
+        "duration": "Enter a time greater than zero, or leave it empty",
+        "turnaround": "The turnaround must be in whole hours",
+        "options": "Leave at least one option",
+        "substage": "It can't take longer than its stage",
+        "subproducts": "Turn on at least one subproduct",
+        "nameRepeated": "Another one already has that name",
+        "stageShort": "It can't take less time than its substages"
+      },
+      "noOtherSpecs": "Nothing else is asked"
+    },
+    "subproduct": {
+      "title": "Subproducts",
+      "hint": "The variants the product is made in, such as upper and lower.",
+      "differBy": "How do they differ?",
+      "none": "No subproducts",
+      "differByHint": "Each option is a subproduct. One is chosen in the request.",
+      "noneHint": "It is made in a single way. If it has variants, choose what tells them apart; for example, Jaw.",
+      "backToSpecs": "{name} moved to Specifications: it is still asked in each request. If it is not needed, remove it there.",
+      "required": "Choosing one is required in the request",
+      "helpText": "Note for whoever enters the request (optional)",
+      "listHint": "Turn on the ones you offer. They inherit the product's specifications, stages, times and turnaround; enter only what changes.",
+      "listHintNew": "Turn on the ones you offer. All of them take what you enter in Specifications and in Stages and turnaround; you can come back here later to set what changes in any of them.",
+      "nameOf": "Name of the {option} subproduct",
+      "off": "Not offered",
+      "sameAsProduct": "Same as the product",
+      "changes": "{count, plural, one {# difference from the product} other {# differences from the product}}",
+      "ownHint": "Enter only what changes: the rest is the same as in the product.",
+      "times": "Times and turnaround",
+      "spec": {
+        "same": "Same as the product",
+        "own": "Its own",
+        "hidden": "Not asked"
+      },
+      "turnaround": "Turnaround"
+    },
+    "attribute": {
+      "new": "New specification",
+      "newTitle": "New specification",
+      "saved": "Specification saved",
+      "created": "Specification created",
+      "name": "Specification",
+      "type": "Type",
+      "typeFixed": "The type can't be changed: there may already be requests with this data.",
+      "types": {
+        "select": "Single choice",
+        "multiselect": "Multiple choice",
+        "number": "Number",
+        "text": "Text",
+        "date": "Date"
+      },
+      "unit": "Unit",
+      "unitPlaceholder": "mm",
+      "min_value": "Minimum",
+      "max_value": "Maximum",
+      "active": "Active",
+      "activeHint": "When inactive, no product asks for it.",
+      "options": "Options",
+      "optionsHint": "The change applies to every product that uses it. A saved option is not deleted: it is deactivated, and requests that have it keep it.",
+      "optionN": "Option {n}",
+      "removeOption": "Remove {name}",
+      "addOption": "Add option",
+      "usedBy": "{count, plural, one {Used by # product: {names}.} other {Used by # products: {names}.}}",
+      "unused": "No product uses it yet.",
+      "validation": {
+        "name": "Enter the name",
+        "nameLong": "The name is too long",
+        "unit": "The unit can have up to 10 characters",
+        "number": "Enter a number",
+        "range": "The maximum must be greater than the minimum",
+        "option": "Enter the option",
+        "options": "Leave at least one active option"
+      }
+    },
+    "stages": {
+      "title": "Workshop stages",
+      "hint": "These are the workshop stages, in the order a work goes through them. Which ones each product takes, and for how long, is set in the product.",
+      "name": "Stage name",
+      "newName": "New stage",
+      "namePlaceholder": "Name",
+      "usedBy": "{count, plural, =0 {No products} one {# product} other {# products}}",
+      "add": "Add stage",
+      "addSubstage": "Add substage",
+      "remove": "Remove {name}",
+      "discard": "Discard",
+      "saved": "Stages saved",
+      "empty": "There are no stages yet.",
+      "issues": {
+        "emptyName": "There is a stage without a name.",
+        "duplicateName": "There are two stages with the same name."
+      }
+    },
+    "families": {
+      "title": "Families",
+      "hint": "They group the products. An inactive family hides all its products when entering a request.",
+      "name": "Family name",
+      "products": "{count, plural, =0 {No products} one {# product} other {# products}}",
+      "newPlaceholder": "New family",
+      "add": "Add",
+      "saved": "Family saved"
+    }
+  },
+
   "LabWorkOrdersPage": {
     "title": "Work orders",
     "description": "Works assigned to production at Imagen Lab.",
@@ -16198,6 +16428,16 @@
     "LAB_REQUEST_RESPONSIBLE_INVALID": "The person chosen for {product} is no longer available. Choose another.",
     "LAB_REQUEST_RESPONSIBLE_REQUIRED": "Choose the person in charge of {product}.",
     "LAB_SERVER_ERROR": "The operation couldn't be completed. Try again.",
+    "LAB_CATALOG_NOT_FOUND": "It no longer exists in the catalog.",
+    "LAB_CATALOG_CONFLICT": "Someone else changed the catalog while you were editing it.",
+    "LAB_CATALOG_INVALID_DATA": "Some data is not valid. Check it and save again.",
+    "LAB_CATALOG_NAME_REQUIRED": "Enter the name.",
+    "LAB_CATALOG_DUPLICATE_NAME": "“{name}” already exists. It may be inactive.",
+    "LAB_CATALOG_NO_OPTIONS": "“{attribute}” is left with no options to choose from in some product.",
+    "LAB_CATALOG_ATTRIBUTE_IN_RULE": "“{attribute}” can't be removed or deactivated: other specifications or the invoiced article depend on it.",
+    "LAB_CATALOG_SUBPRODUCT_INVALID": "The subproduct must come from a single specification of the single choice type.",
+    "LAB_CATALOG_STAGE_PARENT": "The substage “{stage}” needs the product to have its stage too.",
+    "LAB_CATALOG_SUBSTAGE_TOO_LONG": "The substage “{stage}” can't take longer than its stage.",
     "LAB_WORK_ORDER_NOT_FOUND": "The work order doesn't exist.",
     "STUDY_ORDER_BOOKING_FAILED": "Couldn't book: the link expired or was already used, or the chosen time is no longer available.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "The link isn't valid or has expired.",

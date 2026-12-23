@@ -1,0 +1,27 @@
+{
+  "id": "lab-catalog.specifications",
+  "summary": "Specifications asked in requests (jaw, thickness, cut…) and their options.",
+  "purpose": "They are the data chosen in each request. They are entered once and shared by every product; each product sets which ones it asks for and which options it allows.",
+  "tips": [
+    "To add a new thickness: Menu → Laboratory → Specifications → Thickness → “Add option”. It becomes available in products that allow all options; in the others it has to be checked. A new jaw option must also be turned on as a subproduct in each product.",
+    "Nothing is deleted: it is deactivated. Requests already entered keep what they had."
+  ],
+  "elements": {
+    "lab-catalog.specifications.section.attribute": {
+      "label": "Specification",
+      "description": "Specification editor: name, type, unit and options."
+    },
+    "lab-catalog.specifications.section.options": {
+      "label": "Options",
+      "description": "The values that can be chosen, in display order. They are deactivated, not deleted."
+    },
+    "lab-catalog.specifications.btn.add-option": {
+      "label": "Add option",
+      "description": "Adds a value, for example a new thickness."
+    },
+    "lab-catalog.specifications.btn.save-attribute": {
+      "label": "Save specification",
+      "description": "Saves the specification for every product that uses it."
+    }
+  }
+}

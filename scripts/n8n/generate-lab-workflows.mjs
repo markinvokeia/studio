@@ -6,6 +6,7 @@
  *     GET  /lab-catalog/tree?include_inactive=true     catálogo entero (inactivos: sólo LAB_CATALOG_MANAGE)
  *     POST /lab-catalog/resolve                        { product_id, line } → artículos que se proponen
  *     GET  /lab-catalog/articles?search=               artículos de FacturApp, los de Imagen Labs primero
+ *     POST /lab-catalog/save                           { entity: family | product | attribute | stages, data } (lab_catalog_save)
  *
  *   Lab Requests
  *     POST /lab-requests/search                        filtros de lab_request_search
@@ -23,7 +24,7 @@
  *     GET  /lab-requests/doctor-segment?doctor_id=     segmento del odontólogo
  *     POST /lab-requests/doctor-segment/save           { doctor_id, segment | null }
  *
- * La lógica está en las funciones de las migraciones 194 y 196 a 199. Acá sólo se comprueba el permiso
+ * La lógica está en las funciones de las migraciones 194, 196 a 199 y 209. Acá sólo se comprueba el permiso
  * (en el mismo SQL, con el userId del token) y se arma la respuesta:
  *   { code, message, data, error_code, params }
  *
@@ -85,6 +86,20 @@ const ERRORS = [
     { errorCode: 'LAB_REQUEST_FILE_DELETE_FAILED', http: 502, message: 'No se pudo borrar el archivo. Probá de nuevo' },
 ];
 
+/** Los de guardar el catálogo: sólo los devuelve "Lab Catalog". */
+const CATALOG_ERRORS = [
+    { errorCode: 'LAB_CATALOG_NOT_FOUND', http: 404, message: 'Ya no existe en el catálogo' },
+    { errorCode: 'LAB_CATALOG_CONFLICT', http: 409, message: 'Otra persona modificó el catálogo. Actualizá y volvé a intentar' },
+    { errorCode: 'LAB_CATALOG_INVALID_DATA', http: 400, message: 'Hay un dato que no es válido' },
+    { errorCode: 'LAB_CATALOG_NAME_REQUIRED', http: 400, message: 'Escribí el nombre' },
+    { errorCode: 'LAB_CATALOG_DUPLICATE_NAME', http: 409, message: 'Ya existe «{name}»' },
+    { errorCode: 'LAB_CATALOG_NO_OPTIONS', http: 400, message: '«{attribute}» se queda sin opciones para elegir' },
+    { errorCode: 'LAB_CATALOG_ATTRIBUTE_IN_RULE', http: 409, message: '«{attribute}» no se puede quitar: lo usa una regla del producto' },
+    { errorCode: 'LAB_CATALOG_SUBPRODUCT_INVALID', http: 400, message: 'El subproducto tiene que salir de una sola especificación de opción única' },
+    { errorCode: 'LAB_CATALOG_STAGE_PARENT', http: 400, message: 'La subetapa «{stage}» necesita su etapa' },
+    { errorCode: 'LAB_CATALOG_SUBSTAGE_TOO_LONG', http: 400, message: 'La subetapa «{stage}» no puede durar más que su etapa' },
+];
+
 // --- SQL -------------------------------------------------------------------
 // En todas las consultas el primer parámetro es el userId del token (nunca del cuerpo). Ojo: el nodo
 // Postgres reemplaza los parámetros también dentro de los comentarios, así que no se los nombra ahí.
@@ -116,6 +131,12 @@ const RESOLVE_SQL = `
 SELECT CASE WHEN ${can(VIEW, CREATE, MANAGE)}
        THEN jsonb_build_object('ok', true, 'data', public.lab_resolve_articles(
                 (b.body ->> 'product_id')::integer, COALESCE(b.body -> 'line', '{}'::jsonb)))
+       ELSE ${FORBIDDEN} END AS result
+  FROM (SELECT $2::jsonb AS body) b;`;
+
+const CATALOG_SAVE_SQL = `
+SELECT CASE WHEN ${can(MANAGE)}
+       THEN public.lab_catalog_save(b.body ->> 'entity', COALESCE(b.body -> 'data', '{}'::jsonb), ${USER})
        ELSE ${FORBIDDEN} END AS result
   FROM (SELECT $2::jsonb AS body) b;`;
 
@@ -324,11 +345,11 @@ SELECT CASE WHEN NOT allowed.ok THEN ${FORBIDDEN}
 
 // --- Nodos Code ------------------------------------------------------------
 
-const errorTable = Object.fromEntries(ERRORS.map(({ errorCode, http, message }) => [errorCode, [http, message]]));
+const errorTable = (errors) => Object.fromEntries(errors.map(({ errorCode, http, message }) => [errorCode, [http, message]]));
 
-const RESPONSE_CODE = `// Una sola respuesta para todas las ramas. La consulta deja { result: { ok, ... } };
+const responseCode = (errors) => `// Una sola respuesta para todas las ramas. La consulta deja { result: { ok, ... } };
 // cualquier otra cosa (error de Postgres, de Drive o de un nodo Code) es un 500.
-const ERRORS = ${JSON.stringify(errorTable, null, 2)};
+const ERRORS = ${JSON.stringify(errorTable(errors), null, 2)};
 const r = $input.first()?.json?.result;
 
 if (r && r.ok === true) {
@@ -379,7 +400,7 @@ return [{ json: {
 
 // --- Armado ----------------------------------------------------------------
 
-function workflow(name) {
+function workflow(name, errors = ERRORS) {
     const file = name.toLowerCase().replace(/\s+/g, '-');
     const uuid = (key) => {
         const h = createHash('sha1').update(`imagen-lab/${file}/${key}`).digest('hex');
@@ -400,7 +421,7 @@ function workflow(name) {
         c.main[out].push({ node: to, type: 'main', index: 0 });
     };
 
-    const RESPONSE = add('Armar respuesta', 'n8n-nodes-base.code', 2, { jsCode: RESPONSE_CODE }, [1800, -200]);
+    const RESPONSE = add('Armar respuesta', 'n8n-nodes-base.code', 2, { jsCode: responseCode(errors) }, [1800, -200]);
     add('Responder', 'n8n-nodes-base.respondToWebhook', 1.4, {
         respondWith: 'json', responseBody: '={{ $json.body }}', options: { responseCode: '={{ $json.status }}' },
     }, [2020, -200]);
@@ -485,10 +506,11 @@ const query = (key) => `String($json.query?.${key} ?? '')`;
 
 // --- Lab Catalog -----------------------------------------------------------
 {
-    const w = workflow('Lab Catalog');
+    const w = workflow('Lab Catalog', [...ERRORS, ...CATALOG_ERRORS]);
     w.simple('GET', 'lab-catalog/tree', TREE_SQL, query('include_inactive'));
     w.simple('POST', 'lab-catalog/resolve', RESOLVE_SQL, BODY);
     w.simple('GET', 'lab-catalog/articles', ARTICLES_SQL, query('search'));
+    w.simple('POST', 'lab-catalog/save', CATALOG_SAVE_SQL, BODY);
     w.save();
 }
 

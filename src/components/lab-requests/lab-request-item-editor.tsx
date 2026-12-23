@@ -80,7 +80,13 @@ export function LabRequestItemEditor({
     teeth_count: item.teeth.length,
     quantity: item.quantity || 1,
   }), [item.specifications, item.origin, agreementCode, item.teeth.length, item.quantity]);
-  const fields = product ? labSpecFields(catalog, product, line) : [];
+  // El subproducto va primero y con su nombre; el resto, en el orden del catálogo.
+  const fields = (product ? labSpecFields(catalog, product, line) : [])
+    .map((f) => (f.config.is_subproduct ? {
+      ...f,
+      options: f.options.map((o) => ({ ...o, label: product?.subproducts.find((s) => s.option_code === o.code)?.name ?? o.label })),
+    } : f))
+    .sort((a, b) => Number(b.config.is_subproduct) - Number(a.config.is_subproduct));
 
   const path = `items.${index}` as const;
 
@@ -104,7 +110,7 @@ export function LabRequestItemEditor({
     setSpecs(item.specifications as LabSpecifications, next);
   };
 
-  const automaticDue = requiredDate || (product ? labStandardDueDate(product, receivedAt) : null);
+  const automaticDue = requiredDate || (product ? labStandardDueDate(product, item.specifications as LabSpecifications, receivedAt) : null);
   const title = product?.name ?? (item.product_name || t('noProduct'));
 
   return (
@@ -310,9 +316,9 @@ function SpecControl({
   const selected = Array.isArray(value) ? value : value != null ? [String(value)] : [];
 
   return (
-    <div data-lab-field={`spec:${attribute.label}`} className="space-y-1.5">
+    <div data-lab-field={`spec:${attribute.label}`} className={cn('space-y-1.5', config.is_subproduct && 'col-span-full')}>
       <Label htmlFor={id} id={`${id}-label`}>
-        {attribute.label}{attribute.unit && <span className="font-normal text-muted-foreground"> ({attribute.unit})</span>}
+        {config.is_subproduct && <>{t('subproduct')} · </>}{attribute.label}{attribute.unit && <span className="font-normal text-muted-foreground"> ({attribute.unit})</span>}
         {config.is_required && <LabRequiredMark missing={missing} />}
       </Label>
       {isChoice && (isMulti || options.length <= MAX_BUTTON_OPTIONS) && (

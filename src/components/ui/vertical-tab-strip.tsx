@@ -15,6 +15,8 @@ export interface VerticalTab {
   shortLabel?: string;
   /** If set, clicking this tab calls pushPanel instead of switching content */
   navigatesTo?: string;
+  /** Something in this tab needs fixing: marks it with a dot. */
+  hasError?: boolean;
 }
 
 interface VerticalTabStripProps {
@@ -117,11 +119,12 @@ export function VerticalTabStrip({ tabs, activeTabId, onTabClick, className }: V
                     {isActive && (
                       <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-t-full bg-primary" />
                     )}
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className={cn('h-4 w-4 shrink-0', tab.hasError && 'text-destructive')} />
                     <span className="text-xs font-medium">
                       <span className="sm:hidden">{tab.shortLabel ?? tab.label}</span>
                       <span className="hidden sm:inline">{tab.label}</span>
                     </span>
+                    {tab.hasError && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="text-xs font-medium">

@@ -1,5 +1,5 @@
 {
- "version": "51ce92c04eecdfa8",
+ "version": "231d68381beeea9c",
  "locale": "en",
  "journey": [
   {
@@ -2563,6 +2563,26 @@
      "id": "nav.group.System",
      "kind": "nav",
      "label": "System"
+    },
+    {
+     "id": "nav.lab-catalog.families",
+     "kind": "nav",
+     "label": "Families"
+    },
+    {
+     "id": "nav.lab-catalog.products",
+     "kind": "nav",
+     "label": "Products"
+    },
+    {
+     "id": "nav.lab-catalog.specifications",
+     "kind": "nav",
+     "label": "Specifications"
+    },
+    {
+     "id": "nav.lab-catalog.stages",
+     "kind": "nav",
+     "label": "Stages"
     },
     {
      "id": "nav.lab-orders",
@@ -8379,6 +8399,352 @@
    "useCases": [
     "config.templates.overview"
    ]
+  },
+  {
+   "elements": [
+    {
+     "description": "Creates the family with the name entered.",
+     "id": "lab-catalog.families.btn.add-family",
+     "kind": "btn",
+     "label": "Add family",
+     "source": "knowledge/screens/lab-catalog.families.json"
+    },
+    {
+     "id": "lab-catalog.families.btn.submit",
+     "kind": "btn",
+     "label": "Save",
+     "source": "src/components/lab-catalog/lab-families-list.tsx"
+    },
+    {
+     "description": "Each row has the name, how many products it groups and whether it is active. A changed name is saved with the check button; the switch saves as soon as it is used.",
+     "id": "lab-catalog.families.section.families",
+     "kind": "section",
+     "label": "Family list",
+     "source": "src/app/[locale]/lab-catalog/families/page.tsx"
+    }
+   ],
+   "id": "lab-catalog.families",
+   "inMenu": true,
+   "module": "Laboratory",
+   "permissions": [
+    "LAB_CATALOG_MANAGE"
+   ],
+   "purpose": "They group the products (occlusal splints, orthodontics…) to filter and find them when entering a request. They do not affect prices, times or specifications.",
+   "route": "/lab-catalog/families",
+   "status": "draft",
+   "summary": "Families that group Imagen Lab products.",
+   "tips": [
+    "A deactivated family hides all its products in new requests. Existing ones do not change.",
+    "They can also be added while entering a product, with “Manage families”."
+   ],
+   "title": "Families"
+  },
+  {
+   "elements": [
+    {
+     "description": "Creates the family with the name entered.",
+     "id": "lab-catalog.products.btn.add-family",
+     "kind": "btn",
+     "label": "Add family",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Adds an existing specification to the product. New ones are created in Laboratory → Specifications.",
+     "id": "lab-catalog.products.btn.add-specification",
+     "kind": "btn",
+     "label": "Add specification",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Saves the product and opens its detail. It applies to new requests.",
+     "id": "lab-catalog.products.btn.create-product",
+     "kind": "btn",
+     "label": "Create product",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Checks the step and moves to the next one. It saves nothing.",
+     "id": "lab-catalog.products.btn.next-step",
+     "kind": "btn",
+     "label": "Next",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Saves the whole product. It applies to new requests.",
+     "id": "lab-catalog.products.btn.save-product",
+     "kind": "btn",
+     "label": "Save product",
+     "source": "src/components/lab-catalog/lab-product-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.products.btn.submit",
+     "kind": "btn",
+     "label": "Save",
+     "source": "src/components/lab-catalog/lab-product-editor.tsx"
+    },
+    {
+     "description": "Each option of what is chosen becomes a subproduct. With “No subproducts” the product is made in a single way.",
+     "id": "lab-catalog.products.field.subproducts-by",
+     "kind": "field",
+     "label": "How do they differ?",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Keeps the products of one family.",
+     "id": "lab-catalog.products.filter.family",
+     "kind": "filter",
+     "label": "Family",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "description": "Products with no stages checked yet; the number tells how many.",
+     "id": "lab-catalog.products.filter.no-stages",
+     "kind": "filter",
+     "label": "No stages",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "description": "Products without a turnaround: their requests get no due date unless one is entered.",
+     "id": "lab-catalog.products.filter.no-turnaround",
+     "kind": "filter",
+     "label": "No turnaround",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "id": "lab-catalog.products.filter.search",
+     "kind": "filter",
+     "label": "Search product…",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "description": "How the product looks in the catalog: family, master product, subproducts and specifications. It updates while editing.",
+     "id": "lab-catalog.products.section.levels",
+     "kind": "section",
+     "label": "The four levels",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Master product detail, in tabs. “Save” saves all of them.",
+     "id": "lab-catalog.products.section.product",
+     "kind": "section",
+     "label": "Product",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Stages and substages the product goes through and how long each one takes per work. Empty = not set.",
+     "id": "lab-catalog.products.section.product-stages",
+     "kind": "section",
+     "label": "Stages and standard time",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Whether the product takes teeth and which files are requested.",
+     "id": "lab-catalog.products.section.requirements",
+     "kind": "section",
+     "label": "Teeth and files",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "What is chosen in each request, in order. For each one: which options it allows and whether it is required.",
+     "id": "lab-catalog.products.section.specifications",
+     "kind": "section",
+     "label": "Request specifications",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "How the subproducts differ (for example, Jaw), which ones are offered, their name and what changes from the product: specifications (own options, required or not asked), times per stage and turnaround.",
+     "id": "lab-catalog.products.section.subproducts",
+     "kind": "section",
+     "label": "Subproducts",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Time used to work out the due date when the request has none, in calendar or business days.",
+     "id": "lab-catalog.products.section.turnaround",
+     "kind": "section",
+     "label": "Turnaround",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Creates a product in six steps: details, subproducts, specifications, stages and turnaround, teeth and files, and review. You can go back to the steps already seen.",
+     "id": "lab-catalog.products.section.wizard",
+     "kind": "section",
+     "label": "Step-by-step creation",
+     "source": "src/components/lab-catalog/lab-product-wizard.tsx"
+    },
+    {
+     "description": "Levels, name, family, description and whether it is active.",
+     "id": "lab-catalog.products.tab.data",
+     "kind": "tab",
+     "label": "Details",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Whether it takes teeth and which files are requested.",
+     "id": "lab-catalog.products.tab.requirements",
+     "kind": "tab",
+     "label": "Teeth and files",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "What is asked in each request for this product.",
+     "id": "lab-catalog.products.tab.specifications",
+     "kind": "tab",
+     "label": "Specifications",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Stages it goes through, how long each one takes and the turnaround.",
+     "id": "lab-catalog.products.tab.stages",
+     "kind": "tab",
+     "label": "Stages and turnaround",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Which ones are offered and how they differ from the product.",
+     "id": "lab-catalog.products.tab.subproducts",
+     "kind": "tab",
+     "label": "Subproducts",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    }
+   ],
+   "id": "lab-catalog.products",
+   "inMenu": true,
+   "module": "Laboratory",
+   "permissions": [
+    "LAB_CATALOG_MANAGE"
+   ],
+   "purpose": "Defines what the lab makes: family, master product and subproduct, with what is asked in each request and how long each stage takes. It is what you choose from when entering a request.",
+   "route": "/lab-catalog/products",
+   "status": "draft",
+   "summary": "Imagen Lab products, with their subproducts, specifications, stages and times.",
+   "tips": [
+    "The subproduct (“upper DOE”) is entered in its product and inherits everything from it: only what changes is recorded, for example other thicknesses for the lower one or more printing hours for the bimaxillary one. Thickness or cut are chosen in each request and are not saved as a product.",
+    "The turnaround and the sum of the stages are different data: the turnaround is what is promised.",
+    "Nothing is deleted: it is deactivated. Requests already entered keep what they had."
+   ],
+   "title": "Products"
+  },
+  {
+   "elements": [
+    {
+     "description": "Adds a value, for example a new thickness.",
+     "id": "lab-catalog.specifications.btn.add-option",
+     "kind": "btn",
+     "label": "Add option",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "description": "Saves the specification for every product that uses it.",
+     "id": "lab-catalog.specifications.btn.save-attribute",
+     "kind": "btn",
+     "label": "Save specification",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.btn.submit",
+     "kind": "btn",
+     "label": "Save",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.field.input_type",
+     "kind": "field",
+     "label": "Type",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.field.is_active",
+     "kind": "field",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.field.label",
+     "kind": "field",
+     "label": "Specification",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.field.unit",
+     "kind": "field",
+     "label": "Unit",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.filter.search",
+     "kind": "filter",
+     "label": "Search specification…",
+     "source": "src/app/[locale]/lab-catalog/specifications/page.tsx"
+    },
+    {
+     "description": "Specification editor: name, type, unit and options.",
+     "id": "lab-catalog.specifications.section.attribute",
+     "kind": "section",
+     "label": "Specification",
+     "source": "knowledge/screens/lab-catalog.specifications.json"
+    },
+    {
+     "description": "The values that can be chosen, in display order. They are deactivated, not deleted.",
+     "id": "lab-catalog.specifications.section.options",
+     "kind": "section",
+     "label": "Options",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    }
+   ],
+   "id": "lab-catalog.specifications",
+   "inMenu": true,
+   "module": "Laboratory",
+   "permissions": [
+    "LAB_CATALOG_MANAGE"
+   ],
+   "purpose": "They are the data chosen in each request. They are entered once and shared by every product; each product sets which ones it asks for and which options it allows.",
+   "route": "/lab-catalog/specifications",
+   "status": "draft",
+   "summary": "Specifications asked in requests (jaw, thickness, cut…) and their options.",
+   "tips": [
+    "To add a new thickness: Menu → Laboratory → Specifications → Thickness → “Add option”. It becomes available in products that allow all options; in the others it has to be checked. A new jaw option must also be turned on as a subproduct in each product.",
+    "Nothing is deleted: it is deactivated. Requests already entered keep what they had."
+   ],
+   "title": "Specifications"
+  },
+  {
+   "elements": [
+    {
+     "description": "Adds a stage at the end of the list.",
+     "id": "lab-catalog.stages.btn.add-stage",
+     "kind": "btn",
+     "label": "Add stage",
+     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+    },
+    {
+     "description": "Saves names, order and which stages are active, all together.",
+     "id": "lab-catalog.stages.btn.save-stages",
+     "kind": "btn",
+     "label": "Save stages",
+     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+    },
+    {
+     "description": "The stages in the order a work goes through them, with their substages.",
+     "id": "lab-catalog.stages.section.stages",
+     "kind": "section",
+     "label": "Workshop stages",
+     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+    }
+   ],
+   "id": "lab-catalog.stages",
+   "inMenu": true,
+   "module": "Laboratory",
+   "permissions": [
+    "LAB_CATALOG_MANAGE"
+   ],
+   "purpose": "Defines the production route. How long each stage takes is entered in each product.",
+   "route": "/lab-catalog/stages",
+   "status": "draft",
+   "summary": "Stages and substages a work goes through in the workshop, in order.",
+   "tips": [
+    "They are different from “Lab stages” (Configuration), which track works the clinic sends to external labs."
+   ],
+   "title": "Stages"
   },
   {
    "elements": [

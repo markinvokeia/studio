@@ -1,0 +1,100 @@
+{
+  "id": "lab-catalog.products",
+  "summary": "Imagen Lab products, with their subproducts, specifications, stages and times.",
+  "purpose": "Defines what the lab makes: family, master product and subproduct, with what is asked in each request and how long each stage takes. It is what you choose from when entering a request.",
+  "tips": [
+    "The subproduct (“upper DOE”) is entered in its product and inherits everything from it: only what changes is recorded, for example other thicknesses for the lower one or more printing hours for the bimaxillary one. Thickness or cut are chosen in each request and are not saved as a product.",
+    "The turnaround and the sum of the stages are different data: the turnaround is what is promised.",
+    "Nothing is deleted: it is deactivated. Requests already entered keep what they had."
+  ],
+  "elements": {
+    "lab-catalog.products.section.product": {
+      "label": "Product",
+      "description": "Master product detail, in tabs. “Save” saves all of them."
+    },
+    "lab-catalog.products.section.levels": {
+      "label": "The four levels",
+      "description": "How the product looks in the catalog: family, master product, subproducts and specifications. It updates while editing."
+    },
+    "lab-catalog.products.section.specifications": {
+      "label": "Request specifications",
+      "description": "What is chosen in each request, in order. For each one: which options it allows and whether it is required."
+    },
+    "lab-catalog.products.btn.add-specification": {
+      "label": "Add specification",
+      "description": "Adds an existing specification to the product. New ones are created in Laboratory → Specifications."
+    },
+    "lab-catalog.products.section.product-stages": {
+      "label": "Stages and standard time",
+      "description": "Stages and substages the product goes through and how long each one takes per work. Empty = not set."
+    },
+    "lab-catalog.products.section.turnaround": {
+      "label": "Turnaround",
+      "description": "Time used to work out the due date when the request has none, in calendar or business days."
+    },
+    "lab-catalog.products.section.subproducts": {
+      "label": "Subproducts",
+      "description": "How the subproducts differ (for example, Jaw), which ones are offered, their name and what changes from the product: specifications (own options, required or not asked), times per stage and turnaround."
+    },
+    "lab-catalog.products.section.requirements": {
+      "label": "Teeth and files",
+      "description": "Whether the product takes teeth and which files are requested."
+    },
+    "lab-catalog.products.btn.save-product": {
+      "label": "Save product",
+      "description": "Saves the whole product. It applies to new requests."
+    },
+    "lab-catalog.products.filter.family": {
+      "label": "Family",
+      "description": "Keeps the products of one family."
+    },
+    "lab-catalog.products.filter.no-stages": {
+      "label": "No stages",
+      "description": "Products with no stages checked yet; the number tells how many."
+    },
+    "lab-catalog.products.filter.no-turnaround": {
+      "label": "No turnaround",
+      "description": "Products without a turnaround: their requests get no due date unless one is entered."
+    },
+    "lab-catalog.products.btn.add-family": {
+      "label": "Add family",
+      "description": "Creates the family with the name entered."
+    },
+    "lab-catalog.products.tab.data": {
+      "label": "Details",
+      "description": "Levels, name, family, description and whether it is active."
+    },
+    "lab-catalog.products.tab.specifications": {
+      "label": "Specifications",
+      "description": "What is asked in each request for this product."
+    },
+    "lab-catalog.products.tab.stages": {
+      "label": "Stages and turnaround",
+      "description": "Stages it goes through, how long each one takes and the turnaround."
+    },
+    "lab-catalog.products.tab.subproducts": {
+      "label": "Subproducts",
+      "description": "Which ones are offered and how they differ from the product."
+    },
+    "lab-catalog.products.tab.requirements": {
+      "label": "Teeth and files",
+      "description": "Whether it takes teeth and which files are requested."
+    },
+    "lab-catalog.products.section.wizard": {
+      "label": "Step-by-step creation",
+      "description": "Creates a product in six steps: details, subproducts, specifications, stages and turnaround, teeth and files, and review. You can go back to the steps already seen."
+    },
+    "lab-catalog.products.btn.next-step": {
+      "label": "Next",
+      "description": "Checks the step and moves to the next one. It saves nothing."
+    },
+    "lab-catalog.products.btn.create-product": {
+      "label": "Create product",
+      "description": "Saves the product and opens its detail. It applies to new requests."
+    },
+    "lab-catalog.products.field.subproducts-by": {
+      "label": "How do they differ?",
+      "description": "Each option of what is chosen becomes a subproduct. With “No subproducts” the product is made in a single way."
+    }
+  }
+}

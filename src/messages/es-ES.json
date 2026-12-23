@@ -465,6 +465,10 @@
     "Laboratory": "Laboratorio",
     "LabRequests": "Solicitudes",
     "LabWorkOrders": "Órdenes de trabajo",
+    "LabFamilies": "Familias",
+    "LabProducts": "Productos",
+    "LabSpecifications": "Especificaciones",
+    "LabProductionStages": "Etapas",
     "StudyOrders": "Órdenes de Estudio",
     "MyStudyOrders": "Mis Órdenes",
     "ClinicStudyOrders": "Órdenes",
@@ -15734,6 +15738,7 @@
       "lab": "Lab"
     },
     "item": {
+      "subproduct": "Subproducto",
       "noProduct": "Trabajo nuevo",
       "product": "Producto",
       "productPick": "Elegir producto",
@@ -16079,6 +16084,231 @@
       "doctor": "Odontólogo: {name}"
     }
   },
+  "LabCatalogPage": {
+    "products": {
+      "title": "Productos",
+      "description": "Qué fabrica el laboratorio: subproductos, especificaciones, etapas y tiempos."
+    },
+    "specifications": {
+      "title": "Especificaciones",
+      "description": "Lo que se pide en cada pedido (maxilar, grosor, corte…) y sus opciones. Valen para todos los productos."
+    },
+    "inactive": "Desactivado",
+    "close": "Cerrar",
+    "save": "Guardar",
+    "retry": "Reintentar",
+    "loadCurrent": "Cargar la versión actual",
+    "moveUp": "Subir {name}",
+    "moveDown": "Bajar {name}",
+    "activeNamed": "{name}: activo",
+    "stagesNone": "Sin etapas",
+    "stagesUndefined": "{count, plural, one {# etapa sin tiempo} other {# etapas sin tiempo}}",
+    "noTurnaround": "Sin plazo",
+    "turnaroundBusiness": "{duration} hábiles",
+    "allFamilies": "Todas las familias",
+    "searchProducts": "Buscar producto…",
+    "searchAttributes": "Buscar especificación…",
+    "levels": {
+      "family": "Familia",
+      "product": "Producto maestro",
+      "subproducts": "Subproductos",
+      "specifications": "Especificaciones"
+    },
+    "columns": {
+      "stages": "Tiempo por etapas",
+      "turnaround": "Plazo de entrega",
+      "products": "Productos que la usan"
+    },
+    "status": {
+      "active": "Activos",
+      "inactive": "Desactivados"
+    },
+    "discard": {
+      "title": "¿Descartar los cambios?",
+      "description": "Hay cambios sin guardar. Si sigues, se pierden.",
+      "cancel": "Seguir editando",
+      "confirm": "Descartar"
+    },
+    "duration": {
+      "undefined": "Sin definir",
+      "inherited": "Igual: {value}",
+      "unitOf": "{label}: unidad",
+      "short": {
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "days": "{count, plural, one {# día} other {# días}}"
+      },
+      "unit": {
+        "minutes": "minutos",
+        "hours": "horas",
+        "days": "días"
+      }
+    },
+    "product": {
+      "new": "Nuevo producto",
+      "newTitle": "Producto nuevo",
+      "newName": "Producto",
+      "saved": "Producto guardado",
+      "created": "Producto creado",
+      "noSubproducts": "No tiene",
+      "manageFamilies": "Administrar familias",
+      "teeth": "Piezas dentales",
+      "files": "Archivos",
+      "noFiles": "No se piden",
+      "tabs": {
+        "data": "Datos",
+        "specifications": "Especificaciones",
+        "stages": "Etapas y plazo",
+        "subproducts": "Subproductos",
+        "requirements": "Piezas y archivos"
+      },
+      "wizard": {
+        "steps": "Pasos para crear el producto",
+        "progress": "Paso {current} de {total}",
+        "review": "Revisar",
+        "reviewHint": "Así queda el producto. Puedes volver a cualquier paso para corregirlo; después de crearlo también se puede editar.",
+        "cancel": "Cancelar",
+        "back": "Atrás",
+        "next": "Siguiente",
+        "create": "Crear producto"
+      },
+      "sectionData": "Datos",
+      "name": "Nombre",
+      "familyPick": "Elige la familia",
+      "description": "Descripción",
+      "active": "Activo",
+      "activeHint": "Desactivado no se puede pedir. Las solicitudes que ya lo tienen lo conservan.",
+      "sectionSpecs": "Especificaciones del pedido",
+      "specsHint": "Lo que se elige en cada pedido: grosor, corte, tipo de oclusión… Dicen cómo se fabrica y no se guardan como producto.",
+      "noSpecs": "Este producto no pide especificaciones.",
+      "addSpec": "Añadir especificación",
+      "removeSpec": "Quitar {name}",
+      "hasRules": "Solo se pide, o cambia sus opciones, según otra especificación. Esa regla se conserva al guardar.",
+      "allowedOptions": "Opciones que admite",
+      "required": "Obligatoria",
+      "helpText": "Aclaración para quien carga el pedido (opcional)",
+      "sectionStages": "Etapas y tiempo estándar",
+      "stagesHint": "Marca las etapas por las que pasa y cuánto dura cada una, de principio a fin y por trabajo. Sin tiempo queda «Sin definir». El de una subetapa ya está incluido en el de su etapa.",
+      "stageTime": "Tiempo de {name}",
+      "stagesTotal": "Suma de las etapas:",
+      "sectionTurnaround": "Plazo de entrega",
+      "turnaroundHint": "Es lo que se promete al odontólogo y calcula la fecha de entrega cuando el pedido no trae una. No es la suma de las etapas. Un día son 24 horas.",
+      "businessHours": "Contar solo días hábiles",
+      "businessHoursHint": "De lunes a viernes.",
+      "sectionRequirements": "Piezas y archivos",
+      "allowsTeeth": "Lleva piezas dentarias",
+      "teethRequired": "Las piezas son obligatorias",
+      "fileNeed": {
+        "no": "No se pide",
+        "optional": "Opcional",
+        "required": "Obligatorio"
+      },
+      "validation": {
+        "name": "Escribe el nombre",
+        "nameLong": "El nombre es demasiado largo",
+        "family": "Elige la familia",
+        "duration": "Escribe un tiempo mayor que cero, o déjalo vacío",
+        "turnaround": "El plazo va en horas enteras",
+        "options": "Deja al menos una opción",
+        "substage": "No puede durar más que su etapa",
+        "subproducts": "Activa al menos un subproducto",
+        "nameRepeated": "Ya hay otro con ese nombre",
+        "stageShort": "No puede durar menos que sus subetapas"
+      },
+      "noOtherSpecs": "No pide nada más"
+    },
+    "subproduct": {
+      "title": "Subproductos",
+      "hint": "Las variantes en que se fabrica el producto, como superior e inferior.",
+      "differBy": "¿En qué se diferencian?",
+      "none": "No tiene subproductos",
+      "differByHint": "Cada opción es un subproducto. En el pedido se elige uno.",
+      "noneHint": "Se fabrica de una sola forma. Si tiene variantes, elige qué las distingue; por ejemplo, Maxilar.",
+      "backToSpecs": "{name} ha pasado a Especificaciones: se sigue preguntando en cada pedido. Si no hace falta, quítala ahí.",
+      "required": "Obligatorio elegir uno en el pedido",
+      "helpText": "Aclaración para quien introduce el pedido (opcional)",
+      "listHint": "Activa los que se ofrecen. Heredan las especificaciones, las etapas, los tiempos y el plazo del producto; introduce solo lo que cambia.",
+      "listHintNew": "Activa los que se ofrecen. Todos llevan lo que introduzcas en Especificaciones y en Etapas y plazo; después puedes volver aquí para indicar qué cambia en alguno.",
+      "nameOf": "Nombre del subproducto {option}",
+      "off": "No se ofrece",
+      "sameAsProduct": "Igual que el producto",
+      "changes": "{count, plural, one {# diferencia con el producto} other {# diferencias con el producto}}",
+      "ownHint": "Carga solo lo que cambia: lo demás es igual que en el producto.",
+      "times": "Tiempos y plazo",
+      "spec": {
+        "same": "Igual que el producto",
+        "own": "Propia",
+        "hidden": "No se pide"
+      },
+      "turnaround": "Plazo de entrega"
+    },
+    "attribute": {
+      "new": "Nueva especificación",
+      "newTitle": "Especificación nueva",
+      "saved": "Especificación guardada",
+      "created": "Especificación creada",
+      "name": "Especificación",
+      "type": "Tipo",
+      "typeFixed": "El tipo no se puede cambiar: ya puede haber pedidos con este dato.",
+      "types": {
+        "select": "Opción única",
+        "multiselect": "Varias opciones",
+        "number": "Número",
+        "text": "Texto",
+        "date": "Fecha"
+      },
+      "unit": "Unidad",
+      "unitPlaceholder": "mm",
+      "min_value": "Mínimo",
+      "max_value": "Máximo",
+      "active": "Activa",
+      "activeHint": "Desactivada no se pide en ningún producto.",
+      "options": "Opciones",
+      "optionsHint": "El cambio vale para todos los productos que la usan. Una opción guardada no se borra: se desactiva y los pedidos que la tienen la conservan.",
+      "optionN": "Opción {n}",
+      "removeOption": "Quitar {name}",
+      "addOption": "Añadir opción",
+      "usedBy": "{count, plural, one {La usa # producto: {names}.} other {La usan # productos: {names}.}}",
+      "unused": "Todavía no la usa ningún producto.",
+      "validation": {
+        "name": "Escribe el nombre",
+        "nameLong": "El nombre es demasiado largo",
+        "unit": "La unidad admite hasta 10 caracteres",
+        "number": "Escribe un número",
+        "range": "El máximo tiene que ser mayor que el mínimo",
+        "option": "Escribe la opción",
+        "options": "Deja al menos una opción activa"
+      }
+    },
+    "stages": {
+      "title": "Etapas del taller",
+      "hint": "Son las etapas del taller, en el orden en que pasa un trabajo. Cuáles lleva cada producto y cuánto duran se define en el producto.",
+      "name": "Nombre de la etapa",
+      "newName": "Etapa nueva",
+      "namePlaceholder": "Nombre",
+      "usedBy": "{count, plural, =0 {Sin productos} one {# producto} other {# productos}}",
+      "add": "Añadir etapa",
+      "addSubstage": "Añadir subetapa",
+      "remove": "Quitar {name}",
+      "discard": "Descartar",
+      "saved": "Etapas guardadas",
+      "empty": "Todavía no hay etapas.",
+      "issues": {
+        "emptyName": "Hay una etapa sin nombre.",
+        "duplicateName": "Hay dos etapas con el mismo nombre."
+      }
+    },
+    "families": {
+      "title": "Familias",
+      "hint": "Agrupan los productos. Una familia desactivada oculta todos sus productos al cargar un pedido.",
+      "name": "Nombre de la familia",
+      "products": "{count, plural, =0 {Sin productos} one {# producto} other {# productos}}",
+      "newPlaceholder": "Nueva familia",
+      "add": "Añadir",
+      "saved": "Familia guardada"
+    }
+  },
+
   "LabWorkOrdersPage": {
     "title": "Órdenes de trabajo",
     "description": "Trabajos asignados a producción en Imagen Lab.",
@@ -16198,6 +16428,16 @@
     "LAB_REQUEST_RESPONSIBLE_INVALID": "El responsable elegido para {product} ya no está disponible. Elige otro.",
     "LAB_REQUEST_RESPONSIBLE_REQUIRED": "Elige el responsable de {product}.",
     "LAB_SERVER_ERROR": "No se ha podido completar la operación. Inténtalo de nuevo.",
+    "LAB_CATALOG_NOT_FOUND": "Ya no existe en el catálogo.",
+    "LAB_CATALOG_CONFLICT": "Otra persona ha modificado el catálogo mientras lo editabas.",
+    "LAB_CATALOG_INVALID_DATA": "Hay un dato que no es válido. Revísalo y vuelve a guardar.",
+    "LAB_CATALOG_NAME_REQUIRED": "Escribe el nombre.",
+    "LAB_CATALOG_DUPLICATE_NAME": "Ya existe «{name}». Puede estar desactivado.",
+    "LAB_CATALOG_NO_OPTIONS": "«{attribute}» se queda sin opciones para elegir en algún producto.",
+    "LAB_CATALOG_ATTRIBUTE_IN_RULE": "«{attribute}» no se puede quitar ni desactivar: de ella dependen otras especificaciones o el artículo que se factura.",
+    "LAB_CATALOG_SUBPRODUCT_INVALID": "El subproducto tiene que salir de una sola especificación de opción única.",
+    "LAB_CATALOG_STAGE_PARENT": "La subetapa «{stage}» necesita que el producto lleve también su etapa.",
+    "LAB_CATALOG_SUBSTAGE_TOO_LONG": "La subetapa «{stage}» no puede durar más que su etapa.",
     "LAB_WORK_ORDER_NOT_FOUND": "La orden de trabajo no existe.",
     "STUDY_ORDER_BOOKING_FAILED": "No se ha podido reservar: el enlace ha caducado o ya se ha usado, o el horario elegido no está disponible.",
     "STUDY_ORDER_BOOKING_LINK_INVALID": "El enlace no es válido o ha caducado.",

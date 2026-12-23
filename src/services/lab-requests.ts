@@ -1,15 +1,15 @@
 import { API_ROUTES } from '@/constants/routes';
 import type {
-  LabArticleOption, LabArticleProposal, LabCatalog, LabCustomerSegment, LabRequestArticle, LabRequestAttachment, LabRequestDetail, LabRequestFilters,
-  LabRequestItem, LabRequestMissing, LabRequestSavePayload, LabRequestSearchResult, LabRequestStatus, LabSpecifications,
-  LabStudyOrderReferral, LabWorkOrder, LabWorkOrderDetail, LabWorkOrderFilters, LabWorkOrderResponsible,
+  LabArticleOption, LabArticleProposal, LabAttributeSavePayload, LabCatalog, LabCustomerSegment, LabFamilySavePayload, LabProductSavePayload,
+  LabRequestArticle, LabRequestAttachment, LabRequestDetail, LabRequestFilters, LabRequestItem, LabRequestMissing, LabRequestSavePayload, LabRequestSearchResult, LabRequestStatus, LabSpecifications,
+  LabStagesSavePayload, LabStudyOrderReferral, LabWorkOrder, LabWorkOrderDetail, LabWorkOrderFilters, LabWorkOrderResponsible,
   LabWorkOrderSearchResult,
 } from '@/lib/types';
 import { api, type ApiRequestOptions } from '@/services/api';
 
 /**
  * Imagen Lab: solicitudes de pedido (flujo n8n "Lab Requests", script 196) y catálogo de
- * productos (flujo "Lab Catalog", script 194). Los dos responden { code, message, data }; los
+ * productos (flujo "Lab Catalog", scripts 194 y 209). Los dos responden { code, message, data }; los
  * errores traen `error_code` y la capa de API ya los traduce.
  */
 
@@ -101,13 +101,40 @@ function toDetail(raw: any): LabRequestDetail {
   };
 }
 
-export async function fetchLabCatalog(options?: ApiRequestOptions): Promise<LabCatalog> {
-  const data = dataOf(await api.get(API_ROUTES.LAB_CATALOG.TREE, undefined, undefined, options));
+function toCatalog(data: any): LabCatalog {
   return {
-    families: list(data?.families).filter((f) => list(f.products).length > 0),
+    families: list(data?.families).map((f) => ({
+      ...f,
+      products: list(f.products).map((p) => ({ ...p, attributes: list(p.attributes), stages: list(p.stages), subproducts: list(p.subproducts) })),
+    })),
     attributes: list(data?.attributes),
     agreements: list(data?.agreements),
+    production_stages: list(data?.production_stages),
   };
+}
+
+/** Lo que se puede pedir: sólo lo activo. */
+export async function fetchLabCatalog(options?: ApiRequestOptions): Promise<LabCatalog> {
+  const catalog = toCatalog(dataOf(await api.get(API_ROUTES.LAB_CATALOG.TREE, undefined, undefined, options)));
+  return { ...catalog, families: catalog.families.filter((f) => f.products.length > 0) };
+}
+
+/** Todo el catálogo, también lo desactivado, para administrarlo (LAB_CATALOG_MANAGE). */
+export async function fetchLabCatalogAdmin(options?: ApiRequestOptions): Promise<LabCatalog> {
+  return toCatalog(dataOf(await api.get(API_ROUTES.LAB_CATALOG.TREE, { include_inactive: 'true' }, undefined, options)));
+}
+
+interface LabCatalogEntities {
+  family: LabFamilySavePayload;
+  product: LabProductSavePayload;
+  attribute: LabAttributeSavePayload;
+  stages: LabStagesSavePayload;
+}
+
+/** Guarda una parte del catálogo; devuelve el id (null en `stages`, que se guardan todas juntas). */
+export async function saveLabCatalog<E extends keyof LabCatalogEntities>(entity: E, data: LabCatalogEntities[E], options?: ApiRequestOptions): Promise<number | null> {
+  const saved = dataOf(await api.post(API_ROUTES.LAB_CATALOG.SAVE, { entity, data }, undefined, undefined, options));
+  return saved?.id != null ? Number(saved.id) : null;
 }
 
 /** Línea con la forma que usan las reglas del catálogo. */

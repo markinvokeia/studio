@@ -1,0 +1,20 @@
+{
+  "id": "lab-catalog.families",
+  "status": "draft",
+  "summary": "Familias que agrupan los productos de Imagen Lab.",
+  "purpose": "Agrupan los productos (Placas oclusales, Ortodoncia…) para filtrarlos y encontrarlos al cargar un pedido. No influyen en precios, tiempos ni especificaciones.",
+  "tips": [
+    "Una familia desactivada oculta todos sus productos en los pedidos nuevos. Los ya cargados no cambian.",
+    "También se pueden agregar mientras se carga un producto, con «Administrar familias»."
+  ],
+  "elements": {
+    "lab-catalog.families.section.families": {
+      "label": "Lista de familias",
+      "description": "Cada fila tiene el nombre, cuántos productos agrupa y si está activa. Un nombre cambiado se guarda con el tilde; el interruptor se guarda al tocarlo."
+    },
+    "lab-catalog.families.btn.add-family": {
+      "label": "Agregar familia",
+      "description": "Crea la familia con el nombre escrito."
+    }
+  }
+}

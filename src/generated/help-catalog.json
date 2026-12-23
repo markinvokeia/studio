@@ -1,5 +1,5 @@
 {
- "version": "36f2b7a1487eb428",
+ "version": "2f16bf64de2873c4",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -2595,6 +2595,30 @@
      "id": "nav.group.System",
      "kind": "nav",
      "label": "Sistema"
+    },
+    {
+     "description": "/lab-catalog/families",
+     "id": "nav.lab-catalog.families",
+     "kind": "nav",
+     "label": "Familias"
+    },
+    {
+     "description": "/lab-catalog/products",
+     "id": "nav.lab-catalog.products",
+     "kind": "nav",
+     "label": "Productos"
+    },
+    {
+     "description": "/lab-catalog/specifications",
+     "id": "nav.lab-catalog.specifications",
+     "kind": "nav",
+     "label": "Especificaciones"
+    },
+    {
+     "description": "/lab-catalog/stages",
+     "id": "nav.lab-catalog.stages",
+     "kind": "nav",
+     "label": "Etapas"
     },
     {
      "description": "/lab-orders",
@@ -8472,6 +8496,352 @@
    "useCases": [
     "config.templates.overview"
    ]
+  },
+  {
+   "elements": [
+    {
+     "description": "Crea la familia con el nombre escrito.",
+     "id": "lab-catalog.families.btn.add-family",
+     "kind": "btn",
+     "label": "Agregar familia",
+     "source": "knowledge/screens/lab-catalog.families.json"
+    },
+    {
+     "id": "lab-catalog.families.btn.submit",
+     "kind": "btn",
+     "label": "Guardar",
+     "source": "src/components/lab-catalog/lab-families-list.tsx"
+    },
+    {
+     "description": "Cada fila tiene el nombre, cuántos productos agrupa y si está activa. Un nombre cambiado se guarda con el tilde; el interruptor se guarda al tocarlo.",
+     "id": "lab-catalog.families.section.families",
+     "kind": "section",
+     "label": "Lista de familias",
+     "source": "src/app/[locale]/lab-catalog/families/page.tsx"
+    }
+   ],
+   "id": "lab-catalog.families",
+   "inMenu": true,
+   "module": "Laboratorio",
+   "permissions": [
+    "LAB_CATALOG_MANAGE"
+   ],
+   "purpose": "Agrupan los productos (Placas oclusales, Ortodoncia…) para filtrarlos y encontrarlos al cargar un pedido. No influyen en precios, tiempos ni especificaciones.",
+   "route": "/lab-catalog/families",
+   "status": "draft",
+   "summary": "Familias que agrupan los productos de Imagen Lab.",
+   "tips": [
+    "Una familia desactivada oculta todos sus productos en los pedidos nuevos. Los ya cargados no cambian.",
+    "También se pueden agregar mientras se carga un producto, con «Administrar familias»."
+   ],
+   "title": "Familias"
+  },
+  {
+   "elements": [
+    {
+     "description": "Crea la familia con el nombre escrito.",
+     "id": "lab-catalog.products.btn.add-family",
+     "kind": "btn",
+     "label": "Agregar familia",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Suma al producto una especificación que ya existe. Las nuevas se crean en Laboratorio → Especificaciones.",
+     "id": "lab-catalog.products.btn.add-specification",
+     "kind": "btn",
+     "label": "Agregar especificación",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Guarda el producto y abre su detalle. Vale para los pedidos nuevos.",
+     "id": "lab-catalog.products.btn.create-product",
+     "kind": "btn",
+     "label": "Crear producto",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Revisa el paso y pasa al que sigue. No guarda nada.",
+     "id": "lab-catalog.products.btn.next-step",
+     "kind": "btn",
+     "label": "Siguiente",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Guarda todo el producto. Vale para los pedidos nuevos.",
+     "id": "lab-catalog.products.btn.save-product",
+     "kind": "btn",
+     "label": "Guardar producto",
+     "source": "src/components/lab-catalog/lab-product-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.products.btn.submit",
+     "kind": "btn",
+     "label": "Guardar",
+     "source": "src/components/lab-catalog/lab-product-editor.tsx"
+    },
+    {
+     "description": "De cada opción de lo que se elija sale un subproducto. Con «No tiene subproductos» el producto se fabrica de una sola forma.",
+     "id": "lab-catalog.products.field.subproducts-by",
+     "kind": "field",
+     "label": "¿En qué se diferencian?",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Deja los productos de una familia.",
+     "id": "lab-catalog.products.filter.family",
+     "kind": "filter",
+     "label": "Familia",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "description": "Productos que todavía no tienen etapas marcadas; el número dice cuántos.",
+     "id": "lab-catalog.products.filter.no-stages",
+     "kind": "filter",
+     "label": "Sin etapas",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "description": "Productos sin plazo de entrega: sus pedidos quedan sin fecha si no se carga una.",
+     "id": "lab-catalog.products.filter.no-turnaround",
+     "kind": "filter",
+     "label": "Sin plazo",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "id": "lab-catalog.products.filter.search",
+     "kind": "filter",
+     "label": "Buscar producto…",
+     "source": "src/app/[locale]/lab-catalog/products/page.tsx"
+    },
+    {
+     "description": "Cómo queda el producto en el catálogo: familia, producto maestro, subproductos y especificaciones. Cambia mientras se edita.",
+     "id": "lab-catalog.products.section.levels",
+     "kind": "section",
+     "label": "Los cuatro niveles",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Detalle del producto maestro, en pestañas. «Guardar» guarda lo de todas.",
+     "id": "lab-catalog.products.section.product",
+     "kind": "section",
+     "label": "Producto",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Etapas y subetapas por las que pasa el producto y cuánto dura cada una por trabajo. Vacío = sin definir.",
+     "id": "lab-catalog.products.section.product-stages",
+     "kind": "section",
+     "label": "Etapas y tiempo estándar",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Si el producto lleva piezas dentarias y qué archivos se piden.",
+     "id": "lab-catalog.products.section.requirements",
+     "kind": "section",
+     "label": "Piezas y archivos",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Lo que se elige en cada pedido, en orden. En cada una: qué opciones admite y si es obligatoria.",
+     "id": "lab-catalog.products.section.specifications",
+     "kind": "section",
+     "label": "Especificaciones del pedido",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "En qué se diferencian los subproductos (por ejemplo, Maxilar), cuáles se ofrecen, su nombre y lo que cambia respecto del producto: especificaciones (opciones propias, obligatoria o no se pide), tiempos por etapa y plazo.",
+     "id": "lab-catalog.products.section.subproducts",
+     "kind": "section",
+     "label": "Subproductos",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Con cuánto tiempo se calcula la entrega cuando el pedido no trae fecha, en días corridos o hábiles.",
+     "id": "lab-catalog.products.section.turnaround",
+     "kind": "section",
+     "label": "Plazo de entrega",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Crea un producto en seis pasos: datos, subproductos, especificaciones, etapas y plazo, piezas y archivos, y revisar. Se puede volver a los pasos ya vistos.",
+     "id": "lab-catalog.products.section.wizard",
+     "kind": "section",
+     "label": "Alta por pasos",
+     "source": "src/components/lab-catalog/lab-product-wizard.tsx"
+    },
+    {
+     "description": "Niveles, nombre, familia, descripción y si está activo.",
+     "id": "lab-catalog.products.tab.data",
+     "kind": "tab",
+     "label": "Datos",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Si lleva piezas dentarias y qué archivos se piden.",
+     "id": "lab-catalog.products.tab.requirements",
+     "kind": "tab",
+     "label": "Piezas y archivos",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Lo que se pregunta en cada pedido de este producto.",
+     "id": "lab-catalog.products.tab.specifications",
+     "kind": "tab",
+     "label": "Especificaciones",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Etapas por las que pasa, cuánto dura cada una y el plazo de entrega.",
+     "id": "lab-catalog.products.tab.stages",
+     "kind": "tab",
+     "label": "Etapas y plazo",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    },
+    {
+     "description": "Cuáles se ofrecen y en qué se diferencian del producto.",
+     "id": "lab-catalog.products.tab.subproducts",
+     "kind": "tab",
+     "label": "Subproductos",
+     "source": "knowledge/screens/lab-catalog.products.json"
+    }
+   ],
+   "id": "lab-catalog.products",
+   "inMenu": true,
+   "module": "Laboratorio",
+   "permissions": [
+    "LAB_CATALOG_MANAGE"
+   ],
+   "purpose": "Define qué fabrica el laboratorio: familia, producto maestro y subproducto, con lo que se pregunta en cada pedido y cuánto lleva cada etapa. Es lo que se elige al cargar una solicitud.",
+   "route": "/lab-catalog/products",
+   "status": "draft",
+   "summary": "Productos de Imagen Lab, con sus subproductos, especificaciones, etapas y tiempos.",
+   "tips": [
+    "El subproducto («DOE superior») se carga en su producto y hereda todo de él: solo se anota lo que cambia, por ejemplo otros grosores en el inferior o más horas de impresión en el bimaxilar. El grosor o el corte se eligen en cada pedido y no se guardan como producto.",
+    "El plazo de entrega y la suma de las etapas son datos distintos: el plazo es lo que se promete.",
+    "Nada se borra: se desactiva. Los pedidos ya cargados conservan lo que tenían."
+   ],
+   "title": "Productos"
+  },
+  {
+   "elements": [
+    {
+     "description": "Suma un valor, por ejemplo un grosor nuevo.",
+     "id": "lab-catalog.specifications.btn.add-option",
+     "kind": "btn",
+     "label": "Agregar opción",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "description": "Guarda la especificación para todos los productos que la usan.",
+     "id": "lab-catalog.specifications.btn.save-attribute",
+     "kind": "btn",
+     "label": "Guardar especificación",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.btn.submit",
+     "kind": "btn",
+     "label": "Guardar",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.field.input_type",
+     "kind": "field",
+     "label": "Tipo",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.field.is_active",
+     "kind": "field",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.field.label",
+     "kind": "field",
+     "label": "Especificación",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.field.unit",
+     "kind": "field",
+     "label": "Unidad",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.specifications.filter.search",
+     "kind": "filter",
+     "label": "Buscar especificación…",
+     "source": "src/app/[locale]/lab-catalog/specifications/page.tsx"
+    },
+    {
+     "description": "Editor de una especificación: nombre, tipo, unidad y opciones.",
+     "id": "lab-catalog.specifications.section.attribute",
+     "kind": "section",
+     "label": "Especificación",
+     "source": "knowledge/screens/lab-catalog.specifications.json"
+    },
+    {
+     "description": "Los valores que se pueden elegir, en el orden en que aparecen. Se desactivan, no se borran.",
+     "id": "lab-catalog.specifications.section.options",
+     "kind": "section",
+     "label": "Opciones",
+     "source": "src/components/lab-catalog/lab-attribute-editor.tsx"
+    }
+   ],
+   "id": "lab-catalog.specifications",
+   "inMenu": true,
+   "module": "Laboratorio",
+   "permissions": [
+    "LAB_CATALOG_MANAGE"
+   ],
+   "purpose": "Son los datos que se eligen en cada pedido. Se cargan una vez y las comparten todos los productos; en cada producto se elige cuáles pide y qué opciones admite.",
+   "route": "/lab-catalog/specifications",
+   "status": "draft",
+   "summary": "Especificaciones que se piden en los pedidos (maxilar, grosor, corte…) y sus opciones.",
+   "tips": [
+    "Para sumar un grosor nuevo: Menú → Laboratorio → Especificaciones → Grosor → «Agregar opción». Queda disponible en los productos que admiten todas las opciones; en los demás hay que marcarlo. Una opción nueva del maxilar se activa además como subproducto en cada producto.",
+    "Nada se borra: se desactiva. Los pedidos ya cargados conservan lo que tenían."
+   ],
+   "title": "Especificaciones"
+  },
+  {
+   "elements": [
+    {
+     "description": "Suma una etapa al final de la lista.",
+     "id": "lab-catalog.stages.btn.add-stage",
+     "kind": "btn",
+     "label": "Agregar etapa",
+     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+    },
+    {
+     "description": "Guarda juntos los nombres, el orden y qué etapas están activas.",
+     "id": "lab-catalog.stages.btn.save-stages",
+     "kind": "btn",
+     "label": "Guardar etapas",
+     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+    },
+    {
+     "description": "Las etapas en el orden en que pasa un trabajo, con sus subetapas.",
+     "id": "lab-catalog.stages.section.stages",
+     "kind": "section",
+     "label": "Etapas del taller",
+     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+    }
+   ],
+   "id": "lab-catalog.stages",
+   "inMenu": true,
+   "module": "Laboratorio",
+   "permissions": [
+    "LAB_CATALOG_MANAGE"
+   ],
+   "purpose": "Define el recorrido de producción. Cuánto dura cada etapa se carga en cada producto.",
+   "route": "/lab-catalog/stages",
+   "status": "draft",
+   "summary": "Etapas y subetapas por las que pasa un trabajo en el taller, en orden.",
+   "tips": [
+    "Son distintas de «Etapas de laboratorio» (Configuración), que siguen los trabajos que la clínica manda a laboratorios externos."
+   ],
+   "title": "Etapas"
   },
   {
    "elements": [

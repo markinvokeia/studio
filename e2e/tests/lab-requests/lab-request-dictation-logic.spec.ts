@@ -16,11 +16,11 @@ import type { LabCatalog, LabCatalogAttribute, LabCondition, LabProduct } from '
  */
 
 const select = (id: number, code: string, label: string, options: [string, string][]): LabCatalogAttribute => ({
-  id, code, label, input_type: 'select', unit: null, min_value: null, max_value: null,
-  options: options.map(([c, l], i) => ({ id: id * 100 + i, code: c, label: l })),
+  id, code, label, input_type: 'select', unit: null, min_value: null, max_value: null, is_active: true, updated_at: '',
+  options: options.map(([c, l], i) => ({ id: id * 100 + i, code: c, label: l, is_active: true })),
 });
 const plain = (id: number, code: string, label: string, input_type: 'number' | 'text' | 'date', unit: string | null = null): LabCatalogAttribute => ({
-  id, code, label, input_type, unit, min_value: null, max_value: null, options: [],
+  id, code, label, input_type, unit, min_value: null, max_value: null, is_active: true, updated_at: '', options: [],
 });
 
 const attributes: LabCatalogAttribute[] = [
@@ -45,10 +45,10 @@ const attributes: LabCatalogAttribute[] = [
 let nextId = 1;
 const product = (name: string, allowsTeeth: boolean, attrs: (string | [string, { allowed?: string[]; when?: LabCondition }])[]): LabProduct => ({
   id: nextId++, code: name, name, description: null, standard_turnaround_hours: 72, turnaround_business_hours: true, file_requirements: [],
-  allows_teeth: allowsTeeth, teeth_required: allowsTeeth,
+  allows_teeth: allowsTeeth, teeth_required: allowsTeeth, is_active: true, updated_at: '', stages: [], subproducts: [],
   attributes: attrs.map((a, i) => {
     const [code, opts] = typeof a === 'string' ? [a, {}] : a;
-    return { id: i, code, is_required: true, allowed_option_codes: opts.allowed ?? null, visible_when: opts.when ?? {}, option_rules: [], help_text: null };
+    return { id: i, attribute_id: i, code, is_required: true, is_subproduct: false, allowed_option_codes: opts.allowed ?? null, visible_when: opts.when ?? {}, option_rules: [], help_text: null };
   }),
 });
 
@@ -67,14 +67,15 @@ const GUIA_PILOTO = product('Guía iniciadora / piloto', true, ['sistema-implant
 
 const catalog: LabCatalog = {
   families: [
-    { id: 1, code: 'placas', name: 'Placas oclusales', products: [DOE] },
-    { id: 2, code: 'orto', name: 'Ortodoncia', products: [CONTENCION, DAM] },
-    { id: 3, code: 'guias', name: 'Guías quirúrgicas', products: [GUIA, GUIA_PILOTO] },
-    { id: 4, code: 'modelos', name: 'Modelos', products: [ESCANEO] },
-    { id: 5, code: 'rehab', name: 'Rehabilitación y diseño', products: [CORONA, CARILLA] },
-    { id: 6, code: 'protesis', name: 'Prótesis removible', products: [PROTESIS] },
+    { id: 1, code: 'placas', name: 'Placas oclusales', is_active: true, updated_at: '', products: [DOE] },
+    { id: 2, code: 'orto', name: 'Ortodoncia', is_active: true, updated_at: '', products: [CONTENCION, DAM] },
+    { id: 3, code: 'guias', name: 'Guías quirúrgicas', is_active: true, updated_at: '', products: [GUIA, GUIA_PILOTO] },
+    { id: 4, code: 'modelos', name: 'Modelos', is_active: true, updated_at: '', products: [ESCANEO] },
+    { id: 5, code: 'rehab', name: 'Rehabilitación y diseño', is_active: true, updated_at: '', products: [CORONA, CARILLA] },
+    { id: 6, code: 'protesis', name: 'Prótesis removible', is_active: true, updated_at: '', products: [PROTESIS] },
   ],
   attributes,
+  production_stages: [],
   agreements: [{ id: 7, code: 'CI', name: 'Clínica Imagen' }, { id: 8, code: 'MUT', name: 'Mutualista Sur' }],
 };
 const dictationCatalog = { catalog, sedes: [{ id: 1, name: 'Sede Carrasco' }, { id: 2, name: 'Pocitos' }] };

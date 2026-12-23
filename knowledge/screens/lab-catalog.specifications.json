@@ -1,0 +1,28 @@
+{
+  "id": "lab-catalog.specifications",
+  "status": "draft",
+  "summary": "Especificaciones que se piden en los pedidos (maxilar, grosor, corte…) y sus opciones.",
+  "purpose": "Son los datos que se eligen en cada pedido. Se cargan una vez y las comparten todos los productos; en cada producto se elige cuáles pide y qué opciones admite.",
+  "tips": [
+    "Para sumar un grosor nuevo: Menú → Laboratorio → Especificaciones → Grosor → «Agregar opción». Queda disponible en los productos que admiten todas las opciones; en los demás hay que marcarlo. Una opción nueva del maxilar se activa además como subproducto en cada producto.",
+    "Nada se borra: se desactiva. Los pedidos ya cargados conservan lo que tenían."
+  ],
+  "elements": {
+    "lab-catalog.specifications.section.attribute": {
+      "label": "Especificación",
+      "description": "Editor de una especificación: nombre, tipo, unidad y opciones."
+    },
+    "lab-catalog.specifications.section.options": {
+      "label": "Opciones",
+      "description": "Los valores que se pueden elegir, en el orden en que aparecen. Se desactivan, no se borran."
+    },
+    "lab-catalog.specifications.btn.add-option": {
+      "label": "Agregar opción",
+      "description": "Suma un valor, por ejemplo un grosor nuevo."
+    },
+    "lab-catalog.specifications.btn.save-attribute": {
+      "label": "Guardar especificación",
+      "description": "Guarda la especificación para todos los productos que la usan."
+    }
+  }
+}

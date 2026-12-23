@@ -1,0 +1,23 @@
+{
+  "id": "lab-catalog.stages",
+  "status": "draft",
+  "summary": "Etapas y subetapas por las que pasa un trabajo en el taller, en orden.",
+  "purpose": "Define el recorrido de producción. Cuánto dura cada etapa se carga en cada producto.",
+  "tips": [
+    "Son distintas de «Etapas de laboratorio» (Configuración), que siguen los trabajos que la clínica manda a laboratorios externos."
+  ],
+  "elements": {
+    "lab-catalog.stages.section.stages": {
+      "label": "Etapas del taller",
+      "description": "Las etapas en el orden en que pasa un trabajo, con sus subetapas."
+    },
+    "lab-catalog.stages.btn.add-stage": {
+      "label": "Agregar etapa",
+      "description": "Suma una etapa al final de la lista."
+    },
+    "lab-catalog.stages.btn.save-stages": {
+      "label": "Guardar etapas",
+      "description": "Guarda juntos los nombres, el orden y qué etapas están activas."
+    }
+  }
+}

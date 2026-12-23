@@ -315,6 +315,8 @@ export const API_ROUTES = {
         RESOLVE: '/lab-catalog/resolve',
         /** GET ?search= */
         ARTICLES: '/lab-catalog/articles',
+        /** POST { entity: family | product | attribute | stages, data } → { id } (script 209). */
+        SAVE: '/lab-catalog/save',
     },
     /** Imagen Lab: solicitudes de pedido (flujo n8n "Lab Requests", script 196). */
     LAB_REQUESTS: {

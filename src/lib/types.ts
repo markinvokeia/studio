@@ -5697,7 +5697,7 @@ export interface VoiceAiResult {
 }
 
 // ---------------------------------------------------------------------------
-// Imagen Lab: catálogo de productos y solicitudes de pedido (scripts 194 y 196)
+// Imagen Lab: catálogo de productos y solicitudes de pedido (scripts 194, 196 y 209)
 // ---------------------------------------------------------------------------
 
 /** Condición de una regla del catálogo; `{}` = siempre. Ver lab_condition_matches (194). */
@@ -5719,24 +5719,33 @@ export interface LabCatalogOption {
   id: number;
   code: string;
   label: string;
+  is_active: boolean;
 }
+
+export type LabAttributeInputType = 'select' | 'multiselect' | 'number' | 'text' | 'date';
 
 export interface LabCatalogAttribute {
   id: number;
   code: string;
   label: string;
-  input_type: 'select' | 'multiselect' | 'number' | 'text' | 'date';
+  input_type: LabAttributeInputType;
   unit: string | null;
   min_value: number | null;
   max_value: number | null;
+  is_active: boolean;
+  /** Versión: se devuelve tal cual al guardar. */
+  updated_at: string;
   options: LabCatalogOption[];
 }
 
 /** Una especificación dentro de un producto. */
 export interface LabProductAttribute {
   id: number;
+  attribute_id: number;
   code: string;
   is_required: boolean;
+  /** Sus opciones son los subproductos (`LabProduct.subproducts`); las demás se eligen en cada pedido. */
+  is_subproduct: boolean;
   allowed_option_codes: string[] | null;
   visible_when: LabCondition;
   option_rules: { when: LabCondition; allowed: string[] }[];
@@ -5744,6 +5753,46 @@ export interface LabProductAttribute {
 }
 
 export type LabFileKind = 'stl' | 'photo' | 'pdf' | 'dicom' | 'link';
+
+/** Etapa del taller; con `parent_id`, subetapa. No confundir con `LabStage` (laboratorios externos). */
+export interface LabProductionStage {
+  id: number;
+  parent_id: number | null;
+  code: string;
+  name: string;
+  is_active: boolean;
+  updated_at: string;
+}
+
+/** Etapa que lleva un producto y su tiempo estándar por trabajo; `null` = sin definir. */
+export interface LabProductStage {
+  stage_id: number;
+  standard_minutes: number | null;
+}
+
+/** Especificación que un subproducto pide distinto que su producto. null = lo del producto. */
+export interface LabSubproductAttribute {
+  attribute_id: number;
+  /** Este subproducto no la pide. */
+  is_hidden: boolean;
+  is_required: boolean | null;
+  allowed_option_codes: string[] | null;
+}
+
+/** Subproducto de un producto maestro (DOE superior). Lo que no define lo hereda del producto. */
+export interface LabSubproduct {
+  id: number;
+  /** Opción de la especificación `is_subproduct` del producto. */
+  option_code: string;
+  name: string;
+  /** null = el plazo del producto. */
+  standard_turnaround_hours: number | null;
+  is_active: boolean;
+  /** Solo las especificaciones que cambian. */
+  attributes: LabSubproductAttribute[];
+  /** Solo los tiempos distintos a los del producto. */
+  stages: LabProductStage[];
+}
 
 export interface LabProduct {
   id: number;
@@ -5755,13 +5804,19 @@ export interface LabProduct {
   file_requirements: { kind: LabFileKind; required: boolean; label?: string }[];
   allows_teeth: boolean;
   teeth_required: boolean;
+  is_active: boolean;
+  updated_at: string;
   attributes: LabProductAttribute[];
+  subproducts: LabSubproduct[];
+  stages: LabProductStage[];
 }
 
 export interface LabProductFamily {
   id: number;
   code: string;
   name: string;
+  is_active: boolean;
+  updated_at: string;
   products: LabProduct[];
 }
 
@@ -5775,6 +5830,56 @@ export interface LabCatalog {
   families: LabProductFamily[];
   attributes: LabCatalogAttribute[];
   agreements: LabAgreement[];
+  production_stages: LabProductionStage[];
+}
+
+/** Lo que se manda a guardar (lab_catalog_save, script 209). Sin `id` = alta. */
+export interface LabFamilySavePayload {
+  id?: number;
+  updated_at?: string;
+  name: string;
+  is_active: boolean;
+}
+
+export interface LabAttributeSavePayload {
+  id?: number;
+  updated_at?: string;
+  label: string;
+  /** Sólo vale al crear. */
+  input_type: LabAttributeInputType;
+  unit: string | null;
+  min_value: number | null;
+  max_value: number | null;
+  is_active: boolean;
+  options: { id?: number; label: string; is_active: boolean }[];
+}
+
+export interface LabProductSavePayload {
+  id?: number;
+  updated_at?: string;
+  family_id: number;
+  name: string;
+  description: string | null;
+  standard_turnaround_hours: number | null;
+  turnaround_business_hours: boolean;
+  allows_teeth: boolean;
+  teeth_required: boolean;
+  file_requirements: LabProduct['file_requirements'];
+  is_active: boolean;
+  attributes: Pick<LabProductAttribute, 'attribute_id' | 'is_required' | 'is_subproduct' | 'allowed_option_codes' | 'help_text'>[];
+  subproducts: Omit<LabSubproduct, 'id'>[];
+  stages: LabProductStage[];
+}
+
+export interface LabStageSaveNode {
+  id?: number;
+  updated_at?: string;
+  name: string;
+  is_active: boolean;
+}
+
+export interface LabStagesSavePayload {
+  stages: (LabStageSaveNode & { children: LabStageSaveNode[] })[];
 }
 
 /** Artículo de FacturApp que propone una regla del catálogo. */

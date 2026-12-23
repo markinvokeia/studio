@@ -2,7 +2,7 @@ import { addBusinessDays, addDays, format } from 'date-fns';
 
 import type {
   LabArticleProposal, LabCatalog, LabCatalogAttribute, LabCatalogOption, LabCondition, LabFileKind, LabProduct, LabProductAttribute,
-  LabRequestArticle, LabSpecifications,
+  LabRequestArticle, LabSpecifications, LabSubproduct,
 } from '@/lib/types';
 import type { LabCatalogLine } from '@/services/lab-requests';
 
@@ -42,9 +42,27 @@ export interface LabSpecField {
   options: LabCatalogOption[];
 }
 
-/** Las especificaciones que corresponde pedir, con las opciones que admite cada una. */
+/** Opciones que ofrece el producto o alguno de sus subproductos. null = todas. */
+export function labOfferedOptionCodes(product: LabProduct, config: LabProductAttribute): string[] | null {
+  if (!config.allowed_option_codes) return null;
+  return [...new Set([
+    ...config.allowed_option_codes,
+    ...product.subproducts.flatMap((s) => s.attributes.find((a) => a.attribute_id === config.attribute_id)?.allowed_option_codes ?? []),
+  ])];
+}
+
+/**
+ * Las especificaciones que corresponde pedir, con las opciones que admite cada una: las del producto,
+ * con lo que cambia el subproducto elegido (lab_effective_attributes).
+ */
 export function labSpecFields(catalog: LabCatalog, product: LabProduct, line: LabCatalogLine): LabSpecField[] {
-  return product.attributes.flatMap((config) => {
+  const subproduct = labSubproductOf(product, line.specifications);
+  return product.attributes.flatMap((base) => {
+    const own = base.is_subproduct ? undefined : subproduct?.attributes.find((a) => a.attribute_id === base.attribute_id);
+    if (own?.is_hidden) return [];
+    const config: LabProductAttribute = own ? {
+      ...base, is_required: own.is_required ?? base.is_required, allowed_option_codes: own.allowed_option_codes ?? base.allowed_option_codes,
+    } : base;
     const attribute = catalog.attributes.find((a) => a.code === config.code);
     if (!attribute || !labConditionMatches(config.visible_when, line)) return [];
     const options = attribute.options.filter((o) =>
@@ -94,10 +112,18 @@ export function isSpecEmpty(value: unknown): boolean {
   return isEmpty(value);
 }
 
-/** Entrega con el plazo estándar (lab_due_date): hábiles = lunes a viernes. yyyy-MM-dd, o null sin plazo. */
-export function labStandardDueDate(product: LabProduct, received: Date): string | null {
-  if (product.standard_turnaround_hours == null) return null;
-  const days = Math.ceil(product.standard_turnaround_hours / 24);
+/** El subproducto que corresponde a lo elegido, si el producto los tiene. */
+export function labSubproductOf(product: LabProduct, specifications: LabSpecifications): LabSubproduct | undefined {
+  const code = product.attributes.find((a) => a.is_subproduct)?.code;
+  const value = code ? specifications[code] : undefined;
+  return value == null ? undefined : product.subproducts.find((s) => s.option_code === String(value));
+}
+
+/** Entrega con el plazo estándar (lab_due_date, lab_turnaround_hours): hábiles = lunes a viernes. yyyy-MM-dd, o null sin plazo. */
+export function labStandardDueDate(product: LabProduct, specifications: LabSpecifications, received: Date): string | null {
+  const hours = labSubproductOf(product, specifications)?.standard_turnaround_hours ?? product.standard_turnaround_hours;
+  if (hours == null) return null;
+  const days = Math.ceil(hours / 24);
   return format(product.turnaround_business_hours ? addBusinessDays(received, days) : addDays(received, days), 'yyyy-MM-dd');
 }
 

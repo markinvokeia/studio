@@ -17,7 +17,7 @@ Documento de diseño. Estado: **borrador para revisar** (2026-12-09).
 
 - *Especificación funcional y acta G1* (L01.2).
 - *Relevamiento L01.1 y borrador del acta GAP-O2C*.
-- *Especificación ImagenLab v4*, §2.1–2.3.
+- *Especificación ImagenLab v4*, §2.1–2.3, y v5 (etapas y tiempos por producto).
 - Planilla `SEGUIMIENTO LAB 2026.xlsx`.
 - Export de artículos de FacturApp (API).
 - Exports de FacturApp con los nombres de ramo, familia y grupo (09/12/2026).
@@ -28,8 +28,8 @@ Documento de diseño. Estado: **borrador para revisar** (2026-12-09).
 
 | Entra | No entra (otras tareas) |
 | --- | --- |
-| Asignación a producción y creación de la orden de trabajo (OT), una por trabajo (ver §6.1) | Etapas de producción de la OT |
-| Catálogo del laboratorio: familias, productos, especificaciones y vínculo con los artículos de FacturApp | Tiempos por etapa, retrabajo y cancelación de una OT |
+| Asignación a producción y creación de la orden de trabajo (OT), una por trabajo (ver §6.1) | Avance de la OT por las etapas |
+| Catálogo del laboratorio: familias, productos, especificaciones y vínculo con los artículos de FacturApp; etapas del taller y tiempo estándar por producto (§4.4) | Retrabajo y cancelación de una OT |
 | Solicitud de pedido (NP) con varias líneas, adjuntos y validación de completitud | Despacho, remito, facturación y cobro (GAP-07 y GAP-08) |
 | Estados de la NP hasta **Asignada**, incluida la espera por aclaración | Sincronización con FacturApp (el modelo la deja preparada, ver §9) |
 | Bandeja de Ventas y pantalla de administración del catálogo | Alerta de las NP en Pipeline que llevan muchos días sin escaneo |
@@ -44,8 +44,9 @@ Documento de diseño. Estado: **borrador para revisar** (2026-12-09).
 | **Solicitud de pedido (NP)** | Documento comercial con el que un odontólogo pide trabajos al laboratorio. Una por pedido. | NP-2026-000123 |
 | **Línea** | Un trabajo dentro de la NP. Al aprobarse, cada línea da origen a su propia OT. | DOE superior, contención 1,5 mm festoneada |
 | **Familia** | Agrupación comercial del laboratorio. | Placas oclusales, Ortodoncia, Guías quirúrgicas, Modelos, Rehabilitación |
-| **Producto** | Lo que el taller fabrica. Define qué datos y archivos hacen falta y su plazo estándar. | DOE, Contención, Guía de precisión |
+| **Producto** (producto maestro) | Lo que el taller fabrica. Define qué datos y archivos hacen falta y su plazo estándar. | DOE, Contención, Guía de precisión |
 | **Especificación** | Dato que distingue un trabajo de otro del mismo producto. Casi nunca cambia el precio. | Maxilar, grosor, corte, piezas, sistema de implante |
+| **Subproducto** | División del producto por arcada u otra dimensión. Se carga en el catálogo y hereda de su producto. | DOE superior |
 | **Origen de la línea** | Común a todos los productos. | Nuevo, repetición, reimpresión |
 | **Artículo** | Artículo de FacturApp con código y precio (`service_catalog`). Es lo que se factura. | PNMR1 «DOE/PNMR» $ 2.000 |
 | **Convenio** | Acuerdo comercial que cambia el artículo que se factura. | SETIF, Seguro Americano, RedDentis, Fondo Social de la Construcción |
@@ -174,6 +175,7 @@ Un diccionario global de especificaciones, porque varias se comparten entre prod
 | --- | --- | --- |
 | `product_id`, `attribute_id` | PK compuesta | |
 | `is_required` | boolean | Obligatoria para validar la NP |
+| `is_subproduct` | boolean | Sus opciones son los subproductos (209). Como mucho una por producto, de opción única. |
 | `allowed_option_codes` | text[] | Subconjunto de opciones que admite el producto. `NULL` = todas. |
 | `visible_when` | jsonb | Se pide solo si se cumple la condición (ver §4.1) |
 | `option_rules` | jsonb | Opciones que dependen de otra especificación: `[{"when":{…},"allowed":["1","1.5"]}]` |
@@ -240,6 +242,38 @@ La misma sintaxis sirve para `visible_when`, `option_rules[].when` y `condition`
 El importador de artículos (migración 189) ya crea los artículos con precio 0 y proveedor como `is_purchasable = true, is_sales = false`, así que no hace falta cambiarlo. La pantalla que vincula productos con artículos muestra primero los del ramo Imagen Labs (`external_branch_id = '13'`), pero deja buscar en todos.
 
 ---
+
+### 4.4 Cuatro niveles y tiempos por etapa (migraciones 209 y 210)
+
+**Niveles.** Familia, producto maestro y subproducto se cargan en el catálogo. La especificación se elige en cada pedido: el catálogo solo guarda la lista de opciones.
+
+| Nivel | Dónde está | Ejemplo |
+| --- | --- | --- |
+| Familia | `lab_product_families` | Placas oclusales |
+| Producto maestro | `lab_products` | DOE |
+| Subproducto | `lab_subproducts` | DOE superior |
+| Especificación | `lab_request_items.specifications`, con las opciones de `lab_attributes` | 1,5 mm, tipo de oclusión |
+
+**Subproductos.** Son una fila por opción de la especificación marcada con `is_subproduct` (hoy, el maxilar en 20 productos):
+
+- heredan etapas, tiempos, plazo y especificaciones del producto. Solo guardan lo que cambia: nombre, especificaciones (`lab_subproduct_attributes`: opciones propias, obligatoria o no se pide), plazo (`standard_turnaround_hours`) y tiempos (`lab_subproduct_stages`);
+- los activos son los que se pueden pedir: `allowed_option_codes` de esa especificación se mantiene igual a ellos;
+- la solicitud sigue guardando la opción (`{"maxilar": "superior"}`), así que reglas, artículos, dictado y OT no cambian;
+- no son artículos de FacturApp: el DOE superior y el inferior se facturan con el mismo.
+
+La migración 210 los aplica al pedido: las especificaciones se piden y se validan según el subproducto elegido (`lab_effective_attributes`), y la entrega estándar usa su plazo o, si no tiene, el del producto (`lab_turnaround_hours`).
+
+**Etapas.** `lab_production_stages` guarda las etapas del taller y sus subetapas (`parent_id`, un solo nivel): Diseño (Exportar, Para revisar), Impresión / Fresado, Preparación, Terminación y Control de calidad. No son las de `lab_stages`, que siguen los trabajos mandados a laboratorios externos.
+
+**Tiempos.** `lab_product_stages` (`product_id`, `stage_id`, `standard_minutes`) dice por qué etapas pasa cada producto y cuánto dura cada una:
+
+- en minutos, de principio a fin y por trabajo; `NULL` = sin definir;
+- el tiempo de una subetapa está incluido en el de su etapa y no puede superarlo;
+- `standard_turnaround_hours` es otro dato: el plazo que se promete. No es la suma de las etapas.
+
+La 209 carga los tiempos de la v5 para 21 productos; cuando la v5 da un rango, toma el máximo. Los demás quedan «Sin etapas».
+
+**Guardado.** `lab_catalog_save(entity, data, user)` valida y guarda familia, producto, especificación o etapas. Rechaza el cambio si otra persona modificó el registro antes (`updated_at`). Nada se borra: se desactiva.
 
 ## 5. Modelo de la solicitud
 
@@ -394,11 +428,11 @@ El borrador del acta (GAP-O2C-04) proponía quitar este estado; la v5 y la tarea
 
 ### Menú
 
-Como en el mockup que vio el cliente: **Laboratorio** → Solicitudes y Órdenes de trabajo. «Despacho» y «Etapas y trabajos» se agregan con sus tareas. «Órdenes de Laboratorio» (Pacientes) es otra cosa: trabajos que la clínica manda a laboratorios externos.
+Como en el mockup que vio el cliente: **Laboratorio** → Solicitudes y Órdenes de trabajo. Después de un separador, el catálogo en cuatro pantallas: Familias (`/lab-catalog/families`), Productos (`/lab-catalog/products`), Especificaciones (`/lab-catalog/specifications`) y Etapas (`/lab-catalog/stages`), con la migración 209. «Despacho» se agrega con su tarea. «Órdenes de Laboratorio» (Pacientes) es otra cosa: trabajos que la clínica manda a laboratorios externos.
 
 ### Órdenes de trabajo (`/lab-work-orders`)
 
-Vista de solo lectura para el taller (migración 199): lista ordenada por entrega, con búsqueda y filtros por responsable y entrega, y un detalle con el trabajo, las indicaciones y los archivos. No muestra artículos ni precios. Las etapas se agregan con su tarea.
+Vista de solo lectura para el taller (migración 199): lista ordenada por entrega, con búsqueda y filtros por responsable y entrega, y un detalle con el trabajo, las indicaciones y los archivos. No muestra artículos ni precios. El avance por etapas se agrega con su tarea.
 
 También tiene **tablero** (migración 200), con columnas por entrega: Atrasadas, Para hoy, Próximos 7 días, Más adelante y Sin fecha. No se arrastra. Cuando existan las etapas del taller, las columnas pasan a ser las etapas.
 
@@ -419,9 +453,16 @@ Es un formulario de **tres pasos, siempre arriba**: Pedido → Trabajos → Revi
 
 Al derivar desde Clínica Imagen se abre en Trabajos, con el Pedido ya completo: odontólogo y paciente se muestran como datos de la orden. Al editar, se abre en Revisar.
 
-### Catálogo del laboratorio (configuración)
+### Catálogo del laboratorio (`/lab-catalog/*`: Familias, Productos, Especificaciones y Etapas)
 
-Familias, productos (plazo y archivos), especificaciones y opciones, la matriz producto × especificación, la vinculación con artículos y los convenios.
+Con `LAB_CATALOG_MANAGE`. Cuatro pantallas en el menú, después de un separador. Con cambios sin guardar, salir pregunta antes (`useLeaveGuard`):
+
+- **Familias:** agregar, renombrar y desactivar. Agrupan los productos en el filtro y en el selector de la solicitud. Desde un producto se abren en un modal con «Administrar familias».
+- **Productos:** tabla con los cuatro niveles, el tiempo por etapas y el plazo; filtros por familia, «Sin etapas» y «Sin plazo». El detalle va en cinco pestañas: Datos, Subproductos, Especificaciones, Etapas y plazo, y Piezas y archivos. En Subproductos se elige en qué se diferencian (`is_subproduct`, por ejemplo Maxilar); en Especificaciones quedan solo las que se eligen en cada pedido. «Nuevo producto» abre un modal con esas mismas partes como pasos y uno final para revisar; no se guarda nada hasta «Crear producto».
+- **Especificaciones:** nombre, unidad y opciones. Valen para todos los productos que las usan.
+- **Etapas:** nombres, orden y subetapas del taller.
+
+La vinculación con artículos, los convenios y las reglas (`visible_when`, `option_rules`) no se editan en la pantalla: se conservan al guardar y se cambian por migración.
 
 ### Permisos
 
@@ -452,6 +493,8 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
   7. **Migración 200** (`200_20261215_lab-work-orders-board.sql`): tramos de entrega del tablero de OT. No cambia el flujo de n8n.
   8. **Migración 201** (`201_20261215_lab-clarification-reason.sql`): detalle obligatorio con «Otro motivo».
   9. **Migración 202** (`202_20261215_lab-request-pipeline.sql`): Pipeline desde Clínica Imagen (§6.2).
+  10. **Migración 209** (`209_20261223_lab-catalog-levels-stages.sql`): subproductos, etapas del taller, tiempos por producto y guardado del catálogo (§4.4). Va antes que el flujo «Lab Catalog» con `POST /lab-catalog/save`.
+  11. **Migración 210** (`210_20261223_lab-subproduct-in-requests.sql`): las especificaciones y la entrega de un trabajo salen de su subproducto.
 - **Funciones SQL:**
   - `lab_catalog_tree()`: familias → productos → especificaciones → opciones → reglas, para la cascada.
   - `lab_request_save(jsonb, actor)`: alta y edición; reescribe las líneas solo si cambiaron.
@@ -499,6 +542,8 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
 | D4 | El artículo se propone por reglas (producto, origen, especificaciones, convenio, piezas) y se puede corregir en cada línea. |
 | D5 | La NP se guarda incompleta y se valida solo si no falta nada. La validación vive en el servidor. |
 | D6 | La primera entrega cubre la NP y el catálogo; la asignación y la creación de la OT se suman con la migración 198. Las etapas de la OT, el despacho, el cobro y la sincronización con FacturApp quedan afuera. |
+| D7 | El subproducto se carga en el catálogo y hereda de su producto; la especificación se elige en cada pedido (23/12). |
+| D8 | Las etapas del taller tienen tablas propias, y el tiempo por etapa se guarda aparte del plazo de entrega (23/12). |
 
 ### Pendientes (con la propuesta que se usa mientras tanto)
 
@@ -516,3 +561,14 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
 | P10 | Artículos del ramo Imagen con grupo «Imagen/Lab» (G1, GQM, modelos SETIF, escaneos ES5 y ES6): ¿son de la clínica o están mal clasificados? | Administración | Tratarlos como de la clínica (D3) hasta que se confirme |
 | P11 | ¿Quién valida la NP y quién la asigna? ¿Hay suplentes? ¿Se puede liberar un trabajo completo si otro espera? | Ventas y producción (GAP-03) | Ventas valida (`LAB_REQUESTS_VALIDATE`), coordinación asigna (`LAB_REQUESTS_ASSIGN`) y el suplente recibe el mismo permiso. Se asigna la NP entera (§6.1). |
 | P12 | Plazo de espera de una aclaración y aviso al odontólogo | Ventas (GAP-02) | Mostrar los días en espera, sin automatizar |
+| P13 | DOE: ¿el tipo de oclusión es obligatorio? ¿Qué opciones tiene? ¿El maxilar es siempre obligatorio? | Taller | Como está hoy en el catálogo; grosor opcional |
+| P14 | ¿Qué combinaciones de maxilar, grosor y corte no se pueden fabricar? | Taller | Ninguna restricción nueva |
+| P15 | Contención: ¿se siguen ofreciendo 0,8 y 2 mm? | Taller | Sí |
+| P16 | Alineadores: ¿el plan de tratamiento es un archivo o un dato? | Taller | Sin cambios |
+| P17 | Plazos que no coinciden entre documentos: DOE (72 h o 5 días) y contención (24–48 h o más de 72 h) | Producción | 72 h hábiles y 48 h |
+| P18 | ¿Qué plazo tienen los 28 productos que no lo tienen? | Producción | Sin plazo: la NP queda sin fecha si no se carga una |
+| P19 | ¿Cuánto llevan Preparación, Control de calidad, Exportar y Para revisar? | Producción | Sin definir |
+| P20 | ¿Qué etapas y tiempos llevan el protector bucal, la cirugía guiada, la guía ortognática y la guía externa? | Producción | Sin etapas |
+| P21 | Cuando el tiempo es un rango, ¿se toma el máximo o el promedio? ¿Qué significa «22 prom. / 8 prom.»? | Producción | El máximo |
+| P22 | Bimaxilar o varias unidades: ¿el tiempo es por trabajo o por unidad? | Producción | Por trabajo |
+| P23 | Coronas que se hacen en varias etapas o visitas: ¿un trabajo o varios? | Taller | Un trabajo |

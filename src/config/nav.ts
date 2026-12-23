@@ -34,6 +34,7 @@ import {
   FileClock,
   FileText,
   FlaskConical,
+  FolderTree,
   FileWarning,
   Gauge,
   Handshake,
@@ -46,7 +47,9 @@ import {
   LayoutDashboard,
   Layers,
   List,
+  ListChecks,
   Mails,
+  Package,
   Palette,
   PieChart,
   Pill,
@@ -73,7 +76,8 @@ import {
   UsersRound,
   UserX,
   Vault,
-  Wallet
+  Wallet,
+  Workflow
 } from 'lucide-react';
 
 export interface NavItem {
@@ -176,10 +180,16 @@ export const navItems: NavItem[] = [
     requiredAnyPermission: [
       LAB_REQUESTS_PERMISSIONS.VIEW_MENU,
       LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU,
+      LAB_REQUESTS_PERMISSIONS.CATALOG_MANAGE,
     ],
     items: [
       { title: 'LabRequests', href: '/lab-requests', icon: Inbox, isChidren: true, requiredPermission: LAB_REQUESTS_PERMISSIONS.VIEW_MENU },
       { title: 'LabWorkOrders', href: '/lab-work-orders', icon: Layers, isChidren: true, requiredPermission: LAB_WORK_ORDERS_PERMISSIONS.VIEW_MENU },
+      { title: '', href: '', icon: FlaskConical, isSeparator: true },
+      { title: 'LabFamilies', href: '/lab-catalog/families', icon: FolderTree, isChidren: true, requiredPermission: LAB_REQUESTS_PERMISSIONS.CATALOG_MANAGE },
+      { title: 'LabProducts', href: '/lab-catalog/products', icon: Package, isChidren: true, requiredPermission: LAB_REQUESTS_PERMISSIONS.CATALOG_MANAGE },
+      { title: 'LabSpecifications', href: '/lab-catalog/specifications', icon: SlidersHorizontal, isChidren: true, requiredPermission: LAB_REQUESTS_PERMISSIONS.CATALOG_MANAGE },
+      { title: 'LabProductionStages', href: '/lab-catalog/stages', icon: ListChecks, isChidren: true, requiredPermission: LAB_REQUESTS_PERMISSIONS.CATALOG_MANAGE },
     ],
   },
   {
