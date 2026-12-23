@@ -1,5 +1,5 @@
 {
- "version": "2f16bf64de2873c4",
+ "version": "53130675c227c811",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -8500,24 +8500,41 @@
   {
    "elements": [
     {
-     "description": "Crea la familia con el nombre escrito.",
-     "id": "lab-catalog.families.btn.add-family",
+     "description": "Guarda el nombre y si está activa.",
+     "id": "lab-catalog.families.btn.save-family",
      "kind": "btn",
-     "label": "Agregar familia",
-     "source": "knowledge/screens/lab-catalog.families.json"
+     "label": "Guardar familia",
+     "source": "src/components/lab-catalog/lab-family-editor.tsx"
     },
     {
      "id": "lab-catalog.families.btn.submit",
      "kind": "btn",
      "label": "Guardar",
-     "source": "src/components/lab-catalog/lab-families-list.tsx"
+     "source": "src/components/lab-catalog/lab-family-editor.tsx"
     },
     {
-     "description": "Cada fila tiene el nombre, cuántos productos agrupa y si está activa. Un nombre cambiado se guarda con el tilde; el interruptor se guarda al tocarlo.",
-     "id": "lab-catalog.families.section.families",
-     "kind": "section",
-     "label": "Lista de familias",
+     "id": "lab-catalog.families.field.is_active",
+     "kind": "field",
+     "source": "src/components/lab-catalog/lab-family-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.families.field.name",
+     "kind": "field",
+     "label": "Nombre de la familia",
+     "source": "src/components/lab-catalog/lab-family-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.families.filter.search",
+     "kind": "filter",
+     "label": "Buscar familia…",
      "source": "src/app/[locale]/lab-catalog/families/page.tsx"
+    },
+    {
+     "description": "Nombre, si está activa y los productos que agrupa. Los productos se asignan desde cada producto.",
+     "id": "lab-catalog.families.section.family",
+     "kind": "section",
+     "label": "Familia",
+     "source": "knowledge/screens/lab-catalog.families.json"
     }
    ],
    "id": "lab-catalog.families",
@@ -8807,25 +8824,63 @@
   {
    "elements": [
     {
-     "description": "Suma una etapa al final de la lista.",
+     "description": "Abre una etapa nueva. Queda al final del recorrido.",
      "id": "lab-catalog.stages.btn.add-stage",
      "kind": "btn",
      "label": "Agregar etapa",
-     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+     "source": "src/app/[locale]/lab-catalog/stages/page.tsx"
     },
     {
-     "description": "Guarda juntos los nombres, el orden y qué etapas están activas.",
-     "id": "lab-catalog.stages.btn.save-stages",
+     "description": "Suma una subetapa a la etapa abierta.",
+     "id": "lab-catalog.stages.btn.add-substage",
      "kind": "btn",
-     "label": "Guardar etapas",
-     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+     "label": "Agregar subetapa",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
     },
     {
-     "description": "Las etapas en el orden en que pasa un trabajo, con sus subetapas.",
+     "description": "Guarda la etapa y sus subetapas.",
+     "id": "lab-catalog.stages.btn.save-stage",
+     "kind": "btn",
+     "label": "Guardar etapa",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.stages.btn.submit",
+     "kind": "btn",
+     "label": "Guardar",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.stages.field.is_active",
+     "kind": "field",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.stages.field.name",
+     "kind": "field",
+     "label": "Nombre",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
+    },
+    {
+     "description": "Nombre, si está activa, subetapas y los productos que la llevan con su tiempo.",
+     "id": "lab-catalog.stages.section.stage",
+     "kind": "section",
+     "label": "Etapa",
+     "source": "knowledge/screens/lab-catalog.stages.json"
+    },
+    {
+     "description": "Las etapas numeradas en el orden en que pasa un trabajo, con sus subetapas y cuántos productos las llevan. Se arrastran para cambiar el orden, que se guarda al soltar.",
      "id": "lab-catalog.stages.section.stages",
      "kind": "section",
-     "label": "Etapas del taller",
-     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+     "label": "Recorrido del taller",
+     "source": "src/components/lab-catalog/lab-stage-route.tsx"
+    },
+    {
+     "description": "Partes de la etapa, en orden. Su tiempo está incluido en el de la etapa.",
+     "id": "lab-catalog.stages.section.substages",
+     "kind": "section",
+     "label": "Subetapas",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
     }
    ],
    "id": "lab-catalog.stages",

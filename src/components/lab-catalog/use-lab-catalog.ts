@@ -15,7 +15,7 @@ export const LAB_CATALOG_NEW = 'new';
 export type LabCatalogStatus = 'all' | 'active' | 'inactive';
 export const matchesLabStatus = (isActive: boolean, status: LabCatalogStatus) => status === 'all' || isActive === (status === 'active');
 
-/** Lo que comparten las tres pantallas del catálogo: la carga, el registro abierto y los cambios sin guardar. */
+/** Lo que comparten las pantallas del catálogo: la carga, el registro abierto y los cambios sin guardar. */
 export function useLabCatalog() {
   const { data: catalog, isLoading, isRefreshing, error: loadError, reload } = useDataLoader((signal) => fetchLabCatalogAdmin({ signal }), EMPTY);
   const guard = useLeaveGuard();
@@ -38,10 +38,11 @@ export function useLabCatalog() {
     // Sin datos nuevos (falló la carga) se conserva lo que se está editando.
     if (await reload()) setEditorKey((k) => k + 1);
   };
-  const onSaved = async (id: number) => {
+  /** `null`: el servidor no dice qué registro quedó; se cierra el editor. */
+  const onSaved = async (id: number | null) => {
     // Se guardó, pero sin releerlo el editor quedaría con la versión anterior: se cierra.
     const fresh = await reload();
-    setSelectedId(fresh ? String(id) : null);
+    setSelectedId(fresh && id != null ? String(id) : null);
     setEditorKey((k) => k + 1);
   };
   const refresh = async () => { await reload(); };

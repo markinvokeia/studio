@@ -1,4 +1,4 @@
-import type { LabCatalog, LabCatalogAttribute, LabCatalogOption, LabProduct, LabProductAttribute, LabProductionStage, LabProductStage, LabSubproduct } from '@/lib/types';
+import type { LabCatalog, LabCatalogAttribute, LabCatalogOption, LabProduct, LabProductAttribute, LabProductionStage, LabProductStage, LabStageSaveNode, LabStagesSavePayload, LabSubproduct } from '@/lib/types';
 
 /**
  * Administración del catálogo de Imagen Lab: los cuatro niveles (familia, producto maestro,
@@ -41,6 +41,16 @@ export interface LabStageNode extends LabProductionStage {
 export function labStageTree(stages: LabProductionStage[]): LabStageNode[] {
   return stages.filter((s) => s.parent_id == null).map((s) => ({ ...s, children: stages.filter((c) => c.parent_id === s.id) }));
 }
+
+/** Una etapa como se manda a guardar. */
+export const labStageNode = ({ id, updated_at, name, is_active }: LabStageSaveNode): LabStageSaveNode => ({
+  ...(id != null ? { id, updated_at } : {}), name, is_active,
+});
+
+/** Se guarda el recorrido entero: el orden sale de la posición. */
+export const toLabStagesPayload = (stages: LabStageNode[]): LabStagesSavePayload => ({
+  stages: stages.map((s) => ({ ...labStageNode(s), children: s.children.map(labStageNode) })),
+});
 
 export interface LabStageSummary {
   /** Etapas activas que lleva el producto, sin contar subetapas. */

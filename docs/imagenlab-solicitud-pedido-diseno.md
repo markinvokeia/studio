@@ -460,7 +460,7 @@ Con `LAB_CATALOG_MANAGE`. Cuatro pantallas en el menú, después de un separador
 - **Familias:** agregar, renombrar y desactivar. Agrupan los productos en el filtro y en el selector de la solicitud. Desde un producto se abren en un modal con «Administrar familias».
 - **Productos:** tabla con los cuatro niveles, el tiempo por etapas y el plazo; filtros por familia, «Sin etapas» y «Sin plazo». El detalle va en cinco pestañas: Datos, Subproductos, Especificaciones, Etapas y plazo, y Piezas y archivos. En Subproductos se elige en qué se diferencian (`is_subproduct`, por ejemplo Maxilar); en Especificaciones quedan solo las que se eligen en cada pedido. «Nuevo producto» abre un modal con esas mismas partes como pasos y uno final para revisar; no se guarda nada hasta «Crear producto».
 - **Especificaciones:** nombre, unidad y opciones. Valen para todos los productos que las usan.
-- **Etapas:** nombres, orden y subetapas del taller.
+- **Etapas:** el recorrido del taller, numerado. Se arrastra para cambiar el orden, que se guarda al soltar; el nombre, el estado y las subetapas se editan en el detalle.
 
 La vinculación con artículos, los convenios y las reglas (`visible_when`, `option_rules`) no se editan en la pantalla: se conservan al guardar y se cambian por migración.
 

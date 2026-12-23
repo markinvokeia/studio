@@ -1,5 +1,5 @@
 {
- "version": "231d68381beeea9c",
+ "version": "f40946c1eb9cba9d",
  "locale": "en",
  "journey": [
   {
@@ -8403,24 +8403,41 @@
   {
    "elements": [
     {
-     "description": "Creates the family with the name entered.",
-     "id": "lab-catalog.families.btn.add-family",
+     "description": "Saves the name and whether it is active.",
+     "id": "lab-catalog.families.btn.save-family",
      "kind": "btn",
-     "label": "Add family",
-     "source": "knowledge/screens/lab-catalog.families.json"
+     "label": "Save family",
+     "source": "src/components/lab-catalog/lab-family-editor.tsx"
     },
     {
      "id": "lab-catalog.families.btn.submit",
      "kind": "btn",
      "label": "Save",
-     "source": "src/components/lab-catalog/lab-families-list.tsx"
+     "source": "src/components/lab-catalog/lab-family-editor.tsx"
     },
     {
-     "description": "Each row has the name, how many products it groups and whether it is active. A changed name is saved with the check button; the switch saves as soon as it is used.",
-     "id": "lab-catalog.families.section.families",
-     "kind": "section",
-     "label": "Family list",
+     "id": "lab-catalog.families.field.is_active",
+     "kind": "field",
+     "source": "src/components/lab-catalog/lab-family-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.families.field.name",
+     "kind": "field",
+     "label": "Family name",
+     "source": "src/components/lab-catalog/lab-family-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.families.filter.search",
+     "kind": "filter",
+     "label": "Search family…",
      "source": "src/app/[locale]/lab-catalog/families/page.tsx"
+    },
+    {
+     "description": "Name, whether it is active and the products it groups. Products are assigned from each product.",
+     "id": "lab-catalog.families.section.family",
+     "kind": "section",
+     "label": "Family",
+     "source": "knowledge/screens/lab-catalog.families.json"
     }
    ],
    "id": "lab-catalog.families",
@@ -8710,25 +8727,63 @@
   {
    "elements": [
     {
-     "description": "Adds a stage at the end of the list.",
+     "description": "Opens a new stage. It goes at the end of the route.",
      "id": "lab-catalog.stages.btn.add-stage",
      "kind": "btn",
      "label": "Add stage",
-     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+     "source": "src/app/[locale]/lab-catalog/stages/page.tsx"
     },
     {
-     "description": "Saves names, order and which stages are active, all together.",
-     "id": "lab-catalog.stages.btn.save-stages",
+     "description": "Adds a substage to the open stage.",
+     "id": "lab-catalog.stages.btn.add-substage",
      "kind": "btn",
-     "label": "Save stages",
-     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+     "label": "Add substage",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
     },
     {
-     "description": "The stages in the order a work goes through them, with their substages.",
+     "description": "Saves the stage and its substages.",
+     "id": "lab-catalog.stages.btn.save-stage",
+     "kind": "btn",
+     "label": "Save stage",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.stages.btn.submit",
+     "kind": "btn",
+     "label": "Save",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.stages.field.is_active",
+     "kind": "field",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
+    },
+    {
+     "id": "lab-catalog.stages.field.name",
+     "kind": "field",
+     "label": "Name",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
+    },
+    {
+     "description": "Name, whether it is active, substages and the products that go through it with their time.",
+     "id": "lab-catalog.stages.section.stage",
+     "kind": "section",
+     "label": "Stage",
+     "source": "knowledge/screens/lab-catalog.stages.json"
+    },
+    {
+     "description": "The stages numbered in the order a job goes through them, with their substages and how many products use them. Drag them to change the order, which is saved on drop.",
      "id": "lab-catalog.stages.section.stages",
      "kind": "section",
-     "label": "Workshop stages",
-     "source": "src/components/lab-catalog/lab-production-stages.tsx"
+     "label": "Workshop route",
+     "source": "src/components/lab-catalog/lab-stage-route.tsx"
+    },
+    {
+     "description": "Parts of the stage, in order. Their time is included in the stage's.",
+     "id": "lab-catalog.stages.section.substages",
+     "kind": "section",
+     "label": "Substages",
+     "source": "src/components/lab-catalog/lab-stage-editor.tsx"
     }
    ],
    "id": "lab-catalog.stages",

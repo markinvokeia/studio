@@ -7,16 +7,28 @@
   ],
   "elements": {
     "lab-catalog.stages.section.stages": {
-      "label": "Workshop stages",
-      "description": "The stages in the order a work goes through them, with their substages."
+      "label": "Workshop route",
+      "description": "The stages numbered in the order a job goes through them, with their substages and how many products use them. Drag them to change the order, which is saved on drop."
     },
     "lab-catalog.stages.btn.add-stage": {
       "label": "Add stage",
-      "description": "Adds a stage at the end of the list."
+      "description": "Opens a new stage. It goes at the end of the route."
     },
-    "lab-catalog.stages.btn.save-stages": {
-      "label": "Save stages",
-      "description": "Saves names, order and which stages are active, all together."
+    "lab-catalog.stages.section.stage": {
+      "label": "Stage",
+      "description": "Name, whether it is active, substages and the products that go through it with their time."
+    },
+    "lab-catalog.stages.section.substages": {
+      "label": "Substages",
+      "description": "Parts of the stage, in order. Their time is included in the stage's."
+    },
+    "lab-catalog.stages.btn.add-substage": {
+      "label": "Add substage",
+      "description": "Adds a substage to the open stage."
+    },
+    "lab-catalog.stages.btn.save-stage": {
+      "label": "Save stage",
+      "description": "Saves the stage and its substages."
     }
   }
 }

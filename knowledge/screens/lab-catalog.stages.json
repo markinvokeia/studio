@@ -8,16 +8,28 @@
   ],
   "elements": {
     "lab-catalog.stages.section.stages": {
-      "label": "Etapas del taller",
-      "description": "Las etapas en el orden en que pasa un trabajo, con sus subetapas."
+      "label": "Recorrido del taller",
+      "description": "Las etapas numeradas en el orden en que pasa un trabajo, con sus subetapas y cuántos productos las llevan. Se arrastran para cambiar el orden, que se guarda al soltar."
     },
     "lab-catalog.stages.btn.add-stage": {
       "label": "Agregar etapa",
-      "description": "Suma una etapa al final de la lista."
+      "description": "Abre una etapa nueva. Queda al final del recorrido."
     },
-    "lab-catalog.stages.btn.save-stages": {
-      "label": "Guardar etapas",
-      "description": "Guarda juntos los nombres, el orden y qué etapas están activas."
+    "lab-catalog.stages.section.stage": {
+      "label": "Etapa",
+      "description": "Nombre, si está activa, subetapas y los productos que la llevan con su tiempo."
+    },
+    "lab-catalog.stages.section.substages": {
+      "label": "Subetapas",
+      "description": "Partes de la etapa, en orden. Su tiempo está incluido en el de la etapa."
+    },
+    "lab-catalog.stages.btn.add-substage": {
+      "label": "Agregar subetapa",
+      "description": "Suma una subetapa a la etapa abierta."
+    },
+    "lab-catalog.stages.btn.save-stage": {
+      "label": "Guardar etapa",
+      "description": "Guarda la etapa y sus subetapas."
     }
   }
 }

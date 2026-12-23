@@ -23,11 +23,13 @@ interface LabCatalogViewProps {
   editor?: React.ReactNode;
   isEditorOpen?: boolean;
   onBack?: () => void;
+  /** Acciones del encabezado. */
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }
 
 /** Marco de las pantallas del catálogo del laboratorio: encabezado, lista, editor al lado y aviso de cambios sin guardar. */
-export function LabCatalogView({ icon: Icon, title, description, guard, editor, isEditorOpen = false, onBack, children }: LabCatalogViewProps) {
+export function LabCatalogView({ icon: Icon, title, description, guard, editor, isEditorOpen = false, onBack, actions, children }: LabCatalogViewProps) {
   const t = useTranslations('LabCatalogPage.discard');
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -42,10 +44,11 @@ export function LabCatalogView({ icon: Icon, title, description, guard, editor, 
             <CardHeader className="flex-none p-4">
               <div className="flex items-start gap-3">
                 <div className="header-icon-circle mt-0.5"><Icon className="h-5 w-5" /></div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <CardTitle className="text-lg">{title}</CardTitle>
                   <CardDescription className="text-xs">{description}</CardDescription>
                 </div>
+                {actions}
               </div>
             </CardHeader>
             <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card p-4 pt-0">{children}</CardContent>
@@ -80,7 +83,7 @@ export function LabCatalogLoad({ isLoading, isRefreshing, loadError, onRetry, ch
   const t = useTranslations('LabCatalogPage');
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-1">
-      {isLoading ? <Skeleton className="h-80 w-full max-w-3xl rounded-xl" />
+      {isLoading ? <Skeleton className="h-80 w-full rounded-xl" />
         : loadError ? (
           <Alert variant="destructive">
             <TriangleAlert className="h-4 w-4" />

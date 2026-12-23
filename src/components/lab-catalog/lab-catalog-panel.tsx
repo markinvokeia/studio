@@ -18,8 +18,8 @@ export const LAB_CATALOG_SECTION = 'min-w-0 space-y-3 rounded-xl border bg-card 
 
 export interface LabCatalogEditorProps {
   onClose: () => void;
-  /** Guardado: la página recarga el catálogo y deja abierto lo que se guardó. */
-  onSaved: (id: number) => Promise<void>;
+  /** Guardado: la página recarga el catálogo y deja abierto lo que se guardó, o cierra si no se sabe cuál es (`null`). */
+  onSaved: (id: number | null) => Promise<void>;
   /** Vuelve a leer el catálogo y descarta lo que se estaba editando. */
   onReload: () => Promise<void>;
   /** Hay cambios sin guardar. */

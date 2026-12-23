@@ -16282,20 +16282,34 @@
     },
     "stages": {
       "title": "Etapas del taller",
-      "hint": "Son las etapas del taller, en el orden en que pasa un trabajo. Cuáles lleva cada producto y cuánto duran se define en el producto.",
-      "name": "Nombre de la etapa",
+      "hint": "El recorrido de un trabajo, en orden. Arrastra una etapa para moverla. Cuánto dura cada una se define en el producto.",
+      "name": "Nombre",
       "newName": "Etapa nueva",
-      "namePlaceholder": "Nombre",
       "usedBy": "{count, plural, =0 {Sin productos} one {# producto} other {# productos}}",
       "add": "Añadir etapa",
       "addSubstage": "Añadir subetapa",
       "remove": "Quitar {name}",
-      "discard": "Descartar",
-      "saved": "Etapas guardadas",
+      "saved": "Etapa guardada",
       "empty": "Todavía no hay etapas.",
-      "issues": {
-        "emptyName": "Hay una etapa sin nombre.",
-        "duplicateName": "Hay dos etapas con el mismo nombre."
+      "created": "Etapa creada",
+      "orderSaved": "Orden guardado",
+      "reorder": "Mover {name}",
+      "newHint": "Va al final del recorrido; después puedes moverla.",
+      "active": "Activa",
+      "activeHint": "Desactivada no se ofrece al configurar un producto. También se desactivan sus subetapas.",
+      "substages": "Subetapas",
+      "substagesHint": "Partes de la etapa, en orden. Su tiempo está incluido en el de la etapa.",
+      "substageN": "Subetapa {n}",
+      "productsTitle": "Productos que la llevan",
+      "unused": "Todavía no la lleva ningún producto.",
+      "columns": {
+        "stage": "Etapa",
+        "products": "Productos"
+      },
+      "validation": {
+        "name": "Introduce el nombre",
+        "nameLong": "El nombre es demasiado largo",
+        "nameRepeated": "Ya hay otra con ese nombre"
       }
     },
     "families": {
@@ -16305,7 +16319,19 @@
       "products": "{count, plural, =0 {Sin productos} one {# producto} other {# productos}}",
       "newPlaceholder": "Nueva familia",
       "add": "Añadir",
-      "saved": "Familia guardada"
+      "saved": "Familia guardada",
+      "newTitle": "Familia nueva",
+      "created": "Familia creada",
+      "search": "Buscar familia…",
+      "count": "Cantidad",
+      "active": "Activa",
+      "activeHint": "Desactivada oculta todos sus productos al introducir un pedido.",
+      "productsTitle": "Productos de la familia",
+      "noProducts": "Todavía no tiene productos. Se asignan desde el producto.",
+      "validation": {
+        "name": "Introduce el nombre",
+        "nameLong": "El nombre es demasiado largo"
+      }
     }
   },
 

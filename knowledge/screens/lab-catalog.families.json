@@ -8,13 +8,13 @@
     "También se pueden agregar mientras se carga un producto, con «Administrar familias»."
   ],
   "elements": {
-    "lab-catalog.families.section.families": {
-      "label": "Lista de familias",
-      "description": "Cada fila tiene el nombre, cuántos productos agrupa y si está activa. Un nombre cambiado se guarda con el tilde; el interruptor se guarda al tocarlo."
+    "lab-catalog.families.section.family": {
+      "label": "Familia",
+      "description": "Nombre, si está activa y los productos que agrupa. Los productos se asignan desde cada producto."
     },
-    "lab-catalog.families.btn.add-family": {
-      "label": "Agregar familia",
-      "description": "Crea la familia con el nombre escrito."
+    "lab-catalog.families.btn.save-family": {
+      "label": "Guardar familia",
+      "description": "Guarda el nombre y si está activa."
     }
   }
 }
