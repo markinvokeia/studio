@@ -54,6 +54,12 @@ const options: StudyOrderFormOptions = {
     option('modifier', 'cont-040', '0.40mm', 'OTROS-SRV', RETAINER, 'espesor'),
     option('modifier', 'cont-festoneado', 'FESTONEADO', 'OTROS-SRV', RETAINER, 'borde'),
     option('modifier', 'blanq-superior', 'SUPERIOR', 'OTROS-SRV', 'Placas de blanqueamiento', 'arcada'),
+    option('modifier', 'doe-superior', 'SUPERIOR', 'OTROS-SRV', 'Placa neuromiorelajante/DOE', 'arcada'),
+    option('modifier', 'doe-inferior', 'INFERIOR', 'OTROS-SRV', 'Placa neuromiorelajante/DOE', 'arcada'),
+    option('modifier', 'sonrisa-superior', 'SUPERIOR', 'OTROS-SRV', 'Diseño sonrisa e impresión en resina mockup', 'arcada'),
+    option('modifier', 'sonrisa-inferior', 'INFERIOR', 'OTROS-SRV', 'Diseño sonrisa e impresión en resina mockup', 'arcada'),
+    option('modifier', 'modelos-trabajo-superior', 'SUPERIOR', 'MOD-DIG', 'Impresión de modelos de trabajo', 'arcada'),
+    option('modifier', 'modelos-trabajo-inferior', 'INFERIOR', 'MOD-DIG', 'Impresión de modelos de trabajo', 'arcada'),
     option('modifier', 'est-implante', 'Implante', 'CONEBEAM', null, 'indicacion_clinica'),
     option('modifier', 'est-ortodoncia', 'Ortodoncia', 'CONEBEAM', null, 'indicacion_clinica'),
     option('modifier', 'est-atm', 'ATM', 'CONEBEAM', null, 'indicacion_clinica'),
@@ -199,6 +205,11 @@ test.describe('Órdenes de estudio: dictado (lógica)', () => {
     const both = [`OTROS-SRV:${RETAINER}`, 'OTROS-SRV:Placas de blanqueamiento'];
     expect(asks(say('superior', { chosen: both }))).toEqual(['which: +cont-superior | +blanq-superior']);
     expect(edits(say('placas de blanqueamiento superior', { chosen: both }))).toEqual(['+OTROS-SRV:Placas de blanqueamiento', '+blanq-superior']);
+    expect(edits(say('DOE superior'))).toEqual(['+OTROS-SRV:Placa neuromiorelajante/DOE', '+doe-superior']);
+    expect(edits(say('modelos de trabajo inferior'))).toEqual(['+MOD-DIG:Impresión de modelos de trabajo', '+modelos-trabajo-inferior']);
+    expect(edits(say('diseño de sonrisa superior e inferior'))).toEqual(['+OTROS-SRV:Diseño sonrisa e impresión en resina mockup', '+sonrisa-superior', '+sonrisa-inferior']);
+    // El nombre del estudio ya dice "superior": no es la opción de otro.
+    expect(edits(say('biomodelo maxilar superior', { chosen: ['OTROS-SRV:Placa neuromiorelajante/DOE'] }))).toEqual(['+IMP-3D:Biomodelo maxilar superior']);
   });
 
   test('envío, canal, sede y textos', () => {

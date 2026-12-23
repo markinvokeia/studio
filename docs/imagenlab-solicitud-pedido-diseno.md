@@ -404,6 +404,10 @@ Las tres reglas (OT por trabajo, NP entera, dos permisos) son la **propuesta en 
 Al confirmar una orden de CI con algún trabajo de laboratorio se crea sola una NP en **Pipeline**, con la referencia de la orden (migración 202). El taller ve el trabajo antes del escaneo.
 
 - **Qué es un trabajo de laboratorio:** un servicio con equivalencia activa en `lab_referral_products` (migración 197). Si la orden no tiene ninguno, no se crea nada. Las equivalencias son un borrador y **las tiene que validar el Lab antes de producción**.
+- **Maxilar, grosor y corte** (migración 211): salen de las opciones marcadas en la orden.
+  - Superior + inferior es bimaxilar. Contención trae los tres datos; blanqueamiento, maxilar y corte.
+  - DOE, Diseño de sonrisa y Modelos de trabajo tienen superior / inferior opcional en la orden de la app, aunque el formulario de la clínica no lo pregunta. Si no se marca, el maxilar queda pendiente en la NP.
+  - Si marcan dos valores del mismo dato (1 mm y 1,5 mm), no se elige ninguno: los dos van a las indicaciones.
 - **Dónde:** un trigger de `study_orders` (`study_order_to_lab`), así vale por cualquier camino que confirme la orden. La unicidad la da `uq_lab_requests_study_order`.
 - **Un error del laboratorio nunca frena a la clínica:** la orden se confirma igual, queda `lab_request_failed` en su historial y se puede usar «Derivar al laboratorio», que crea la NP en Recibida.
 - **Pipeline → Recibida:** al completarse la orden, o a mano. Ahí empieza a correr el plazo estándar (`received_at`). Mientras tanto se muestra la cita de la orden.
@@ -495,6 +499,7 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
   9. **Migración 202** (`202_20261215_lab-request-pipeline.sql`): Pipeline desde Clínica Imagen (§6.2).
   10. **Migración 209** (`209_20261223_lab-catalog-levels-stages.sql`): subproductos, etapas del taller, tiempos por producto y guardado del catálogo (§4.4). Va antes que el flujo «Lab Catalog» con `POST /lab-catalog/save`.
   11. **Migración 210** (`210_20261223_lab-subproduct-in-requests.sql`): las especificaciones y la entrega de un trabajo salen de su subproducto.
+  12. **Migración 211** (`211_20261223_lab-referral-arch-thickness-cut.sql`): maxilar, grosor y corte desde la orden de estudio (§6.2) y maxilar del biomodelo.
 - **Funciones SQL:**
   - `lab_catalog_tree()`: familias → productos → especificaciones → opciones → reglas, para la cascada.
   - `lab_request_save(jsonb, actor)`: alta y edición; reescribe las líneas solo si cambiaron.
@@ -544,6 +549,7 @@ Además, entradas en `src/config/nav.ts`, help ids y ficha de pantalla en `knowl
 | D6 | La primera entrega cubre la NP y el catálogo; la asignación y la creación de la OT se suman con la migración 198. Las etapas de la OT, el despacho, el cobro y la sincronización con FacturApp quedan afuera. |
 | D7 | El subproducto se carga en el catálogo y hereda de su producto; la especificación se elige en cada pedido (23/12). |
 | D8 | Las etapas del taller tienen tablas propias, y el tiempo por etapa se guarda aparte del plazo de entrega (23/12). |
+| D9 | La orden de la app suma superior / inferior opcional en DOE, Diseño de sonrisa y Modelos de trabajo, aunque no esté en el formulario de la clínica (23/12). |
 
 ### Pendientes (con la propuesta que se usa mientras tanto)
 
