@@ -16040,7 +16040,8 @@
           "voided": "{condition}: voided",
           "status": "{condition}: now {status}"
         },
-        "probedOn": "Probed on {date}"
+        "probedOn": "Probed on {date}",
+        "image": "Findings on the image"
       },
       "panel": {
         "loading": "Loading sessions…",
@@ -16086,7 +16087,8 @@
           "lower": "Lower arch, occlusal view"
         },
         "imageDate": "Image from {date}",
-        "failed": "The 3D models could not be loaded. The 2D chart still works."
+        "failed": "The 3D models could not be loaded. The 2D chart still works.",
+        "findings": "Image findings"
       },
       "odontogram": {
         "show": "Show",
@@ -16133,6 +16135,95 @@
         "nothing": "There is no aesthetic session for this date.",
         "closeMark": "Close the mark details"
       }
+    },
+    "image": {
+      "title": "Findings on the image",
+      "mark": "Mark",
+      "markHere": "Mark on this tooth",
+      "suggest": "Suggest",
+      "suggestHint": "Search the CBCT measurements for nerve proximity, bone loss and impacted teeth. No AI involved.",
+      "suggested": "{count, plural, =0 {The measurements show nothing new to suggest} one {# suggestion to review} other {# suggestions to review}}",
+      "suggestError": "Couldn't look for suggestions",
+      "suggestSlow": "The job is still queued. The suggestions will appear the next time you open the viewer.",
+      "empty": "No findings marked yet. You can mark one on a slice or on the 3D model.",
+      "emptyTooth": "No findings on this tooth.",
+      "noImage": "You need a CBCT or a scan to mark findings.",
+      "loadError": "Couldn't load the findings: {error}",
+      "retry": "Try again",
+      "showAll": "Show findings on the image",
+      "hideAll": "Hide findings from the image",
+      "filter": "Types shown",
+      "pending": "To review",
+      "confirmed": "Confirmed",
+      "rejected": "Rejected",
+      "pendingNotice": "Dashed marks are proposals: they stay that way until you confirm them.",
+      "kind": {
+        "caries": "Caries",
+        "deep_caries": "Deep caries",
+        "periapical_lesion": "Periapical lesion",
+        "impacted_tooth": "Impacted tooth",
+        "bone_loss": "Bone loss",
+        "nerve_proximity": "Nerve proximity",
+        "other": "Other"
+      },
+      "of": "{kind} on {fdi}",
+      "origin": {
+        "manual": "Marked by hand",
+        "measure": "Suggested by the measurements",
+        "ai": "Suggested by AI"
+      },
+      "reviewed": {
+        "confirmed": "Confirmed",
+        "rejected": "Rejected",
+        "pending": "Sent back to review"
+      },
+      "explain": {
+        "nerve_proximity": "The apex appears to be {value} ± {margin} mm from the mandibular canal.",
+        "bone_loss": "The crest appears to be {value} ± {margin} mm farther from the crown than usual for this tooth.",
+        "impacted_tooth": "Bone surrounds almost the whole tooth: {value} ± {margin} mm is exposed.",
+        "caries": "Measurement: {value} ± {margin} mm.",
+        "deep_caries": "Measurement: {value} ± {margin} mm.",
+        "periapical_lesion": "Measurement: {value} ± {margin} mm.",
+        "other": "Measurement: {value} ± {margin} mm.",
+        "ai": "Proposed by {engine} with a score of {score}. This is not a probability."
+      },
+      "notPlaced": "It can't be placed on the image with the selected base study.",
+      "confirm": "Confirm: {name}",
+      "reject": "Reject: {name}",
+      "reopen": "Back to review",
+      "edit": "Correct",
+      "delete": "Delete",
+      "toOdontogram": "Add to odontogram",
+      "deleteTitle": "Delete this finding?",
+      "deleteText": "“{name}” will be removed from the image and from the tooth's card.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Finding saved on {fdi}",
+      "deleted": "Finding deleted",
+      "saveError": "Couldn't save the finding",
+      "newTitle": "Mark a finding",
+      "editTitle": "Correct the finding",
+      "placeHint": "Click the spot on a slice or on the 3D model.",
+      "placeOk": "Spot marked. Click somewhere else to move it.",
+      "pick": "Click the spot of the finding",
+      "field": {
+        "kind": "Type",
+        "kindPlaceholder": "Choose the type",
+        "tooth": "Tooth (FDI)",
+        "toothHint": "Filled in when you mark the spot. Check it: the numbering on the image is automatic.",
+        "size": "Size: {mm} mm",
+        "note": "Note (optional)",
+        "noteRequired": "Note: what it is",
+        "pending": "Leave for review"
+      },
+      "missing": {
+        "place": "Mark the spot on the image.",
+        "kind": "Choose the type.",
+        "tooth": "Enter a valid tooth number (11 to 48).",
+        "note": "With “Other”, write what it is."
+      },
+      "odontogramNote": "Finding on the image, tooth {fdi}: {kind}.",
+      "inOdontogram": "Already in the odontogram"
     }
   }
 }

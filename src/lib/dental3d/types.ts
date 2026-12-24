@@ -131,3 +131,45 @@ export interface Dental3dMeasurement {
 }
 
 export type Vec3 = [number, number, number];
+
+export type Dental3dFindingKind =
+  | 'caries' | 'deep_caries' | 'periapical_lesion' | 'impacted_tooth' | 'bone_loss' | 'nerve_proximity' | 'other';
+export type Dental3dFindingStatus = 'pending' | 'confirmed' | 'rejected';
+
+export interface Dental3dFindingLocation {
+  /** En las coordenadas propias del estudio (LPS en un CBCT) */
+  center: Vec3;
+  radiusMm: number;
+}
+
+/** Hallazgo sobre la imagen, siempre de un diente y de un estudio. */
+export interface Dental3dFinding {
+  id: string;
+  patientId: string;
+  fdi: number;
+  studyId: string;
+  kind: Dental3dFindingKind;
+  origin: 'manual' | 'measure' | 'ai';
+  engine: string | null;
+  /** Puntaje del modelo de IA: no es una probabilidad */
+  score: number | null;
+  /** Confianza de la medida de la que sale */
+  confidence: 'high' | 'medium' | 'low' | null;
+  valueMm: number | null;
+  marginMm: number | null;
+  location: Dental3dFindingLocation;
+  note: string | null;
+  status: Dental3dFindingStatus;
+  createdBy: string | null;
+  createdAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+}
+
+/** Lo que se puede corregir de un hallazgo */
+export interface Dental3dFindingChanges {
+  fdi?: number;
+  kind?: Dental3dFindingKind;
+  location?: Dental3dFindingLocation;
+  note?: string | null;
+}

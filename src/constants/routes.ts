@@ -648,6 +648,10 @@ export const API_ROUTES = {
         MEASUREMENTS:  (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/measurements`,
         MESH:          (patientId: string, geometryId: string) => `/dental3d/v1/patients/${patientId}/geometries/${geometryId}/mesh`,
         REVIEW:        (patientId: string, geometryId: string) => `/dental3d/v1/patients/${patientId}/geometries/${geometryId}/review`,
+        FINDINGS:      (patientId: string) => `/dental3d/v1/patients/${patientId}/findings`,
+        STUDY_FINDINGS: (patientId: string, studyId: string) => `/dental3d/v1/patients/${patientId}/studies/${studyId}/findings`,
+        FINDING:       (patientId: string, findingId: string) => `/dental3d/v1/patients/${patientId}/findings/${findingId}`,
+        FINDING_REVIEW: (patientId: string, findingId: string) => `/dental3d/v1/patients/${patientId}/findings/${findingId}/review`,
     },
     // Fotos y archivos del paciente — flujo n8n "Patient Files" (database/scripts/179).
     // El binario se sigue leyendo con CLINIC_HISTORY.USERS_DOCUMENT.

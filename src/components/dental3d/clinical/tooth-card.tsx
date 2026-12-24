@@ -30,6 +30,8 @@ interface ToothCardProps {
   onStep: (delta: 1 | -1) => void;
   onCenter: () => void;
   onSelect: (fdi: number) => void;
+  /** Hallazgos sobre la imagen de este diente */
+  imageFindings: React.ReactNode;
 }
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -40,7 +42,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 );
 
 /** Todo lo que se sabe de un diente en un solo lugar, venga del módulo que venga. */
-export function ToothCard({ view, fdi, measurements, inScene, onStep, onCenter, onSelect }: ToothCardProps) {
+export function ToothCard({ view, fdi, measurements, inScene, onStep, onCenter, onSelect, imageFindings }: ToothCardProps) {
   const t = useTranslations('Dental3d.clinical.card');
   const tRecord = useTranslations('DentalRecord');
   const helpScope = useHelpScope();
@@ -107,6 +109,8 @@ export function ToothCard({ view, fdi, measurements, inScene, onStep, onCenter, 
                 )}
           </Section>
         )}
+
+        <Section title={t('image')}>{imageFindings}</Section>
 
         {own.length > 0 && (
           <Section title={t('root')}>

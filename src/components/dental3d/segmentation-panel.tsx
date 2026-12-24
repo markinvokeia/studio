@@ -41,6 +41,8 @@ interface SegmentationPanelProps {
   onLayersChange: (layers: SegmentLayer[]) => void;
   /** Raíces (con su cresta y su ápice) y medidas, para la ficha del diente */
   onDetailsChange?: (details: SegmentationDetails) => void;
+  /** Terminó una medición pedida en esta sesión */
+  onMeasured?: () => void;
 }
 
 export interface SegmentationDetails {
@@ -48,7 +50,7 @@ export interface SegmentationDetails {
   measurements: Dental3dMeasurement[];
 }
 
-export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange, onDetailsChange }: SegmentationPanelProps) {
+export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange, onDetailsChange, onMeasured }: SegmentationPanelProps) {
   const t = useTranslations('Dental3d.segmentation');
   const helpScope = useHelpScope();
   const [jobs, setJobs] = React.useState<Dental3dJob[]>([]);
@@ -123,6 +125,13 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
     })().catch((e) => { if (!controller.signal.aborted) setError(getErrorMessage(e)); });
     return () => controller.abort();
   }, [patientId, teeth, structures, roots, t]);
+
+  // Al terminar de medir en esta sesión, el servicio arma las sugerencias
+  const measuring = React.useRef(false);
+  React.useEffect(() => {
+    if (measureJob?.status === 'queued' || measureJob?.status === 'running') measuring.current = true;
+    else if (measureJob?.status === 'done' && measuring.current) { measuring.current = false; onMeasured?.(); }
+  }, [measureJob?.status, onMeasured]);
 
   React.useEffect(() => { onLayersChange(layers); }, [layers, onLayersChange]);
   React.useEffect(() => { onDetailsChange?.({ roots, measurements }); }, [roots, measurements, onDetailsChange]);

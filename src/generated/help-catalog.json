@@ -1,5 +1,5 @@
 {
- "version": "7e67e7f782323735",
+ "version": "7b4aa1fffe738ab9",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -8412,6 +8412,13 @@
      "source": "knowledge/screens/dental3d.json"
     },
     {
+     "description": "Guarda la marca con autor y fecha. No cambia el odontograma: para eso está «Pasar al odontograma» en el hallazgo confirmado.",
+     "id": "dental3d.btn.dental3d-finding-save",
+     "kind": "btn",
+     "label": "Guardar hallazgo",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
      "description": "Vuelve a la vista de frente con toda la boca. También con la tecla F.",
      "id": "dental3d.btn.dental3d-frame",
      "kind": "btn",
@@ -8423,6 +8430,13 @@
      "id": "dental3d.btn.dental3d-fullscreen",
      "kind": "btn",
      "label": "Pantalla completa",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Empieza una marca nueva: se toca el lugar en un corte o en el 3D y se completa el tipo y el diente.",
+     "id": "dental3d.btn.dental3d-mark-finding",
+     "kind": "btn",
+     "label": "Marcar",
      "source": "knowledge/screens/dental3d.json"
     },
     {
@@ -8468,10 +8482,31 @@
      "source": "knowledge/screens/dental3d.json"
     },
     {
+     "description": "Busca en las medidas de la tomografía ápices cerca del canal, pérdida ósea y dientes retenidos. Son reglas, no IA, y quedan por revisar.",
+     "id": "dental3d.btn.dental3d-suggest-findings",
+     "kind": "btn",
+     "label": "Sugerir",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
      "description": "Las dibuja con línea punteada, solo como referencia.",
      "id": "dental3d.field.dental3d-aesthetic-ghost",
      "kind": "field",
      "label": "Marcas de la sesión anterior",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Caries, lesión periapical, diente retenido, pérdida ósea, cercanía al canal u otro. Con «Otro» hay que escribir qué es.",
+     "id": "dental3d.field.dental3d-finding-kind",
+     "kind": "field",
+     "label": "Tipo de hallazgo",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Se completa solo al tocar la imagen. Conviene revisarlo, porque la numeración de la imagen es automática.",
+     "id": "dental3d.field.dental3d-finding-tooth",
+     "kind": "field",
+     "label": "Diente del hallazgo",
      "source": "knowledge/screens/dental3d.json"
     },
     {
@@ -8510,10 +8545,24 @@
      "source": "knowledge/screens/dental3d.json"
     },
     {
+     "description": "Tipo, diente, tamaño y nota de la marca. Con «Dejar por revisar» queda como propuesta; si no, se guarda confirmada.",
+     "id": "dental3d.section.dental3d-finding-form",
+     "kind": "section",
+     "label": "Formulario del hallazgo",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
      "description": "Los dientes con hallazgos, del más urgente al menos urgente.",
      "id": "dental3d.section.dental3d-findings",
      "kind": "section",
      "label": "Para atender",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Lo marcado sobre la tomografía o el escaneo, por diente. Lo punteado está por revisar y lo lleno está confirmado; cada color es un tipo. El ojo los muestra u oculta en la imagen.",
+     "id": "dental3d.section.dental3d-image-findings",
+     "kind": "section",
+     "label": "Hallazgos en la imagen",
      "source": "knowledge/screens/dental3d.json"
     },
     {

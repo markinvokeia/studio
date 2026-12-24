@@ -12,13 +12,15 @@ import { DentalRecordViewer } from '@/components/users/dental-record/dental-reco
 import { PerioSessionSheet } from '@/components/users/perio-record/perio-session-sheet';
 
 import type { ClinicalModule } from '@/lib/dental3d/clinical';
-import type { AestheticBodyFigure } from '@/lib/types';
+import type { AestheticBodyFigure, OdontogramMarcacion } from '@/lib/types';
 import type { ClinicalView } from './use-clinical-view';
 
 export interface OpenSession {
   module: ClinicalModule;
   /** `null` empieza una sesión nueva */
   sessionId: string | null;
+  /** Un hallazgo de la imagen que se pasa al odontograma: entra como propuesta, a confirmar en la hoja */
+  prefill?: { marks: OdontogramMarcacion[]; notes: string };
 }
 
 interface ClinicalSheetsProps {
@@ -50,6 +52,7 @@ export default function ClinicalSheets({ view, session, onClose, patientId, pati
             {session?.module === 'odontogram' && (
               <DentalRecordViewer key={session.sessionId ?? 'new'} patientId={patientId} patientName={patientName} createMode={!session.sessionId}
                 initialSessionId={session.sessionId ?? undefined} blockNewSession={!canRegister} headerActionsTarget={header}
+                autoStartMarcaciones={session.prefill?.marks} autoStartNotes={session.prefill?.notes}
                 onSessionSaved={() => { onSaved(); onClose(); }} onCancelCreate={onClose} />
             )}
           </div>

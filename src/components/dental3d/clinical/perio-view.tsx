@@ -29,7 +29,7 @@ const NONE = 'none';
 const LAYERS = ['probes', 'bleeding', 'suppuration'] as const;
 const ARCHES = ['U', 'L'] as const;
 
-export function PerioPanel({ view, onSelect, onOpen }: { view: ClinicalView; onSelect: (fdi: number) => void; onOpen: (id: string | null) => void }) {
+export function PerioPanel({ view, onSelect, onOpen, imageFindings }: { view: ClinicalView; onSelect: (fdi: number) => void; onOpen: (id: string | null) => void; imageFindings: React.ReactNode }) {
   const t = useTranslations('Dental3d.clinical.perio');
   const tRecord = useTranslations('PerioRecord');
   const helpScope = useHelpScope();
@@ -66,6 +66,7 @@ export function PerioPanel({ view, onSelect, onOpen }: { view: ClinicalView; onS
           </>
         )}
         <FindingsList findings={view.findings} tooth={view.tooth} onSelect={onSelect} />
+      <div className="border-t pt-3">{imageFindings}</div>
         <section className="space-y-2 border-t pt-3">
           <h2 className="text-xs font-semibold">{t('layers')}</h2>
           {LAYERS.map((k) => (

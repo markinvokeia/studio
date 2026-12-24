@@ -99,9 +99,29 @@ error menor a 1e-6 mm), typecheck y lint del front.
 
 **Queda**
 - Comparar contra mediciones de un especialista.
-- Mostrar las mallas de raíz como capa del visor.
 - Colisiones de raíces bajo las poses de un plan (`plan.json`).
 - Corrección manual de la raíz.
+
+## Etapa 5: hallazgos sobre la imagen
+
+**Hecho**
+- Hallazgos por diente, con tipo, lugar, origen, estado, autor, revisor e historial de cambios.
+- Marcar tocando un corte, un diente en 3D o un escaneo STL. El número de diente se propone solo y se puede corregir.
+- Capa en los cortes y en el 3D de todos los módulos con dientes, con filtro por tipo.
+- Sugerencias a partir de las medidas, sin IA: cercanía al canal, pérdida ósea y diente retenido.
+- Confirmar, rechazar, corregir, volver a revisión y pasar al odontograma como propuesta.
+- Lo confirmado entra en «Para atender» y en la ficha del diente.
+
+**Medido con los dos CBCT de prueba:** 5 sugerencias. En el primero, los cuatro molares inferiores cerca del canal (de 1,9 a
+2,9 mm, con margen de 1,4 mm por el metal). En el segundo, un tercer molar superior rodeado de hueso, que es la misma región
+chica y dudosa que ya estaba anotada. Ninguna de pérdida ósea. No hay especialista que las haya validado.
+
+**Queda**
+- **Detección automática de caries y lesiones:** depende de elegir proveedor comercial o modelo propio. Hoy no hay ningún
+  modelo conectado; la tabla y el visor ya aceptan ese origen.
+- Los umbrales de las reglas son valores habituales, sin validar con un especialista.
+- Cajas o máscaras en radiografías 2D: el visor no muestra radiografías todavía.
+- Los permisos se controlan en la pantalla; el servicio solo exige sesión, como en el resto del módulo.
 
 ## Etapa 6: odontograma, periodontograma y estética en el visor
 

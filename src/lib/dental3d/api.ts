@@ -4,7 +4,7 @@ import { getDental3dApiUrl } from '@/lib/runtime-config';
 import { API_ROUTES } from '@/constants/routes';
 
 import type {
-  Dental3dJob, Dental3dLandmarkPair, Dental3dMeasurement, Dental3dRegistration, Dental3dStructureGeometry,
+  Dental3dFinding, Dental3dFindingChanges, Dental3dFindingStatus, Dental3dJob, Dental3dLandmarkPair, Dental3dMeasurement, Dental3dRegistration, Dental3dStructureGeometry,
   Dental3dStudy, Dental3dToothGeometry,
 } from './types';
 
@@ -130,4 +130,20 @@ export const dental3dApi = {
 
   reviewGeometry: (patientId: string, geometryId: string, status: 'confirmed' | 'rejected' | 'proposed') =>
     json<{ id: string; status: string }>(R.REVIEW(patientId, geometryId), send('POST', { status })),
+
+  listFindings: async (patientId: string, signal?: AbortSignal): Promise<Dental3dFinding[]> =>
+    (await json<{ findings: Dental3dFinding[] }>(R.FINDINGS(patientId), { signal })).findings,
+
+  createFinding: (patientId: string, studyId: string, body: Required<Dental3dFindingChanges> & { status: 'pending' | 'confirmed' }) =>
+    json<Dental3dFinding>(R.STUDY_FINDINGS(patientId, studyId), send('POST', body)),
+
+  updateFinding: (patientId: string, findingId: string, body: Dental3dFindingChanges) =>
+    json<Dental3dFinding>(R.FINDING(patientId, findingId), send('PATCH', body)),
+
+  reviewFinding: (patientId: string, findingId: string, status: Dental3dFindingStatus) =>
+    json<Dental3dFinding>(R.FINDING_REVIEW(patientId, findingId), send('POST', { status })),
+
+  deleteFinding: async (patientId: string, findingId: string): Promise<void> => {
+    await request(R.FINDING(patientId, findingId), { method: 'DELETE' });
+  },
 };

@@ -129,6 +129,34 @@
     "dental3d.field.dental3d-reference": {
       "label": "Estudio de base",
       "description": "Fija el espacio del 3D. Con una tomografía hay cortes, raíces y medidas; con un escaneo (STL) se trabaja solo en 3D y los demás escaneos se alinean contra él."
+    },
+    "dental3d.section.dental3d-image-findings": {
+      "label": "Hallazgos en la imagen",
+      "description": "Lo marcado sobre la tomografía o el escaneo, por diente. Lo punteado está por revisar y lo lleno está confirmado; cada color es un tipo. El ojo los muestra u oculta en la imagen."
+    },
+    "dental3d.btn.dental3d-mark-finding": {
+      "label": "Marcar",
+      "description": "Empieza una marca nueva: se toca el lugar en un corte o en el 3D y se completa el tipo y el diente."
+    },
+    "dental3d.btn.dental3d-suggest-findings": {
+      "label": "Sugerir",
+      "description": "Busca en las medidas de la tomografía ápices cerca del canal, pérdida ósea y dientes retenidos. Son reglas, no IA, y quedan por revisar."
+    },
+    "dental3d.section.dental3d-finding-form": {
+      "label": "Formulario del hallazgo",
+      "description": "Tipo, diente, tamaño y nota de la marca. Con «Dejar por revisar» queda como propuesta; si no, se guarda confirmada."
+    },
+    "dental3d.field.dental3d-finding-kind": {
+      "label": "Tipo de hallazgo",
+      "description": "Caries, lesión periapical, diente retenido, pérdida ósea, cercanía al canal u otro. Con «Otro» hay que escribir qué es."
+    },
+    "dental3d.field.dental3d-finding-tooth": {
+      "label": "Diente del hallazgo",
+      "description": "Se completa solo al tocar la imagen. Conviene revisarlo, porque la numeración de la imagen es automática."
+    },
+    "dental3d.btn.dental3d-finding-save": {
+      "label": "Guardar hallazgo",
+      "description": "Guarda la marca con autor y fecha. No cambia el odontograma: para eso está «Pasar al odontograma» en el hallazgo confirmado."
     }
   }
 }

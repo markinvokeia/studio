@@ -19,7 +19,7 @@ import type { ClinicalView } from './use-clinical-view';
 
 const EMPTY = {};
 
-export function OdontogramPanel({ view, onSelect, onOpen }: { view: ClinicalView; onSelect: (fdi: number) => void; onOpen: (id: string | null) => void }) {
+export function OdontogramPanel({ view, onSelect, onOpen, imageFindings }: { view: ClinicalView; onSelect: (fdi: number) => void; onOpen: (id: string | null) => void; imageFindings: React.ReactNode }) {
   const t = useTranslations('Dental3d.clinical.odontogram');
   const tStatus = useTranslations('DentalRecord.status');
   const helpScope = useHelpScope();
@@ -43,6 +43,7 @@ export function OdontogramPanel({ view, onSelect, onOpen }: { view: ClinicalView
         </div>
       </section>
       <FindingsList findings={view.findings} tooth={view.tooth} onSelect={onSelect} />
+      <div className="border-t pt-3">{imageFindings}</div>
       <SceneLayers view={view} />
     </ModulePanel>
   );

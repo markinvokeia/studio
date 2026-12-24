@@ -3,12 +3,14 @@
 import * as React from 'react';
 
 import {
-  buildFindings, buildTimeline, type ClinicalModule, probedExams, sessionAt, type ViewerModule,
+  buildFindings, buildTimeline, type ClinicalModule, openImageFindings, probedExams, sessionAt, type ViewerModule,
 } from '@/lib/dental3d/clinical';
 import type { PerioLayers, StatusFilter } from '@/lib/dental3d/clinical-paint';
+import { formatDate } from '@/lib/utils';
 import type { AestheticMapView, AestheticZoneId } from '@/lib/types';
 
 import { useClinicalData } from './use-clinical-data';
+import { useImageFindings } from './use-image-findings';
 
 export type ChartMode = '2d' | '3d' | 'both';
 export type ArchFilter = 'both' | 'upper' | 'lower';
@@ -36,6 +38,8 @@ export interface FaceFocus {
 /** Qué se mira: módulo, fecha, diente y capas. Es uno solo para todas las vistas, así nunca se desincronizan. */
 export function useClinicalView(patientId: string, readOnly: boolean) {
   const { record, modules, reload } = useClinicalData(patientId, readOnly);
+  // Marcar y revisar hallazgos pide el mismo permiso que registrar un odontograma
+  const image = useImageFindings(patientId, modules.odontogram.canRegister);
   const [module, setModule] = React.useState<ViewerModule>('models');
   const [chartMode, setChartMode] = React.useState<ChartMode>('both');
   const [cuts, setCuts] = React.useState(false);
@@ -60,7 +64,13 @@ export function useClinicalView(patientId: string, readOnly: boolean) {
 
   const state = odontogram.current?.state ?? null;
   const chart = odontogram.current, exam = perio.current, examBefore = perio.previous;
-  const findings = React.useMemo(() => buildFindings(chart, exam, examBefore), [chart, exam, examBefore]);
+  /** Los que ya existían en la fecha mirada, por número de diente */
+  const imageFindings = React.useMemo(() => image.items.filter((f) => !asOf || formatDate(f.createdAt) <= asOf)
+    .sort((a, b) => a.fdi - b.fdi || a.createdAt.localeCompare(b.createdAt)), [image.items, asOf]);
+  const findings = React.useMemo(
+    () => buildFindings(chart, exam, examBefore, openImageFindings(imageFindings, record, chart?.state ?? null, asOf)),
+    [chart, exam, examBefore, imageFindings, record, asOf],
+  );
 
   const selectTooth = React.useCallback((fdi: number | null) => {
     setTooth(fdi);
@@ -71,6 +81,8 @@ export function useClinicalView(patientId: string, readOnly: boolean) {
     record, modules, reload, module, setModule, chartMode, setChartMode, cuts, setCuts, asOf, setAsOf, tooth, selectTooth,
     isolate, setIsolate, arch, setArch, statuses, setStatuses, layers, setLayers, perioLayers, setPerioLayers,
     compareId, setCompareId, face, setFace, compared, timeline, odontogram, perio, aesthetic, state, findings,
+    // Lo que se marca es de hoy: mirando una fecha pasada quedaría oculto
+    image: { ...image, startDraft: (fdi: number | null) => { setAsOf(null); image.startDraft(fdi); } }, imageFindings,
     /** Módulo clínico activo (los modelos 3D no lo son) */
     clinical: module === 'models' ? null : (module as ClinicalModule),
   };

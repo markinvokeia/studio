@@ -4,7 +4,7 @@ Módulo que muestra la boca en un solo visor: CBCT en DICOM, escaneos STL, segme
 raíces y medidas, junto con el odontograma, el periodontograma y la estética. El número FDI del diente es la clave de todo. El plan completo está en
 [PLAN.md](PLAN.md); este documento recoge cómo se implementa y las reglas del módulo.
 
-Estado: prueba de concepto en la rama `viewer-unified`. Etapas 0 a 4 y 6 del plan.
+Estado: prueba de concepto en la rama `viewer-unified`. Etapas 0 a 6 del plan; de la 5 falta la detección automática de lesiones (IA).
 
 ## Reglas de aislamiento
 
@@ -58,7 +58,28 @@ flowchart LR
 | 2 | Segmentación del CBCT en el worker: mallas por diente (FDI estimado), mandíbula, maxilar y canal | Mallas sobre el caso de ejemplo; tiempo y memoria medidos |
 | 3 | Registro automático por diente con ICP y error por diente | STL sintético con transformación conocida |
 | 4 | Corona más raíz y medidas (entre raíces, cortical, canal), siempre como estimación ± margen | Medidas sobre el caso; geometría sintética de distancia conocida |
+| 5 | Hallazgos por diente sobre los cortes y el 3D, marcados a mano o sugeridos por las medidas, con revisión del especialista | Tests del servicio y paciente de ejemplo (`apps/dental3d/dev/hallazgos-caso.sql`) |
 | 6 | Odontograma, periodontograma y estética como módulos del visor, sincronizados por diente y por fecha | Paciente de ejemplo `scripts/db/dev-seed-caso-3d.sql` sobre la API clínica local |
+
+## Hallazgos sobre la imagen (etapa 5)
+
+Tablas `dental3d_finding` y `dental3d_finding_event`; código en `processing/suggest.py`, `src/lib/dental3d/findings.ts` y
+`src/components/dental3d/clinical/{use-image-findings.ts,image-findings.tsx}`.
+
+- **Qué es:** una esfera en las coordenadas propias del estudio en el que se marcó, con diente FDI, tipo, origen, estado y nota.
+  Si se marcó sobre un STL, se mueve con su matriz.
+- **Origen:** `manual`, `measure` (reglas sobre las medidas) o `ai`. El tipo `ai` está previsto en la tabla y en el visor, pero
+  todavía no hay ningún modelo que lo use.
+- **Estado:** lo sugerido entra pendiente. Solo una persona lo confirma o lo rechaza, y lo rechazado no se vuelve a sugerir en ese
+  estudio. Una sugerencia no se borra. Cada cambio deja una fila de auditoría con autor y fecha.
+- **Reglas de `suggest_findings`** (corre sola después de `measure_roots`, o con «Sugerir»):
+  - ápice a menos de 2 mm del canal, contando el margen;
+  - cresta 1,5 mm o más por debajo de lo habitual en ese diente, ya descontado el margen (usa un alto de corona promedio);
+  - canino o tercer molar rodeado de hueso.
+- **En la imagen:** el color es el tipo, el borde punteado es «por revisar» y la opacidad baja con la confianza.
+- **Al odontograma:** «Pasar al odontograma» abre una sesión nueva con la marca como propuesta. No se escribe nada hasta que la
+  persona la confirma y guarda. Pérdida ósea, cercanía al canal y «otro» van como nota, porque no tienen una marca equivalente.
+- **Permiso:** marcar y revisar pide, en la pantalla, el permiso de registrar odontogramas. El servicio todavía solo exige sesión.
 
 ## Módulos clínicos (etapa 6)
 

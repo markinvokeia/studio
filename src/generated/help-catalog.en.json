@@ -1,5 +1,5 @@
 {
- "version": "6952a4dba2076757",
+ "version": "1c33f6a5896f1392",
  "locale": "en",
  "journey": [
   {
@@ -8323,6 +8323,13 @@
      "source": "knowledge/screens/dental3d.json"
     },
     {
+     "description": "Saves the mark with its author and date. It doesn't change the odontogram: use “Add to odontogram” on the confirmed finding for that.",
+     "id": "dental3d.btn.dental3d-finding-save",
+     "kind": "btn",
+     "label": "Save finding",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
      "description": "Goes back to the front view with the whole mouth. The F key does the same.",
      "id": "dental3d.btn.dental3d-frame",
      "kind": "btn",
@@ -8334,6 +8341,13 @@
      "id": "dental3d.btn.dental3d-fullscreen",
      "kind": "btn",
      "label": "Full screen",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Starts a new mark: click the spot on a slice or on the 3D model, then fill in the type and the tooth.",
+     "id": "dental3d.btn.dental3d-mark-finding",
+     "kind": "btn",
+     "label": "Mark",
      "source": "knowledge/screens/dental3d.json"
     },
     {
@@ -8379,10 +8393,31 @@
      "source": "knowledge/screens/dental3d.json"
     },
     {
+     "description": "Searches the CBCT measurements for apexes near the canal, bone loss and impacted teeth. These are rules, not AI, and they wait for review.",
+     "id": "dental3d.btn.dental3d-suggest-findings",
+     "kind": "btn",
+     "label": "Suggest",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
      "description": "Draws them with a dashed line, only as a reference.",
      "id": "dental3d.field.dental3d-aesthetic-ghost",
      "kind": "field",
      "label": "Marks of the previous session",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Caries, periapical lesion, impacted tooth, bone loss, nerve proximity or other. With “Other” you need to write what it is.",
+     "id": "dental3d.field.dental3d-finding-kind",
+     "kind": "field",
+     "label": "Finding type",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Filled in when you click the image. Check it, because the numbering on the image is automatic.",
+     "id": "dental3d.field.dental3d-finding-tooth",
+     "kind": "field",
+     "label": "Tooth of the finding",
      "source": "knowledge/screens/dental3d.json"
     },
     {
@@ -8421,10 +8456,24 @@
      "source": "knowledge/screens/dental3d.json"
     },
     {
+     "description": "Type, tooth, size and note of the mark. With “Leave for review” it stays as a proposal; otherwise it is saved as confirmed.",
+     "id": "dental3d.section.dental3d-finding-form",
+     "kind": "section",
+     "label": "Finding form",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
      "description": "The teeth with findings, from most to least urgent.",
      "id": "dental3d.section.dental3d-findings",
      "kind": "section",
      "label": "Needs attention",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "What has been marked on the CBCT or the scan, tooth by tooth. Dashed marks are waiting for review and solid ones are confirmed; each color is a type. The eye shows or hides them on the image.",
+     "id": "dental3d.section.dental3d-image-findings",
+     "kind": "section",
+     "label": "Findings on the image",
      "source": "knowledge/screens/dental3d.json"
     },
     {

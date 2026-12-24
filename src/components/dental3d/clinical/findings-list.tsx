@@ -18,6 +18,7 @@ const FIRST = 6;
 export function useReasonLabel() {
   const t = useTranslations('Dental3d.clinical.reasons');
   const label = useConditionLabel();
+  const tImage = useTranslations('Dental3d.image');
   return React.useCallback((fdi: number, r: FindingReason) => {
     switch (r.kind) {
       case 'mark': return r.mark.surface ? `${label(r.mark.condition)} (${surfaceLetter(fdi, r.mark.surface)})` : label(r.mark.condition);
@@ -26,8 +27,9 @@ export function useReasonLabel() {
       case 'furcation': return t('furcation', { grade: r.grade });
       case 'mobility': return t('mobility', { grade: r.grade });
       case 'worsening': return t('worsening', { mm: r.mm });
+      case 'image': return r.finding.kind === 'other' && r.finding.note ? r.finding.note : tImage(`kind.${r.finding.kind}`);
     }
-  }, [t, label]);
+  }, [t, tImage, label]);
 }
 
 /** Lo pendiente de todos los módulos junto, de lo más a lo menos importante; un clic lleva al diente. */

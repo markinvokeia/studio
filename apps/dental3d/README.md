@@ -39,6 +39,13 @@ NEXT_PUBLIC_API_URL=http://127.0.0.1:8020 pnpm dev               # el front, en 
 Se entra con un usuario de DEV y su clave, o con `demo@example.com` / `demo`. El caso está en
 `/es/dental3d/00000000-0000-4000-8000-00000000d3d0`.
 
+Para que se procesen segmentaciones, medidas y sugerencias tiene que correr el worker: `uv run python -m dental3d.worker`.
+Los hallazgos de ejemplo se cargan (y se rehacen) con:
+
+```bash
+docker exec -i invokeia-visor-db-1 psql -U visor -d invokeia_local < dev/hallazgos-caso.sql
+```
+
 ## Pruebas
 
 ```bash

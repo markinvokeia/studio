@@ -101,6 +101,9 @@ export function SceneLayers({ view }: { view: ClinicalView }) {
           {t(k)}<Switch checked={layers[k]} onCheckedChange={(v) => setLayers((l) => ({ ...l, [k]: v }))} />
         </Label>
       ))}
+      <Label className="flex cursor-pointer items-center justify-between text-xs font-normal">
+        {t('findings')}<Switch checked={view.image.show} onCheckedChange={view.image.setShow} />
+      </Label>
       <div className={cn('space-y-1.5', !layers.scan && 'pointer-events-none opacity-50')}>
         <Label className="text-xs font-normal">{t('gum')}</Label>
         <Slider min={0} max={1} step={0.05} value={[layers.gum]} onValueChange={([v]) => setLayers((l) => ({ ...l, gum: v }))} aria-label={t('gum')} disabled={!layers.scan} />

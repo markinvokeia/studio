@@ -16040,7 +16040,8 @@
           "voided": "{condition}: anulado",
           "status": "{condition}: pasa a {status}"
         },
-        "probedOn": "Sondaje del {date}"
+        "probedOn": "Sondaje del {date}",
+        "image": "Hallazgos en la imagen"
       },
       "panel": {
         "loading": "Cargando sesiones…",
@@ -16086,7 +16087,8 @@
           "lower": "Arcada inferior desde oclusal"
         },
         "imageDate": "Imagen del {date}",
-        "failed": "No se han podido cargar los modelos 3D. El gráfico 2D funciona igual."
+        "failed": "No se han podido cargar los modelos 3D. El gráfico 2D funciona igual.",
+        "findings": "Hallazgos de la imagen"
       },
       "odontogram": {
         "show": "Mostrar",
@@ -16133,6 +16135,95 @@
         "nothing": "No hay ninguna sesión de estética para esta fecha.",
         "closeMark": "Cerrar el detalle de la marca"
       }
+    },
+    "image": {
+      "title": "Hallazgos en la imagen",
+      "mark": "Marcar",
+      "markHere": "Marcar en este diente",
+      "suggest": "Sugerir",
+      "suggestHint": "Buscar en las medidas de la tomografía: cercanía al canal, pérdida ósea y dientes retenidos. No usa IA.",
+      "suggested": "{count, plural, =0 {Las medidas no muestran nada nuevo para sugerir} one {# sugerencia para revisar} other {# sugerencias para revisar}}",
+      "suggestError": "No se pudieron buscar sugerencias",
+      "suggestSlow": "El proceso sigue en cola. Las sugerencias aparecerán al volver a abrir el visor.",
+      "empty": "No hay hallazgos marcados. Puedes marcar uno sobre un corte o sobre el 3D.",
+      "emptyTooth": "Sin hallazgos en este diente.",
+      "noImage": "Hace falta una tomografía o un escaneo para marcar.",
+      "loadError": "No se pudieron cargar los hallazgos: {error}",
+      "retry": "Reintentar",
+      "showAll": "Mostrar los hallazgos en la imagen",
+      "hideAll": "Ocultar los hallazgos de la imagen",
+      "filter": "Tipos a la vista",
+      "pending": "Por revisar",
+      "confirmed": "Confirmados",
+      "rejected": "Rechazados",
+      "pendingNotice": "Lo punteado es una propuesta: queda firme cuando la confirmas.",
+      "kind": {
+        "caries": "Caries",
+        "deep_caries": "Caries profunda",
+        "periapical_lesion": "Lesión periapical",
+        "impacted_tooth": "Diente retenido",
+        "bone_loss": "Pérdida ósea",
+        "nerve_proximity": "Cercanía al canal",
+        "other": "Otro"
+      },
+      "of": "{kind} en {fdi}",
+      "origin": {
+        "manual": "Marcado a mano",
+        "measure": "Sugerido por las medidas",
+        "ai": "Sugerido por IA"
+      },
+      "reviewed": {
+        "confirmed": "Confirmado",
+        "rejected": "Rechazado",
+        "pending": "Vuelto a revisión"
+      },
+      "explain": {
+        "nerve_proximity": "El ápice estaría a {value} ± {margin} mm del canal mandibular.",
+        "bone_loss": "La cresta estaría {value} ± {margin} mm más lejos de la corona de lo habitual en este diente.",
+        "impacted_tooth": "El hueso rodea casi todo el diente: asoman {value} ± {margin} mm.",
+        "caries": "Medida: {value} ± {margin} mm.",
+        "deep_caries": "Medida: {value} ± {margin} mm.",
+        "periapical_lesion": "Medida: {value} ± {margin} mm.",
+        "other": "Medida: {value} ± {margin} mm.",
+        "ai": "Lo propuso {engine}, con puntaje {score}. No es una probabilidad."
+      },
+      "notPlaced": "No se puede ubicar en la imagen con el estudio de base elegido.",
+      "confirm": "Confirmar: {name}",
+      "reject": "Rechazar: {name}",
+      "reopen": "Volver a revisión",
+      "edit": "Corregir",
+      "delete": "Borrar",
+      "toOdontogram": "Pasar al odontograma",
+      "deleteTitle": "¿Borrar el hallazgo?",
+      "deleteText": "Se quita «{name}» de la imagen y de la ficha del diente.",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saved": "Hallazgo guardado en {fdi}",
+      "deleted": "Hallazgo borrado",
+      "saveError": "No se pudo guardar el hallazgo",
+      "newTitle": "Marcar hallazgo",
+      "editTitle": "Corregir hallazgo",
+      "placeHint": "Toca el lugar en un corte o en el 3D.",
+      "placeOk": "Lugar marcado. Toca otro punto para moverlo.",
+      "pick": "Toca el lugar del hallazgo",
+      "field": {
+        "kind": "Tipo",
+        "kindPlaceholder": "Elige el tipo",
+        "tooth": "Diente (FDI)",
+        "toothHint": "Se completa solo al marcar. Revísalo: la numeración de la imagen es automática.",
+        "size": "Tamaño: {mm} mm",
+        "note": "Nota (opcional)",
+        "noteRequired": "Nota: qué es",
+        "pending": "Dejar por revisar"
+      },
+      "missing": {
+        "place": "Falta marcar el lugar en la imagen.",
+        "kind": "Falta elegir el tipo.",
+        "tooth": "Falta un número de diente válido (11 a 48).",
+        "note": "Con «Otro», escribe qué es."
+      },
+      "odontogramNote": "Hallazgo en la imagen, pieza {fdi}: {kind}.",
+      "inOdontogram": "Ya está en el odontograma"
     }
   }
 }

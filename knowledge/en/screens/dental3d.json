@@ -128,6 +128,34 @@
     "dental3d.field.dental3d-reference": {
       "label": "Base study",
       "description": "Sets the 3D space. With a CT scan there are slices, roots and measurements; with a scan (STL) you work in 3D only and the other scans are aligned to it."
+    },
+    "dental3d.section.dental3d-image-findings": {
+      "label": "Findings on the image",
+      "description": "What has been marked on the CBCT or the scan, tooth by tooth. Dashed marks are waiting for review and solid ones are confirmed; each color is a type. The eye shows or hides them on the image."
+    },
+    "dental3d.btn.dental3d-mark-finding": {
+      "label": "Mark",
+      "description": "Starts a new mark: click the spot on a slice or on the 3D model, then fill in the type and the tooth."
+    },
+    "dental3d.btn.dental3d-suggest-findings": {
+      "label": "Suggest",
+      "description": "Searches the CBCT measurements for apexes near the canal, bone loss and impacted teeth. These are rules, not AI, and they wait for review."
+    },
+    "dental3d.section.dental3d-finding-form": {
+      "label": "Finding form",
+      "description": "Type, tooth, size and note of the mark. With “Leave for review” it stays as a proposal; otherwise it is saved as confirmed."
+    },
+    "dental3d.field.dental3d-finding-kind": {
+      "label": "Finding type",
+      "description": "Caries, periapical lesion, impacted tooth, bone loss, nerve proximity or other. With “Other” you need to write what it is."
+    },
+    "dental3d.field.dental3d-finding-tooth": {
+      "label": "Tooth of the finding",
+      "description": "Filled in when you click the image. Check it, because the numbering on the image is automatic."
+    },
+    "dental3d.btn.dental3d-finding-save": {
+      "label": "Save finding",
+      "description": "Saves the mark with its author and date. It doesn't change the odontogram: use “Add to odontogram” on the confirmed finding for that."
     }
   }
 }

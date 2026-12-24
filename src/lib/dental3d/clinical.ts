@@ -5,6 +5,10 @@ import { conceptOf, isAbsenceCondition } from '@/components/users/dental-record/
 import { diffMarks, listToothMarks, type MarkChange, type OdontogramMark } from '@/components/users/dental-record/odontogram-state';
 import { attachmentLevel, isProbeable } from '@/lib/perio/teeth';
 
+import { formatDate } from '@/lib/utils';
+
+import { conditionsOf } from './findings';
+import type { Dental3dFinding } from './types';
 import type { AestheticSession, OdontogramSnapshot, OdontogramState, PerioExam, PerioTooth } from '@/lib/types';
 
 export type ViewerModule = 'models' | 'odontogram' | 'perio' | 'aesthetic';
@@ -58,7 +62,8 @@ export type FindingReason =
   | { kind: 'suppuration' }
   | { kind: 'furcation'; grade: number }
   | { kind: 'mobility'; grade: number }
-  | { kind: 'worsening'; mm: number };
+  | { kind: 'worsening'; mm: number }
+  | { kind: 'image'; finding: Dental3dFinding };
 
 export interface Finding {
   fdi: number;
@@ -68,14 +73,34 @@ export interface Finding {
 }
 
 const URGENT = new Set(['periapical-lesion', 'root-fracture', 'extraction-indicated', 'root-remnant', 'root-resorption']);
+const URGENT_IMAGE = new Set(['periapical_lesion', 'deep_caries']);
 /** Lo que ya dice el sondaje no se repite como marca del odontograma. */
 const PERIO_MARKS = new Set(['perio-pocket', 'furcation', 'mobility-1', 'mobility-2', 'mobility-3']);
 
+/** El odontograma de esa fecha ya registra lo mismo en esa pieza. */
+export function inOdontogram(f: Dental3dFinding, state: OdontogramState | null): boolean {
+  const same = conditionsOf(f.kind);
+  return listToothMarks(String(f.fdi), state?.[String(f.fdi)]).some((m) => same.includes(m.condition));
+}
+
 /**
- * Lo que falta atender, juntando odontograma y periodontograma, de lo más a lo menos importante. Es un orden para
+ * Hallazgos confirmados sobre la imagen que todavía piden algo. Si el odontograma ya dice lo mismo, o si se registró
+ * algo en esa pieza después de marcarlo, manda el odontograma. La cercanía al canal es un dato, no algo por atender.
+ */
+export function openImageFindings(findings: Dental3dFinding[], record: ClinicalRecord, state: OdontogramState | null, asOf: string | null): Dental3dFinding[] {
+  return findings.filter((f) => {
+    if (f.status !== 'confirmed' || f.kind === 'nerve_proximity') return false;
+    if (inOdontogram(f, state)) return false;
+    const day = formatDate(f.createdAt);
+    return !toothHistory(record, f.fdi).some((e) => e.module === 'odontogram' && e.date > day && (!asOf || e.date <= asOf));
+  });
+}
+
+/**
+ * Lo que falta atender, juntando odontograma, periodontograma e imagen, de lo más a lo menos importante. Es un orden para
  * mirar primero lo que más pesa, no un diagnóstico: solo usa lo que registró el profesional.
  */
-export function buildFindings(odontogram: OdontogramSnapshot | null, exam: PerioExam | null, previous: PerioExam | null): Finding[] {
+export function buildFindings(odontogram: OdontogramSnapshot | null, exam: PerioExam | null, previous: PerioExam | null, image: Dental3dFinding[] = []): Finding[] {
   const state = odontogram?.state ?? null;
   const byTooth = new Map<number, FindingReason[]>();
   const add = (fdi: number, reason: FindingReason) => byTooth.set(fdi, [...(byTooth.get(fdi) ?? []), reason]);
@@ -106,6 +131,8 @@ export function buildFindings(odontogram: OdontogramSnapshot | null, exam: Perio
     }
   }
 
+  for (const finding of image) add(finding.fdi, { kind: 'image', finding });
+
   const weight = (r: FindingReason) => {
     switch (r.kind) {
       case 'mark': return URGENT.has(r.mark.condition) ? 10 : 3;
@@ -114,6 +141,7 @@ export function buildFindings(odontogram: OdontogramSnapshot | null, exam: Perio
       case 'worsening': return 6;
       case 'furcation': return 4;
       case 'mobility': return r.grade >= 3 ? 10 : 4;
+      case 'image': return URGENT_IMAGE.has(r.finding.kind) ? 10 : 4;
     }
   };
   return [...byTooth.entries()].map(([fdi, reasons]): Finding => {

@@ -39,6 +39,17 @@ const toMatrix4 = (m: Mat4) => new THREE.Matrix4().set(...(m as [
   number, number, number, number, number, number, number, number,
 ]));
 
+/** Hallazgo sobre la imagen, en LPS */
+export interface FindingSphere {
+  id: string;
+  position: Vec3;
+  radius: number;
+  color: string;
+  opacity: number;
+  pending: boolean;
+  active: boolean;
+}
+
 export class Dental3dScene {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -48,6 +59,7 @@ export class Dental3dScene {
   private volumeMesh: THREE.Mesh | null = null;
   private markers = new THREE.Group();
   private crosshair = new THREE.Group();
+  private findings = new THREE.Group();
   private glyphs = new THREE.Group();
   private glyphCache: { geometries: THREE.BufferGeometry[]; materials: Map<string, THREE.Material>; textures: THREE.Texture[] } =
     { geometries: [], materials: new Map(), textures: [] };
@@ -73,7 +85,7 @@ export class Dental3dScene {
     const key = new THREE.DirectionalLight(0xffffff, 1.6);
     key.position.set(0, -1, 1);
     this.camera.add(key);
-    this.scene.add(this.camera, this.markers, this.crosshair, this.glyphs);
+    this.scene.add(this.camera, this.markers, this.crosshair, this.glyphs, this.findings);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
@@ -431,6 +443,46 @@ export class Dental3dScene {
     this.requestRender();
   }
 
+  /** Los hallazgos se ven a través del diente: muchos están dentro de la raíz o del hueso. */
+  setFindings(list: FindingSphere[]): void {
+    for (const o of this.findings.children) {
+      const m = o as THREE.Mesh | THREE.LineSegments;
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    }
+    this.findings.clear();
+    for (const f of list) {
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(f.radius, 24, 16),
+        new THREE.MeshBasicMaterial({ color: f.color, transparent: true, opacity: f.opacity * 0.7, depthTest: false, depthWrite: false }));
+      ball.position.set(...f.position);
+      ball.renderOrder = 9;
+      ball.userData.findingId = f.id;
+      this.findings.add(ball);
+      // Por revisar: solo la malla de alambre; el elegido, también, para que resalte
+      if (f.pending || f.active) {
+        const wire = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.SphereGeometry(f.radius * 1.04, 12, 8)),
+          new THREE.LineBasicMaterial({ color: f.active ? '#ffffff' : f.color, transparent: true, opacity: f.active ? 0.6 : 0.45, depthTest: false }));
+        wire.position.set(...f.position);
+        wire.renderOrder = 10;
+        this.findings.add(wire);
+      }
+    }
+    this.requestRender();
+  }
+
+  /** El hallazgo bajo el puntero, si hay uno. */
+  pickFinding(clientX: number, clientY: number): string | null {
+    this.aim(clientX, clientY);
+    const hit = this.raycaster.intersectObjects(this.findings.children.filter((o) => o.userData.findingId), false)[0];
+    return (hit?.object.userData.findingId as string | undefined) ?? null;
+  }
+
+  private aim(clientX: number, clientY: number): void {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+  }
+
   setCrosshair(point: Vec3 | null, size = 12): void {
     this.crosshair.clear();
     if (point) {
@@ -449,9 +501,7 @@ export class Dental3dScene {
 
   /** Punto de una malla bajo el puntero: en LPS y en las coordenadas propias de la malla. */
   pick(clientX: number, clientY: number, onlyId?: string): ScenePick | null {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
-    this.raycaster.setFromCamera(ndc, this.camera);
+    this.aim(clientX, clientY);
     if (!onlyId) {
       const label = this.raycaster.intersectObjects(this.glyphs.children.filter((o) => o.visible && o.userData.fdi), false)[0];
       if (label) {

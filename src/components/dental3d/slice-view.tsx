@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl';
 
 import { sliceContour } from '@/lib/dental3d/contours';
 import type { Vec3 } from '@/lib/dental3d/types';
-import type { SliceAxis, VolumeData } from '@/lib/dental3d/volume';
+import { AXIS_INDEX, type SliceAxis, type VolumeData } from '@/lib/dental3d/volume';
+
+import type { FindingSphere } from './scene';
 
 export interface SliceMesh {
   id: string;
@@ -22,6 +24,8 @@ interface SliceViewProps {
   crosshair: Vec3 | null;
   meshes: SliceMesh[];
   markers: { position: Vec3; color: string }[];
+  /** Hallazgos: esferas en LPS; se dibuja el círculo que corta cada una */
+  spheres?: FindingSphere[];
   picking: boolean;
   onIndexChange: (index: number) => void;
   onPick: (lps: Vec3) => void;
@@ -31,7 +35,7 @@ interface SliceViewProps {
 const AXIS_COLOR: Record<SliceAxis, string> = { axial: '#3b82f6', coronal: '#22c55e', sagittal: '#ef4444' };
 
 export function SliceView({
-  volume, axis, index, windowCenter, windowWidth, crosshair, meshes, markers, picking, onIndexChange, onPick, helpId,
+  volume, axis, index, windowCenter, windowWidth, crosshair, meshes, markers, spheres, picking, onIndexChange, onPick, helpId,
 }: SliceViewProps) {
   const t = useTranslations('Dental3d.viewer');
   const wrapRef = React.useRef<HTMLDivElement>(null);
@@ -105,6 +109,23 @@ export function SliceView({
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    for (const f of spheres ?? []) {
+      const px = volume.ijkToPixel(axis, volume.toIjk(f.position));
+      const away = (px.index - index) * volume.geometry.spacing[AXIS_INDEX[axis]];
+      if (Math.abs(away) >= f.radius) continue;
+      const [fx, fy] = P(px.u, px.v);
+      ctx.beginPath();
+      ctx.arc(fx, fy, Math.max(3, Math.sqrt(f.radius ** 2 - away ** 2) * s), 0, Math.PI * 2);
+      ctx.globalAlpha = f.opacity * 0.45;
+      ctx.fillStyle = f.color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = f.active ? 3 : 1.5;
+      ctx.setLineDash(f.pending ? [4, 3] : []);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     for (const m of markers) {
       const px = volume.ijkToPixel(axis, volume.toIjk(m.position));
       if (Math.abs(px.index - index) > 2) continue;
@@ -117,7 +138,7 @@ export function SliceView({
     ctx.fillStyle = AXIS_COLOR[axis];
     ctx.font = '600 11px system-ui, sans-serif';
     ctx.fillText(`${t(`axis.${axis}`)}  ${index + 1}/${shape.count}`, 8, 16);
-  }, [size, volume, axis, index, windowCenter, windowWidth, contours, crosshair, markers, shape, t]);
+  }, [size, volume, axis, index, windowCenter, windowWidth, contours, crosshair, markers, spheres, shape, t]);
 
   const onWheel = (e: React.WheelEvent) => {
     const step = e.deltaY > 0 ? 1 : -1;
