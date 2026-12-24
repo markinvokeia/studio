@@ -17,6 +17,7 @@ import { Slider } from '@/components/ui/slider';
 
 import { useHelpScope } from '@/components/help/help-scope';
 import { AutoRegistration } from './auto-registration';
+import { AestheticPane, AestheticPanel } from './clinical/aesthetic-view';
 import { ModuleSwitch, ToothSearch, visibleModules } from './clinical/module-switch';
 import { OdontogramPane, OdontogramPanel } from './clinical/odontogram-view';
 import { PerioPane, PerioPanel } from './clinical/perio-view';
@@ -600,6 +601,11 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
       if (target.closest('input, textarea, select, [contenteditable], [role="slider"], [role="combobox"]')) return;
       const modules = visibleModules(view);
       if (/^[1-4]$/.test(e.key) && modules[Number(e.key) - 1]) view.setModule(modules[Number(e.key) - 1]);
+      // En estética no hay dientes a la vista: ahí solo se suelta la marca o la zona elegida
+      else if (clinical === 'aesthetic') {
+        if (e.key !== 'Escape' || !(view.face.markId || view.face.zone)) return;
+        view.setFace((f) => ({ ...f, markId: null, zone: null }));
+      }
       else if (e.key === 'ArrowRight') stepTooth(1);
       else if (e.key === 'ArrowLeft') stepTooth(-1);
       else if (e.key === 'Escape' && tooth) selectTooth(null);
@@ -705,7 +711,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* En pantallas angostas la ficha del diente ocupa el lugar del panel: la imagen tiene que seguir a la vista */}
-        <aside className={panelOpen ? cn('w-full shrink-0 border-b lg:w-80 lg:border-b-0 lg:border-r', clinical && tooth && 'max-lg:hidden') : 'hidden'}>
+        <aside className={panelOpen ? cn('w-full shrink-0 border-b lg:w-80 lg:border-b-0 lg:border-r', inClinical && tooth && 'max-lg:hidden') : 'hidden'}>
           {/* Sin ScrollArea: su contenido usa display:table y no deja ajustar el ancho del panel. */}
           <div className="h-64 overflow-y-auto overflow-x-hidden lg:h-full">
             {clinical === 'odontogram' && (
@@ -713,6 +719,9 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
             )}
             {clinical === 'perio' && (
               <div className="space-y-4 p-3"><PerioPanel view={view} onSelect={goToTooth} onOpen={(sessionId) => setSession({ module: 'perio', sessionId })} /></div>
+            )}
+            {clinical === 'aesthetic' && (
+              <div className="space-y-4 p-3"><AestheticPanel view={view} onOpen={(sessionId) => setSession({ module: 'aesthetic', sessionId })} /></div>
             )}
             {/* Oculto y no desmontado: la segmentación que carga este panel también alimenta los módulos clínicos */}
             <div className={clinical ? 'hidden' : 'space-y-4 p-3'}>
@@ -870,7 +879,8 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
               onDoubleClick={() => { if (!clinical && pane !== main) setLayout((l) => ({ mode: l.mode === 'single' ? 'single' : 'focus', main: pane })); }}>
               {pane === 'chart' ? (
                 clinical === 'odontogram' ? <OdontogramPane view={view} onSelect={goToTooth} />
-                  : clinical === 'perio' ? <PerioPane view={view} onSelect={goToTooth} /> : null
+                  : clinical === 'perio' ? <PerioPane view={view} onSelect={goToTooth} />
+                    : clinical === 'aesthetic' ? <AestheticPane view={view} patientSex={patientSex} /> : null
               ) : pane === '3d' ? (
                 <div className="h-full w-full" onClick={onScenePick}
                   onPointerDown={(e) => { pointerDown.current = { x: e.clientX, y: e.clientY }; }}>

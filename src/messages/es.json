@@ -16115,6 +16115,11 @@
         "noProbing": "No hay un sondaje completo en esta fecha.",
         "curves": "Periodontograma",
         "map": "Mapa"
+      },
+      "aesthetic": {
+        "ghost": "Mostrar también las marcas del {date}",
+        "nothing": "No hay una sesión de estética para esta fecha.",
+        "closeMark": "Cerrar el detalle de la marca"
       }
     }
   }

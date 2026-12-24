@@ -16115,6 +16115,11 @@
         "noProbing": "There is no full probing on this date.",
         "curves": "Periodontogram",
         "map": "Map"
+      },
+      "aesthetic": {
+        "ghost": "Also show the marks from {date}",
+        "nothing": "There is no aesthetic session for this date.",
+        "closeMark": "Close the mark details"
       }
     }
   }

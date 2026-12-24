@@ -7,6 +7,7 @@ import { Smile } from 'lucide-react';
 import { ResizableSheet } from '@/components/ui/resizable-sheet';
 import { SheetTitle } from '@/components/ui/sheet';
 
+import { AestheticSessionSheet } from '@/components/users/aesthetic-record/aesthetic-session-sheet';
 import { DentalRecordViewer } from '@/components/users/dental-record/dental-record-viewer';
 import { PerioSessionSheet } from '@/components/users/perio-record/perio-session-sheet';
 
@@ -30,7 +31,7 @@ interface ClinicalSheetsProps {
 }
 
 /** Registrar y editar se hace en las mismas pantallas de la ficha del paciente: el visor no tiene un editor propio. */
-export default function ClinicalSheets({ view, session, onClose, patientId, patientName }: ClinicalSheetsProps) {
+export default function ClinicalSheets({ view, session, onClose, patientId, patientName, patientSex }: ClinicalSheetsProps) {
   const t = useTranslations('Dental3d.clinical');
   const [header, setHeader] = React.useState<HTMLDivElement | null>(null);
   const canRegister = session ? view.modules[session.module].canRegister : false;
@@ -56,6 +57,8 @@ export default function ClinicalSheets({ view, session, onClose, patientId, pati
       </ResizableSheet>
       <PerioSessionSheet open={session?.module === 'perio'} onOpenChange={(open) => { if (!open) onClose(); }} patientId={patientId} patientName={patientName}
         examId={session?.module === 'perio' ? session.sessionId : null} readOnly={!canRegister} compareWithId={view.compared?.id} onChanged={onSaved} />
+      <AestheticSessionSheet open={session?.module === 'aesthetic'} onOpenChange={(open) => { if (!open) onClose(); }} patientId={patientId} patientName={patientName} patientSex={patientSex}
+        sessionId={session?.module === 'aesthetic' ? session.sessionId : null} readOnly={!canRegister} onChanged={onSaved} />
     </>
   );
 }

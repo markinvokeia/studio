@@ -15,7 +15,7 @@ import type { ViewerModule } from '@/lib/dental3d/clinical';
 import type { ClinicalView } from './use-clinical-view';
 
 const ICON: Record<ViewerModule, React.ElementType> = { models: Box, odontogram: Smile, perio: Activity, aesthetic: Sparkles };
-const ORDER: ViewerModule[] = ['models', 'odontogram', 'perio'];
+const ORDER: ViewerModule[] = ['models', 'odontogram', 'perio', 'aesthetic'];
 
 /** Módulos que la persona puede ver, en el orden de sus atajos (1, 2, 3…). */
 export const visibleModules = (view: ClinicalView) => ORDER.filter((m) => m === 'models' || view.modules[m].canView);
