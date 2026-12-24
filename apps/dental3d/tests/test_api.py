@@ -57,6 +57,21 @@ def test_upload_dicom_zip_and_stl_then_register(client):
     assert len(regs) == 1
 
 
+def test_stl_numbered_in_the_file_returns_its_own_labels(client):
+    raw = bytearray(box_stl())
+    n = int.from_bytes(raw[80:84], "little")
+    fdi = [46 if i % 2 else 0 for i in range(n)]
+    for i, f in enumerate(fdi):
+        raw[84 + 50 * i + 48:84 + 50 * i + 50] = f.to_bytes(2, "little")
+    ids = [_upload(client, [("files", (name, data, "model/stl"))]).json()["studies"][0]["id"]
+           for name, data in (("lower_numerado.stl", bytes(raw)), ("lower.stl", box_stl()))]
+    url = f"/dental3d/v1/patients/{PATIENT}/studies"
+    r = client.get(f"{url}/{ids[0]}/labels")
+    assert r.status_code == 200, r.text
+    assert list(r.content) == fdi
+    assert client.get(f"{url}/{ids[1]}/labels").status_code == 404
+
+
 def test_other_patient_cannot_read_study(client):
     r = _upload(client, [("files", ("lower.stl", box_stl(), "model/stl"))])
     sid = r.json()["studies"][0]["id"]

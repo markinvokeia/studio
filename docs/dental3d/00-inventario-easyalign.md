@@ -43,6 +43,7 @@ y solo se usan en desarrollo, hasta entrenar pesos propios.
 | iMeshSegNet (pesos Teeth3DS) | Numerar STL | CC BY-NC-ND 4.0 | Solo desarrollo |
 | Muestra `CBCTDentalSurgery` de 3D Slicer | Caso de ejemplo | No declarada | Solo desarrollo, fuera de git |
 | `caso-demo` (Mesh_Labeler) | Caso de ejemplo | No declarada | Solo desarrollo, fuera de git |
+| Un caso de Easy Align (modelos iniciales, un par de arcadas) | Escaneo de la paciente de ejemplo, con `apps/dental3d/dev/preparar_escaneo.py` | Son dentaduras de un paciente real. No declarada | Solo desarrollo y solo en local: en `data/`, fuera de git, sin nombre |
 
 Antes de producción: pesos propios o con licencia comercial confirmada, y revisión regulatoria del
 plan (etapa 7).

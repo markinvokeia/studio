@@ -21,6 +21,7 @@ from dental3d.dicom_ingest import DicomError, build_volume, read_series, save_se
 from dental3d.errors import AppError, NotFound, app_error_handler
 from dental3d.geometry import is_rigid, kabsch
 from dental3d.processing import OPERATIONS
+from dental3d.processing.registration import read_stl_labels
 from dental3d.settings import get_settings
 from dental3d.stl_ingest import StlError, guess_arch, inspect
 
@@ -306,10 +307,17 @@ def get_stl_labels(patient_id: UUID, study_id: UUID, _: CurrentUser) -> Response
     if s["kind"] != "stl":
         raise AppError("El estudio no es un STL", "study.not_stl", 409)
     path = repo.latest_stl_labels(study_id)
-    if path is None:
+    if path is not None:
+        return FileResponse(storage.resolve(path), media_type="application/octet-stream",
+                            headers={"Cache-Control": "no-store"})
+    # Algunos exportadores ya numeran cada triángulo en el propio archivo: esa numeración vale mientras no haya otra
+    own = None
+    if (s["meta"].get("stl") or {}).get("labeledFdi"):
+        own = read_stl_labels((storage.study_dir(study_id) / "original.stl").read_bytes())
+    if own is None:
         raise NotFound("El STL todavía no está numerado", "labels.missing")
-    return FileResponse(storage.resolve(path), media_type="application/octet-stream",
-                        headers={"Cache-Control": "no-store"})
+    return Response(np.where(own <= 48, own, 0).astype(np.uint8).tobytes(), media_type="application/octet-stream",
+                    headers={"Cache-Control": "no-store"})
 
 
 @api.get("/patients/{patient_id}/studies/{study_id}/measurements")

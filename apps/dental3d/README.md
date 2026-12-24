@@ -40,6 +40,9 @@ Se entra con un usuario de DEV y su clave, o con `demo@example.com` / `demo`. El
 `/es/dental3d/00000000-0000-4000-8000-00000000d3d0`.
 
 Para que se procesen segmentaciones, medidas y sugerencias tiene que correr el worker: `uv run python -m dental3d.worker`.
+Los escaneos de la paciente de ejemplo se arman con `dev/preparar_escaneo.py` desde un caso de Easy Align, que ya trae los dientes
+separados, y se suben desde su ficha. Son de una persona real: quedan en `data/` y no se comparten.
+
 Los hallazgos de ejemplo se cargan (y se rehacen) con:
 
 ```bash
