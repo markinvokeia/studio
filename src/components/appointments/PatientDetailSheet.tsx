@@ -540,7 +540,7 @@ export function PatientDetailSheet({
             ? <PatientLabOrdersTab patientId={userId} patientName={userName} readOnly={isReadOnly} defaultDoctor={defaultDoctor} />
             : undefined}
           medicalInstructionsContent={<PatientIndicationsTab userId={userId} userName={userName} createTrigger={createMedicalInstructionTrigger} createPrescriptionTrigger={createPrescriptionTrigger} readOnly={isReadOnly} lockDoctor={isDoctorMode} />}
-          documentsContent={<DocumentsViewer userId={userId} createTrigger={createDocumentTrigger} readOnly={isReadOnly} />}
+          documentsContent={<DocumentsViewer userId={userId} userName={userName} createTrigger={createDocumentTrigger} readOnly={isReadOnly} />}
           ledgerContent={
             <PatientFinanceSection
               userId={userId}

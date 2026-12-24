@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { VolumeRenderShader1 } from 'three/examples/jsm/shaders/VolumeShader.js';
 
+import type { Glyph } from '@/lib/dental3d/clinical-paint';
 import type { Mat4 } from '@/lib/dental3d/math';
 import type { Vec3 } from '@/lib/dental3d/types';
 import type { VolumeData } from '@/lib/dental3d/volume';
@@ -19,6 +20,19 @@ export interface MeshLayer {
 }
 
 export type VolumeStyle = 'mip' | 'iso';
+
+export interface ScenePick {
+  id: string;
+  world: Vec3;
+  local: Vec3;
+  /** Triángulo tocado de la malla (la geometría no es indexada) */
+  triangle: number;
+  /** Se tocó el número de un diente, no una malla */
+  fdi: number | null;
+}
+
+/** sRGB (0–255) → lineal, el espacio en el que three.js mezcla los colores por vértice. */
+const LINEAR = Float32Array.from({ length: 256 }, (_, i) => new THREE.Color().setRGB(i / 255, 0, 0, THREE.SRGBColorSpace).r);
 
 const toMatrix4 = (m: Mat4) => new THREE.Matrix4().set(...(m as [
   number, number, number, number, number, number, number, number,
@@ -34,6 +48,9 @@ export class Dental3dScene {
   private volumeMesh: THREE.Mesh | null = null;
   private markers = new THREE.Group();
   private crosshair = new THREE.Group();
+  private glyphs = new THREE.Group();
+  private glyphCache: { geometries: THREE.BufferGeometry[]; materials: Map<string, THREE.Material>; textures: THREE.Texture[] } =
+    { geometries: [], materials: new Map(), textures: [] };
   private raycaster = new THREE.Raycaster();
   private frame = 0;
   private resizeObserver: ResizeObserver;
@@ -56,7 +73,7 @@ export class Dental3dScene {
     const key = new THREE.DirectionalLight(0xffffff, 1.6);
     key.position.set(0, -1, 1);
     this.camera.add(key);
-    this.scene.add(this.camera, this.markers, this.crosshair);
+    this.scene.add(this.camera, this.markers, this.crosshair, this.glyphs);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
@@ -64,6 +81,7 @@ export class Dental3dScene {
 
   dispose(): void {
     this.disposed = true;
+    this.clearGlyphs();
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
     this.controls.dispose();
@@ -95,6 +113,7 @@ export class Dental3dScene {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       if (this.controls.update()) this.requestRender();
+      this.updateFacing();
       this.renderer.render(this.scene, this.camera);
     });
   }
@@ -228,6 +247,148 @@ export class Dental3dScene {
     this.requestRender();
   }
 
+  /** Color sRGB por triángulo (3 valores 0–255 cada uno); los triángulos sin diente (encía) pueden ser transparentes. */
+  paintTriangles(id: string, colors: Uint8Array, fdi: Uint8Array, gumOpacity: number): void {
+    const mesh = this.meshes.get(id);
+    if (!mesh) return;
+    const count = mesh.geometry.getAttribute('position').count;
+    if (colors.length !== count) return;
+    const rgba = new Float32Array(count * 4);
+    for (let v = 0; v < count; v++) {
+      const t = Math.floor(v / 3);
+      rgba[v * 4] = LINEAR[colors[t * 3]];
+      rgba[v * 4 + 1] = LINEAR[colors[t * 3 + 1]];
+      rgba[v * 4 + 2] = LINEAR[colors[t * 3 + 2]];
+      rgba[v * 4 + 3] = fdi[t] ? 1 : gumOpacity;
+    }
+    mesh.geometry.setAttribute('color', new THREE.BufferAttribute(rgba, 4));
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    material.vertexColors = true;
+    material.color.set(0xffffff);
+    material.needsUpdate = true;
+    this.requestRender();
+  }
+
+  /** Orden de dibujo: lo transparente va después, para que se vea lo que tiene detrás. */
+  setRenderOrder(id: string, order: number): void {
+    const mesh = this.meshes.get(id);
+    if (mesh) mesh.renderOrder = order;
+  }
+
+  // ------------------------------------------------------------------ piezas (conductos, sondas, números…)
+
+  private clearGlyphs(): void {
+    this.glyphs.clear();
+    this.glyphCache.geometries.forEach((g) => g.dispose());
+    this.glyphCache.materials.forEach((m) => m.dispose());
+    this.glyphCache.textures.forEach((t) => t.dispose());
+    this.glyphCache = { geometries: [], materials: new Map(), textures: [] };
+  }
+
+  setGlyphs(glyphs: Glyph[]): void {
+    this.clearGlyphs();
+    const { geometries, materials, textures } = this.glyphCache;
+    const cylinder = new THREE.CylinderGeometry(1, 1, 1, 10, 1);
+    const sphere = new THREE.SphereGeometry(1, 16, 12);
+    // Perfil roscado: el radio sube y baja a lo largo de la pieza
+    const screw = new THREE.LatheGeometry(
+      Array.from({ length: 41 }, (_, i) => new THREE.Vector2(i === 0 || i === 40 ? 0 : (i % 2 ? 1 : 0.78) * (i > 34 ? 1 - (i - 34) * 0.08 : 1), 0.5 - i / 40)), 20);
+    geometries.push(cylinder, sphere, screw);
+    const material = (color: string, through: boolean, opacity = 1) => {
+      const key = `${color}|${through}|${opacity}`;
+      let m = materials.get(key);
+      if (!m) {
+        m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.1, transparent: true, opacity,
+          depthTest: !through, depthWrite: !through, emissive: color, emissiveIntensity: through ? 0.45 : 0.1 });
+        materials.set(key, m);
+      }
+      return m;
+    };
+    const add = (object: THREE.Object3D, order: number, facing?: Vec3) => {
+      object.renderOrder = order;
+      if (facing) object.userData.facing = new THREE.Vector3(...facing);
+      this.glyphs.add(object);
+      return object;
+    };
+    const rod = (geometry: THREE.BufferGeometry, a: Vec3, b: Vec3, radius: number, mat: THREE.Material) => {
+      const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b);
+      const mesh = new THREE.Mesh(geometry, mat);
+      mesh.position.copy(from).add(to).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize());
+      mesh.scale.set(radius, Math.max(0.01, from.distanceTo(to)), radius);
+      return mesh;
+    };
+    for (const g of glyphs) {
+      if (g.kind === 'tube') {
+        const mat = material(g.color, !!g.through);
+        for (let i = 1; i < g.points.length; i++) {
+          const mesh = add(rod(cylinder, g.points[i - 1], g.points[i], g.radius, mat), g.through ? 6 : 4, g.facing);
+          if (g.facing) mesh.userData.at = new THREE.Vector3(...g.points[0]);
+        }
+      } else if (g.kind === 'ball') {
+        const mesh = new THREE.Mesh(sphere, material(g.color, !!g.through, g.opacity));
+        mesh.position.set(...g.at);
+        mesh.scale.setScalar(g.radius);
+        add(mesh, g.through ? 7 : 4, g.facing).userData.at = mesh.position;
+      } else if (g.kind === 'implant') {
+        add(rod(screw, g.from, g.to, g.radius, material(g.color, true)), 5);
+      } else {
+        const sprite = new THREE.Sprite(this.labelMaterial(g.text, g.color, !!g.strong));
+        textures.push(sprite.material.map as THREE.Texture);
+        materials.set(`label|${g.fdi}`, sprite.material);
+        const h = g.strong ? 0.034 : 0.025;
+        const { width, height } = (sprite.material.map as THREE.Texture).image as HTMLCanvasElement;
+        sprite.scale.set((h * width) / height, h, 1);
+        sprite.position.set(...g.at);
+        sprite.userData.fdi = g.fdi;
+        add(sprite, 8, g.facing).userData.minFacing = -0.3;
+      }
+    }
+    this.requestRender();
+  }
+
+  private labelMaterial(text: string, color: string, strong: boolean): THREE.SpriteMaterial {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const font = '600 40px system-ui, sans-serif';
+    if (ctx) {
+      ctx.font = font;
+      canvas.width = Math.ceil(ctx.measureText(text).width) + 32;
+      canvas.height = 56;
+      ctx.font = font; // cambiar el tamaño del canvas borra el contexto
+      ctx.fillStyle = strong ? color : 'rgba(11, 15, 20, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(1, 1, canvas.width - 2, 54, 18);
+      ctx.fill();
+      ctx.fillStyle = strong ? '#0B0F14' : color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, 30);
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.SpriteMaterial({ map, depthTest: false, transparent: true, sizeAttenuation: false });
+  }
+
+  /** Las sondas del lado que no se ve se ocultan: atraviesan el modelo y se confundirían con las de adelante. */
+  private updateFacing(): void {
+    const view = new THREE.Vector3();
+    for (const o of this.glyphs.children) {
+      const facing = o.userData.facing as THREE.Vector3 | undefined;
+      if (facing) o.visible = view.copy(this.camera.position).sub(o.userData.at ?? o.position).normalize().dot(facing) > (o.userData.minFacing ?? 0.12);
+    }
+  }
+
+  /** Acerca la cámara a un punto, mirándolo desde `from`; en un recuadro angosto se aleja para que entre lo mismo a lo ancho. */
+  focusOn(target: Vec3, from: Vec3, distanceMm = 75): void {
+    const center = new THREE.Vector3(...target);
+    this.controls.target.copy(center);
+    this.camera.position.copy(center).addScaledVector(new THREE.Vector3(...from).normalize(), distanceMm * Math.max(1, 1.05 / this.camera.aspect));
+    this.camera.near = 0.5;
+    this.camera.updateProjectionMatrix();
+    this.requestRender();
+  }
+
   /** Centro de la caja de la malla, en sus propias coordenadas. */
   meshCenter(id: string): Vec3 | null {
     const box = this.meshes.get(id)?.geometry.boundingBox;
@@ -287,15 +448,22 @@ export class Dental3dScene {
   }
 
   /** Punto de una malla bajo el puntero: en LPS y en las coordenadas propias de la malla. */
-  pick(clientX: number, clientY: number, onlyId?: string): { id: string; world: Vec3; local: Vec3 } | null {
+  pick(clientX: number, clientY: number, onlyId?: string): ScenePick | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
+    if (!onlyId) {
+      const label = this.raycaster.intersectObjects(this.glyphs.children.filter((o) => o.visible && o.userData.fdi), false)[0];
+      if (label) {
+        const p: Vec3 = [label.point.x, label.point.y, label.point.z];
+        return { id: 'label', world: p, local: p, triangle: -1, fdi: label.object.userData.fdi as number };
+      }
+    }
     const targets = [...this.meshes.values()].filter((m) => m.visible && (!onlyId || m.userData.layerId === onlyId));
     const hit = this.raycaster.intersectObjects(targets, false)[0];
     if (!hit) return null;
     const mesh = hit.object as THREE.Mesh;
     const local = hit.point.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
-    return { id: mesh.userData.layerId, world: [hit.point.x, hit.point.y, hit.point.z], local: [local.x, local.y, local.z] };
+    return { id: mesh.userData.layerId, world: [hit.point.x, hit.point.y, hit.point.z], local: [local.x, local.y, local.z], triangle: hit.faceIndex ?? -1, fdi: null };
   }
 }

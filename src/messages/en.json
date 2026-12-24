@@ -15935,6 +15935,155 @@
       "confirmDelete": "Delete",
       "deleted": "3D study deleted",
       "deleteError": "Could not delete the study"
+    },
+    "clinical": {
+      "modulesLabel": "Viewer modules",
+      "modules": {
+        "models": "3D models",
+        "odontogram": "Odontogram",
+        "perio": "Periodontogram",
+        "aesthetic": "Aesthetics"
+      },
+      "search": {
+        "label": "Go to a tooth by number",
+        "placeholder": "Tooth",
+        "hint": "Type the FDI number (shortcut: /)"
+      },
+      "timeline": {
+        "label": "Sessions by date",
+        "today": "Today"
+      },
+      "chartMode": {
+        "label": "What to show",
+        "2d": "2D",
+        "both": "Both",
+        "3d": "3D"
+      },
+      "cuts": "Slices",
+      "cutsHint": "Show the CBCT slices below",
+      "strip": {
+        "label": "Teeth",
+        "upper": "Upper arch",
+        "lower": "Lower arch",
+        "tooth": "Tooth {fdi}: {status}",
+        "absent": "missing",
+        "replaced": "implant or pontic",
+        "high": "needs attention",
+        "medium": "pending",
+        "clear": "nothing pending"
+      },
+      "findings": {
+        "title": "Needs attention",
+        "empty": "Nothing pending on this date.",
+        "high": "High priority",
+        "medium": "Pending",
+        "more": "Show {count} more",
+        "less": "Show fewer"
+      },
+      "reasons": {
+        "pocket": "{mm} mm pocket",
+        "pocketBleeding": "{mm} mm bleeding pocket",
+        "suppuration": "Suppuration",
+        "furcation": "Furcation grade {grade}",
+        "mobility": "Mobility {grade}",
+        "worsening": "Worse by {mm} mm"
+      },
+      "card": {
+        "label": "Tooth {fdi} details",
+        "close": "Close details",
+        "previous": "Previous tooth",
+        "next": "Next tooth",
+        "center": "Center",
+        "isolate": "Isolate",
+        "isolateHint": "Show only this tooth in 3D",
+        "notInScene": "This tooth is not in the 3D models",
+        "replaced": "The 3D model shows the tooth that was there when the image was taken. It is now missing or replaced.",
+        "odontogram": "Odontogram",
+        "noMarks": "Nothing recorded on this tooth.",
+        "noOdontogram": "No odontograms yet.",
+        "perio": "Periodontogram",
+        "noPerio": "Not probed.",
+        "absentPerio": "Missing tooth: not probed.",
+        "ponticPerio": "Pontic: not probed.",
+        "root": "Root and neighbors",
+        "estimates": "Estimates from the CBCT, with their margin of error.",
+        "history": "Tooth history",
+        "goToDate": "See the mouth on that date",
+        "rows": {
+          "pd": "Probing depth (mm)",
+          "gm": "Gingival margin (mm)",
+          "cal": "Attachment level (mm)"
+        },
+        "mobility": "Mobility {grade}",
+        "furcation": "Furcation {entry}: grade {grade}",
+        "probed": "Up to {mm} mm, {sites, plural, =0 {no bleeding} one {# site bleeds} other {# sites bleed}}",
+        "perioStatus": {
+          "present": "Present",
+          "missing": "Missing",
+          "pontic": "Pontic",
+          "implant": "Implant"
+        },
+        "change": {
+          "added": "{condition}: {status}",
+          "removed": "{condition}: no longer recorded",
+          "voided": "{condition}: voided",
+          "status": "{condition}: now {status}"
+        },
+        "probedOn": "Probed on {date}"
+      },
+      "panel": {
+        "loading": "Loading sessions…",
+        "loadError": "The sessions could not be read: {error}",
+        "retry": "Retry",
+        "untitled": "Untitled session",
+        "previous": "Previous session",
+        "next": "Next session",
+        "noneYet": "There were no sessions yet on {date}.",
+        "past": "As it was on {date}",
+        "backToToday": "Back to today",
+        "open": "Open session",
+        "new": "New session",
+        "empty": {
+          "odontogram": "This patient has no odontograms yet.",
+          "perio": "This patient has no periodontograms yet.",
+          "aesthetic": "This patient has no aesthetic sessions yet."
+        }
+      },
+      "scene": {
+        "title": "3D layers",
+        "scan": "Scan (STL)",
+        "roots": "CBCT roots",
+        "bone": "Bone and canal",
+        "labels": "Tooth numbers",
+        "gum": "Gum opacity",
+        "preparing": "Preparing the teeth…",
+        "noNumbers": "Seeing this in 3D needs a segmented CBCT or a numbered scan. You can create them in “3D models”.",
+        "noImages": "This patient has no 3D studies selected. The 2D chart still works.",
+        "lookFrom": "Look from",
+        "preset": {
+          "right": "Right",
+          "front": "Front",
+          "left": "Left",
+          "upper": "Upper",
+          "lower": "Lower"
+        },
+        "presetHint": {
+          "right": "Patient's right side",
+          "front": "From the front",
+          "left": "Patient's left side",
+          "upper": "Upper arch, occlusal view",
+          "lower": "Lower arch, occlusal view"
+        },
+        "imageDate": "Image from {date}"
+      },
+      "odontogram": {
+        "show": "Show",
+        "fdi": "Odontogram",
+        "arch": "Arch"
+      },
+      "sheet": {
+        "newOdontogram": "New odontogram session"
+      }
     }
   }
 }

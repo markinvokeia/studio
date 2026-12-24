@@ -12,6 +12,8 @@ interface Dental3dViewerDialogProps {
   patientId: string;
   studyIds: string[] | null;
   onClose: () => void;
+  patientName?: string;
+  readOnly?: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ interface Dental3dViewerDialogProps {
  * y el de abajo queda montado tal cual. Al abrir suma una entrada al historial, así «atrás» del navegador
  * cierra el visor y vuelve a la vista de origen en vez de salir de ella.
  */
-export function Dental3dViewerDialog({ patientId, studyIds, onClose }: Dental3dViewerDialogProps) {
+export function Dental3dViewerDialog({ patientId, studyIds, onClose, patientName, readOnly }: Dental3dViewerDialogProps) {
   const t = useTranslations('Dental3d.viewer');
   const open = studyIds !== null;
   const pushed = React.useRef(false);
@@ -53,13 +55,13 @@ export function Dental3dViewerDialog({ patientId, studyIds, onClose }: Dental3dV
     <DialogPrimitive.Root open={open} onOpenChange={(next) => { if (!next) close(); }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
-          className="fixed inset-0 z-[60] flex flex-col bg-background outline-none"
+          className="fixed inset-0 z-50 flex flex-col bg-background outline-none"
           // Escape no cierra: en el visor se usa el teclado (cortes, selectores) y cerrar por error pierde el trabajo.
           onEscapeKeyDown={(e) => e.preventDefault()}
           aria-describedby={undefined}
         >
           <DialogPrimitive.Title className="sr-only">{t('title')}</DialogPrimitive.Title>
-          {open && <Dental3dViewer patientId={patientId} studyIds={studyIds} onBack={close} autoFullscreen />}
+          {open && <Dental3dViewer patientId={patientId} studyIds={studyIds} onBack={close} autoFullscreen patientName={patientName} readOnly={readOnly} />}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

@@ -1700,7 +1700,7 @@ export default function UsersPage() {
                             createPrescriptionTrigger={createPrescriptionTrigger}
                           />
                         }
-                        documentsContent={<DocumentsViewer userId={selectedUser.id} createTrigger={createDocumentTrigger} readOnly={isClinicalReadOnly} />}
+                        documentsContent={<DocumentsViewer userId={selectedUser.id} userName={selectedUser.name} createTrigger={createDocumentTrigger} readOnly={isClinicalReadOnly} />}
                         ledgerContent={
                           <PatientFinanceSection
                             userId={selectedUser.id}

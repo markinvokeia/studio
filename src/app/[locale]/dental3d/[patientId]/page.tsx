@@ -19,7 +19,7 @@ export default function Dental3dPage() {
   return (
     <PrivateRoute>
       {/* Encima del marco de la app (menú y cabecera): el visor usa toda la ventana. */}
-      <div className="fixed inset-0 z-[60] bg-background">
+      <div className="fixed inset-0 z-50 bg-background">
         <Dental3dViewer patientId={params.patientId} studyIds={studyIds} onBack={() => router.back()} />
       </div>
     </PrivateRoute>

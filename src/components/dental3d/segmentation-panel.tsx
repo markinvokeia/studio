@@ -21,6 +21,8 @@ export interface SegmentLayer {
   id: string;
   group: 'structure' | 'tooth' | 'root';
   fdi: number | null;
+  /** Qué estructura es (hueso, conducto…); los dientes y raíces no la llevan */
+  structure?: string;
   label: string;
   color: string;
   visible: boolean;
@@ -37,9 +39,16 @@ interface SegmentationPanelProps {
   study: Dental3dStudy;
   stlStudies: Dental3dStudy[];
   onLayersChange: (layers: SegmentLayer[]) => void;
+  /** Raíces (con su cresta y su ápice) y medidas, para la ficha del diente */
+  onDetailsChange?: (details: SegmentationDetails) => void;
 }
 
-export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange }: SegmentationPanelProps) {
+export interface SegmentationDetails {
+  roots: Dental3dToothGeometry[];
+  measurements: Dental3dMeasurement[];
+}
+
+export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange, onDetailsChange }: SegmentationPanelProps) {
   const t = useTranslations('Dental3d.segmentation');
   const helpScope = useHelpScope();
   const [jobs, setJobs] = React.useState<Dental3dJob[]>([]);
@@ -96,7 +105,7 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
   React.useEffect(() => {
     const controller = new AbortController();
     const items: Omit<SegmentLayer, 'visible' | 'positions' | 'buffer'>[] = [
-      ...structures.map((s) => ({ id: s.id, group: 'structure' as const, fdi: null, label: t(`structures.${s.structure}`),
+      ...structures.map((s) => ({ id: s.id, group: 'structure' as const, fdi: null, structure: s.structure, label: t(`structures.${s.structure}`),
         color: STRUCTURE_COLORS[s.structure] ?? '#94a3b8' })),
       ...teeth.map((g) => ({ id: g.id, group: 'tooth' as const, fdi: g.fdi, label: String(g.fdi), color: toothColor(g.fdi) })),
       ...roots.map((g) => ({ id: g.id, group: 'root' as const, fdi: g.fdi, label: String(g.fdi), color: toothColor(g.fdi, true) })),
@@ -116,6 +125,7 @@ export function SegmentationPanel({ patientId, study, stlStudies, onLayersChange
   }, [patientId, teeth, structures, roots, t]);
 
   React.useEffect(() => { onLayersChange(layers); }, [layers, onLayersChange]);
+  React.useEffect(() => { onDetailsChange?.({ roots, measurements }); }, [roots, measurements, onDetailsChange]);
 
   const segment = useAsyncAction(() => dental3dApi.createJob(patientId, study.id, 'segment_cbct'), {
     onSuccess: () => setRefresh((r) => r + 1), errorTitle: t('error'),

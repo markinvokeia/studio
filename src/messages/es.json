@@ -15935,6 +15935,155 @@
       "confirmDelete": "Eliminar",
       "deleted": "Estudio 3D eliminado",
       "deleteError": "No se pudo eliminar el estudio"
+    },
+    "clinical": {
+      "modulesLabel": "Módulos del visor",
+      "modules": {
+        "models": "Modelos 3D",
+        "odontogram": "Odontograma",
+        "perio": "Periodontograma",
+        "aesthetic": "Estética"
+      },
+      "search": {
+        "label": "Ir a un diente por su número",
+        "placeholder": "Diente",
+        "hint": "Escribí el número FDI (atajo: /)"
+      },
+      "timeline": {
+        "label": "Sesiones por fecha",
+        "today": "Hoy"
+      },
+      "chartMode": {
+        "label": "Qué se ve",
+        "2d": "2D",
+        "both": "Ambas",
+        "3d": "3D"
+      },
+      "cuts": "Cortes",
+      "cutsHint": "Mostrar los cortes del CBCT debajo",
+      "strip": {
+        "label": "Dientes",
+        "upper": "Arcada superior",
+        "lower": "Arcada inferior",
+        "tooth": "Diente {fdi}: {status}",
+        "absent": "ausente",
+        "replaced": "implante o póntico",
+        "high": "requiere atención",
+        "medium": "pendiente",
+        "clear": "sin pendientes"
+      },
+      "findings": {
+        "title": "Para atender",
+        "empty": "No hay nada pendiente en esta fecha.",
+        "high": "Prioridad alta",
+        "medium": "Pendiente",
+        "more": "Ver {count} más",
+        "less": "Ver menos"
+      },
+      "reasons": {
+        "pocket": "Bolsa de {mm} mm",
+        "pocketBleeding": "Bolsa de {mm} mm que sangra",
+        "suppuration": "Supura",
+        "furcation": "Furca grado {grade}",
+        "mobility": "Movilidad {grade}",
+        "worsening": "Empeoró {mm} mm"
+      },
+      "card": {
+        "label": "Ficha del diente {fdi}",
+        "close": "Cerrar la ficha",
+        "previous": "Diente anterior",
+        "next": "Diente siguiente",
+        "center": "Centrar",
+        "isolate": "Aislar",
+        "isolateHint": "Mostrar solo este diente en 3D",
+        "notInScene": "Este diente no está en los modelos 3D",
+        "replaced": "El modelo 3D muestra la pieza que había al tomar la imagen. Hoy está ausente o reemplazada.",
+        "odontogram": "Odontograma",
+        "noMarks": "Sin registros en esta pieza.",
+        "noOdontogram": "Todavía no hay odontogramas.",
+        "perio": "Periodontograma",
+        "noPerio": "Sin sondaje.",
+        "absentPerio": "Pieza ausente: no se sondea.",
+        "ponticPerio": "Póntico: no se sondea.",
+        "root": "Raíz y vecinos",
+        "estimates": "Estimaciones sobre el CBCT, con su margen de error.",
+        "history": "Historia de la pieza",
+        "goToDate": "Ver la boca en esa fecha",
+        "rows": {
+          "pd": "Profundidad de sondaje (mm)",
+          "gm": "Margen gingival (mm)",
+          "cal": "Nivel de inserción (mm)"
+        },
+        "mobility": "Movilidad {grade}",
+        "furcation": "Furca {entry}: grado {grade}",
+        "probed": "Hasta {mm} mm, {sites, plural, =0 {sin sangrado} one {# sitio sangra} other {# sitios sangran}}",
+        "perioStatus": {
+          "present": "Presente",
+          "missing": "Ausente",
+          "pontic": "Póntico",
+          "implant": "Implante"
+        },
+        "change": {
+          "added": "{condition}: {status}",
+          "removed": "{condition}: ya no figura",
+          "voided": "{condition}: anulado",
+          "status": "{condition}: pasa a {status}"
+        },
+        "probedOn": "Sondaje del {date}"
+      },
+      "panel": {
+        "loading": "Cargando sesiones…",
+        "loadError": "No se pudieron leer las sesiones: {error}",
+        "retry": "Reintentar",
+        "untitled": "Sesión sin título",
+        "previous": "Sesión anterior",
+        "next": "Sesión siguiente",
+        "noneYet": "Todavía no había sesiones el {date}.",
+        "past": "Así estaba el {date}",
+        "backToToday": "Volver a hoy",
+        "open": "Abrir sesión",
+        "new": "Nueva sesión",
+        "empty": {
+          "odontogram": "Este paciente no tiene odontogramas todavía.",
+          "perio": "Este paciente no tiene periodontogramas todavía.",
+          "aesthetic": "Este paciente no tiene sesiones de estética todavía."
+        }
+      },
+      "scene": {
+        "title": "Capas del 3D",
+        "scan": "Escaneo (STL)",
+        "roots": "Raíces del CBCT",
+        "bone": "Hueso y conducto",
+        "labels": "Números de los dientes",
+        "gum": "Opacidad de la encía",
+        "preparing": "Preparando los dientes…",
+        "noNumbers": "Para ver esto en 3D hace falta un CBCT segmentado o un escaneo numerado. Podés generarlos en «Modelos 3D».",
+        "noImages": "Este paciente no tiene estudios 3D elegidos. El gráfico 2D funciona igual.",
+        "lookFrom": "Mirar desde",
+        "preset": {
+          "right": "Der",
+          "front": "Frente",
+          "left": "Izq",
+          "upper": "Superior",
+          "lower": "Inferior"
+        },
+        "presetHint": {
+          "right": "Lado derecho del paciente",
+          "front": "De frente",
+          "left": "Lado izquierdo del paciente",
+          "upper": "Arcada superior desde oclusal",
+          "lower": "Arcada inferior desde oclusal"
+        },
+        "imageDate": "Imagen del {date}"
+      },
+      "odontogram": {
+        "show": "Mostrar",
+        "fdi": "Odontograma",
+        "arch": "Arcada"
+      },
+      "sheet": {
+        "newOdontogram": "Nueva sesión de odontograma"
+      }
     }
   }
 }
