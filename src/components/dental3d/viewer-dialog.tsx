@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 
 import { Dental3dViewer } from './dental3d-viewer';
 
+import type { AestheticBodyFigure } from '@/lib/types';
+
 const HASH = '#visor-3d';
 
 interface Dental3dViewerDialogProps {
@@ -13,6 +15,7 @@ interface Dental3dViewerDialogProps {
   studyIds: string[] | null;
   onClose: () => void;
   patientName?: string;
+  patientSex?: AestheticBodyFigure | null;
   readOnly?: boolean;
 }
 
@@ -22,7 +25,7 @@ interface Dental3dViewerDialogProps {
  * y el de abajo queda montado tal cual. Al abrir suma una entrada al historial, así «atrás» del navegador
  * cierra el visor y vuelve a la vista de origen en vez de salir de ella.
  */
-export function Dental3dViewerDialog({ patientId, studyIds, onClose, patientName, readOnly }: Dental3dViewerDialogProps) {
+export function Dental3dViewerDialog({ patientId, studyIds, onClose, patientName, patientSex, readOnly }: Dental3dViewerDialogProps) {
   const t = useTranslations('Dental3d.viewer');
   const open = studyIds !== null;
   const pushed = React.useRef(false);
@@ -61,7 +64,7 @@ export function Dental3dViewerDialog({ patientId, studyIds, onClose, patientName
           aria-describedby={undefined}
         >
           <DialogPrimitive.Title className="sr-only">{t('title')}</DialogPrimitive.Title>
-          {open && <Dental3dViewer patientId={patientId} studyIds={studyIds} onBack={close} autoFullscreen patientName={patientName} readOnly={readOnly} />}
+          {open && <Dental3dViewer patientId={patientId} studyIds={studyIds} onBack={close} autoFullscreen patientName={patientName} patientSex={patientSex} readOnly={readOnly} />}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

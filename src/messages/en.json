@@ -16083,6 +16083,38 @@
       },
       "sheet": {
         "newOdontogram": "New odontogram session"
+      },
+      "perio": {
+        "compare": "Compare with",
+        "noCompare": "No comparison",
+        "layers": "Probing in 3D",
+        "layer": {
+          "probes": "Probes",
+          "bleeding": "Bleeding",
+          "suppuration": "Suppuration"
+        },
+        "screening": "View the {date} screening",
+        "since": "Change since {date}",
+        "stat": {
+          "bop": "Bleeding",
+          "plaque": "Plaque",
+          "pockets": "Sites ≥ 5 mm",
+          "deep": "Sites ≥ 6 mm"
+        },
+        "worse": "{count, plural, =0 {No sites got worse} one {# site got worse} other {# sites got worse}}",
+        "better": "{count, plural, =0 {No sites improved} one {# site improved} other {# sites improved}}",
+        "changeNote": "Only changes of 2 mm or more are counted.",
+        "legend": {
+          "ok": "Up to 3 mm",
+          "s4": "4 mm",
+          "s5": "5 mm",
+          "s6": "6 mm or more",
+          "better": "Improved",
+          "worse": "Worse"
+        },
+        "noProbing": "There is no full probing on this date.",
+        "curves": "Periodontogram",
+        "map": "Map"
       }
     }
   }

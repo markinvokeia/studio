@@ -45,6 +45,10 @@ ODONTOGRAMS = """
          s.proximo_control_desc, s.fecha_proximo_control, s.tratamientos, s.appointment_id, '[]'::json AS archivos_adjuntos
   FROM sesiones s LEFT JOIN users u ON u.id = s.doctor_id WHERE s.paciente_id = %s::uuid ORDER BY s.fecha_sesion"""
 READ = {
+    "users": (
+        "SELECT id::text AS user_id, name, email, is_active, sex, birthday AS birth_date FROM users WHERE id::text = %s",
+        ["search"],
+    ),
     "perio/exams": ("SELECT perio_exams_list(NULLIF(%s, '')::uuid) AS exams", ["patient_id"]),
     "aesthetic/sessions": ("SELECT aesthetic_sessions_list(%s::uuid) AS sessions", ["patient_id"]),
     "measurement-units": ("SELECT * FROM measurement_units_list()", []),

@@ -22,11 +22,13 @@ import { getErrorMessage } from '@/lib/error-utils';
 import { formatDateTime } from '@/lib/utils';
 
 import type { Dental3dStudy } from '@/lib/dental3d/types';
+import type { AestheticBodyFigure } from '@/lib/types';
 
 interface Dental3dStudiesBlockProps {
   patientId: string;
   readOnly?: boolean;
   patientName?: string;
+  patientSex?: AestheticBodyFigure | null;
 }
 
 const formatSize = (bytes: number) =>
@@ -36,7 +38,7 @@ const formatSize = (bytes: number) =>
  * Único punto de integración del visor 3D con la ficha del paciente: subir STL y DICOM al servicio
  * dental3d y abrir el visor con los elegidos. La galería de archivos actual no cambia.
  */
-export function Dental3dStudiesBlock({ patientId, readOnly = false, patientName }: Dental3dStudiesBlockProps) {
+export function Dental3dStudiesBlock({ patientId, readOnly = false, patientName, patientSex }: Dental3dStudiesBlockProps) {
   const t = useTranslations('Dental3d.block');
   const locale = useLocale();
   const { toast } = useToast();
@@ -172,7 +174,7 @@ export function Dental3dStudiesBlock({ patientId, readOnly = false, patientName 
         </ul>
       )}
 
-      <Dental3dViewerDialog patientId={patientId} studyIds={viewerIds} onClose={closeViewer} patientName={patientName} readOnly={readOnly} />
+      <Dental3dViewerDialog patientId={patientId} studyIds={viewerIds} onClose={closeViewer} patientName={patientName} patientSex={patientSex} readOnly={readOnly} />
 
       <AlertDialog open={!!deleting} onOpenChange={(next) => { if (!next && !remove.isPending) setDeleting(null); }}>
         <AlertDialogContent>

@@ -454,13 +454,13 @@ export function AnamnesisViewer({ userId, onClinicalDataChange, readOnly = false
     );
 }
 
-export function DocumentsViewer({ userId, userName, createTrigger = 0, readOnly = false }: { userId: string; userName?: string; createTrigger?: number; documentsOnly?: boolean; readOnly?: boolean }) {
+export function DocumentsViewer({ userId, userName, patientSex, createTrigger = 0, readOnly = false }: { userId: string; userName?: string; patientSex?: AestheticBodyFigure | null; createTrigger?: number; documentsOnly?: boolean; readOnly?: boolean }) {
     // La galería carga sola sus archivos (perfil + adjuntos de sesiones) y los comparte con la
     // línea de tiempo; ya no recarga toda la historia clínica.
     // Encima, el bloque del visor 3D (módulo dental3d aislado): STL y DICOM van a su propio servicio.
     return (
         <>
-            <Dental3dStudiesBlock patientId={userId} patientName={userName} readOnly={readOnly} />
+            <Dental3dStudiesBlock patientId={userId} patientName={userName} patientSex={patientSex} readOnly={readOnly} />
             <PatientFilesGallery patientId={userId} createTrigger={createTrigger} readOnly={readOnly} />
         </>
     );

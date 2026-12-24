@@ -16083,6 +16083,38 @@
       },
       "sheet": {
         "newOdontogram": "Nueva sesión de odontograma"
+      },
+      "perio": {
+        "compare": "Comparar con",
+        "noCompare": "Sin comparar",
+        "layers": "Sondaje en 3D",
+        "layer": {
+          "probes": "Sondas",
+          "bleeding": "Sangrado",
+          "suppuration": "Supuración"
+        },
+        "screening": "Ver el cribado del {date}",
+        "since": "Cambio desde el {date}",
+        "stat": {
+          "bop": "Sangrado",
+          "plaque": "Placa",
+          "pockets": "Sitios ≥ 5 mm",
+          "deep": "Sitios ≥ 6 mm"
+        },
+        "worse": "{count, plural, =0 {Ningún sitio empeoró} one {Empeoró # sitio} other {Empeoraron # sitios}}",
+        "better": "{count, plural, =0 {Ningún sitio mejoró} one {Mejoró # sitio} other {Mejoraron # sitios}}",
+        "changeNote": "Se cuentan cambios de 2 mm o más.",
+        "legend": {
+          "ok": "Hasta 3 mm",
+          "s4": "4 mm",
+          "s5": "5 mm",
+          "s6": "6 mm o más",
+          "better": "Mejoró",
+          "worse": "Empeoró"
+        },
+        "noProbing": "No hay un sondaje completo en esta fecha.",
+        "curves": "Periodontograma",
+        "map": "Mapa"
       }
     }
   }

@@ -19,10 +19,12 @@ import { useHelpScope } from '@/components/help/help-scope';
 import { AutoRegistration } from './auto-registration';
 import { ModuleSwitch, ToothSearch, visibleModules } from './clinical/module-switch';
 import { OdontogramPane, OdontogramPanel } from './clinical/odontogram-view';
+import { PerioPane, PerioPanel } from './clinical/perio-view';
 import { ToothCard } from './clinical/tooth-card';
 import { ToothStrip } from './clinical/tooth-strip';
 import { lookAtTooth, lookFrom, useClinicalScene, type ViewPreset } from './clinical/use-clinical-scene';
 import { useClinicalView } from './clinical/use-clinical-view';
+import { usePatientInfo } from './clinical/use-patient-info';
 import { ViewBar } from './clinical/view-bar';
 import type { OpenSession } from './clinical/clinical-sheets';
 import { SegmentationPanel, type SegmentationDetails, type SegmentLayer } from './segmentation-panel';
@@ -42,6 +44,7 @@ import { PERIO_LOWER, PERIO_UPPER } from '@/lib/perio/teeth';
 import { cn, formatDisplayDate } from '@/lib/utils';
 
 import type { Dental3dRegistration, Dental3dStudy, Vec3 } from '@/lib/dental3d/types';
+import type { AestheticBodyFigure } from '@/lib/types';
 
 const STL_COLORS = ['#f2d6b3', '#93c5fd', '#fca5a5', '#86efac', '#c4b5fd', '#fde68a'];
 type PaneId = 'chart' | '3d' | SliceAxis;
@@ -95,11 +98,14 @@ interface Dental3dViewerProps {
   /** Pedir la pantalla completa del monitor al abrir (necesita el clic que abrió el visor). */
   autoFullscreen?: boolean;
   patientName?: string;
+  /** Para el modelo de cara y cuerpo de estética */
+  patientSex?: AestheticBodyFigure | null;
   /** Sin registrar: el visor muestra todo pero no ofrece crear ni editar sesiones */
   readOnly?: boolean;
 }
 
-export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = false, patientName, readOnly = false }: Dental3dViewerProps) {
+export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = false, patientName: knownName, patientSex: knownSex, readOnly = false }: Dental3dViewerProps) {
+  const { name: patientName, sex: patientSex } = usePatientInfo(patientId, knownName, knownSex);
   const t = useTranslations('Dental3d.viewer');
   const { toast } = useToast();
   const helpScope = useHelpScope();
@@ -705,6 +711,9 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
             {clinical === 'odontogram' && (
               <div className="space-y-4 p-3"><OdontogramPanel view={view} onSelect={goToTooth} onOpen={(sessionId) => setSession({ module: 'odontogram', sessionId })} /></div>
             )}
+            {clinical === 'perio' && (
+              <div className="space-y-4 p-3"><PerioPanel view={view} onSelect={goToTooth} onOpen={(sessionId) => setSession({ module: 'perio', sessionId })} /></div>
+            )}
             {/* Oculto y no desmontado: la segmentación que carga este panel también alimenta los módulos clínicos */}
             <div className={clinical ? 'hidden' : 'space-y-4 p-3'}>
               {/* Capas */}
@@ -860,7 +869,8 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
             <div key={pane} className={cn('group relative min-h-0 min-w-0 overflow-hidden', pane !== 'chart' && 'bg-black')} style={paneStyle(pane)}
               onDoubleClick={() => { if (!clinical && pane !== main) setLayout((l) => ({ mode: l.mode === 'single' ? 'single' : 'focus', main: pane })); }}>
               {pane === 'chart' ? (
-                clinical === 'odontogram' && <OdontogramPane view={view} onSelect={goToTooth} />
+                clinical === 'odontogram' ? <OdontogramPane view={view} onSelect={goToTooth} />
+                  : clinical === 'perio' ? <PerioPane view={view} onSelect={goToTooth} /> : null
               ) : pane === '3d' ? (
                 <div className="h-full w-full" onClick={onScenePick}
                   onPointerDown={(e) => { pointerDown.current = { x: e.clientX, y: e.clientY }; }}>
@@ -912,7 +922,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
         )}
       </div>
       {showStrip && <ToothStrip view={view} onSelect={goToTooth} />}
-      {session && <ClinicalSheets view={view} session={session} onClose={() => setSession(null)} patientId={patientId} patientName={patientName} />}
+      {session && <ClinicalSheets view={view} session={session} onClose={() => setSession(null)} patientId={patientId} patientName={patientName} patientSex={patientSex} />}
     </div>
   );
 }
