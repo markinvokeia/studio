@@ -11,7 +11,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 
@@ -37,7 +37,8 @@ import { composeHelpId } from '@/lib/help/help-id';
 import { dental3dApi } from '@/lib/dental3d/api';
 import { meshToIjk } from '@/lib/dental3d/contours';
 import { GINGIVA_COLOR, toothColor } from '@/lib/dental3d/colors';
-import { applyPoint, fitRigid, identity, multiply, translation, type Mat4 } from '@/lib/dental3d/math';
+import { applyPoint, fitRigid, identity, invertAffine, multiply, translation, type Mat4 } from '@/lib/dental3d/math';
+import { placeOnScan, scanOrientation } from '@/lib/dental3d/scan-base';
 import { insideMesh } from '@/lib/dental3d/tooth-frames';
 import { VolumeData, type SliceAxis } from '@/lib/dental3d/volume';
 import { getErrorMessage } from '@/lib/error-utils';
@@ -116,7 +117,8 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
   const [studies, setStudies] = React.useState<Dental3dStudy[] | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [progress, setProgress] = React.useState<string | null>(null);
-  const [referenceId, setReferenceId] = React.useState<string | null>(null);
+  /** Estudio que fija el espacio de la escena: un CBCT o, sin tomografía, un STL */
+  const [baseId, setBaseId] = React.useState<string | null>(null);
   const [volume, setVolume] = React.useState<VolumeData | null>(null);
   const [layers, setLayers] = React.useState<StlLayer[]>([]);
   const [segments, setSegments] = React.useState<SegmentLayer[]>([]);
@@ -134,6 +136,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
   const [alignId, setAlignId] = React.useState<string | null>(null);
   const [pairs, setPairs] = React.useState<PairDraft[]>([]);
   const [reloadKey, setReloadKey] = React.useState(0);
+  const [frameKey, setFrameKey] = React.useState(0);
 
   const [layout, setLayout] = React.useState<{ mode: LayoutMode; main: PaneId }>({ mode: 'focus', main: '3d' });
   const [panelOpen, setPanelOpen] = React.useState(true);
@@ -146,7 +149,16 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const cbctsShown = referenceId !== null;
+  const selected = React.useMemo(() => {
+    if (!studies) return [];
+    return studyIds.length ? studies.filter((s) => studyIds.includes(s.id)) : studies;
+  }, [studies, studyIds]);
+  const cbcts = selected.filter((s) => s.kind === 'cbct');
+  const stls = selected.filter((s) => s.kind === 'stl');
+  const reference = cbcts.find((s) => s.id === baseId) ?? null;
+  const baseScan = stls.find((s) => s.id === baseId) ?? null;
+  const base = reference ?? baseScan;
+  const cbctsShown = reference !== null;
   const main = layout.main;
   const others = PANES.filter((p) => p !== main);
   const showChart = clinical !== null && (view.chartMode !== '3d' || clinical === 'aesthetic');
@@ -165,7 +177,9 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
     const k = PANES.indexOf(pane) - 1;
     return { gridRow: both && narrow ? 3 : 2, gridColumn: `${k * 2 + 1} / ${k * 2 + 3}` };
   };
-  const gridStyle: React.CSSProperties = clinical ? clinicalGrid() : layout.mode === 'grid'
+  // Con un STL de base no hay cortes: el 3D ocupa todo
+  const only3d = !clinical && !!studies && !cbctsShown;
+  const gridStyle: React.CSSProperties = clinical ? clinicalGrid() : only3d ? { gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr)' } : layout.mode === 'grid'
     ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }
     : layout.mode === 'single'
       ? { gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr)' }
@@ -176,6 +190,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
   const paneStyle = (pane: PaneId): React.CSSProperties => {
     if (clinical) return clinicalPane(pane);
     if (pane === 'chart') return { display: 'none' };
+    if (only3d) return pane === '3d' ? { gridRow: 1, gridColumn: 1 } : { display: 'none' };
     if (layout.mode === 'grid') {
       const i = PANES.indexOf(pane);
       return { gridRow: Math.floor(i / 2) + 1, gridColumn: (i % 2) + 1 };
@@ -208,14 +223,6 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   };
 
-  const selected = React.useMemo(() => {
-    if (!studies) return [];
-    return studyIds.length ? studies.filter((s) => studyIds.includes(s.id)) : studies;
-  }, [studies, studyIds]);
-  const cbcts = selected.filter((s) => s.kind === 'cbct');
-  const stls = selected.filter((s) => s.kind === 'stl');
-  const reference = cbcts.find((s) => s.id === referenceId) ?? null;
-
   // ------------------------------------------------------------ carga de la lista
   React.useEffect(() => {
     const controller = new AbortController();
@@ -223,8 +230,8 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
     dental3dApi.listStudies(patientId, controller.signal)
       .then((list) => {
         setStudies(list);
-        const firstCbct = list.find((s) => s.kind === 'cbct' && (!studyIds.length || studyIds.includes(s.id)));
-        setReferenceId((prev) => prev ?? firstCbct?.id ?? null);
+        const shown = list.filter((s) => !studyIds.length || studyIds.includes(s.id));
+        setBaseId((prev) => prev ?? (shown.find((s) => s.kind === 'cbct') ?? shown[0])?.id ?? null);
       })
       .catch((e) => { if (!controller.signal.aborted) setLoadError(getErrorMessage(e)); });
     return () => controller.abort();
@@ -240,7 +247,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
 
   // ------------------------------------------------------------ volumen de referencia
   React.useEffect(() => {
-    if (!reference?.meta.volume) { setVolume(null); return; }
+    if (!reference?.meta.volume) { setVolume(null); setCrosshair(null); return; }
     const geometry = reference.meta.volume;
     const controller = new AbortController();
     setProgress(t('loadingVolume'));
@@ -269,6 +276,13 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
     sceneRef.current?.setVolumeStyle(volumeStyle, threshold, showVolume && !clinical);
   }, [volumeStyle, threshold, showVolume, clinical, volume]);
 
+  // Los dientes, raíces y medidas salen del CBCT: con un STL de base no hay de dónde
+  React.useEffect(() => {
+    if (cbctsShown) return;
+    setSegments([]);
+    setDetails({ roots: [], measurements: [] });
+  }, [cbctsShown]);
+
   // ------------------------------------------------------------ STL y su matriz vigente
   const stlKey = stls.map((s) => s.id).join(',');
   React.useEffect(() => {
@@ -278,6 +292,10 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
     let cancelled = false;
     (async () => {
       const next: StlLayer[] = [];
+      // Las alineaciones se piden juntas: ubicar un STL sobre otro necesita las de los dos
+      const regsOf = new Map(reference || baseScan
+        ? await Promise.all(stls.map(async (s) => [s.id, await dental3dApi.listRegistrations(patientId, s.id)] as const)) : []);
+      if (cancelled) return;
       for (const [n, study] of stls.entries()) {
         setProgress(t('loadingStl', { name: study.label }));
         const buffer = await dental3dApi.getStl(patientId, study.id, controller.signal);
@@ -288,7 +306,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
         let residualMm: number | null = null;
         let registration: Dental3dRegistration | null = null;
         if (reference) {
-          const regs = await dental3dApi.listRegistrations(patientId, study.id);
+          const regs = regsOf.get(study.id) ?? [];
           const current = regs.find((r) => r.referenceStudyId === reference.id && r.status !== 'rejected');
           if (current) {
             matrix = current.matrix;
@@ -308,14 +326,23 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
             }
           }
         }
+        // Un STL de base se ubica con su propia orientación; los demás, cuando ya están todos en la escena
         next.push({ id: study.id, study, color: STL_COLORS[n % STL_COLORS.length], opacity: 1, visible: true,
           matrix, status, residualMm, positions, registration, colorByTooth: true,
-          labels: registration ? await dental3dApi.getStlLabels(patientId, study.id, controller.signal) : null });
+          labels: registration || baseScan ? await dental3dApi.getStlLabels(patientId, study.id, controller.signal) : null });
+      }
+      if (baseScan) {
+        const center = (id: string): Vec3 => scene.meshCenter(id) ?? [0, 0, 0];
+        for (const layer of next) {
+          const placed = placeOnScan({ study: layer.study, regs: regsOf.get(layer.id) ?? [], center: center(layer.id),
+            base: baseScan, baseRegs: regsOf.get(baseScan.id) ?? [], baseCenter: center(baseScan.id) });
+          Object.assign(layer, placed, { residualMm: placed.registration?.residualMm ?? null });
+        }
       }
       if (!cancelled) {
         setLayers(next);
         setProgress(null);
-        scene.frameAll();
+        setFrameKey((k) => k + 1);
       }
     })().catch((e) => {
       if (!controller.signal.aborted) { setLoadError(getErrorMessage(e)); setProgress(null); }
@@ -326,7 +353,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
       for (const s of stls) scene.removeMesh(s.id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [patientId, stlKey, reference?.id, studies === null]);
+  }, [patientId, stlKey, reference?.id, baseScan?.id, studies === null]);
 
   // Vista previa de la alineación por puntos
   // Qué falta en el par en curso: si el último está completo (o no hay), el próximo empieza por el modelo.
@@ -410,6 +437,13 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
   React.useEffect(() => {
     for (const l of effective) sceneRef.current?.updateMesh(clinical ? { ...l, visible: scanVisible(l), opacity: 1 } : l);
   }, [effective, clinical, scanVisible]);
+  // Encuadrar recién cuando las mallas ya tienen su matriz y el 3D su tamaño final (cambia si la base no tiene cortes)
+  React.useEffect(() => {
+    if (!frameKey || clinical) return;
+    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => sceneRef.current?.frameAll()); });
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frameKey]);
   React.useEffect(() => {
     for (const s of segments) {
       if (!s.buffer) continue;
@@ -487,9 +521,12 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
       moveCrosshair(hit.fdi ? frames.get(fdi)?.center ?? hit.world : hit.world);
       return;
     }
-    const hit = sceneRef.current?.pick(e.clientX, e.clientY, alignId);
+    // Contra un CBCT el punto fijo se toca en un corte; contra un STL, en la propia base
+    const onBase = nextPick === 'fixed' && baseScan;
+    if (nextPick === 'fixed' && !onBase) return;
+    const hit = sceneRef.current?.pick(e.clientX, e.clientY, onBase ? baseScan.id : alignId);
     if (!hit) return;
-    setPairs((prev) => setPoint(prev, 'moving', hit.local));
+    setPairs((prev) => (onBase ? setPoint(prev, 'fixed', hit.world) : setPoint(prev, 'moving', hit.local)));
   };
 
   const updateLayer = (id: string, patch: Partial<StlLayer>) =>
@@ -497,16 +534,18 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
 
   const saveAlignment = useAsyncAction(
     async () => {
-      if (!alignId || !reference) return null;
-      return dental3dApi.saveRegistration(patientId, alignId, reference.id, {
-        method: 'manual', landmarks: complete.map((p) => ({ moving: p.moving, fixed: p.fixed })),
+      if (!alignId || !base) return null;
+      // La alineación se guarda en las coordenadas propias de la base, no en cómo se la está mirando
+      const toBase = baseScan ? invertAffine(scanOrientation(baseScan)) : identity();
+      return dental3dApi.saveRegistration(patientId, alignId, base.id, {
+        method: 'manual', landmarks: complete.map((p) => ({ moving: p.moving, fixed: applyPoint(toBase, p.fixed) })),
       });
     },
     {
       onSuccess: (reg) => {
         if (!reg) return;
-        updateLayer(reg.studyId, { matrix: reg.matrix, status: 'saved', residualMm: reg.residualMm, registration: reg });
-        void labelStl(reg.studyId);
+        updateLayer(reg.studyId, { matrix: baseScan ? multiply(scanOrientation(baseScan), reg.matrix) : reg.matrix, status: 'saved', residualMm: reg.residualMm, registration: reg });
+        if (reference) void labelStl(reg.studyId);
         setAlignId(null);
         setPairs([]);
         toast({ title: t('alignment.saved', { residual: (reg.residualMm ?? 0).toFixed(2) }) });
@@ -662,14 +701,19 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          {cbcts.length > 1 && (
-            <Select value={referenceId ?? undefined} onValueChange={(v) => { setReferenceId(v); cancelAlign(); }}>
-              <SelectTrigger className="h-8 w-56" aria-label={t('reference')}
+          {selected.length > 1 && clinical !== 'aesthetic' && (
+            <Select value={baseId ?? undefined} onValueChange={(v) => { setBaseId(v); cancelAlign(); }}>
+              <SelectTrigger className="h-8 w-56" aria-label={t('reference')} title={t('reference')}
                 data-help-id={composeHelpId(helpScope, 'field', 'dental3d-reference')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {cbcts.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
+                {([['cbct', cbcts], ['stl', stls]] as const).map(([kind, list]) => list.length > 0 && (
+                  <SelectGroup key={kind}>
+                    <SelectLabel className="text-xs">{t(`baseKind.${kind}`)}</SelectLabel>
+                    {list.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}
+                  </SelectGroup>
+                ))}
               </SelectContent>
             </Select>
           )}
@@ -679,7 +723,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
               <Wand2 className="mr-1.5 h-4 w-4" />{alignLayers.isPending ? t('alignLayers.running') : t('alignLayers.start')}
             </Button>
           )}
-          {!clinical && <div className="flex rounded-md border" role="group" aria-label={t('views.layout')}>
+          {!clinical && !only3d && <div className="flex rounded-md border" role="group" aria-label={t('views.layout')}>
             {([['grid', LayoutGrid], ['focus', PanelsLeftBottom], ['single', Square]] as const).map(([mode, Icon]) => (
               <Button key={mode} variant={layout.mode === mode ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8 rounded-none first:rounded-l-md last:rounded-r-md"
                 aria-pressed={layout.mode === mode} title={t(`views.${mode}`)} aria-label={t(`views.${mode}`)}
@@ -772,7 +816,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
                       <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: l.color }} />
                       <span className="min-w-0 flex-1 truncate text-sm" title={l.study.label}>{l.study.label}</span>
                       <Badge variant={l.status === 'saved' ? 'secondary' : 'outline'} className="text-[10px]">
-                        {t(`layers.status.${l.status}`)}
+                        {l.id === baseScan?.id ? t('layers.base') : t(`layers.status.${l.status}`)}
                       </Badge>
                     </div>
                     <Slider min={0} max={1} step={0.05} value={[l.opacity]} onValueChange={([o]) => updateLayer(l.id, { opacity: o })}
@@ -793,7 +837,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
                         </p>
                       </div>
                     )}
-                    {!l.labels && !l.labeling && l.registration && l.registration.status !== 'rejected' && (
+                    {reference && !l.labels && !l.labeling && l.registration && l.registration.status !== 'rejected' && (
                       <Button variant="ghost" size="sm" className="h-7 w-full text-xs" onClick={() => void labelStl(l.id)}>
                         {t('labels.run')}
                       </Button>
@@ -807,7 +851,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
                         registration={l.registration} onRegistration={applyRegistration}
                         helpId={composeHelpId(helpScope, 'btn', 'dental3d-auto-register')} />
                     )}
-                    {reference && alignId !== l.id && (
+                    {base && l.id !== base.id && alignId !== l.id && (
                       <Button variant="outline" size="sm" className="h-7 w-full text-xs" disabled={!!alignId}
                         onClick={() => startAlign(l.id)} data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-align')}>
                         <Crosshair className="mr-1.5 h-3.5 w-3.5" />{t('alignment.start')}
@@ -821,20 +865,20 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
               </section>
 
               {/* Alineación por puntos */}
-              {alignId && reference && (
+              {alignId && base && (
                 <section className="space-y-2 rounded-md border border-primary/40 p-2" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-alignment')}>
                   <h2 className="text-sm font-semibold">{t('alignment.title')}</h2>
-                  <p className="text-xs text-muted-foreground">{t('alignment.help')}</p>
+                  <p className="text-xs text-muted-foreground">{t(baseScan ? 'alignment.helpScan' : 'alignment.help')}</p>
                   <p className="text-xs font-medium">
                     {nextPick === 'moving' ? t('alignment.nextStl', { n: pairs.length + (pairs.at(-1)?.fixed && !pairs.at(-1)?.moving ? 0 : 1) })
-                      : t('alignment.nextCbct', { n: pairs.length })}
+                      : t(baseScan ? 'alignment.nextBase' : 'alignment.nextCbct', { n: pairs.length })}
                   </p>
                   <ol className="space-y-1 text-xs">
                     {pairs.map((p, i) => (
                       <li key={i} className="flex items-center gap-2">
                         <span className="w-5 text-muted-foreground">{i + 1}.</span>
                         <span className={p.moving ? 'text-pink-500' : 'text-muted-foreground'}>{p.moving ? t('alignment.stlOk') : t('alignment.stlPending')}</span>
-                        <span className={p.fixed ? 'text-yellow-500' : 'text-muted-foreground'}>{p.fixed ? t('alignment.cbctOk') : t('alignment.cbctPending')}</span>
+                        <span className={p.fixed ? 'text-yellow-500' : 'text-muted-foreground'}>{p.fixed ? t(baseScan ? 'alignment.baseOk' : 'alignment.cbctOk') : t(baseScan ? 'alignment.basePending' : 'alignment.cbctPending')}</span>
                         {fit && p.moving && p.fixed && (
                           <span className="ml-auto tabular-nums">{fit.residuals[complete.indexOf(p as Required<PairDraft>)]?.toFixed(2)} mm</span>
                         )}
@@ -873,7 +917,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
         <div ref={gridRef} className="grid min-h-0 flex-1 gap-px bg-border" style={gridStyle}>
           {ALL_PANES.map((pane) => (
             <div key={pane} className={cn('group relative min-h-0 min-w-0 overflow-hidden', pane !== 'chart' && 'bg-black')} style={paneStyle(pane)}
-              onDoubleClick={() => { if (!clinical && pane !== main) setLayout((l) => ({ mode: l.mode === 'single' ? 'single' : 'focus', main: pane })); }}>
+              onDoubleClick={() => { if (!clinical && !only3d && pane !== main) setLayout((l) => ({ mode: l.mode === 'single' ? 'single' : 'focus', main: pane })); }}>
               {pane === 'chart' ? (
                 clinical === 'odontogram' ? <OdontogramPane view={view} onSelect={goToTooth} />
                   : clinical === 'perio' ? <PerioPane view={view} onSelect={goToTooth} />
@@ -883,6 +927,9 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
                   onPointerDown={(e) => { pointerDown.current = { x: e.clientX, y: e.clientY }; }}>
                   <div ref={sceneHost} className={alignId ? 'h-full w-full cursor-crosshair' : 'h-full w-full'}
                     data-help-id={composeHelpId(helpScope, 'section', 'dental3d-scene')} />
+                  {alignId && nextPick === 'fixed' && baseScan && (
+                    <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-1 text-[11px] text-yellow-300">{t('alignment.pickBase')}</span>
+                  )}
                   {alignId && nextPick === 'moving' && (
                     <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-1 text-[11px] text-pink-300">
                       {t('alignment.pickStl')}
@@ -900,7 +947,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
                   {reference ? t('loadingVolume') : t('noCbct')}
                 </div>
               )}
-              {!clinical && <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-70 transition-opacity group-hover:opacity-100">
+              {!clinical && !only3d && <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-70 transition-opacity group-hover:opacity-100">
                 {pane !== main || layout.mode === 'grid' ? (
                   <Button variant="secondary" size="icon" className="h-7 w-7" title={t('views.enlarge')} aria-label={t('views.enlarge')}
                     onClick={(e) => { e.stopPropagation(); setLayout({ mode: 'focus', main: pane }); }}>

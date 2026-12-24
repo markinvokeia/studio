@@ -13,6 +13,7 @@ El módulo vive dentro del repositorio, pero no puede romper nada de DEV ni de n
 | Pieza | Regla |
 |---|---|
 | Base de datos | La misma base de datos, **solo tablas nuevas** con prefijo `dental3d_`. Sin claves foráneas a tablas existentes: el servicio guarda el `patient_id` y lo trata como dato. No se altera ninguna tabla, vista ni función existente |
+| Entorno | Mientras la rama no se integre, todo corre en local sobre una copia de DEV en Docker (`scripts/db/clone-dev-local.py`). DEV solo se lee para copiarlo: ni migraciones ni datos de esta rama van ahí |
 | Migraciones | Carpeta propia: [`apps/dental3d/migrations/`](../../apps/dental3d/migrations), con numeración propia (`0001_AAAAMMDD_nombre.sql`) y tabla de control `dental3d_schema_version`. No van en `n8n_invokeia_deploy/migrations` |
 | Backend | Servicio Python propio en [`apps/dental3d/`](../../apps/dental3d) (API y worker), bajo `/dental3d/v1`. No se crea ni se modifica ningún flujo de n8n. Del resto de InvokeIA solo usa el JWT que emite n8n, para saber quién es el usuario |
 | Archivos | En el disco del servicio (`STORAGE_DIR`), no en Google Drive |
@@ -37,7 +38,9 @@ flowchart LR
   worker --> nn["nnU-Net<br/>(CPU, GPU opcional)"]
 ```
 
-- **Coordenadas:** todo se dibuja en el espacio del paciente del DICOM (LPS, mm). Cada STL tiene una
+- **Coordenadas:** con un CBCT de base, todo se dibuja en el espacio del paciente del DICOM (LPS, mm). También puede ser
+  base un STL: entonces manda su propia orientación, no hay cortes ni raíces, y los demás STL se ubican o se alinean contra él
+  (`src/lib/dental3d/scan-base.ts`). Cada STL tiene una
   matriz 4×4 que lo lleva de las coordenadas del escáner a ese espacio. La geometría original nunca
   se modifica.
 - **Volumen:** el servicio lee la serie con pydicom, la anonimiza y guarda un volumen int16 con su

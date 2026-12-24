@@ -15749,7 +15749,7 @@
       "poc": "Prueba de concepto",
       "back": "Volver",
       "retry": "Reintentar",
-      "reference": "CBCT de referencia",
+      "reference": "Estudio de base",
       "frame": "Encuadrar",
       "loadingVolume": "Cargando el CBCT…",
       "loadingStl": "Cargando {name}…",
@@ -15781,7 +15781,8 @@
           "preview": "Vista previa",
           "identity": "Coordenadas propias",
           "proposed": "Propuesta"
-        }
+        },
+        "base": "Base"
       },
       "alignment": {
         "start": "Alinear por puntos",
@@ -15800,7 +15801,12 @@
         "saved": "Alineación guardada ({residual} mm)",
         "saveError": "No se pudo guardar la alineación",
         "nextStl": "Par {n}: tocá el punto en el modelo (3D)",
-        "nextCbct": "Par {n}: ahora tocá el mismo punto en un corte del CBCT"
+        "nextCbct": "Par {n}: ahora tocá el mismo punto en un corte del CBCT",
+        "helpScan": "Tocá un punto del modelo y después el mismo punto en el STL de base. Repetí con 3 o más puntos bien separados (cúspides, bordes incisales).",
+        "nextBase": "Par {n}: ahora tocá el mismo punto en el STL de base",
+        "baseOk": "base ✓",
+        "basePending": "base …",
+        "pickBase": "Tocá el mismo punto en el STL de base"
       },
       "auto": {
         "start": "Registro automático",
@@ -15846,7 +15852,11 @@
         "summary": "Dientes numerados desde el CBCT: {teeth}. El resto es encía.",
         "run": "Numerar los dientes desde el CBCT"
       },
-      "studiesError": "No se pudieron cargar los estudios 3D: {error}"
+      "studiesError": "No se pudieron cargar los estudios 3D: {error}",
+      "baseKind": {
+        "cbct": "Tomografías (CBCT)",
+        "stl": "Escaneos (STL), sin cortes"
+      }
     },
     "segmentation": {
       "title": "Segmentación del CBCT",

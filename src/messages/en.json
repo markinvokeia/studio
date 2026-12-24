@@ -15749,7 +15749,7 @@
       "poc": "Proof of concept",
       "back": "Back",
       "retry": "Retry",
-      "reference": "Reference CBCT",
+      "reference": "Base study",
       "frame": "Fit view",
       "loadingVolume": "Loading CBCT…",
       "loadingStl": "Loading {name}…",
@@ -15781,7 +15781,8 @@
           "preview": "Preview",
           "identity": "Own coordinates",
           "proposed": "Proposed"
-        }
+        },
+        "base": "Base"
       },
       "alignment": {
         "start": "Align with points",
@@ -15800,7 +15801,12 @@
         "saved": "Alignment saved ({residual} mm)",
         "saveError": "Could not save the alignment",
         "nextStl": "Pair {n}: click the point on the model (3D)",
-        "nextCbct": "Pair {n}: now click the same point on a CBCT slice"
+        "nextCbct": "Pair {n}: now click the same point on a CBCT slice",
+        "helpScan": "Tap a point on the model and then the same point on the base STL. Repeat with 3 or more well-spread points (cusps, incisal edges).",
+        "nextBase": "Pair {n}: now tap the same point on the base STL",
+        "baseOk": "base ✓",
+        "basePending": "base …",
+        "pickBase": "Tap the same point on the base STL"
       },
       "auto": {
         "start": "Automatic registration",
@@ -15846,7 +15852,11 @@
         "summary": "Teeth numbered from the CBCT: {teeth}. The rest is gingiva.",
         "run": "Number teeth from the CBCT"
       },
-      "studiesError": "The 3D studies could not be loaded: {error}"
+      "studiesError": "The 3D studies could not be loaded: {error}",
+      "baseKind": {
+        "cbct": "CT scans (CBCT)",
+        "stl": "Scans (STL), no slices"
+      }
     },
     "segmentation": {
       "title": "CBCT segmentation",

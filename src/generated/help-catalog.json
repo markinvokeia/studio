@@ -1,5 +1,5 @@
 {
- "version": "ed5cb1fc99a7cee9",
+ "version": "7e67e7f782323735",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -8479,6 +8479,13 @@
      "id": "dental3d.field.dental3d-perio-compare",
      "kind": "field",
      "label": "Comparar con",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Fija el espacio del 3D. Con una tomografía hay cortes, raíces y medidas; con un escaneo (STL) se trabaja solo en 3D y los demás escaneos se alinean contra él.",
+     "id": "dental3d.field.dental3d-reference",
+     "kind": "field",
+     "label": "Estudio de base",
      "source": "knowledge/screens/dental3d.json"
     },
     {

@@ -124,6 +124,10 @@
     "dental3d.btn.dental3d-new-aesthetic": {
       "label": "New aesthetics session",
       "description": "Starts a new session. It is saved in the clinical record."
+    },
+    "dental3d.field.dental3d-reference": {
+      "label": "Base study",
+      "description": "Sets the 3D space. With a CT scan there are slices, roots and measurements; with a scan (STL) you work in 3D only and the other scans are aligned to it."
     }
   }
 }

@@ -125,6 +125,10 @@
     "dental3d.btn.dental3d-new-aesthetic": {
       "label": "Nueva sesión de estética",
       "description": "Empieza una sesión nueva. Se guarda en la historia clínica."
+    },
+    "dental3d.field.dental3d-reference": {
+      "label": "Estudio de base",
+      "description": "Fija el espacio del 3D. Con una tomografía hay cortes, raíces y medidas; con un escaneo (STL) se trabaja solo en 3D y los demás escaneos se alinean contra él."
     }
   }
 }

@@ -1,5 +1,5 @@
 {
- "version": "315700cbcecf7fd3",
+ "version": "6952a4dba2076757",
  "locale": "en",
  "journey": [
   {
@@ -8390,6 +8390,13 @@
      "id": "dental3d.field.dental3d-perio-compare",
      "kind": "field",
      "label": "Compare with",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Sets the 3D space. With a CT scan there are slices, roots and measurements; with a scan (STL) you work in 3D only and the other scans are aligned to it.",
+     "id": "dental3d.field.dental3d-reference",
+     "kind": "field",
+     "label": "Base study",
      "source": "knowledge/screens/dental3d.json"
     },
     {
