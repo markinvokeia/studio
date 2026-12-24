@@ -91,7 +91,8 @@ def client(settings_env):
 
     with psycopg.connect(TEST_DB, autocommit=True) as c:
         c.execute(
-            "DROP TABLE IF EXISTS dental3d_measurement, dental3d_tooth_geometry, dental3d_structure_geometry,"
+            "DROP TABLE IF EXISTS dental3d_finding_event, dental3d_finding, dental3d_measurement,"
+            " dental3d_tooth_geometry, dental3d_structure_geometry,"
             " dental3d_patient_tooth, dental3d_job, dental3d_registration, dental3d_study,"
             " dental3d_schema_version CASCADE"
         )

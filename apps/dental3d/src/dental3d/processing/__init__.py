@@ -10,6 +10,7 @@ class Operation:
     module: str  # módulo con `run(job: dict) -> dict`
     description: str
     study_params: tuple[str, ...] = ()  # parámetros que son ids de otros estudios del mismo paciente
+    then: str | None = None  # operación que se encola sola cuando esta termina bien
 
 
 OPERATIONS: dict[str, Operation] = {
@@ -24,6 +25,9 @@ OPERATIONS: dict[str, Operation] = {
                   "Numera el STL alineado por transferencia desde los dientes del CBCT (encía = 0)",
                   ("referenceStudyId",)),
         Operation("measure_roots", ("cbct",), "dental3d.processing.measures",
-                  "Raíces y medidas estimadas: entre raíces, cortical y canal", ("stlStudyIds",)),
+                  "Raíces y medidas estimadas: entre raíces, cortical y canal", ("stlStudyIds",),
+                  then="suggest_findings"),
+        Operation("suggest_findings", ("cbct",), "dental3d.processing.suggest",
+                  "Propone hallazgos a partir de las medidas: cercanía al canal, pérdida ósea y diente retenido"),
     )
 }

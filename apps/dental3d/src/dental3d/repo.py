@@ -383,5 +383,131 @@ def latest_measurements(study_id: UUID) -> list[dict]:
         ).fetchall()
 
 
+# ---------------------------------------------------------------- hallazgos
+
+FINDING_COLS = (
+    "f.id, t.patient_id, t.fdi, f.study_id, f.job_id, f.kind, f.origin, f.engine, f.score, f.confidence, f.value_mm,"
+    " f.margin_mm, f.location, f.note, f.status, f.created_by, f.created_at, f.reviewed_by, f.reviewed_at"
+)
+FINDING_FROM = (
+    " FROM dental3d_finding f JOIN dental3d_patient_tooth t ON t.id = f.patient_tooth_id"
+    " JOIN dental3d_study s ON s.id = f.study_id"
+    " WHERE f.deleted_at IS NULL AND s.deleted_at IS NULL"
+)
+REVIEW_ACTION = {"confirmed": "confirmed", "rejected": "rejected", "pending": "reopened"}
+
+
+def _event(c: Any, finding_id: UUID, action: str, data: dict, user_id: str | None) -> None:
+    c.execute(
+        "INSERT INTO dental3d_finding_event (finding_id, action, data, created_by) VALUES (%s,%s,%s,%s)",
+        (finding_id, action, Jsonb(data), user_id),
+    )
+
+
+def _finding(c: Any, finding_id: UUID) -> dict:
+    return _row(c.execute(f"SELECT {FINDING_COLS}{FINDING_FROM} AND f.id = %s", (finding_id,)).fetchone())
+
+
+def list_findings(patient_id: UUID) -> list[dict]:
+    with connection() as c:
+        return c.execute(
+            f"SELECT {FINDING_COLS}{FINDING_FROM} AND t.patient_id = %s ORDER BY t.fdi, f.created_at", (patient_id,)
+        ).fetchall()
+
+
+def get_finding(finding_id: UUID) -> dict:
+    with connection() as c:
+        return _finding(c, finding_id)
+
+
+def insert_finding(tooth_id: UUID, study_id: UUID, kind: str, location: dict, status: str, note: str | None,
+                   user_id: str) -> dict:
+    """Hallazgo marcado a mano. Si queda confirmado, quien lo marca es también quien lo revisa."""
+    reviewed = status == "confirmed"
+    with connection() as c:
+        fid = _row(c.execute(
+            "INSERT INTO dental3d_finding (patient_tooth_id, study_id, kind, origin, location, note, status,"
+            " created_by, reviewed_by, reviewed_at)"
+            " VALUES (%s,%s,%s,'manual',%s,%s,%s,%s,%s, CASE WHEN %s THEN now() END) RETURNING id",
+            (tooth_id, study_id, kind, Jsonb(location), note, status, user_id, user_id if reviewed else None, reviewed),
+        ).fetchone())["id"]
+        _event(c, fid, "created", {"kind": kind, "status": status, "location": location, "note": note}, user_id)
+        return _finding(c, fid)
+
+
+def update_finding(finding_id: UUID, tooth_id: UUID | None, changes: dict, user_id: str) -> dict:
+    """Corrige diente, tipo, lugar o nota. En `changes` solo viene lo que cambia; la auditoría guarda lo anterior."""
+    with connection() as c:
+        c.execute("SELECT id FROM dental3d_finding WHERE id = %s FOR UPDATE", (finding_id,))
+        before = _finding(c, finding_id)
+        sets, values = [], []
+        for col in ("kind", "note", "location"):
+            if col in changes:
+                sets.append(f"{col} = %s")
+                values.append(Jsonb(changes[col]) if col == "location" else changes[col])
+        if tooth_id is not None:
+            sets.append("patient_tooth_id = %s")
+            values.append(tooth_id)
+        if sets:
+            c.execute(f"UPDATE dental3d_finding SET {', '.join(sets)} WHERE id = %s", (*values, finding_id))
+            _event(c, finding_id, "edited", {"before": {k: before[k] for k in changes}, "after": changes}, user_id)
+        return _finding(c, finding_id)
+
+
+def review_finding(finding_id: UUID, status: str, user_id: str) -> dict:
+    with connection() as c:
+        c.execute("SELECT id FROM dental3d_finding WHERE id = %s FOR UPDATE", (finding_id,))
+        before = _finding(c, finding_id)
+        if before["status"] != status:
+            c.execute(
+                "UPDATE dental3d_finding SET status = %s, reviewed_by = %s, reviewed_at = now() WHERE id = %s",
+                (status, user_id, finding_id),
+            )
+            _event(c, finding_id, REVIEW_ACTION[status], {"from": before["status"]}, user_id)
+        return _finding(c, finding_id)
+
+
+def delete_finding(finding_id: UUID, user_id: str) -> None:
+    with connection() as c:
+        if c.execute("UPDATE dental3d_finding SET deleted_at = now() WHERE id = %s AND deleted_at IS NULL",
+                     (finding_id,)).rowcount == 0:
+            raise NotFound()
+        _event(c, finding_id, "deleted", {}, user_id)
+
+
+def replace_suggestions(patient_id: UUID, study_id: UUID, job_id: UUID, engine: str,
+                        items: list[dict]) -> tuple[int, int]:
+    """Cambia las sugerencias sin revisar de este estudio por las nuevas. Lo ya revisado no se toca ni se vuelve a
+    proponer: devuelve (nuevas, salteadas)."""
+    added = skipped = 0
+    with connection() as c:
+        c.execute("SELECT id FROM dental3d_study WHERE id = %s FOR UPDATE", (study_id,))
+        old = c.execute(
+            "UPDATE dental3d_finding SET deleted_at = now() WHERE study_id = %s AND origin = 'measure'"
+            " AND status = 'pending' AND reviewed_at IS NULL AND deleted_at IS NULL RETURNING id", (study_id,)
+        ).fetchall()
+        for r in old:
+            _event(c, r["id"], "superseded", {"jobId": str(job_id)}, None)
+        known = {(r["fdi"], r["kind"]) for r in c.execute(
+            "SELECT t.fdi, f.kind FROM dental3d_finding f JOIN dental3d_patient_tooth t ON t.id = f.patient_tooth_id"
+            " WHERE f.study_id = %s AND f.deleted_at IS NULL", (study_id,)).fetchall()}
+        for x in items:
+            if (x["fdi"], x["kind"]) in known:
+                skipped += 1
+                continue
+            tooth = _row(c.execute(
+                "INSERT INTO dental3d_patient_tooth (patient_id, fdi) VALUES (%s,%s)"
+                " ON CONFLICT (patient_id, fdi) DO UPDATE SET updated_at = now() RETURNING id",
+                (patient_id, x["fdi"])).fetchone())["id"]
+            fid = _row(c.execute(
+                "INSERT INTO dental3d_finding (patient_tooth_id, study_id, job_id, kind, origin, engine, confidence,"
+                " value_mm, margin_mm, location) VALUES (%s,%s,%s,%s,'measure',%s,%s,%s,%s,%s) RETURNING id",
+                (tooth, study_id, job_id, x["kind"], engine, x["confidence"], x["value_mm"], x["margin_mm"],
+                 Jsonb(x["location"]))).fetchone())["id"]
+            _event(c, fid, "created", {"kind": x["kind"], "engine": engine, "valueMm": x["value_mm"]}, None)
+            added += 1
+    return added, skipped
+
+
 def dumps(value: Any) -> str:
     return json.dumps(value, default=str)

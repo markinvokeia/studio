@@ -12,7 +12,7 @@ import numpy as np
 from fastapi import APIRouter, FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from dental3d import __version__, repo, storage
 from dental3d.auth import CurrentUser
@@ -336,6 +336,105 @@ def review_geometry(patient_id: UUID, geometry_id: UUID, body: ReviewIn, user: C
     own_study(patient_id, study_id)
     repo.set_geometry_status(geometry_id, body.status, user.id)
     return {"id": str(geometry_id), "status": body.status}
+
+
+# ---------------------------------------------------------------- hallazgos
+
+FindingKind = Literal["caries", "deep_caries", "periapical_lesion", "impacted_tooth", "bone_loss", "nerve_proximity",
+                      "other"]
+Mm = Annotated[float, Field(allow_inf_nan=False, ge=-2000, le=2000)]
+
+
+def valid_fdi(value: int) -> int:
+    if not (1 <= value // 10 <= 4 and 1 <= value % 10 <= 8):
+        raise ValueError("No es un número FDI de la dentición permanente")
+    return value
+
+
+Fdi = Annotated[int, AfterValidator(valid_fdi)]
+Note = Annotated[str, Field(max_length=1000)]
+
+
+class FindingLocation(BaseModel):
+    """Esfera en las coordenadas propias del estudio en el que se marcó."""
+
+    model_config = ConfigDict(populate_by_name=True)
+    center: tuple[Mm, Mm, Mm]
+    radius_mm: float = Field(alias="radiusMm", ge=0.5, le=15)
+
+
+class FindingIn(BaseModel):
+    fdi: Fdi
+    kind: FindingKind
+    location: FindingLocation
+    note: Note | None = None
+    status: Literal["pending", "confirmed"] = "pending"
+
+
+class FindingPatch(BaseModel):
+    fdi: Fdi | None = None
+    kind: FindingKind | None = None
+    location: FindingLocation | None = None
+    note: Note | None = None
+
+
+class FindingReview(BaseModel):
+    status: Literal["pending", "confirmed", "rejected"]
+
+
+def own_finding(patient_id: UUID, finding_id: UUID) -> dict:
+    f = repo.get_finding(finding_id)
+    if f["patient_id"] != patient_id:
+        raise NotFound()
+    return f
+
+
+def need_note(kind: str, note: str | None) -> None:
+    if kind == "other" and not note:
+        raise AppError("Un hallazgo de tipo «otro» necesita una nota que lo describa", "finding.note_required", 422)
+
+
+@api.get("/patients/{patient_id}/findings")
+def list_findings(patient_id: UUID, _: CurrentUser) -> dict:
+    return {"findings": [camel(f) for f in repo.list_findings(patient_id)]}
+
+
+@api.post("/patients/{patient_id}/studies/{study_id}/findings", status_code=201)
+def create_finding(patient_id: UUID, study_id: UUID, body: FindingIn, user: CurrentUser) -> dict:
+    own_study(patient_id, study_id)
+    note = (body.note or "").strip() or None
+    need_note(body.kind, note)
+    tooth = repo.upsert_tooth(patient_id, body.fdi)
+    return camel(repo.insert_finding(tooth, study_id, body.kind, body.location.model_dump(by_alias=True), body.status,
+                                     note, user.id))
+
+
+@api.patch("/patients/{patient_id}/findings/{finding_id}")
+def patch_finding(patient_id: UUID, finding_id: UUID, body: FindingPatch, user: CurrentUser) -> dict:
+    current = own_finding(patient_id, finding_id)
+    changes = {k: v for k, v in body.model_dump(by_alias=True, exclude_unset=True).items()
+               if v is not None or k == "note"}
+    if "note" in changes:
+        changes["note"] = (changes["note"] or "").strip() or None
+    changes = {k: v for k, v in changes.items() if v != current[k]}
+    need_note(changes.get("kind", current["kind"]), changes.get("note", current["note"]))
+    tooth = repo.upsert_tooth(patient_id, changes["fdi"]) if "fdi" in changes else None
+    return camel(repo.update_finding(finding_id, tooth, changes, user.id))
+
+
+@api.post("/patients/{patient_id}/findings/{finding_id}/review")
+def review_finding(patient_id: UUID, finding_id: UUID, body: FindingReview, user: CurrentUser) -> dict:
+    own_finding(patient_id, finding_id)
+    return camel(repo.review_finding(finding_id, body.status, user.id))
+
+
+@api.delete("/patients/{patient_id}/findings/{finding_id}", status_code=204)
+def delete_finding(patient_id: UUID, finding_id: UUID, user: CurrentUser) -> Response:
+    """Solo se borra lo marcado a mano; una sugerencia se rechaza, y así queda registrada la decisión."""
+    if own_finding(patient_id, finding_id)["origin"] != "manual":
+        raise AppError("Una sugerencia no se borra: se rechaza", "finding.not_manual", 409)
+    repo.delete_finding(finding_id, user.id)
+    return Response(status_code=204)
 
 
 app.include_router(api)

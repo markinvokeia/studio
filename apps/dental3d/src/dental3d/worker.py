@@ -14,6 +14,7 @@ import traceback
 
 from dental3d import repo
 from dental3d.db import migrate
+from dental3d.processing import OPERATIONS
 from dental3d.settings import get_settings
 
 
@@ -34,6 +35,9 @@ def run_one() -> bool:
     if proc.returncode == 0:
         out = json.loads(proc.stdout.strip().splitlines()[-1])
         repo.finish_job(job["id"], "done", out.get("result"), None, out.get("engine"), peak)
+        op = OPERATIONS[job["operation"]]
+        if op.then:
+            repo.enqueue(job["study_id"], op.then, {}, job["created_by"])
     else:
         last = (proc.stderr.strip().splitlines() or ["falló sin mensaje"])[-1]
         # «RuntimeError: mensaje» -> «mensaje»: el usuario ve el texto, no el tipo de excepción.
