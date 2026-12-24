@@ -1,4 +1,4 @@
-# Informe de las etapas 0 a 4
+# Informe de las etapas 0 a 4 y 6
 
 21/12/2026, rama `viewer-unified`. Caso usado: `data/caso-ejemplo` (CBCT pre de la muestra
 `CBCTDentalSurgery` de 3D Slicer, 360 × 360 × 330 a 0,5 mm, con brackets; STL de Easy Align de
@@ -102,6 +102,35 @@ error menor a 1e-6 mm), typecheck y lint del front.
 - Mostrar las mallas de raíz como capa del visor.
 - Colisiones de raíces bajo las poses de un plan (`plan.json`).
 - Corrección manual de la raíz.
+
+## Etapa 6: odontograma, periodontograma y estética en el visor
+
+**Hecho**
+- Cuatro módulos en el mismo visor: modelos 3D, odontograma, periodontograma y estética.
+- Un clic en un diente (3D, corte, gráfico, lista o barra de dientes) lo elige en todas las vistas.
+- Odontograma y sondaje pintados sobre los dientes en 3D; comparación entre exámenes periodontales.
+- Línea de tiempo común y ficha del diente con todo lo registrado y las medidas de raíz, con su margen.
+- Registrar y editar abre las mismas hojas de la ficha del paciente.
+- Paciente ficticia con el caso completo (`scripts/db/dev-seed-caso-3d.sql`) y API clínica local para probar sin DEV.
+
+**Probado** en el navegador con esa paciente: los cuatro módulos, fechas pasadas, comparación, cortes, apertura
+desde la ficha del paciente, ventana de 820 px, paciente sin estudios y servicio 3D caído. No hay tests automáticos
+del front.
+
+**Falló y se corrigió**
+- «Para atender» incluía dientes ya extraídos cuando el sondaje era anterior a la extracción.
+- Si fallaba el servicio 3D se bloqueaba el visor entero, también lo clínico.
+
+**Queda**
+- **Numeración automática con piezas ausentes:** numera por posición y no deja lugar para los huecos. En el CBCT de
+  prueba faltan los primeros molares inferiores, y lo que marca como 46/47 y 36/37 parece ser 47/48 y 37/38. Hasta
+  corregirlo, el hallazgo de un diente puede dibujarse sobre su vecino.
+- La paciente de ejemplo es ficticia y las imágenes son de otra persona, de 2015: la correspondencia entre lo clínico y
+  el 3D solo sirve para probar la interfaz.
+- Las sesiones de estética cerradas del caso no tienen consentimiento firmado: la firma es un archivo de Drive que el
+  script no puede crear.
+- Estética sobre el 3D: necesita un escaneo facial.
+- Guía paso a paso del asistente para el visor (la ficha de la pantalla ya está).
 
 ## Cómo reproducirlo
 

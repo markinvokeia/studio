@@ -635,15 +635,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
   const showStrip = clinical ? clinical !== 'aesthetic' : frames.size > 0;
 
   // ------------------------------------------------------------ render
-  if (loadError && !studies) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-        <p className="text-sm text-destructive">{loadError}</p>
-        <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)}>{t('retry')}</Button>
-      </div>
-    );
-  }
-
+  // Si fallan los estudios 3D el visor sigue en pie: los registros clínicos vienen de otro lado y no dependen de ellos
   return (
     <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-background" data-help-id={composeHelpId(helpScope, 'section', 'dental3d-viewer')}>
       <header className="flex flex-wrap items-center gap-2 border-b bg-card px-3 py-2">
@@ -663,7 +655,12 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
             <Loader2 className="h-3.5 w-3.5 animate-spin" />{progress}
           </span>
         )}
-        {loadError && studies && <span className="text-xs text-destructive">{loadError}</span>}
+        {loadError && (
+          <span className="flex min-w-0 items-center gap-2 text-xs text-destructive" role="alert">
+            <span className="line-clamp-2">{studies ? loadError : t('studiesError', { error: loadError })}</span>
+            <Button variant="outline" size="sm" className="h-7 shrink-0 px-2 text-xs text-foreground" onClick={() => setReloadKey((k) => k + 1)}>{t('retry')}</Button>
+          </span>
+        )}
         <div className="ml-auto flex items-center gap-2">
           {cbcts.length > 1 && (
             <Select value={referenceId ?? undefined} onValueChange={(v) => { setReferenceId(v); cancelAlign(); }}>
@@ -891,7 +888,7 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
                       {t('alignment.pickStl')}
                     </span>
                   )}
-                  {inClinical && <SceneOverlay loading={preparing || !!progress} ready={frames.size > 0} hasImages={selected.length > 0} imageDay={imageDay} onPreset={applyPreset} />}
+                  {inClinical && <SceneOverlay loading={preparing || !!progress} ready={frames.size > 0} failed={!!loadError} hasImages={selected.length > 0} imageDay={imageDay} onPreset={applyPreset} />}
                 </div>
               ) : volume ? (
                 <SliceView volume={volume} axis={pane} index={indices[pane]} windowCenter={win.center} windowWidth={win.width}
@@ -938,13 +935,13 @@ export function Dental3dViewer({ patientId, studyIds, onBack, autoFullscreen = f
 }
 
 /** Sobre el 3D clínico: desde dónde mirar, de cuándo es la imagen y, si no hay modelo, qué falta. */
-function SceneOverlay({ loading, ready, hasImages, imageDay, onPreset }: { loading: boolean; ready: boolean; hasImages: boolean; imageDay: string | null; onPreset: (preset: ViewPreset) => void }) {
+function SceneOverlay({ loading, ready, failed, hasImages, imageDay, onPreset }: { loading: boolean; ready: boolean; failed: boolean; hasImages: boolean; imageDay: string | null; onPreset: (preset: ViewPreset) => void }) {
   const t = useTranslations('Dental3d.clinical.scene');
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   if (!ready) {
     return (
       <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center text-xs text-slate-300">
-        {loading ? <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{t('preparing')}</span> : <p className="max-w-xs">{t(hasImages ? 'noNumbers' : 'noImages')}</p>}
+        {loading ? <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{t('preparing')}</span> : <p className="max-w-xs">{t(failed ? 'failed' : hasImages ? 'noNumbers' : 'noImages')}</p>}
       </div>
     );
   }

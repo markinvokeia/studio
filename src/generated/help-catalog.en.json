@@ -1,5 +1,5 @@
 {
- "version": "8366dba74cb1ce31",
+ "version": "315700cbcecf7fd3",
  "locale": "en",
  "journey": [
   {
@@ -8293,14 +8293,224 @@
      "id": "app.section.page",
      "kind": "section",
      "source": "src/components/auth/PrivateRoute.tsx"
+    },
+    {
+     "description": "Leaves only the chart.",
+     "id": "dental3d.btn.dental3d-chart-2d",
+     "kind": "btn",
+     "label": "Chart only",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Leaves only the 3D model.",
+     "id": "dental3d.btn.dental3d-chart-3d",
+     "kind": "btn",
+     "label": "3D only",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "The chart and the 3D model side by side.",
+     "id": "dental3d.btn.dental3d-chart-both",
+     "kind": "btn",
+     "label": "Chart and 3D",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Adds the three CBCT slices, centered on the selected tooth.",
+     "id": "dental3d.btn.dental3d-cuts",
+     "kind": "btn",
+     "label": "Slices",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Goes back to the front view with the whole mouth. The F key does the same.",
+     "id": "dental3d.btn.dental3d-frame",
+     "kind": "btn",
+     "label": "Frame",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Uses the whole monitor.",
+     "id": "dental3d.btn.dental3d-fullscreen",
+     "kind": "btn",
+     "label": "Full screen",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Starts a new session. It is saved in the clinical record.",
+     "id": "dental3d.btn.dental3d-new-aesthetic",
+     "kind": "btn",
+     "label": "New aesthetics session",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Starts a new session. It is saved in the clinical record.",
+     "id": "dental3d.btn.dental3d-new-odontogram",
+     "kind": "btn",
+     "label": "New odontogram session",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Starts a new session. It is saved in the clinical record.",
+     "id": "dental3d.btn.dental3d-new-perio",
+     "kind": "btn",
+     "label": "New periodontogram session",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Opens the session on screen in the same sheet as the patient record.",
+     "id": "dental3d.btn.dental3d-open-aesthetic",
+     "kind": "btn",
+     "label": "Open the aesthetics session",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Opens the session on screen in the same sheet as the patient record.",
+     "id": "dental3d.btn.dental3d-open-odontogram",
+     "kind": "btn",
+     "label": "Open the odontogram session",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Opens the session on screen in the same sheet as the patient record.",
+     "id": "dental3d.btn.dental3d-open-perio",
+     "kind": "btn",
+     "label": "Open the periodontogram session",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Draws them with a dashed line, only as a reference.",
+     "id": "dental3d.field.dental3d-aesthetic-ghost",
+     "kind": "field",
+     "label": "Marks of the previous session",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Colors each site by whether it got better or worse since the chosen exam.",
+     "id": "dental3d.field.dental3d-perio-compare",
+     "kind": "field",
+     "label": "Compare with",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Typing the two digits of the FDI number selects it. The / key goes to the field.",
+     "id": "dental3d.field.dental3d-tooth-search",
+     "kind": "field",
+     "label": "Find tooth",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Clicking a mark shows its product, quantity, depth, technique and lot.",
+     "id": "dental3d.section.dental3d-aesthetic-map",
+     "kind": "section",
+     "label": "Aesthetics map",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "What was applied in each zone, added up across sessions.",
+     "id": "dental3d.section.dental3d-aesthetic-zones",
+     "kind": "section",
+     "label": "Zone history",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "The teeth with findings, from most to least urgent.",
+     "id": "dental3d.section.dental3d-findings",
+     "kind": "section",
+     "label": "Needs attention",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Switches between the 3D models, the odontogram, the periodontogram and aesthetics. Keys 1 to 4 do the same. Each person sees the modules they have permission for.",
+     "id": "dental3d.section.dental3d-modules",
+     "kind": "section",
+     "label": "Modules",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Shows or hides what is planned, existing and done.",
+     "id": "dental3d.section.dental3d-odontogram-status",
+     "kind": "section",
+     "label": "Odontogram statuses",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Drag to rotate, scroll to zoom, and click a tooth to select it.",
+     "id": "dental3d.section.dental3d-scene",
+     "kind": "section",
+     "label": "3D model",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Scan, roots, bone, numbers and gum transparency.",
+     "id": "dental3d.section.dental3d-scene-layers",
+     "kind": "section",
+     "label": "Model layers",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Every session of the patient. Choosing a date shows the mouth as it was that day on the chart, in 3D and in the tooth details.",
+     "id": "dental3d.section.dental3d-timeline",
+     "kind": "section",
+     "label": "Timeline",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Everything known about that tooth: odontogram, probing, root measurements (estimates, with their margin) and history.",
+     "id": "dental3d.section.dental3d-tooth-card",
+     "kind": "section",
+     "label": "Tooth details",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "The 32 teeth. The colored dot marks the ones that need attention.",
+     "id": "dental3d.section.dental3d-tooth-strip",
+     "kind": "section",
+     "label": "Tooth bar",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "The marks of the session on the face and body map.",
+     "id": "dental3d.tab.dental3d-aesthetic",
+     "kind": "tab",
+     "label": "Aesthetics",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "The CBCT, the scans, their alignment, the segmentation and the measurements.",
+     "id": "dental3d.tab.dental3d-models",
+     "kind": "tab",
+     "label": "3D models",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "The odontogram as a chart and painted over the 3D teeth.",
+     "id": "dental3d.tab.dental3d-odontogram",
+     "kind": "tab",
+     "label": "Odontogram",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "The probing on the chart and over the 3D teeth, with the comparison between exams.",
+     "id": "dental3d.tab.dental3d-perio",
+     "kind": "tab",
+     "label": "Periodontogram",
+     "source": "knowledge/screens/dental3d.json"
     }
    ],
    "id": "dental3d",
    "inMenu": false,
    "permissions": [],
+   "purpose": "Look at the CBCT, the scans and what the clinic recorded together, tooth by tooth and on any date. Clicking a tooth selects it in every view at once.",
    "route": "/dental3d/[patientId]",
-   "status": "auto",
-   "title": "/dental3d/[patientId]"
+   "status": "draft",
+   "summary": "The patient's whole mouth in one viewer: 3D models, odontogram, periodontogram and aesthetics.",
+   "tips": [
+    "It opens from the patient record, in Files, with “3D models and CT scans”.",
+    "The arrow keys move from one tooth to the next and Escape clears the selection.",
+    "Teeth are numbered on the image automatically: check the numbers if any teeth are missing."
+   ],
+   "title": "3D dental viewer"
   },
   {
    "elements": [

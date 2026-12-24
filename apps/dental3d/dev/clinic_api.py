@@ -46,8 +46,9 @@ ODONTOGRAMS = """
   FROM sesiones s LEFT JOIN users u ON u.id = s.doctor_id WHERE s.paciente_id = %s::uuid ORDER BY s.fecha_sesion"""
 READ = {
     "users": (
-        "SELECT id::text AS user_id, name, email, is_active, sex, birthday AS birth_date FROM users WHERE id::text = %s",
-        ["search"],
+        "SELECT id::text, id::text AS user_id, name, email, is_active, sex, birthday AS birth_date FROM users"
+        " WHERE id <> '00000000-0000-4000-8000-00000000d0c0' AND (id::text = %s OR name ILIKE '%%' || %s || '%%')",
+        ["search", "search"],
     ),
     "perio/exams": ("SELECT perio_exams_list(NULLIF(%s, '')::uuid) AS exams", ["patient_id"]),
     "aesthetic/sessions": ("SELECT aesthetic_sessions_list(%s::uuid) AS sessions", ["patient_id"]),
@@ -150,7 +151,8 @@ async def any_route(path: str, request: Request) -> Any:
             return save_odontogram(body)
         if path in READ and request.method == "GET":
             sql, keys = READ[path]
-            return jsonable(rows(sql, [query.get(k, "") for k in keys]))
+            found = jsonable(rows(sql, [query.get(k, "") for k in keys]))
+            return {"data": found, "total": len(found)} if path == "users" else found
         if path in WRITE:
             sql, build = WRITE[path]
             return jsonable(rows(sql, [*build(body), DOCTOR_ID]))

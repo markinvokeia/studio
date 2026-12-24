@@ -1,5 +1,5 @@
 {
- "version": "d9114b07fa0b8f6e",
+ "version": "ed5cb1fc99a7cee9",
  "journey": [
   {
    "description": "Nombre, logo, contacto y moneda con la que vas a cobrar.",
@@ -8382,14 +8382,224 @@
      "id": "app.section.page",
      "kind": "section",
      "source": "src/components/auth/PrivateRoute.tsx"
+    },
+    {
+     "description": "Deja solo el gráfico.",
+     "id": "dental3d.btn.dental3d-chart-2d",
+     "kind": "btn",
+     "label": "Solo gráfico",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Deja solo el modelo 3D.",
+     "id": "dental3d.btn.dental3d-chart-3d",
+     "kind": "btn",
+     "label": "Solo 3D",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "El gráfico y el modelo 3D, uno al lado del otro.",
+     "id": "dental3d.btn.dental3d-chart-both",
+     "kind": "btn",
+     "label": "Gráfico y 3D",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Suma los tres cortes de la tomografía, centrados en el diente elegido.",
+     "id": "dental3d.btn.dental3d-cuts",
+     "kind": "btn",
+     "label": "Cortes",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Vuelve a la vista de frente con toda la boca. También con la tecla F.",
+     "id": "dental3d.btn.dental3d-frame",
+     "kind": "btn",
+     "label": "Encuadrar",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Usa todo el monitor.",
+     "id": "dental3d.btn.dental3d-fullscreen",
+     "kind": "btn",
+     "label": "Pantalla completa",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Empieza una sesión nueva. Se guarda en la historia clínica.",
+     "id": "dental3d.btn.dental3d-new-aesthetic",
+     "kind": "btn",
+     "label": "Nueva sesión de estética",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Empieza una sesión nueva. Se guarda en la historia clínica.",
+     "id": "dental3d.btn.dental3d-new-odontogram",
+     "kind": "btn",
+     "label": "Nueva sesión del odontograma",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Empieza una sesión nueva. Se guarda en la historia clínica.",
+     "id": "dental3d.btn.dental3d-new-perio",
+     "kind": "btn",
+     "label": "Nueva sesión del periodontograma",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Abre la sesión que se está viendo en la misma hoja de la ficha del paciente.",
+     "id": "dental3d.btn.dental3d-open-aesthetic",
+     "kind": "btn",
+     "label": "Abrir la sesión de estética",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Abre la sesión que se está viendo en la misma hoja de la ficha del paciente.",
+     "id": "dental3d.btn.dental3d-open-odontogram",
+     "kind": "btn",
+     "label": "Abrir la sesión del odontograma",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Abre la sesión que se está viendo en la misma hoja de la ficha del paciente.",
+     "id": "dental3d.btn.dental3d-open-perio",
+     "kind": "btn",
+     "label": "Abrir la sesión del periodontograma",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Las dibuja con línea punteada, solo como referencia.",
+     "id": "dental3d.field.dental3d-aesthetic-ghost",
+     "kind": "field",
+     "label": "Marcas de la sesión anterior",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Colorea cada sitio según haya mejorado o empeorado desde el examen elegido.",
+     "id": "dental3d.field.dental3d-perio-compare",
+     "kind": "field",
+     "label": "Comparar con",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Con las dos cifras del número FDI ya lo elige. La tecla / lleva al campo.",
+     "id": "dental3d.field.dental3d-tooth-search",
+     "kind": "field",
+     "label": "Buscar diente",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Un clic en una marca muestra producto, cantidad, profundidad, técnica y lote.",
+     "id": "dental3d.section.dental3d-aesthetic-map",
+     "kind": "section",
+     "label": "Mapa de estética",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Lo aplicado en cada zona, sumado entre sesiones.",
+     "id": "dental3d.section.dental3d-aesthetic-zones",
+     "kind": "section",
+     "label": "Historial por zona",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Los dientes con hallazgos, del más urgente al menos urgente.",
+     "id": "dental3d.section.dental3d-findings",
+     "kind": "section",
+     "label": "Para atender",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Cambia entre los modelos 3D, el odontograma, el periodontograma y la estética. También con las teclas 1 a 4. Cada persona ve los módulos para los que tiene permiso.",
+     "id": "dental3d.section.dental3d-modules",
+     "kind": "section",
+     "label": "Módulos",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Muestra u oculta lo indicado, lo existente y lo hecho.",
+     "id": "dental3d.section.dental3d-odontogram-status",
+     "kind": "section",
+     "label": "Estados del odontograma",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Se gira con el botón izquierdo, se acerca con la rueda y un clic en un diente lo elige.",
+     "id": "dental3d.section.dental3d-scene",
+     "kind": "section",
+     "label": "Modelo 3D",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Escaneo, raíces, hueso, números y transparencia de la encía.",
+     "id": "dental3d.section.dental3d-scene-layers",
+     "kind": "section",
+     "label": "Capas del modelo",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Todas las sesiones del paciente. Elegir una fecha muestra la boca como estaba ese día en el gráfico, en el 3D y en la ficha del diente.",
+     "id": "dental3d.section.dental3d-timeline",
+     "kind": "section",
+     "label": "Línea de tiempo",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Todo lo que se sabe de ese diente: odontograma, sondaje, medidas de raíz (estimadas, con su margen) e historial.",
+     "id": "dental3d.section.dental3d-tooth-card",
+     "kind": "section",
+     "label": "Ficha del diente",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Los 32 dientes. El punto de color marca los que tienen algo para atender.",
+     "id": "dental3d.section.dental3d-tooth-strip",
+     "kind": "section",
+     "label": "Barra de dientes",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "Las marcas de la sesión sobre el mapa de cara y cuerpo.",
+     "id": "dental3d.tab.dental3d-aesthetic",
+     "kind": "tab",
+     "label": "Estética",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "La tomografía, los escaneos, la alineación, la segmentación y las medidas.",
+     "id": "dental3d.tab.dental3d-models",
+     "kind": "tab",
+     "label": "Modelos 3D",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "El odontograma dibujado y pintado sobre los dientes en 3D.",
+     "id": "dental3d.tab.dental3d-odontogram",
+     "kind": "tab",
+     "label": "Odontograma",
+     "source": "knowledge/screens/dental3d.json"
+    },
+    {
+     "description": "El sondaje en el gráfico y sobre los dientes en 3D, con la comparación entre exámenes.",
+     "id": "dental3d.tab.dental3d-perio",
+     "kind": "tab",
+     "label": "Periodontograma",
+     "source": "knowledge/screens/dental3d.json"
     }
    ],
    "id": "dental3d",
    "inMenu": false,
    "permissions": [],
+   "purpose": "Mirar juntos la tomografía, los escaneos y lo que registró la clínica, diente por diente y en cualquier fecha. Un clic en un diente lo elige en todas las vistas a la vez.",
    "route": "/dental3d/[patientId]",
-   "status": "auto",
-   "title": "/dental3d/[patientId]"
+   "status": "draft",
+   "summary": "Toda la boca del paciente en un solo visor: modelos 3D, odontograma, periodontograma y estética.",
+   "tips": [
+    "Se abre desde la ficha del paciente, en Archivos, con «Modelos 3D y tomografías».",
+    "Las flechas pasan de un diente al siguiente y Escape suelta el elegido.",
+    "La numeración de los dientes sobre la imagen es automática: conviene revisarla si faltan piezas."
+   ],
+   "title": "Visor dental 3D"
   },
   {
    "elements": [

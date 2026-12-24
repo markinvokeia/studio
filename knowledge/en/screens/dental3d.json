@@ -1,0 +1,129 @@
+{
+  "id": "dental3d",
+  "title": "3D dental viewer",
+  "summary": "The patient's whole mouth in one viewer: 3D models, odontogram, periodontogram and aesthetics.",
+  "purpose": "Look at the CBCT, the scans and what the clinic recorded together, tooth by tooth and on any date. Clicking a tooth selects it in every view at once.",
+  "tips": [
+    "It opens from the patient record, in Files, with “3D models and CT scans”.",
+    "The arrow keys move from one tooth to the next and Escape clears the selection.",
+    "Teeth are numbered on the image automatically: check the numbers if any teeth are missing."
+  ],
+  "elements": {
+    "dental3d.section.dental3d-modules": {
+      "label": "Modules",
+      "description": "Switches between the 3D models, the odontogram, the periodontogram and aesthetics. Keys 1 to 4 do the same. Each person sees the modules they have permission for."
+    },
+    "dental3d.tab.dental3d-models": {
+      "label": "3D models",
+      "description": "The CBCT, the scans, their alignment, the segmentation and the measurements."
+    },
+    "dental3d.tab.dental3d-odontogram": {
+      "label": "Odontogram",
+      "description": "The odontogram as a chart and painted over the 3D teeth."
+    },
+    "dental3d.tab.dental3d-perio": {
+      "label": "Periodontogram",
+      "description": "The probing on the chart and over the 3D teeth, with the comparison between exams."
+    },
+    "dental3d.tab.dental3d-aesthetic": {
+      "label": "Aesthetics",
+      "description": "The marks of the session on the face and body map."
+    },
+    "dental3d.field.dental3d-tooth-search": {
+      "label": "Find tooth",
+      "description": "Typing the two digits of the FDI number selects it. The / key goes to the field."
+    },
+    "dental3d.section.dental3d-timeline": {
+      "label": "Timeline",
+      "description": "Every session of the patient. Choosing a date shows the mouth as it was that day on the chart, in 3D and in the tooth details."
+    },
+    "dental3d.btn.dental3d-chart-2d": {
+      "label": "Chart only",
+      "description": "Leaves only the chart."
+    },
+    "dental3d.btn.dental3d-chart-both": {
+      "label": "Chart and 3D",
+      "description": "The chart and the 3D model side by side."
+    },
+    "dental3d.btn.dental3d-chart-3d": {
+      "label": "3D only",
+      "description": "Leaves only the 3D model."
+    },
+    "dental3d.btn.dental3d-cuts": {
+      "label": "Slices",
+      "description": "Adds the three CBCT slices, centered on the selected tooth."
+    },
+    "dental3d.section.dental3d-scene": {
+      "label": "3D model",
+      "description": "Drag to rotate, scroll to zoom, and click a tooth to select it."
+    },
+    "dental3d.section.dental3d-tooth-strip": {
+      "label": "Tooth bar",
+      "description": "The 32 teeth. The colored dot marks the ones that need attention."
+    },
+    "dental3d.section.dental3d-tooth-card": {
+      "label": "Tooth details",
+      "description": "Everything known about that tooth: odontogram, probing, root measurements (estimates, with their margin) and history."
+    },
+    "dental3d.section.dental3d-findings": {
+      "label": "Needs attention",
+      "description": "The teeth with findings, from most to least urgent."
+    },
+    "dental3d.section.dental3d-odontogram-status": {
+      "label": "Odontogram statuses",
+      "description": "Shows or hides what is planned, existing and done."
+    },
+    "dental3d.field.dental3d-perio-compare": {
+      "label": "Compare with",
+      "description": "Colors each site by whether it got better or worse since the chosen exam."
+    },
+    "dental3d.section.dental3d-scene-layers": {
+      "label": "Model layers",
+      "description": "Scan, roots, bone, numbers and gum transparency."
+    },
+    "dental3d.section.dental3d-aesthetic-map": {
+      "label": "Aesthetics map",
+      "description": "Clicking a mark shows its product, quantity, depth, technique and lot."
+    },
+    "dental3d.field.dental3d-aesthetic-ghost": {
+      "label": "Marks of the previous session",
+      "description": "Draws them with a dashed line, only as a reference."
+    },
+    "dental3d.section.dental3d-aesthetic-zones": {
+      "label": "Zone history",
+      "description": "What was applied in each zone, added up across sessions."
+    },
+    "dental3d.btn.dental3d-frame": {
+      "label": "Frame",
+      "description": "Goes back to the front view with the whole mouth. The F key does the same."
+    },
+    "dental3d.btn.dental3d-fullscreen": {
+      "label": "Full screen",
+      "description": "Uses the whole monitor."
+    },
+    "dental3d.btn.dental3d-open-odontogram": {
+      "label": "Open the odontogram session",
+      "description": "Opens the session on screen in the same sheet as the patient record."
+    },
+    "dental3d.btn.dental3d-new-odontogram": {
+      "label": "New odontogram session",
+      "description": "Starts a new session. It is saved in the clinical record."
+    },
+    "dental3d.btn.dental3d-open-perio": {
+      "label": "Open the periodontogram session",
+      "description": "Opens the session on screen in the same sheet as the patient record."
+    },
+    "dental3d.btn.dental3d-new-perio": {
+      "label": "New periodontogram session",
+      "description": "Starts a new session. It is saved in the clinical record."
+    },
+    "dental3d.btn.dental3d-open-aesthetic": {
+      "label": "Open the aesthetics session",
+      "description": "Opens the session on screen in the same sheet as the patient record."
+    },
+    "dental3d.btn.dental3d-new-aesthetic": {
+      "label": "New aesthetics session",
+      "description": "Starts a new session. It is saved in the clinical record."
+    }
+  }
+}

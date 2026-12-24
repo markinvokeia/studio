@@ -15845,7 +15845,8 @@
         "colorByTooth": "Color by tooth",
         "summary": "Teeth numbered from the CBCT: {teeth}. The rest is gingiva.",
         "run": "Number teeth from the CBCT"
-      }
+      },
+      "studiesError": "The 3D studies could not be loaded: {error}"
     },
     "segmentation": {
       "title": "CBCT segmentation",
@@ -16074,7 +16075,8 @@
           "upper": "Upper arch, occlusal view",
           "lower": "Lower arch, occlusal view"
         },
-        "imageDate": "Image from {date}"
+        "imageDate": "Image from {date}",
+        "failed": "The 3D models could not be loaded. The 2D chart still works."
       },
       "odontogram": {
         "show": "Show",

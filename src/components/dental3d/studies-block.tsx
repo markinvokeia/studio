@@ -126,7 +126,8 @@ export function Dental3dStudiesBlock({ patientId, readOnly = false, patientName,
               </Button>
             </>
           )}
-          <Button size="sm" disabled={!selected.size} onClick={() => open([...selected])}
+          {/* Sin elegir nada se abre con todos los estudios; sin estudios, el visor igual muestra lo clínico */}
+          <Button size="sm" disabled={studies === null} onClick={() => open([...selected])}
             data-help-id={composeHelpId(helpScope, 'btn', 'dental3d-open')}>
             <Scan className="mr-1.5 h-4 w-4" />{t('open', { count: selected.size })}
           </Button>

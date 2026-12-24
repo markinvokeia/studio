@@ -1,10 +1,10 @@
 # Visor dental 3D (`dental3d`)
 
 Módulo que muestra la boca en un solo visor: CBCT en DICOM, escaneos STL, segmentación del CBCT,
-raíces y medidas. El número FDI del diente es la clave de todo. El plan completo está en
+raíces y medidas, junto con el odontograma, el periodontograma y la estética. El número FDI del diente es la clave de todo. El plan completo está en
 [PLAN.md](PLAN.md); este documento recoge cómo se implementa y las reglas del módulo.
 
-Estado: prueba de concepto en la rama `viewer-unified`. Etapas 0 a 4 del plan.
+Estado: prueba de concepto en la rama `viewer-unified`. Etapas 0 a 4 y 6 del plan.
 
 ## Reglas de aislamiento
 
@@ -18,6 +18,7 @@ El módulo vive dentro del repositorio, pero no puede romper nada de DEV ni de n
 | Archivos | En el disco del servicio (`STORAGE_DIR`), no en Google Drive |
 | Front | Código en `src/components/dental3d/`, `src/lib/dental3d/` y la ruta `/[locale]/dental3d/[patientId]`. Lo compartido solo se amplía: textos bajo `Dental3d`, rutas bajo `API_ROUTES.DENTAL3D` y un getter en `runtime-config` |
 | Integración | Una sola: el bloque «Modelos 3D y tomografías» en la pestaña de archivos del paciente. Sube STL y DICOM al servicio y abre el visor con los elegidos ya cargados. La galería actual no cambia |
+| Registros clínicos | El visor lee y guarda odontogramas, periodontogramas y sesiones de estética con los endpoints y las hojas que ya existen, y respeta sus permisos. No guarda copias ni tiene editores propios |
 | Acceso | Por ahora, cualquier usuario con sesión. Más adelante se habilita por licencia |
 
 Si algo exige tocar lo existente, se pregunta antes.
@@ -54,6 +55,20 @@ flowchart LR
 | 2 | Segmentación del CBCT en el worker: mallas por diente (FDI estimado), mandíbula, maxilar y canal | Mallas sobre el caso de ejemplo; tiempo y memoria medidos |
 | 3 | Registro automático por diente con ICP y error por diente | STL sintético con transformación conocida |
 | 4 | Corona más raíz y medidas (entre raíces, cortical, canal), siempre como estimación ± margen | Medidas sobre el caso; geometría sintética de distancia conocida |
+| 6 | Odontograma, periodontograma y estética como módulos del visor, sincronizados por diente y por fecha | Paciente de ejemplo `scripts/db/dev-seed-caso-3d.sql` sobre la API clínica local |
+
+## Módulos clínicos (etapa 6)
+
+El código está en `src/components/dental3d/clinical/` y `src/lib/dental3d/clinical*.ts`.
+
+- **Un solo estado** (`use-clinical-view.ts`): módulo, fecha, diente y capas. El gráfico, el 3D, los cortes y la ficha del
+  diente leen de ahí, así que no se desincronizan.
+- **Línea de tiempo común:** elegir una fecha muestra cada módulo como estaba ese día.
+- **«Para atender»:** hallazgos del odontograma y del sondaje, ordenados por urgencia. No es un diagnóstico: solo
+  ordena lo que ya se registró.
+- **Estética:** es un mapa 2D de cara y cuerpo. No se dibuja sobre el 3D porque no hay escaneo facial.
+- **Atajos:** 1 a 4 cambian de módulo, `/` busca un diente, las flechas pasan al vecino, `F` encuadra y Escape suelta.
+- **Si el servicio 3D no responde,** los módulos clínicos siguen funcionando en 2D.
 
 ## Caso de ejemplo
 

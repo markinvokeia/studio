@@ -15845,7 +15845,8 @@
         "colorByTooth": "Color por diente",
         "summary": "Dientes numerados desde el CBCT: {teeth}. El resto es encía.",
         "run": "Numerar los dientes desde el CBCT"
-      }
+      },
+      "studiesError": "No se pudieron cargar los estudios 3D: {error}"
     },
     "segmentation": {
       "title": "Segmentación del CBCT",
@@ -16074,7 +16075,8 @@
           "upper": "Arcada superior desde oclusal",
           "lower": "Arcada inferior desde oclusal"
         },
-        "imageDate": "Imagen del {date}"
+        "imageDate": "Imagen del {date}",
+        "failed": "No se pudieron cargar los modelos 3D. El gráfico 2D funciona igual."
       },
       "odontogram": {
         "show": "Mostrar",
