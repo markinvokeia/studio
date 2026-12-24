@@ -24,6 +24,28 @@ uv run python -m dental3d.worker                                   # worker (otr
 
 En el front: `NEXT_PUBLIC_DENTAL3D_API_URL=http://localhost:8010` (por defecto ya apunta ahí).
 
+## Probar el visor con el caso completo, sin DEV ni n8n
+
+`dev/clinic_api.py` hace de backend de la clínica (inicio de sesión, odontograma, periodontograma y estética)
+sobre una base local con las mismas funciones SQL que usan los flujos de n8n. Sirve para ver y editar en el visor el caso de
+`scripts/db/dev-seed-caso-3d.sql` («Elena Vidal Prieto») sin tocar DEV.
+
+```bash
+# Solo la primera vez, desde la raíz del repo: esquema de DEV, mínimos y caso
+$PG/createdb -h localhost -p 5433 -U dental3d clinica_caso
+DB=postgresql://dental3d@localhost:5433/clinica_caso
+git show origin/background-migration:apps/api/migrations/baseline/0001_dev_schema.sql | psql -q $DB
+psql -q $DB -f apps/dental3d/dev/base-local.sql
+psql -q $DB -f scripts/db/dev-seed-caso-3d.sql
+
+cd apps/dental3d && uv run python dev/clinic_api.py              # http://127.0.0.1:8020
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8020 pnpm dev               # el front, en la raíz
+```
+
+Se entra con cualquier correo y contraseña. El CBCT y el STL se suben desde Pacientes → Archivos o con la API, a la paciente
+`00000000-0000-4000-8000-00000000d3d0`, y se abren en `/es/dental3d/<paciente>`. Es solo para desarrollo: acepta a
+cualquiera y por eso escucha únicamente en `127.0.0.1`.
+
 ## Pruebas
 
 ```bash

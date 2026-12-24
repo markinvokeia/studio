@@ -1,6 +1,6 @@
 # Scripts de base de datos (DEV)
 
-Dos scripts para dejar la base de **DEV** limpia y con datos de demo coherentes.
+Scripts para dejar la base de **DEV** limpia y con datos de demo coherentes.
 **Nunca** correrlos contra la base de un cliente.
 
 | Script | Qué hace |
@@ -8,6 +8,7 @@ Dos scripts para dejar la base de **DEV** limpia y con datos de demo coherentes.
 | `dev-cleanup.sql` | Borra datos importados, E2E y basura: todo lo transaccional, todos los usuarios salvo `__system__`, el agente de WhatsApp, `raidel@invokeia.com` (E2E_USER) y `markmm82@gmail.com`, el catálogo de servicios, padecimientos y medicamentos. Conserva la configuración (clínica, sedes, cajas, métodos de pago, roles, permisos, plantillas, alertas, feriados, calendarios). |
 | `dev-seed.sql` | Crea servicios, 6 doctores y 2 recepcionistas, 155 pacientes (15 menores), agenda de −90 a +21 días, sesiones clínicas, odontogramas, periodontogramas, sesiones estéticas, presupuestos, órdenes, facturas, pagos y cajas diarias. Todo lleva `seed:` en `external_id` / `internal_id`. |
 | `dev-seed-reports.sql` | Datos para los reportes: historia de ~15 meses antes del seed (agenda, sesiones, ventas en UYU y USD, pagos diferidos y deudas viejas), 40 pacientes inactivos (8 con alta médica) y 10 nuevos, presupuestos en todos los estados, servicios en flujo con planes de tratamiento, gastos operativos mensuales con su movimiento de caja, proveedores con facturas de compra, nómina (honorarios con % de productividad) y grupos de servicios. Recalcula el cierre de todas las cajas del seed. Si falta, crea la secuencia de numeración `miscellaneous`. |
+| `dev-seed-caso-3d.sql` | Un solo caso clínico completo para el visor 3D: «Elena Vidal Prieto (caso 3D)», con 4 odontogramas, 4 exámenes periodontales y 3 sesiones de estética durante 2026 (la pieza 46 reúne todo). Independiente de los demás: solo inserta o rehace filas de esa paciente y se puede correr de nuevo. |
 
 Se pegan enteros en el **Query Tool de pgAdmin** y se ejecutan con F5, en este orden:
 
