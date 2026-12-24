@@ -1,0 +1,20 @@
+# Base local del visor 3D: una copia de DEV en este equipo, donde viven las tablas dental3d_* de la rama.
+# La crea y la llena scripts/db/clone-dev-local.py (no hace falta usar este archivo a mano).
+# Tiene datos de pacientes: solo escucha en este equipo y su clave se genera al crearla (.data/local-db.env).
+name: invokeia-visor
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: visor
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?lo genera clone-dev-local.py}
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U visor -h 127.0.0.1"]
+      interval: 2s
+      retries: 30
+volumes:
+  db:

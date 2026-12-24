@@ -12,7 +12,7 @@ MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="DENTAL3D_", env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql://dental3d@localhost:5433/dental3d_dev"
+    database_url: str = "postgresql://visor@127.0.0.1:5434/invokeia_local"
     storage_dir: Path = Path(".data/storage")
     # Mismo secreto con el que n8n firma el token de sesión (HS256).
     jwt_secret: SecretStr | None = Field(default=None, validation_alias="JWT_SECRET")

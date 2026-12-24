@@ -111,7 +111,8 @@ error menor a 1e-6 mm), typecheck y lint del front.
 - Odontograma y sondaje pintados sobre los dientes en 3D; comparación entre exámenes periodontales.
 - Línea de tiempo común y ficha del diente con todo lo registrado y las medidas de raíz, con su margen.
 - Registrar y editar abre las mismas hojas de la ficha del paciente.
-- Paciente ficticia con el caso completo (`scripts/db/dev-seed-caso-3d.sql`) y API clínica local para probar sin DEV.
+- Paciente ficticia con el caso completo (`scripts/db/dev-seed-caso-3d.sql`) y API clínica local. La base es una copia
+  de DEV en Docker: la rama no escribe en DEV.
 
 **Probado** en el navegador con esa paciente: los cuatro módulos, fechas pasadas, comparación, cortes, apertura
 desde la ficha del paciente, ventana de 820 px, paciente sin estudios y servicio 3D caído. No hay tests automáticos

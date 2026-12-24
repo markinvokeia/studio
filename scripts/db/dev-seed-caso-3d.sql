@@ -1,5 +1,5 @@
 -- =============================================================================
--- Caso clínico completo para el visor 3D (DEV y base local del módulo)
+-- Caso clínico completo para el visor 3D. Lo carga scripts/db/clone-dev-local.py en la copia local de DEV
 --
 -- Una paciente ficticia, «Elena Vidal Prieto (caso 3D)», con todo mezclado durante 2026:
 --   * 4 odontogramas (tabla sesiones): del relevamiento inicial al control de diciembre.
