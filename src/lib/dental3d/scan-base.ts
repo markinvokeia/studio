@@ -31,6 +31,8 @@ export interface ScanPlacement {
   status: 'identity' | 'saved' | 'proposed' | 'unaligned';
   /** Alineación directa contra la base; `null` si se dedujo por otro camino */
   registration: Dental3dRegistration | null;
+  /** Se sabe dónde va respecto de la base; si no, solo queda cerca para poder alinearlo */
+  together: boolean;
 }
 
 interface PlaceInput {
@@ -48,18 +50,18 @@ interface PlaceInput {
  */
 export function placeOnScan({ study, regs, center, base, baseRegs, baseCenter }: PlaceInput): ScanPlacement {
   const world = scanOrientation(base);
-  if (study.id === base.id) return { matrix: world, status: 'identity', registration: null };
+  if (study.id === base.id) return { matrix: world, status: 'identity', registration: null, together: true };
   const direct = vigent(regs, base.id);
-  if (direct) return { matrix: multiply(world, direct.matrix), status: statusOf(direct), registration: direct };
+  if (direct) return { matrix: multiply(world, direct.matrix), status: statusOf(direct), registration: direct, together: true };
   const inverse = vigent(baseRegs, study.id);
-  if (inverse) return { matrix: multiply(world, invertAffine(inverse.matrix)), status: statusOf(inverse), registration: null };
+  if (inverse) return { matrix: multiply(world, invertAffine(inverse.matrix)), status: statusOf(inverse), registration: null, together: true };
   for (const id of new Set(regs.map((r) => r.referenceStudyId))) {
     const mine = vigent(regs, id), theirs = vigent(baseRegs, id);
-    if (mine && theirs) return { matrix: multiply(world, multiply(invertAffine(theirs.matrix), mine.matrix)), status: statusOf(mine, theirs), registration: null };
+    if (mine && theirs) return { matrix: multiply(world, multiply(invertAffine(theirs.matrix), mine.matrix)), status: statusOf(mine, theirs), registration: null, together: true };
   }
-  if (sameScan(study, center, base, baseCenter)) return { matrix: world, status: 'unaligned', registration: null };
+  if (sameScan(study, center, base, baseCenter)) return { matrix: world, status: 'unaligned', registration: null, together: true };
   // La orientación deja cada escaneo centrado en sus coronas; sin ella, se lleva su centro al de la base
-  if (study.meta.stl?.orientation?.matrix) return { matrix: study.meta.stl.orientation.matrix, status: 'unaligned', registration: null };
+  if (study.meta.stl?.orientation?.matrix) return { matrix: study.meta.stl.orientation.matrix, status: 'unaligned', registration: null, together: false };
   const to = applyPoint(world, baseCenter);
-  return { matrix: [1, 0, 0, to[0] - center[0], 0, 1, 0, to[1] - center[1], 0, 0, 1, to[2] - center[2], 0, 0, 0, 1], status: 'unaligned', registration: null };
+  return { matrix: [1, 0, 0, to[0] - center[0], 0, 1, 0, to[1] - center[1], 0, 0, 1, to[2] - center[2], 0, 0, 0, 1], status: 'unaligned', registration: null, together: false };
 }

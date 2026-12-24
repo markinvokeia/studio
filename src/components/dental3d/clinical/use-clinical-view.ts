@@ -13,15 +13,18 @@ import { useClinicalData } from './use-clinical-data';
 import { useImageFindings } from './use-image-findings';
 
 export type ChartMode = '2d' | '3d' | 'both';
+/** Desde dónde se mira el 3D: `open` = boca abierta, con las dos arcadas de frente */
+export type Look = 'open' | 'front' | 'right' | 'left' | 'upper' | 'lower';
 export type ArchFilter = 'both' | 'upper' | 'lower';
 
 export interface Layers3d {
   scan: boolean;
   roots: boolean;
   bone: boolean;
+  /** El número de todas las piezas; si no, solo el de las que tienen algo */
   labels: boolean;
-  /** Opacidad de la encía del escaneo (0–1) */
-  gum: number;
+  /** Opacidad de la encía del escaneo (0–1); `null` = la que convenga: entera, o traslúcida si detrás hay raíces */
+  gum: number | null;
 }
 
 /** Qué se mira en el mapa de estética */
@@ -40,16 +43,17 @@ export function useClinicalView(patientId: string, readOnly: boolean) {
   const { record, modules, reload } = useClinicalData(patientId, readOnly);
   // Marcar y revisar hallazgos pide el mismo permiso que registrar un odontograma
   const image = useImageFindings(patientId, modules.odontogram.canRegister);
-  const [module, setModule] = React.useState<ViewerModule>('models');
-  const [chartMode, setChartMode] = React.useState<ChartMode>('both');
+  const [module, setModule] = React.useState<ViewerModule>('summary');
+  const [chartMode, setChartMode] = React.useState<ChartMode>('2d');
   const [cuts, setCuts] = React.useState(false);
   /** Fecha mirada; `null` = hoy (la última sesión de cada módulo) */
   const [asOf, setAsOf] = React.useState<string | null>(null);
   const [tooth, setTooth] = React.useState<number | null>(null);
   const [isolate, setIsolate] = React.useState(false);
-  const [arch, setArch] = React.useState<ArchFilter>('both');
+  const [look, setLook] = React.useState<Look>('open');
+  const arch: ArchFilter = look === 'upper' || look === 'lower' ? look : 'both';
   const [statuses, setStatuses] = React.useState<StatusFilter>({ indicated: true, existing: true, done: true });
-  const [layers, setLayers] = React.useState<Layers3d>({ scan: true, roots: true, bone: false, labels: true, gum: 0.55 });
+  const [layers, setLayers] = React.useState<Layers3d>({ scan: true, roots: true, bone: false, labels: false, gum: null });
   const [perioLayers, setPerioLayers] = React.useState<PerioLayers>({ probes: true, bleeding: true, suppuration: true });
   const [compareId, setCompareId] = React.useState<string | null>(null);
 
@@ -79,12 +83,14 @@ export function useClinicalView(patientId: string, readOnly: boolean) {
 
   return {
     record, modules, reload, module, setModule, chartMode, setChartMode, cuts, setCuts, asOf, setAsOf, tooth, selectTooth,
-    isolate, setIsolate, arch, setArch, statuses, setStatuses, layers, setLayers, perioLayers, setPerioLayers,
+    isolate, setIsolate, look, setLook, arch, statuses, setStatuses, layers, setLayers, perioLayers, setPerioLayers,
     compareId, setCompareId, face, setFace, compared, timeline, odontogram, perio, aesthetic, state, findings,
     // Lo que se marca es de hoy: mirando una fecha pasada quedaría oculto
     image: { ...image, startDraft: (fdi: number | null) => { setAsOf(null); image.startDraft(fdi); } }, imageFindings,
-    /** Módulo clínico activo (los modelos 3D no lo son) */
-    clinical: module === 'models' ? null : (module as ClinicalModule),
+    /** Registro clínico activo: ni el resumen ni las imágenes lo son */
+    clinical: module === 'models' || module === 'summary' ? null : (module as ClinicalModule),
+    /** Pestaña de imágenes: capas, cortes, alineación y medidas */
+    technical: module === 'models',
   };
 }
 

@@ -153,6 +153,16 @@ del front.
 - Estética sobre el 3D: necesita un escaneo facial.
 - Guía paso a paso del asistente para el visor (la ficha de la pantalla ya está).
 
+### Rediseño de la interfaz (24/12/2026)
+
+La primera versión mostraba todo a la vez y no se entendía. Se grabó un recorrido, se analizó y se rehízo la pantalla:
+el detalle está en [02-analisis-ux.md](02-analisis-ux.md).
+
+- Abre en «Resumen», con un solo panel, una leyenda por vista y lo técnico aparte, en «Imágenes».
+- La paciente de ejemplo tiene ahora un escaneo de las dos arcadas con los dientes numerados.
+- **Falló y se corrigió:** el servicio no devolvía la numeración que ya trae un STL si nadie la había calculado; dos números
+  encimados no se leían; sin imágenes, «Imágenes» quedaba en negro.
+
 ## Cómo reproducirlo
 
 Ver [apps/dental3d/README.md](../../apps/dental3d/README.md). En local, el visor del caso de ejemplo

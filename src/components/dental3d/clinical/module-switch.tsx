@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
-import { Activity, Box, Search, Smile, Sparkles } from 'lucide-react';
+import { Activity, LayoutDashboard, ScanLine, Search, Smile, Sparkles } from 'lucide-react';
 
 import { Input } from '@/components/ui/input';
 
@@ -14,11 +14,11 @@ import { cn } from '@/lib/utils';
 import type { ViewerModule } from '@/lib/dental3d/clinical';
 import type { ClinicalView } from './use-clinical-view';
 
-const ICON: Record<ViewerModule, React.ElementType> = { models: Box, odontogram: Smile, perio: Activity, aesthetic: Sparkles };
-const ORDER: ViewerModule[] = ['models', 'odontogram', 'perio', 'aesthetic'];
+const ICON: Record<ViewerModule, React.ElementType> = { summary: LayoutDashboard, models: ScanLine, odontogram: Smile, perio: Activity, aesthetic: Sparkles };
+const ORDER: ViewerModule[] = ['summary', 'odontogram', 'perio', 'aesthetic', 'models'];
 
 /** Módulos que la persona puede ver, en el orden de sus atajos (1, 2, 3…). */
-export const visibleModules = (view: ClinicalView) => ORDER.filter((m) => m === 'models' || view.modules[m].canView);
+export const visibleModules = (view: ClinicalView) => ORDER.filter((m) => m === 'summary' || m === 'models' || view.modules[m].canView);
 
 export function ModuleSwitch({ view }: { view: ClinicalView }) {
   const t = useTranslations('Dental3d.clinical');

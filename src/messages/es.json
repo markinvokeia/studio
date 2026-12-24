@@ -15746,25 +15746,21 @@
   "Dental3d": {
     "viewer": {
       "title": "Visor dental 3D",
-      "poc": "Prueba de concepto",
       "back": "Volver",
       "retry": "Reintentar",
-      "reference": "Estudio de base",
-      "frame": "Encuadrar",
-      "loadingVolume": "Cargando el CBCT…",
-      "loadingStl": "Cargando {name}…",
-      "empty": "No hay estudios 3D elegidos.",
-      "noCbct": "Sin CBCT: los cortes necesitan un estudio DICOM.",
+      "loadingVolume": "Cargando la tomografía…",
+      "empty": "Este paciente todavía no tiene imágenes 3D.",
+      "noCbct": "Los cortes necesitan una tomografía.",
       "axis": {
-        "axial": "Axial",
-        "coronal": "Coronal",
-        "sagittal": "Sagital"
+        "axial": "Desde arriba (axial)",
+        "coronal": "De frente (coronal)",
+        "sagittal": "De costado (sagital)"
       },
       "layers": {
         "title": "Capas",
         "show": "Mostrar",
         "hide": "Ocultar",
-        "cbct": "CBCT",
+        "cbct": "Tomografía",
         "render": "Render 3D",
         "mip": "Rayos X (MIP)",
         "iso": "Superficie",
@@ -15809,7 +15805,7 @@
         "pickBase": "Tocá el mismo punto en el STL de base"
       },
       "auto": {
-        "start": "Registro automático",
+        "start": "Ajustar este escaneo",
         "running": "Registrando…",
         "failed": "Falló el registro automático",
         "reviewFailed": "No se pudo guardar la revisión",
@@ -15822,10 +15818,11 @@
           "error": "error alto",
           "metal": "metal"
         },
-        "needsStart": "Primero alineá por puntos (o subí un STL numerado por diente)."
+        "needsStart": "Primero alineá por puntos (o subí un STL numerado por diente).",
+        "perTooth": "Diferencia en cada diente"
       },
       "alignLayers": {
-        "start": "Alinear capas",
+        "start": "Encajar automáticamente",
         "running": "Alineando…",
         "hint": "Orienta cada STL (frente y plano oclusal) y lo alinea con los dientes del CBCT",
         "done": "{ok, plural, one {# modelo alineado} other {# modelos alineados}}",
@@ -15852,11 +15849,22 @@
         "summary": "Dientes numerados desde el CBCT: {teeth}. El resto es encía.",
         "run": "Numerar los dientes desde el CBCT"
       },
-      "studiesError": "No se pudieron cargar los estudios 3D: {error}",
-      "baseKind": {
-        "cbct": "Tomografías (CBCT)",
-        "stl": "Escaneos (STL), sin cortes"
-      }
+      "studiesError": "No se pudieron cargar las imágenes 3D.",
+      "loadingStls": "Cargando los escaneos…",
+      "steps": {
+        "marks": "Marcas",
+        "marksHint": "Lo que se vio en la imagen y hay que confirmar",
+        "layers": "Qué se muestra",
+        "layersHint": "Encender, apagar o hacer transparente cada imagen",
+        "align": "Encajar los escaneos",
+        "alignHint": "Para que el escaneo y la tomografía coincidan",
+        "teeth": "Separar y medir los dientes",
+        "teethHint": "Dientes, raíces y conducto a partir de la tomografía",
+        "others": "Otras imágenes de este paciente"
+      },
+      "emptyHint": "Subí una tomografía o un escaneo desde su ficha, en Historia clínica → Documentos, y va a aparecer acá.",
+      "unavailable": "Las imágenes 3D no están disponibles ahora.",
+      "unavailableHint": "Los registros se pueden ver y editar igual. Probá con «Reintentar» en un momento."
     },
     "segmentation": {
       "title": "Segmentación del CBCT",
@@ -15950,10 +15958,11 @@
     "clinical": {
       "modulesLabel": "Módulos del visor",
       "modules": {
-        "models": "Modelos 3D",
+        "models": "Imágenes",
         "odontogram": "Odontograma",
         "perio": "Periodontograma",
-        "aesthetic": "Estética"
+        "aesthetic": "Estética",
+        "summary": "Resumen"
       },
       "search": {
         "label": "Ir a un diente por su número",
@@ -15961,64 +15970,52 @@
         "hint": "Escribí el número FDI (atajo: /)"
       },
       "timeline": {
-        "label": "Sesiones por fecha",
-        "today": "Hoy"
+        "label": "Ver la boca en otra fecha",
+        "today": "Hoy",
+        "hint": "Elegí una visita para ver la boca como estaba ese día."
       },
       "chartMode": {
         "label": "Qué se ve",
-        "2d": "2D",
-        "both": "Ambas",
+        "2d": "Gráfico",
+        "both": "Los dos",
         "3d": "3D"
       },
       "cuts": "Cortes",
-      "cutsHint": "Mostrar los cortes del CBCT debajo",
-      "strip": {
-        "label": "Dientes",
-        "upper": "Arcada superior",
-        "lower": "Arcada inferior",
-        "tooth": "Diente {fdi}: {status}",
-        "absent": "ausente",
-        "replaced": "implante o póntico",
-        "high": "requiere atención",
-        "medium": "pendiente",
-        "clear": "sin pendientes"
-      },
+      "cutsHint": "Mostrar los cortes de la tomografía debajo",
       "findings": {
         "title": "Para atender",
-        "empty": "No hay nada pendiente en esta fecha.",
-        "high": "Prioridad alta",
-        "medium": "Pendiente",
+        "empty": "No hay nada por atender en esta fecha.",
+        "high": "Urgente",
+        "medium": "Por atender",
         "more": "Ver {count} más",
-        "less": "Ver menos"
+        "less": "Ver menos",
+        "extra": "{count, plural, one {y # motivo más} other {y # motivos más}}"
       },
       "reasons": {
         "pocket": "Bolsa de {mm} mm",
         "pocketBleeding": "Bolsa de {mm} mm que sangra",
         "suppuration": "Supura",
         "furcation": "Furca grado {grade}",
-        "mobility": "Movilidad {grade}",
-        "worsening": "Empeoró {mm} mm"
+        "mobility": "Movilidad grado {grade}",
+        "worsening": "La bolsa empeoró {mm} mm"
       },
       "card": {
         "label": "Ficha del diente {fdi}",
-        "close": "Cerrar la ficha",
         "previous": "Diente anterior",
         "next": "Diente siguiente",
-        "center": "Centrar",
-        "isolate": "Aislar",
+        "isolate": "Ver solo este",
         "isolateHint": "Mostrar solo este diente en 3D",
-        "notInScene": "Este diente no está en los modelos 3D",
-        "replaced": "El modelo 3D muestra la pieza que había al tomar la imagen. Hoy está ausente o reemplazada.",
+        "replaced": "La imagen muestra la pieza que había al tomarla. Hoy está ausente o reemplazada.",
         "odontogram": "Odontograma",
         "noMarks": "Sin registros en esta pieza.",
         "noOdontogram": "Todavía no hay odontogramas.",
-        "perio": "Periodontograma",
+        "perio": "Encía",
         "noPerio": "Sin sondaje.",
         "absentPerio": "Pieza ausente: no se sondea.",
         "ponticPerio": "Póntico: no se sondea.",
         "root": "Raíz y vecinos",
-        "estimates": "Estimaciones sobre el CBCT, con su margen de error.",
-        "history": "Historia de la pieza",
+        "estimates": "Estimaciones sobre la tomografía, con su margen de error.",
+        "history": "Historia",
         "goToDate": "Ver la boca en esa fecha",
         "rows": {
           "pd": "Profundidad de sondaje (mm)",
@@ -16041,7 +16038,20 @@
           "status": "{condition}: pasa a {status}"
         },
         "probedOn": "Sondaje del {date}",
-        "image": "Hallazgos en la imagen"
+        "image": "Marcas en la imagen",
+        "back": "Volver a la lista",
+        "clear": "Sin nada por atender",
+        "absent": "Ya no está en la boca",
+        "replacedShort": "Reemplazado por una prótesis",
+        "register": "Registrar en el odontograma",
+        "registerPerio": "Registrar un sondaje",
+        "records": "{count, plural, one {# registro} other {# registros}}",
+        "marks": "{count, plural, one {# marca} other {# marcas}}",
+        "nothing": "Sin datos",
+        "upTo": "hasta {mm} mm",
+        "estimated": "Estimado",
+        "since": "desde {date}",
+        "notInImage": "Este diente no aparece en la imagen que estás mirando."
       },
       "panel": {
         "loading": "Cargando sesiones…",
@@ -16051,7 +16061,7 @@
         "previous": "Sesión anterior",
         "next": "Sesión siguiente",
         "noneYet": "Todavía no había sesiones el {date}.",
-        "past": "Así estaba el {date}",
+        "past": "Registros al {date}",
         "backToToday": "Volver a hoy",
         "open": "Abrir sesión",
         "new": "Nueva sesión",
@@ -16062,38 +16072,41 @@
         }
       },
       "scene": {
-        "title": "Capas del 3D",
-        "scan": "Escaneo (STL)",
-        "roots": "Raíces del CBCT",
-        "bone": "Hueso y conducto",
-        "labels": "Números de los dientes",
-        "gum": "Opacidad de la encía",
+        "title": "Qué se ve",
+        "scan": "Escaneo",
+        "roots": "Raíces",
+        "bone": "Hueso y conducto del nervio",
+        "labels": "El número de todos los dientes",
+        "gum": "Transparencia de la encía",
         "preparing": "Preparando los dientes…",
-        "noNumbers": "Para ver esto en 3D hace falta un CBCT segmentado o un escaneo numerado. Podés generarlos en «Modelos 3D».",
-        "noImages": "Este paciente no tiene estudios 3D elegidos. El gráfico 2D funciona igual.",
+        "noNumbers": "Esta imagen todavía no tiene los dientes separados. Se hace en «Imágenes», en «Separar y medir los dientes».",
         "lookFrom": "Mirar desde",
         "preset": {
-          "right": "Der",
+          "right": "Derecha",
           "front": "Frente",
-          "left": "Izq",
-          "upper": "Superior",
-          "lower": "Inferior"
+          "left": "Izquierda",
+          "upper": "Arriba",
+          "lower": "Abajo",
+          "open": "Boca abierta"
         },
         "presetHint": {
           "right": "Lado derecho del paciente",
           "front": "De frente",
           "left": "Lado izquierdo del paciente",
           "upper": "Arcada superior desde oclusal",
-          "lower": "Arcada inferior desde oclusal"
+          "lower": "Arcada inferior desde oclusal",
+          "open": "Las dos arcadas de frente, como en el odontograma"
         },
-        "imageDate": "Imagen del {date}",
-        "failed": "No se pudieron cargar los modelos 3D. El gráfico 2D funciona igual.",
-        "findings": "Hallazgos de la imagen"
+        "failed": "No se pudieron cargar las imágenes 3D. El gráfico funciona igual.",
+        "findings": "Marcas del diente elegido",
+        "boneHint": "El hueso no se dibuja con la boca abierta.",
+        "unnumbered": "Este escaneo no tiene los dientes numerados: se puede mirar, pero no elegir un diente."
       },
       "odontogram": {
-        "show": "Mostrar",
-        "fdi": "Odontograma",
-        "arch": "Arcada"
+        "show": "Mostrar u ocultar por estado",
+        "fdi": "Por filas",
+        "arch": "En arco",
+        "todo": "Por hacer"
       },
       "sheet": {
         "newOdontogram": "Nueva sesión de odontograma"
@@ -16101,7 +16114,6 @@
       "perio": {
         "compare": "Comparar con",
         "noCompare": "Sin comparar",
-        "layers": "Sondaje en 3D",
         "layer": {
           "probes": "Sondas",
           "bleeding": "Sangrado",
@@ -16112,8 +16124,8 @@
         "stat": {
           "bop": "Sangrado",
           "plaque": "Placa",
-          "pockets": "Sitios ≥ 5 mm",
-          "deep": "Sitios ≥ 6 mm"
+          "pockets": "Sitios de 5 mm o más",
+          "deep": "Sitios de 6 mm o más"
         },
         "worse": "{count, plural, =0 {Ningún sitio empeoró} one {Empeoró # sitio} other {Empeoraron # sitios}}",
         "better": "{count, plural, =0 {Ningún sitio mejoró} one {Mejoró # sitio} other {Mejoraron # sitios}}",
@@ -16127,17 +16139,59 @@
           "worse": "Empeoró"
         },
         "noProbing": "No hay un sondaje completo en esta fecha.",
-        "curves": "Periodontograma",
-        "map": "Mapa"
+        "curves": "Curvas",
+        "map": "Mapa de colores",
+        "todo": "Encías para mirar",
+        "depth": "Profundidad de la bolsa",
+        "change": "Cambio entre exámenes"
       },
       "aesthetic": {
         "ghost": "Mostrar también las marcas del {date}",
         "nothing": "No hay una sesión de estética para esta fecha.",
         "closeMark": "Cerrar el detalle de la marca"
+      },
+      "toothName": "{kind} {side}",
+      "summary": {
+        "title": "Cómo está la boca hoy",
+        "titlePast": "Cómo estaba la boca el {date}",
+        "urgent": "{urgent, plural, one {# diente urgente} other {# dientes urgentes}}{rest, plural, =0 {} one { y # por atender} other { y # por atender}}",
+        "pending": "{count, plural, one {# diente por atender} other {# dientes por atender}}",
+        "clear": "Nada por atender",
+        "noRecords": "Todavía no hay registros de esta boca",
+        "records": "Registros",
+        "none": "Sin sesiones todavía",
+        "perio": "Sangra el {bop} % · {sites, plural, =0 {sin bolsas de 5 mm o más} one {# sitio de 5 mm o más} other {# sitios de 5 mm o más}}",
+        "imagesPending": "{count, plural, one {# marca por confirmar} other {# marcas por confirmar}}",
+        "imagesClear": "Escaneos, tomografía y medidas",
+        "imagesError": "No se pudieron leer las marcas",
+        "failed": "No se pudo leer: {module}"
+      },
+      "stage": {
+        "stl": "Escaneo 3D de la boca",
+        "cbct": "Tomografía en 3D",
+        "stlShort": "Escaneo",
+        "cbctShort": "Tomografía",
+        "on": "del {date}",
+        "image": "Qué imagen se mira",
+        "legend": "Qué quiere decir cada color",
+        "clear": "Sin nada por atender",
+        "replaced": "Ya no está o es una prótesis",
+        "toggle": "Mostrar u ocultar",
+        "tap": "Tocá un diente para ver qué tiene"
+      },
+      "side": {
+        "q1": "superior derecho",
+        "q2": "superior izquierdo",
+        "q3": "inferior izquierdo",
+        "q4": "inferior derecho",
+        "q5": "superior derecho temporal",
+        "q6": "superior izquierdo temporal",
+        "q7": "inferior izquierdo temporal",
+        "q8": "inferior derecho temporal"
       }
     },
     "image": {
-      "title": "Hallazgos en la imagen",
+      "title": "Marcas en la imagen",
       "mark": "Marcar",
       "markHere": "Marcar en este diente",
       "suggest": "Sugerir",
@@ -16187,7 +16241,7 @@
         "other": "Medida: {value} ± {margin} mm.",
         "ai": "Lo propuso {engine}, con puntaje {score}. No es una probabilidad."
       },
-      "notPlaced": "No se puede ubicar en la imagen con el estudio de base elegido.",
+      "notPlaced": "Está en otra imagen. Tocá la marca para abrirla.",
       "confirm": "Confirmar: {name}",
       "reject": "Rechazar: {name}",
       "reopen": "Volver a revisión",

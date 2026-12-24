@@ -1,21 +1,22 @@
 {
   "id": "dental3d",
   "title": "3D dental viewer",
-  "summary": "The patient's whole mouth in one viewer: 3D models, odontogram, periodontogram and aesthetics.",
-  "purpose": "Look at the CBCT, the scans and what the clinic recorded together, tooth by tooth and on any date. Clicking a tooth selects it in every view at once.",
+  "summary": "How the patient's mouth is and what needs attention: an overview on the 3D model, with the odontogram, periodontogram, aesthetics and imaging behind it.",
+  "purpose": "See at a glance which teeth need attention and get to everything known about each one in a click, on any date.",
   "tips": [
-    "It opens from the patient record, in Files, with “3D models and CT scans”.",
-    "The arrow keys move from one tooth to the next and Escape clears the selection.",
-    "Teeth are numbered on the image automatically: check the numbers if any teeth are missing."
+    "It opens from the patient record, in Clinical history → Documents, with “3D models and CT scans”.",
+    "It opens on “Overview”: red teeth are urgent and amber ones need attention. Click a tooth, or a row in the list, to see what it has.",
+    "The arrow keys move from one tooth to the next and Escape goes back to the list. The F key reframes the view.",
+    "Teeth may be numbered on the image automatically: check the numbers if any teeth are missing."
   ],
   "elements": {
     "dental3d.section.dental3d-modules": {
-      "label": "Modules",
-      "description": "Switches between the 3D models, the odontogram, the periodontogram and aesthetics. Keys 1 to 4 do the same. Each person sees the modules they have permission for."
+      "label": "Views",
+      "description": "Overview, odontogram, periodontogram, aesthetics and imaging. Keys 1 to 5 do the same. Each person sees the views they have permission for."
     },
     "dental3d.tab.dental3d-models": {
-      "label": "3D models",
-      "description": "The CBCT, the scans, their alignment, the segmentation and the measurements."
+      "label": "Imaging",
+      "description": "The CBCT and the scans: marks, what is shown, fitting the scans, and separating and measuring the teeth."
     },
     "dental3d.tab.dental3d-odontogram": {
       "label": "Odontogram",
@@ -34,8 +35,8 @@
       "description": "Typing the two digits of the FDI number selects it. The / key goes to the field."
     },
     "dental3d.section.dental3d-timeline": {
-      "label": "Timeline",
-      "description": "Every session of the patient. Choosing a date shows the mouth as it was that day on the chart, in 3D and in the tooth details."
+      "label": "Date",
+      "description": "The patient's visits and what was done in each one. Choosing one shows what was on record that day in every view; “Back to today” leaves that date."
     },
     "dental3d.btn.dental3d-chart-2d": {
       "label": "Chart only",
@@ -57,13 +58,9 @@
       "label": "3D model",
       "description": "Drag to rotate, scroll to zoom, and click a tooth to select it."
     },
-    "dental3d.section.dental3d-tooth-strip": {
-      "label": "Tooth bar",
-      "description": "The 32 teeth. The colored dot marks the ones that need attention."
-    },
     "dental3d.section.dental3d-tooth-card": {
       "label": "Tooth details",
-      "description": "Everything known about that tooth: odontogram, probing, root measurements (estimates, with their margin) and history."
+      "description": "First what it has and what you can do; below, folded, the odontogram, the gum, the marks on the image, the roots (estimated measurements, with their margin) and the history."
     },
     "dental3d.section.dental3d-findings": {
       "label": "Needs attention",
@@ -78,8 +75,8 @@
       "description": "Colors each site by whether it got better or worse since the chosen exam."
     },
     "dental3d.section.dental3d-scene-layers": {
-      "label": "Model layers",
-      "description": "Scan, roots, bone, numbers and gum transparency."
+      "label": "What is shown",
+      "description": "Turns the scan, roots, bone, numbers and marks on or off, and sets the gum transparency."
     },
     "dental3d.section.dental3d-aesthetic-map": {
       "label": "Aesthetics map",
@@ -92,10 +89,6 @@
     "dental3d.section.dental3d-aesthetic-zones": {
       "label": "Zone history",
       "description": "What was applied in each zone, added up across sessions."
-    },
-    "dental3d.btn.dental3d-frame": {
-      "label": "Frame",
-      "description": "Goes back to the front view with the whole mouth. The F key does the same."
     },
     "dental3d.btn.dental3d-fullscreen": {
       "label": "Full screen",
@@ -126,8 +119,8 @@
       "description": "Starts a new session. It is saved in the clinical record."
     },
     "dental3d.field.dental3d-reference": {
-      "label": "Base study",
-      "description": "Sets the 3D space. With a CT scan there are slices, roots and measurements; with a scan (STL) you work in 3D only and the other scans are aligned to it."
+      "label": "Image",
+      "description": "Which image you are looking at. With a CT scan there are slices, roots and measurements; with a scan (STL) you work in 3D only."
     },
     "dental3d.section.dental3d-image-findings": {
       "label": "Findings on the image",
@@ -156,6 +149,22 @@
     "dental3d.btn.dental3d-finding-save": {
       "label": "Save finding",
       "description": "Saves the mark with its author and date. It doesn't change the odontogram: use “Add to odontogram” on the confirmed finding for that."
+    },
+    "dental3d.tab.dental3d-summary": {
+      "label": "Overview",
+      "description": "The mouth in 3D with the teeth that need attention in color, next to the list from most to least urgent."
+    },
+    "dental3d.section.dental3d-summary": {
+      "label": "The mouth today",
+      "description": "How many teeth are urgent and how many need attention, plus the latest entry of each record."
+    },
+    "dental3d.section.dental3d-look": {
+      "label": "Look from",
+      "description": "“Open mouth” shows both arches at once, as in the dental chart. The others look from the sides, the front, above or below. Clicking the one already selected reframes the view."
+    },
+    "dental3d.btn.dental3d-register-tooth": {
+      "label": "Record",
+      "description": "Starts a new odontogram session or, from the periodontogram, a new exam. It is saved in the clinical record when you confirm it."
     }
   }
 }

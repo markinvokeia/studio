@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 
 import { useHelpScope } from '@/components/help/help-scope';
 import { PerioArch } from '@/components/users/perio-record/perio-arch';
@@ -13,8 +12,7 @@ import { diagnosisPhrase } from '@/components/users/perio-record/perio-diagnosis
 import { PerioMap } from '@/components/users/perio-record/perio-map';
 import { PerioStatusChip } from '@/components/users/perio-record/perio-timeline';
 import { composeHelpId } from '@/lib/help/help-id';
-import { probedExams } from '@/lib/dental3d/clinical';
-import { DEPTH_HEX } from '@/lib/dental3d/clinical-paint';
+import { onlyReasons, probedExams } from '@/lib/dental3d/clinical';
 import { type SiteChange, significantChanges, siteChanges } from '@/lib/perio/compare';
 import { isUpperPerio } from '@/lib/perio/teeth';
 import { cn, formatDisplayDate } from '@/lib/utils';
@@ -22,18 +20,18 @@ import { cn, formatDisplayDate } from '@/lib/utils';
 import type { PerioStats } from '@/lib/types';
 import { ChartFrame } from './chart-frame';
 import { FindingsList } from './findings-list';
-import { ModulePanel, SceneLayers } from './module-panel';
+import { ModulePanel } from './module-panel';
 import type { ClinicalView } from './use-clinical-view';
 
 const NONE = 'none';
-const LAYERS = ['probes', 'bleeding', 'suppuration'] as const;
 const ARCHES = ['U', 'L'] as const;
 
-export function PerioPanel({ view, onSelect, onOpen, imageFindings }: { view: ClinicalView; onSelect: (fdi: number) => void; onOpen: (id: string | null) => void; imageFindings: React.ReactNode }) {
+export function PerioPanel({ view, onSelect, onOpen }: { view: ClinicalView; onSelect: (fdi: number) => void; onOpen: (id: string | null) => void }) {
   const t = useTranslations('Dental3d.clinical.perio');
   const tRecord = useTranslations('PerioRecord');
   const helpScope = useHelpScope();
-  const { record, perio, compared, setCompareId, asOf, perioLayers, setPerioLayers } = view;
+  const { record, perio, compared, setCompareId, asOf, findings } = view;
+  const own = React.useMemo(() => onlyReasons(findings, ['pocket', 'suppuration', 'furcation', 'mobility', 'worsening']), [findings]);
   const exams = React.useMemo(() => probedExams(record.perio), [record.perio]);
   const exam = perio.current;
   // El cribado no se dibuja (no tiene sitios), pero hay que poder abrirlo
@@ -65,18 +63,7 @@ export function PerioPanel({ view, onSelect, onOpen, imageFindings }: { view: Cl
             )}
           </>
         )}
-        <FindingsList findings={view.findings} tooth={view.tooth} onSelect={onSelect} />
-      <div className="border-t pt-3">{imageFindings}</div>
-        <section className="space-y-2 border-t pt-3">
-          <h2 className="text-xs font-semibold">{t('layers')}</h2>
-          {LAYERS.map((k) => (
-            <Label key={k} className="flex cursor-pointer items-center justify-between text-xs font-normal">
-              {t(`layer.${k}`)}<Switch checked={perioLayers[k]} onCheckedChange={(v) => setPerioLayers((l) => ({ ...l, [k]: v }))} />
-            </Label>
-          ))}
-          <Legend comparing={!!compared} />
-        </section>
-        <SceneLayers view={view} />
+        <div className="border-t pt-4"><FindingsList findings={own} tooth={view.tooth} onSelect={onSelect} title={t('todo')} /></div>
       </ModulePanel>
       {screening && (
         <button type="button" onClick={() => onOpen(screening.id)} className="w-full rounded-md border border-dashed px-2.5 py-2 text-left text-xs text-muted-foreground hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -131,18 +118,6 @@ function Changes({ changes, onSelect }: { changes: SiteChange[]; onSelect: (fdi:
     );
   };
   return <div className="space-y-2">{group(worse, 'worse')}{group(better, 'better')}<p className="text-[11px] text-muted-foreground">{t('changeNote')}</p></div>;
-}
-
-function Legend({ comparing }: { comparing: boolean }) {
-  const t = useTranslations('Dental3d.clinical.perio.legend');
-  const items = comparing
-    ? [['better', '#16A34A'], ['worse', DEPTH_HEX.s6]] as const
-    : [['ok', DEPTH_HEX.ok], ['s4', DEPTH_HEX.s4], ['s5', DEPTH_HEX.s5], ['s6', DEPTH_HEX.s6]] as const;
-  return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-      {items.map(([key, color]) => <li key={key} className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: color }} />{t(key)}</li>)}
-    </ul>
-  );
 }
 
 /** El mismo periodontograma de la ficha, de solo lectura; al comparar, cada sitio se colorea por su cambio. */

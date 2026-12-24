@@ -2,21 +2,22 @@
   "id": "dental3d",
   "status": "draft",
   "title": "Visor dental 3D",
-  "summary": "Toda la boca del paciente en un solo visor: modelos 3D, odontograma, periodontograma y estética.",
-  "purpose": "Mirar juntos la tomografía, los escaneos y lo que registró la clínica, diente por diente y en cualquier fecha. Un clic en un diente lo elige en todas las vistas a la vez.",
+  "summary": "Cómo está la boca del paciente y qué hay que atender: un resumen sobre el 3D, y detrás el odontograma, el periodontograma, la estética y las imágenes.",
+  "purpose": "Ver de un vistazo qué dientes necesitan atención y llegar en un clic a todo lo que se sabe de cada uno, en cualquier fecha.",
   "tips": [
-    "Se abre desde la ficha del paciente, en Archivos, con «Modelos 3D y tomografías».",
-    "Las flechas pasan de un diente al siguiente y Escape suelta el elegido.",
-    "La numeración de los dientes sobre la imagen es automática: conviene revisarla si faltan piezas."
+    "Se abre desde la ficha del paciente, en Historia clínica → Documentos, con «Modelos 3D y tomografías».",
+    "Abre en «Resumen»: los dientes en rojo son urgentes y los ámbar están por atender. Un clic en un diente, o en la lista, muestra qué tiene.",
+    "Las flechas pasan de un diente al siguiente y Escape vuelve a la lista. La tecla F encuadra.",
+    "La numeración de los dientes sobre la imagen puede ser automática: conviene revisarla si faltan piezas."
   ],
   "elements": {
     "dental3d.section.dental3d-modules": {
-      "label": "Módulos",
-      "description": "Cambia entre los modelos 3D, el odontograma, el periodontograma y la estética. También con las teclas 1 a 4. Cada persona ve los módulos para los que tiene permiso."
+      "label": "Vistas",
+      "description": "Resumen, odontograma, periodontograma, estética e imágenes. También con las teclas 1 a 5. Cada persona ve las vistas para las que tiene permiso."
     },
     "dental3d.tab.dental3d-models": {
-      "label": "Modelos 3D",
-      "description": "La tomografía, los escaneos, la alineación, la segmentación y las medidas."
+      "label": "Imágenes",
+      "description": "La tomografía y los escaneos: marcas, qué se muestra, encajar los escaneos y separar y medir los dientes."
     },
     "dental3d.tab.dental3d-odontogram": {
       "label": "Odontograma",
@@ -35,8 +36,8 @@
       "description": "Con las dos cifras del número FDI ya lo elige. La tecla / lleva al campo."
     },
     "dental3d.section.dental3d-timeline": {
-      "label": "Línea de tiempo",
-      "description": "Todas las sesiones del paciente. Elegir una fecha muestra la boca como estaba ese día en el gráfico, en el 3D y en la ficha del diente."
+      "label": "Fecha",
+      "description": "Las visitas del paciente con lo que se hizo en cada una. Elegir una muestra lo que estaba registrado ese día en todas las vistas; «Volver a hoy» sale de esa fecha."
     },
     "dental3d.btn.dental3d-chart-2d": {
       "label": "Solo gráfico",
@@ -58,13 +59,9 @@
       "label": "Modelo 3D",
       "description": "Se gira con el botón izquierdo, se acerca con la rueda y un clic en un diente lo elige."
     },
-    "dental3d.section.dental3d-tooth-strip": {
-      "label": "Barra de dientes",
-      "description": "Los 32 dientes. El punto de color marca los que tienen algo para atender."
-    },
     "dental3d.section.dental3d-tooth-card": {
       "label": "Ficha del diente",
-      "description": "Todo lo que se sabe de ese diente: odontograma, sondaje, medidas de raíz (estimadas, con su margen) e historial."
+      "description": "Primero qué tiene y qué se puede hacer; debajo, plegados, el odontograma, la encía, las marcas en la imagen, las raíces (medidas estimadas, con su margen) y la historia."
     },
     "dental3d.section.dental3d-findings": {
       "label": "Para atender",
@@ -79,8 +76,8 @@
       "description": "Colorea cada sitio según haya mejorado o empeorado desde el examen elegido."
     },
     "dental3d.section.dental3d-scene-layers": {
-      "label": "Capas del modelo",
-      "description": "Escaneo, raíces, hueso, números y transparencia de la encía."
+      "label": "Qué se ve",
+      "description": "Enciende o apaga el escaneo, las raíces, el hueso, los números y las marcas, y regula la transparencia de la encía."
     },
     "dental3d.section.dental3d-aesthetic-map": {
       "label": "Mapa de estética",
@@ -93,10 +90,6 @@
     "dental3d.section.dental3d-aesthetic-zones": {
       "label": "Historial por zona",
       "description": "Lo aplicado en cada zona, sumado entre sesiones."
-    },
-    "dental3d.btn.dental3d-frame": {
-      "label": "Encuadrar",
-      "description": "Vuelve a la vista de frente con toda la boca. También con la tecla F."
     },
     "dental3d.btn.dental3d-fullscreen": {
       "label": "Pantalla completa",
@@ -127,8 +120,8 @@
       "description": "Empieza una sesión nueva. Se guarda en la historia clínica."
     },
     "dental3d.field.dental3d-reference": {
-      "label": "Estudio de base",
-      "description": "Fija el espacio del 3D. Con una tomografía hay cortes, raíces y medidas; con un escaneo (STL) se trabaja solo en 3D y los demás escaneos se alinean contra él."
+      "label": "Imagen",
+      "description": "Qué imagen se mira. Con una tomografía hay cortes, raíces y medidas; con un escaneo (STL) se trabaja solo en 3D."
     },
     "dental3d.section.dental3d-image-findings": {
       "label": "Hallazgos en la imagen",
@@ -157,6 +150,22 @@
     "dental3d.btn.dental3d-finding-save": {
       "label": "Guardar hallazgo",
       "description": "Guarda la marca con autor y fecha. No cambia el odontograma: para eso está «Pasar al odontograma» en el hallazgo confirmado."
+    },
+    "dental3d.tab.dental3d-summary": {
+      "label": "Resumen",
+      "description": "La boca en 3D con los dientes por atender en color, y al lado la lista, de lo más urgente a lo menos."
+    },
+    "dental3d.section.dental3d-summary": {
+      "label": "Cómo está la boca",
+      "description": "Cuántos dientes son urgentes y cuántos están por atender, y lo último de cada registro."
+    },
+    "dental3d.section.dental3d-look": {
+      "label": "Desde dónde mirar",
+      "description": "«Boca abierta» muestra las dos arcadas a la vez, como en el odontograma. Las demás miran de costado, de frente, desde arriba o desde abajo. Tocar la que ya está elegida vuelve a encuadrar."
+    },
+    "dental3d.btn.dental3d-register-tooth": {
+      "label": "Registrar",
+      "description": "Empieza una sesión nueva del odontograma o, desde el periodontograma, un examen nuevo. Se guarda en la historia clínica al confirmarla."
     }
   }
 }

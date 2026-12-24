@@ -34,6 +34,9 @@ export interface ScenePick {
 /** sRGB (0–255) → lineal, el espacio en el que three.js mezcla los colores por vértice. */
 const LINEAR = Float32Array.from({ length: 256 }, (_, i) => new THREE.Color().setRGB(i / 255, 0, 0, THREE.SRGBColorSpace).r);
 
+/** Lo que va por dentro de la raíz se ve a través del modelo: solo se dibuja en los dientes que se miran de frente. */
+const ROOT_FACING = 0.35;
+
 const toMatrix4 = (m: Mat4) => new THREE.Matrix4().set(...(m as [
   number, number, number, number, number, number, number, number,
   number, number, number, number, number, number, number, number,
@@ -126,8 +129,14 @@ export class Dental3dScene {
       this.frame = 0;
       if (this.controls.update()) this.requestRender();
       this.updateFacing();
+      this.declutterLabels();
       this.renderer.render(this.scene, this.camera);
     });
+  }
+
+  setBackground(color: string): void {
+    this.renderer.setClearColor(color);
+    this.requestRender();
   }
 
   // ------------------------------------------------------------------ volumen
@@ -336,16 +345,18 @@ export class Dental3dScene {
         for (let i = 1; i < g.points.length; i++) {
           const mesh = add(rod(cylinder, g.points[i - 1], g.points[i], g.radius, mat), g.through ? 6 : 4, g.facing);
           if (g.facing) mesh.userData.at = new THREE.Vector3(...g.points[0]);
+          if (g.root) mesh.userData.minFacing = ROOT_FACING;
         }
       } else if (g.kind === 'ball') {
         const mesh = new THREE.Mesh(sphere, material(g.color, !!g.through, g.opacity));
         mesh.position.set(...g.at);
         mesh.scale.setScalar(g.radius);
         add(mesh, g.through ? 7 : 4, g.facing).userData.at = mesh.position;
+        if (g.root) mesh.userData.minFacing = ROOT_FACING;
       } else if (g.kind === 'implant') {
-        add(rod(screw, g.from, g.to, g.radius, material(g.color, true)), 5);
+        add(rod(screw, g.from, g.to, g.radius, material(g.color, true)), 5, g.facing).userData.minFacing = ROOT_FACING;
       } else {
-        const sprite = new THREE.Sprite(this.labelMaterial(g.text, g.color, !!g.strong));
+        const sprite = new THREE.Sprite(this.labelMaterial(g.text, g.color, !!g.strong, !!g.filled));
         textures.push(sprite.material.map as THREE.Texture);
         materials.set(`label|${g.fdi}`, sprite.material);
         const h = g.strong ? 0.034 : 0.025;
@@ -353,13 +364,14 @@ export class Dental3dScene {
         sprite.scale.set((h * width) / height, h, 1);
         sprite.position.set(...g.at);
         sprite.userData.fdi = g.fdi;
+        sprite.userData.priority = g.strong ? 3 : g.priority ?? 0;
         add(sprite, 8, g.facing).userData.minFacing = -0.3;
       }
     }
     this.requestRender();
   }
 
-  private labelMaterial(text: string, color: string, strong: boolean): THREE.SpriteMaterial {
+  private labelMaterial(text: string, color: string, strong: boolean, filled: boolean): THREE.SpriteMaterial {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     const font = '600 40px system-ui, sans-serif';
@@ -368,11 +380,11 @@ export class Dental3dScene {
       canvas.width = Math.ceil(ctx.measureText(text).width) + 32;
       canvas.height = 56;
       ctx.font = font; // cambiar el tamaño del canvas borra el contexto
-      ctx.fillStyle = strong ? color : 'rgba(11, 15, 20, 0.72)';
+      ctx.fillStyle = strong || filled ? color : 'rgba(11, 15, 20, 0.72)';
       ctx.beginPath();
       ctx.roundRect(1, 1, canvas.width - 2, 54, 18);
       ctx.fill();
-      ctx.fillStyle = strong ? '#0B0F14' : color;
+      ctx.fillStyle = strong ? '#0B0F14' : filled ? '#FFFFFF' : color;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, canvas.width / 2, 30);
@@ -387,18 +399,53 @@ export class Dental3dScene {
     const view = new THREE.Vector3();
     for (const o of this.glyphs.children) {
       const facing = o.userData.facing as THREE.Vector3 | undefined;
-      if (facing) o.visible = view.copy(this.camera.position).sub(o.userData.at ?? o.position).normalize().dot(facing) > (o.userData.minFacing ?? 0.12);
+      o.visible = !facing || view.copy(this.camera.position).sub(o.userData.at ?? o.position).normalize().dot(facing) > (o.userData.minFacing ?? 0.12);
+    }
+  }
+
+  /** Dos números encimados no se leen: queda el más importante y, a igual importancia, el más cercano a la cámara. */
+  private declutterLabels(): void {
+    const labels = this.glyphs.children.filter((o) => o.visible && o.userData.fdi);
+    if (labels.length < 2) return;
+    this.camera.updateMatrixWorld();
+    // El tamaño de los números no depende de la distancia: en pantalla ocupan su escala por la proyección
+    const kx = this.camera.projectionMatrix.elements[0], ky = this.camera.projectionMatrix.elements[5];
+    const boxes = labels.map((o) => ({ o, at: o.position.clone().project(this.camera), w: o.scale.x * kx, h: o.scale.y * ky }));
+    boxes.sort((a, b) => b.o.userData.priority - a.o.userData.priority || a.at.z - b.at.z);
+    const kept: typeof boxes = [];
+    for (const box of boxes) {
+      const free = kept.every((k) => Math.abs(k.at.x - box.at.x) > (k.w + box.w) / 2 || Math.abs(k.at.y - box.at.y) > (k.h + box.h) / 2);
+      box.o.visible = free;
+      if (free) kept.push(box);
     }
   }
 
   /** Acerca la cámara a un punto, mirándolo desde `from`; en un recuadro angosto se aleja para que entre lo mismo a lo ancho. */
-  focusOn(target: Vec3, from: Vec3, distanceMm = 75): void {
+  focusOn(target: Vec3, from: Vec3, distanceMm = 75, adapt = true): void {
     const center = new THREE.Vector3(...target);
     this.controls.target.copy(center);
-    this.camera.position.copy(center).addScaledVector(new THREE.Vector3(...from).normalize(), distanceMm * Math.max(1, 1.05 / this.camera.aspect));
+    this.camera.position.copy(center).addScaledVector(new THREE.Vector3(...from).normalize(), distanceMm * (adapt ? Math.max(1, 1.05 / this.camera.aspect) : 1));
     this.camera.near = 0.5;
     this.camera.updateProjectionMatrix();
     this.requestRender();
+  }
+
+  /** Encuadra un conjunto de puntos con un borde de `pad` mm (a los lados, arriba y abajo), dejando libre abajo la franja de los botones. */
+  fitPoints(points: Vec3[], from: Vec3, pad: [number, number], bottomPx = 56): void {
+    if (!points.length) return;
+    const back = new THREE.Vector3(...from).normalize();
+    const right = new THREE.Vector3().crossVectors(this.camera.up, back).normalize();
+    const up = new THREE.Vector3().crossVectors(back, right);
+    const span = (axis: THREE.Vector3) => {
+      const v = points.map((p) => axis.dot(new THREE.Vector3(...p)));
+      return [Math.min(...v), Math.max(...v)];
+    };
+    const [x0, x1] = span(right), [y0, y1] = span(up), [z0, z1] = span(back);
+    const free = 1 - bottomPx / Math.max(this.container.clientHeight, bottomPx * 2);
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const height = Math.max((y1 - y0 + 2 * pad[1]) / free, (x1 - x0 + 2 * pad[0]) / this.camera.aspect);
+    const center = right.clone().multiplyScalar((x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2 - (height * (1 - free)) / 2).addScaledVector(back, (z0 + z1) / 2);
+    this.focusOn([center.x, center.y, center.z], from, height / (2 * half) + (z1 - z0) / 2, false);
   }
 
   /** Centro de la caja de la malla, en sus propias coordenadas. */

@@ -11,8 +11,8 @@ import { conditionsOf } from './findings';
 import type { Dental3dFinding } from './types';
 import type { AestheticSession, OdontogramSnapshot, OdontogramState, PerioExam, PerioTooth } from '@/lib/types';
 
-export type ViewerModule = 'models' | 'odontogram' | 'perio' | 'aesthetic';
-export type ClinicalModule = Exclude<ViewerModule, 'models'>;
+export type ClinicalModule = 'odontogram' | 'perio' | 'aesthetic';
+export type ViewerModule = 'summary' | ClinicalModule | 'models';
 
 export interface ClinicalRecord {
   odontograms: OdontogramSnapshot[];
@@ -96,6 +96,19 @@ export function openImageFindings(findings: Dental3dFinding[], record: ClinicalR
   });
 }
 
+/** Cuánto pesa un motivo: de 10 en adelante, el diente es urgente. */
+const weight = (r: FindingReason) => {
+  switch (r.kind) {
+    case 'mark': return URGENT.has(r.mark.condition) ? 10 : 3;
+    case 'pocket': return r.mm >= 6 ? 10 + r.mm : 4;
+    case 'suppuration': return 10;
+    case 'worsening': return 6;
+    case 'furcation': return 4;
+    case 'mobility': return r.grade >= 3 ? 10 : 4;
+    case 'image': return URGENT_IMAGE.has(r.finding.kind) ? 10 : 4;
+  }
+};
+
 /**
  * Lo que falta atender, juntando odontograma, periodontograma e imagen, de lo más a lo menos importante. Es un orden para
  * mirar primero lo que más pesa, no un diagnóstico: solo usa lo que registró el profesional.
@@ -133,20 +146,17 @@ export function buildFindings(odontogram: OdontogramSnapshot | null, exam: Perio
 
   for (const finding of image) add(finding.fdi, { kind: 'image', finding });
 
-  const weight = (r: FindingReason) => {
-    switch (r.kind) {
-      case 'mark': return URGENT.has(r.mark.condition) ? 10 : 3;
-      case 'pocket': return r.mm >= 6 ? 10 + r.mm : 4;
-      case 'suppuration': return 10;
-      case 'worsening': return 6;
-      case 'furcation': return 4;
-      case 'mobility': return r.grade >= 3 ? 10 : 4;
-      case 'image': return URGENT_IMAGE.has(r.finding.kind) ? 10 : 4;
-    }
-  };
   return [...byTooth.entries()].map(([fdi, reasons]): Finding => {
     const sorted = [...reasons].sort((a, b) => weight(b) - weight(a));
     return { fdi, reasons: sorted, score: sorted.reduce((s, r) => s + weight(r), 0), severity: sorted.some((r) => weight(r) >= 10) ? 'high' : 'medium' };
+  }).sort((a, b) => b.score - a.score || a.fdi - b.fdi);
+}
+
+/** Los mismos hallazgos mirados desde un registro: solo sus motivos y sin los dientes que se quedan sin ninguno. */
+export function onlyReasons(findings: Finding[], kinds: FindingReason['kind'][]): Finding[] {
+  return findings.flatMap((f): Finding[] => {
+    const reasons = f.reasons.filter((r) => kinds.includes(r.kind));
+    return reasons.length ? [{ ...f, reasons, score: reasons.reduce((s, r) => s + weight(r), 0), severity: reasons.some((r) => weight(r) >= 10) ? 'high' : 'medium' }] : [];
   }).sort((a, b) => b.score - a.score || a.fdi - b.fdi);
 }
 

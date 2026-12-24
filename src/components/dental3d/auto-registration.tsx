@@ -72,7 +72,9 @@ export function AutoRegistration({
       {disabledReason && <p className="text-[11px] text-muted-foreground">{disabledReason}</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
       {registration?.perTooth && registration.perTooth.length > 0 && (
-        <table className="w-full text-[11px]">
+        <details className="group rounded-md border px-2 py-1.5 text-xs">
+          <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">{t('perTooth')}</summary>
+        <table className="mt-1.5 w-full text-[11px]">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="font-normal">{t('tooth')}</th>
@@ -90,6 +92,7 @@ export function AutoRegistration({
             ))}
           </tbody>
         </table>
+        </details>
       )}
       {pending && (
         <div className="flex gap-1.5">

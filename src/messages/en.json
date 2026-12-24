@@ -15746,25 +15746,21 @@
   "Dental3d": {
     "viewer": {
       "title": "3D dental viewer",
-      "poc": "Proof of concept",
       "back": "Back",
       "retry": "Retry",
-      "reference": "Base study",
-      "frame": "Fit view",
-      "loadingVolume": "Loading CBCT…",
-      "loadingStl": "Loading {name}…",
-      "empty": "No 3D studies selected.",
-      "noCbct": "No CBCT selected: slices need a DICOM study.",
+      "loadingVolume": "Loading the CT…",
+      "empty": "This patient has no 3D images yet.",
+      "noCbct": "Slices need a CT.",
       "axis": {
-        "axial": "Axial",
-        "coronal": "Coronal",
-        "sagittal": "Sagittal"
+        "axial": "From above (axial)",
+        "coronal": "From the front (coronal)",
+        "sagittal": "From the side (sagittal)"
       },
       "layers": {
         "title": "Layers",
         "show": "Show",
         "hide": "Hide",
-        "cbct": "CBCT",
+        "cbct": "CT",
         "render": "3D rendering",
         "mip": "X-ray (MIP)",
         "iso": "Surface",
@@ -15809,7 +15805,7 @@
         "pickBase": "Tap the same point on the base STL"
       },
       "auto": {
-        "start": "Automatic registration",
+        "start": "Fit this scan",
         "running": "Registering…",
         "failed": "Automatic registration failed",
         "reviewFailed": "Could not save the review",
@@ -15822,10 +15818,11 @@
           "error": "high error",
           "metal": "metal"
         },
-        "needsStart": "First align with points (or upload an STL numbered by tooth)."
+        "needsStart": "First align with points (or upload an STL numbered by tooth).",
+        "perTooth": "Difference at each tooth"
       },
       "alignLayers": {
-        "start": "Align layers",
+        "start": "Fit automatically",
         "running": "Aligning…",
         "hint": "Orients each STL (front and occlusal plane) and aligns it to the CBCT teeth",
         "done": "{ok, plural, one {# model aligned} other {# models aligned}}",
@@ -15852,11 +15849,22 @@
         "summary": "Teeth numbered from the CBCT: {teeth}. The rest is gingiva.",
         "run": "Number teeth from the CBCT"
       },
-      "studiesError": "The 3D studies could not be loaded: {error}",
-      "baseKind": {
-        "cbct": "CT scans (CBCT)",
-        "stl": "Scans (STL), no slices"
-      }
+      "studiesError": "The 3D images could not be loaded.",
+      "loadingStls": "Loading the scans…",
+      "steps": {
+        "marks": "Marks",
+        "marksHint": "What was seen in the image and needs confirming",
+        "layers": "What is shown",
+        "layersHint": "Turn each image on, off or transparent",
+        "align": "Fit the scans",
+        "alignHint": "So the scan and the CT match",
+        "teeth": "Separate and measure the teeth",
+        "teethHint": "Teeth, roots and canal from the CT",
+        "others": "Other images of this patient"
+      },
+      "emptyHint": "Upload a CT scan or an intraoral scan from the patient record, in Clinical history → Documents, and it will show up here.",
+      "unavailable": "The 3D images are not available right now.",
+      "unavailableHint": "The records can still be viewed and edited. Try “Retry” in a moment."
     },
     "segmentation": {
       "title": "CBCT segmentation",
@@ -15950,10 +15958,11 @@
     "clinical": {
       "modulesLabel": "Viewer modules",
       "modules": {
-        "models": "3D models",
+        "models": "Imaging",
         "odontogram": "Odontogram",
         "perio": "Periodontogram",
-        "aesthetic": "Aesthetics"
+        "aesthetic": "Aesthetics",
+        "summary": "Overview"
       },
       "search": {
         "label": "Go to a tooth by number",
@@ -15961,64 +15970,52 @@
         "hint": "Type the FDI number (shortcut: /)"
       },
       "timeline": {
-        "label": "Sessions by date",
-        "today": "Today"
+        "label": "See the mouth on another date",
+        "today": "Today",
+        "hint": "Pick a visit to see the mouth as it was that day."
       },
       "chartMode": {
         "label": "What to show",
-        "2d": "2D",
+        "2d": "Chart",
         "both": "Both",
         "3d": "3D"
       },
       "cuts": "Slices",
-      "cutsHint": "Show the CBCT slices below",
-      "strip": {
-        "label": "Teeth",
-        "upper": "Upper arch",
-        "lower": "Lower arch",
-        "tooth": "Tooth {fdi}: {status}",
-        "absent": "missing",
-        "replaced": "implant or pontic",
-        "high": "needs attention",
-        "medium": "pending",
-        "clear": "nothing pending"
-      },
+      "cutsHint": "Show the CT slices below",
       "findings": {
         "title": "Needs attention",
-        "empty": "Nothing pending on this date.",
-        "high": "High priority",
-        "medium": "Pending",
+        "empty": "Nothing needs attention on this date.",
+        "high": "Urgent",
+        "medium": "Needs attention",
         "more": "Show {count} more",
-        "less": "Show fewer"
+        "less": "Show fewer",
+        "extra": "{count, plural, one {and # more reason} other {and # more reasons}}"
       },
       "reasons": {
         "pocket": "{mm} mm pocket",
         "pocketBleeding": "{mm} mm bleeding pocket",
         "suppuration": "Suppuration",
         "furcation": "Furcation grade {grade}",
-        "mobility": "Mobility {grade}",
-        "worsening": "Worse by {mm} mm"
+        "mobility": "Mobility grade {grade}",
+        "worsening": "Pocket got {mm} mm deeper"
       },
       "card": {
         "label": "Tooth {fdi} details",
-        "close": "Close details",
         "previous": "Previous tooth",
         "next": "Next tooth",
-        "center": "Center",
-        "isolate": "Isolate",
+        "isolate": "Show only this",
         "isolateHint": "Show only this tooth in 3D",
-        "notInScene": "This tooth is not in the 3D models",
-        "replaced": "The 3D model shows the tooth that was there when the image was taken. It is now missing or replaced.",
-        "odontogram": "Odontogram",
+        "replaced": "The image shows the tooth that was there when it was taken. Today it is missing or replaced.",
+        "odontogram": "Dental chart",
         "noMarks": "Nothing recorded on this tooth.",
         "noOdontogram": "No odontograms yet.",
-        "perio": "Periodontogram",
+        "perio": "Gum",
         "noPerio": "Not probed.",
         "absentPerio": "Missing tooth: not probed.",
         "ponticPerio": "Pontic: not probed.",
         "root": "Root and neighbors",
-        "estimates": "Estimates from the CBCT, with their margin of error.",
-        "history": "Tooth history",
+        "estimates": "Estimates from the CT, with their margin of error.",
+        "history": "History",
         "goToDate": "See the mouth on that date",
         "rows": {
           "pd": "Probing depth (mm)",
@@ -16041,7 +16038,20 @@
           "status": "{condition}: now {status}"
         },
         "probedOn": "Probed on {date}",
-        "image": "Findings on the image"
+        "image": "Marks on the image",
+        "back": "Back to the list",
+        "clear": "Nothing to do",
+        "absent": "No longer in the mouth",
+        "replacedShort": "Replaced by a prosthesis",
+        "register": "Record in the dental chart",
+        "registerPerio": "Record a probing",
+        "records": "{count, plural, one {# record} other {# records}}",
+        "marks": "{count, plural, one {# mark} other {# marks}}",
+        "nothing": "No data",
+        "upTo": "up to {mm} mm",
+        "estimated": "Estimated",
+        "since": "since {date}",
+        "notInImage": "This tooth is not in the image you are looking at."
       },
       "panel": {
         "loading": "Loading sessions…",
@@ -16051,7 +16061,7 @@
         "previous": "Previous session",
         "next": "Next session",
         "noneYet": "There were no sessions yet on {date}.",
-        "past": "As it was on {date}",
+        "past": "Records as of {date}",
         "backToToday": "Back to today",
         "open": "Open session",
         "new": "New session",
@@ -16062,38 +16072,41 @@
         }
       },
       "scene": {
-        "title": "3D layers",
-        "scan": "Scan (STL)",
-        "roots": "CBCT roots",
-        "bone": "Bone and canal",
-        "labels": "Tooth numbers",
-        "gum": "Gum opacity",
+        "title": "What is shown",
+        "scan": "Scan",
+        "roots": "Roots",
+        "bone": "Bone and nerve canal",
+        "labels": "The number of every tooth",
+        "gum": "Gum transparency",
         "preparing": "Preparing the teeth…",
-        "noNumbers": "Seeing this in 3D needs a segmented CBCT or a numbered scan. You can create them in “3D models”.",
-        "noImages": "This patient has no 3D studies selected. The 2D chart still works.",
+        "noNumbers": "The teeth in this image have not been separated yet. Do it in “Imaging”, under “Separate and measure the teeth”.",
         "lookFrom": "Look from",
         "preset": {
           "right": "Right",
           "front": "Front",
           "left": "Left",
           "upper": "Upper",
-          "lower": "Lower"
+          "lower": "Lower",
+          "open": "Open mouth"
         },
         "presetHint": {
           "right": "Patient's right side",
           "front": "From the front",
           "left": "Patient's left side",
           "upper": "Upper arch, occlusal view",
-          "lower": "Lower arch, occlusal view"
+          "lower": "Lower arch, occlusal view",
+          "open": "Both arches facing you, as in the dental chart"
         },
-        "imageDate": "Image from {date}",
-        "failed": "The 3D models could not be loaded. The 2D chart still works.",
-        "findings": "Image findings"
+        "failed": "The 3D images could not be loaded. The chart still works.",
+        "findings": "Marks on the selected tooth",
+        "boneHint": "Bone is not drawn with the mouth open.",
+        "unnumbered": "The teeth in this scan are not numbered: you can look at it, but not pick a tooth."
       },
       "odontogram": {
-        "show": "Show",
-        "fdi": "Odontogram",
-        "arch": "Arch"
+        "show": "Show or hide by status",
+        "fdi": "In rows",
+        "arch": "As an arch",
+        "todo": "To do"
       },
       "sheet": {
         "newOdontogram": "New odontogram session"
@@ -16101,7 +16114,6 @@
       "perio": {
         "compare": "Compare with",
         "noCompare": "No comparison",
-        "layers": "Probing in 3D",
         "layer": {
           "probes": "Probes",
           "bleeding": "Bleeding",
@@ -16112,8 +16124,8 @@
         "stat": {
           "bop": "Bleeding",
           "plaque": "Plaque",
-          "pockets": "Sites ≥ 5 mm",
-          "deep": "Sites ≥ 6 mm"
+          "pockets": "Sites of 5 mm or more",
+          "deep": "Sites of 6 mm or more"
         },
         "worse": "{count, plural, =0 {No sites got worse} one {# site got worse} other {# sites got worse}}",
         "better": "{count, plural, =0 {No sites improved} one {# site improved} other {# sites improved}}",
@@ -16127,17 +16139,59 @@
           "worse": "Worse"
         },
         "noProbing": "There is no full probing on this date.",
-        "curves": "Periodontogram",
-        "map": "Map"
+        "curves": "Curves",
+        "map": "Color map",
+        "todo": "Gums to look at",
+        "depth": "Pocket depth",
+        "change": "Change between exams"
       },
       "aesthetic": {
         "ghost": "Also show the marks from {date}",
         "nothing": "There is no aesthetic session for this date.",
         "closeMark": "Close the mark details"
+      },
+      "toothName": "{kind}, {side}",
+      "summary": {
+        "title": "The mouth today",
+        "titlePast": "The mouth on {date}",
+        "urgent": "{urgent, plural, one {# urgent tooth} other {# urgent teeth}}{rest, plural, =0 {} one { and # that needs attention} other { and # that need attention}}",
+        "pending": "{count, plural, one {# tooth needs attention} other {# teeth need attention}}",
+        "clear": "Nothing needs attention",
+        "noRecords": "No records of this mouth yet",
+        "records": "Records",
+        "none": "No sessions yet",
+        "perio": "{bop}% bleeding · {sites, plural, =0 {no pockets of 5 mm or more} one {# site of 5 mm or more} other {# sites of 5 mm or more}}",
+        "imagesPending": "{count, plural, one {# mark to confirm} other {# marks to confirm}}",
+        "imagesClear": "Scans, CT and measurements",
+        "imagesError": "The marks could not be loaded",
+        "failed": "Could not load: {module}"
+      },
+      "stage": {
+        "stl": "3D scan of the mouth",
+        "cbct": "CT in 3D",
+        "stlShort": "Scan",
+        "cbctShort": "CT",
+        "on": "from {date}",
+        "image": "Which image to look at",
+        "legend": "What each color means",
+        "clear": "Nothing to do",
+        "replaced": "Missing or replaced",
+        "toggle": "Show or hide",
+        "tap": "Click a tooth to see what it has"
+      },
+      "side": {
+        "q1": "upper right",
+        "q2": "upper left",
+        "q3": "lower left",
+        "q4": "lower right",
+        "q5": "upper right primary",
+        "q6": "upper left primary",
+        "q7": "lower left primary",
+        "q8": "lower right primary"
       }
     },
     "image": {
-      "title": "Findings on the image",
+      "title": "Marks on the image",
       "mark": "Mark",
       "markHere": "Mark on this tooth",
       "suggest": "Suggest",
@@ -16187,7 +16241,7 @@
         "other": "Measurement: {value} ± {margin} mm.",
         "ai": "Proposed by {engine} with a score of {score}. This is not a probability."
       },
-      "notPlaced": "It can't be placed on the image with the selected base study.",
+      "notPlaced": "It is on another image. Click the mark to open it.",
       "confirm": "Confirm: {name}",
       "reject": "Reject: {name}",
       "reopen": "Back to review",

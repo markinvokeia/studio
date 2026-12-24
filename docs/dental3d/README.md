@@ -85,13 +85,17 @@ Tablas `dental3d_finding` y `dental3d_finding_event`; código en `processing/sug
 
 El código está en `src/components/dental3d/clinical/` y `src/lib/dental3d/clinical*.ts`.
 
-- **Un solo estado** (`use-clinical-view.ts`): módulo, fecha, diente y capas. El gráfico, el 3D, los cortes y la ficha del
+- **Abre en «Resumen»:** los dientes por atender en color sobre el 3D y, al lado, la lista por urgencia. El porqué de esta
+  organización está en [02-analisis-ux.md](02-analisis-ux.md).
+- **Un solo estado** (`use-clinical-view.ts`): vista, fecha, diente y capas. El gráfico, el 3D, los cortes y la ficha del
   diente leen de ahí, así que no se desincronizan.
 - **Línea de tiempo común:** elegir una fecha muestra cada módulo como estaba ese día.
 - **«Para atender»:** hallazgos del odontograma y del sondaje, ordenados por urgencia. No es un diagnóstico: solo
   ordena lo que ya se registró.
 - **Estética:** es un mapa 2D de cara y cuerpo. No se dibuja sobre el 3D porque no hay escaneo facial.
-- **Atajos:** 1 a 4 cambian de módulo, `/` busca un diente, las flechas pasan al vecino, `F` encuadra y Escape suelta.
+- **«Boca abierta»** (`open-mouth.ts`) gira cada arcada solo para mirarla; las marcas se guardan en el lugar real.
+- **Un solo panel a la derecha:** la lista o la ficha del diente. Lo técnico (capas, encajar, segmentar) está en «Imágenes».
+- **Atajos:** 1 a 5 cambian de vista, `/` busca un diente, las flechas pasan al vecino, `F` encuadra y Escape suelta.
 - **Si el servicio 3D no responde,** los módulos clínicos siguen funcionando en 2D.
 
 ## Caso de ejemplo

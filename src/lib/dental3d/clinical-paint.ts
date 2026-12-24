@@ -27,10 +27,10 @@ const BETTER_HEX = '#16A34A';
 export const depthColor = (pd: number) => (pd >= 6 ? DEPTH_HEX.s6 : pd >= 5 ? DEPTH_HEX.s5 : pd >= 4 ? DEPTH_HEX.s4 : DEPTH_HEX.ok);
 
 export type Glyph =
-  | { kind: 'tube'; points: Vec3[]; radius: number; color: string; through?: boolean; facing?: Vec3 }
-  | { kind: 'ball'; at: Vec3; radius: number; color: string; opacity?: number; through?: boolean; facing?: Vec3 }
-  | { kind: 'implant'; from: Vec3; to: Vec3; radius: number; color: string }
-  | { kind: 'label'; at: Vec3; text: string; color: string; fdi: number; strong?: boolean; facing?: Vec3 };
+  | { kind: 'tube'; points: Vec3[]; radius: number; color: string; through?: boolean; facing?: Vec3; /** Va dentro de la raíz */ root?: boolean }
+  | { kind: 'ball'; at: Vec3; radius: number; color: string; opacity?: number; through?: boolean; facing?: Vec3; root?: boolean }
+  | { kind: 'implant'; from: Vec3; to: Vec3; radius: number; color: string; facing?: Vec3 }
+  | { kind: 'label'; at: Vec3; text: string; color: string; fdi: number; strong?: boolean; /** Fondo del color en vez de letras del color */ filled?: boolean; /** Cuál queda si dos se enciman */ priority?: number; facing?: Vec3 };
 
 const rgb = (hex: string): Rgb => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const mix = (a: string, b: string, k: number): string => {
@@ -57,6 +57,20 @@ function paint(map: PaintMap, tooth: (fdi: number, surface: number) => string, g
     out.set(c, t * 3);
   }
   return out;
+}
+
+// ── Resumen ─────────────────────────────────────────────────────────────────
+
+/** Un color por respuesta: urgente, por atender, ya no está; el resto queda del color del diente. */
+export const SUMMARY_HEX = { high: '#DC2626', medium: '#F59E0B', absent: '#8A97A6' };
+
+export function paintSummary(map: PaintMap, severity: Map<number, 'high' | 'medium'>, absent: (fdi: number) => boolean): Uint8Array {
+  return paint(map, (fdi, surface) => {
+    const level = severity.get(fdi);
+    const base = surface === 255 ? ROOT_HEX : TOOTH_HEX;
+    if (level) return mix(base, SUMMARY_HEX[level], 0.62);
+    return absent(fdi) ? mix(base, SUMMARY_HEX.absent, 0.8) : base;
+  }, () => null);
 }
 
 // ── Odontograma ─────────────────────────────────────────────────────────────
@@ -91,7 +105,8 @@ export function paintOdontogram(map: PaintMap, state: OdontogramState | null, sh
   }, () => null);
 }
 
-const apexOf = (f: ToothFrame): Vec3 => f.apex ?? along(f.center, f.axis, f.cervical + 11);
+/** Sin raíz medida se dibuja un largo corto: es un símbolo de «tiene conducto», no la raíz de esta persona. */
+const apexOf = (f: ToothFrame): Vec3 => f.apex ?? along(f.center, f.axis, f.cervical + 3.5);
 const isMolar = (fdi: number) => fdi % 10 >= 6;
 
 function zigzag(from: Vec3, to: Vec3, side: Vec3, amplitude: number): Vec3[] {
@@ -101,7 +116,8 @@ function zigzag(from: Vec3, to: Vec3, side: Vec3, amplitude: number): Vec3[] {
   });
 }
 
-export function odontogramGlyphs(state: OdontogramState | null, frames: Map<number, ToothFrame>, show: StatusFilter): Glyph[] {
+/** `occlusal`: se mira desde la corona; ahí lo de la raíz se ve de punta en todos los dientes por igual */
+export function odontogramGlyphs(state: OdontogramState | null, frames: Map<number, ToothFrame>, show: StatusFilter, occlusal: boolean): Glyph[] {
   const out: Glyph[] = [];
   const wires = new Map<string, { f: ToothFrame; color: string }[]>();
   const push = (key: string, f: ToothFrame, color: string) => wires.set(key, [...(wires.get(key) ?? []), { f, color }]);
@@ -110,6 +126,7 @@ export function odontogramGlyphs(state: OdontogramState | null, frames: Map<numb
     const apex = apexOf(f);
     const neck = along(f.center, f.axis, f.cervical);
     const face = along(f.center, f.buccal, f.halfB + 0.5);
+    const inRoot = occlusal ? {} : { facing: f.buccal, root: true };
     for (const m of shownMarks(state, f.fdi, show)) {
       if (m.surface) continue;
       const color = STATUS_HEX[m.status];
@@ -117,7 +134,7 @@ export function odontogramGlyphs(state: OdontogramState | null, frames: Map<numb
         case 'canals': {
           const roots = isMolar(f.fdi) ? [-0.5, 0.5] : [0];
           for (const k of roots) {
-            out.push({ kind: 'tube', radius: 0.42, color, through: true, points: [
+            out.push({ kind: 'tube', radius: 0.42, color, through: true, ...inRoot, points: [
               f.center, along(neck, f.mesial, k * f.halfM), along(apex, f.mesial, k * f.halfM * 1.1),
             ] });
           }
@@ -126,12 +143,12 @@ export function odontogramGlyphs(state: OdontogramState | null, frames: Map<numb
         case 'post': {
           const depth = distance(neck, apex) * 0.45;
           const x = isMolar(f.fdi) ? -0.5 * f.halfM : 0; // en molares va por el conducto distal
-          out.push({ kind: 'tube', radius: 0.85, color, through: true, points: [along(f.center, f.mesial, x), along(along(neck, f.axis, depth), f.mesial, x)] });
+          out.push({ kind: 'tube', radius: 0.85, color, through: true, ...inRoot, points: [along(f.center, f.mesial, x), along(along(neck, f.axis, depth), f.mesial, x)] });
           break;
         }
         case 'implant': {
           const from = f.crest ?? neck;
-          out.push({ kind: 'implant', from, to: along(from, f.axis, 10), radius: 2.05, color: m.status === 'indicated' ? color : '#CBD5E1' });
+          out.push({ kind: 'implant', from, to: along(from, f.axis, 10), radius: 2.05, color: m.status === 'indicated' ? color : '#CBD5E1', ...(occlusal ? {} : { facing: f.buccal }) });
           break;
         }
         case 'cross': {
@@ -141,9 +158,9 @@ export function odontogramGlyphs(state: OdontogramState | null, frames: Map<numb
             { kind: 'tube', radius: 0.4, color, through: true, facing: f.buccal, points: [at(1, a), at(-1, b)] });
           break;
         }
-        case 'apex': out.push({ kind: 'ball', at: along(apex, f.axis, 0.8), radius: 2.4, color, opacity: 0.6, through: true }); break;
+        case 'apex': out.push({ kind: 'ball', at: along(apex, f.axis, 0.8), radius: 2.4, color, opacity: 0.6, through: true, ...inRoot }); break;
         case 'root-fracture':
-          out.push({ kind: 'tube', radius: 0.3, color, through: true, points: zigzag(neck, along(neck, f.axis, distance(neck, apex) * 0.75), f.mesial, 0.9) });
+          out.push({ kind: 'tube', radius: 0.3, color, through: true, ...inRoot, points: zigzag(neck, along(neck, f.axis, distance(neck, apex) * 0.75), f.mesial, 0.9) });
           break;
         case 'fracture':
           out.push({ kind: 'tube', radius: 0.25, color, through: true, facing: f.buccal,
@@ -195,13 +212,13 @@ export function paintPerio(map: PaintMap, teeth: PerioTooth[], base: PerioTooth[
 
 export interface PerioLayers { probes: boolean; bleeding: boolean; suppuration: boolean }
 
-export function perioGlyphs(teeth: PerioTooth[], base: PerioTooth[] | null, frames: Map<number, ToothFrame>, show: PerioLayers): Glyph[] {
+export function perioGlyphs(teeth: PerioTooth[], base: PerioTooth[] | null, frames: Map<number, ToothFrame>, show: PerioLayers, occlusal: boolean): Glyph[] {
   const out: Glyph[] = [];
   const old = byNumber(base);
   for (const x of teeth) {
     const f = frames.get(x.tooth);
     if (!f || !isProbeable(x.status)) continue;
-    if (x.status === 'implant') out.push({ kind: 'implant', from: f.crest ?? along(f.center, f.axis, f.cervical), to: along(f.crest ?? f.center, f.axis, 10), radius: 2.05, color: '#CBD5E1' });
+    if (x.status === 'implant') out.push({ kind: 'implant', from: f.crest ?? along(f.center, f.axis, f.cervical), to: along(f.crest ?? f.center, f.axis, 10), radius: 2.05, color: '#CBD5E1', facing: occlusal ? undefined : f.buccal });
     f.sites.forEach((s) => {
       const site = x.sites[s.side][s.index];
       if (site.pd == null) return;
@@ -221,16 +238,17 @@ export function perioGlyphs(teeth: PerioTooth[], base: PerioTooth[] | null, fram
 
 // ── Comunes ─────────────────────────────────────────────────────────────────
 
-/**
- * Número de cada pieza, más allá de la raíz: así no tapa las coronas ni se cruza con los de la otra arcada. En la vista
- * oclusal va por fuera de la arcada.
- */
-export function toothLabels(frames: Map<number, ToothFrame>, selected: number | null, occlusal: boolean, extra: (fdi: number) => { text?: string; color?: string }): Glyph[] {
-  return [...frames.values()].map((f) => {
-    const { text, color } = extra(f.fdi);
-    return { kind: 'label', fdi: f.fdi, strong: f.fdi === selected, color: f.fdi === selected ? '#A78BFA' : color ?? '#E2E8F0',
-      facing: occlusal ? undefined : f.buccal,
-      at: occlusal ? along(f.center, f.buccal, f.halfB + 3.5) : along(along(f.center, f.axis, Math.max(f.cervical + 14, distance(f.center, apexOf(f)) + 4)), f.buccal, 1.5), text: text ? `${f.fdi} ${text}` : String(f.fdi) };
+/** Número de cada pieza, sobre la encía de su lado de afuera: no tapa la corona ni se cruza con la otra arcada. */
+export function toothLabels(frames: Map<number, ToothFrame>, selected: number | null, occlusal: boolean, extra: (fdi: number) => { text?: string; color?: string; filled?: boolean; priority?: number } | null): Glyph[] {
+  return [...frames.values()].flatMap((f): Glyph[] => {
+    const own = extra(f.fdi);
+    if (!own && f.fdi !== selected) return [];
+    const { text, color, filled, priority } = own ?? {};
+    const strong = f.fdi === selected;
+    // Con raíz medida el número va más allá del ápice; con solo el escaneo, sobre la encía
+    const beyond = f.apex ? distance(f.center, f.apex) + 4 : f.cervical + 4.5;
+    return [{ kind: 'label', fdi: f.fdi, strong, filled, priority, color: strong ? '#A78BFA' : color ?? '#E2E8F0', facing: occlusal ? undefined : f.buccal,
+      at: occlusal ? along(f.center, f.buccal, f.halfB + 4.5) : along(along(f.center, f.axis, beyond), f.buccal, f.apex ? 1.5 : f.halfB + 2), text: text ? `${f.fdi} ${text}` : String(f.fdi) }];
   });
 }
 
